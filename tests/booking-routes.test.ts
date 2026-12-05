@@ -7,6 +7,7 @@ import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as bookingModel from "../lib/bookings.ts";
+import { bookingInvitationProgress } from "../lib/workflow-copy.ts";
 import { syntheticBookingGoogle } from "./synthetic-booking-google.ts";
 
 test("booking API completes registration, signatures, attendance and payment without exposing another musician's bank details", async () => {
@@ -656,11 +657,19 @@ test("booking API completes registration, signatures, attendance and payment wit
     state.bookingMail!.find((mail) => mail.kind === "invitation")?.status,
     "pending",
   );
+  assert.equal(
+    bookingInvitationProgress(bookingModel.bookingOverview(state)[0].mail).action,
+    "refresh",
+  );
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
   assert.equal(google.emails.length, 0);
   state.bookingMail!.find((mail) => mail.kind === "invitation")!.createdAt =
     new Date(Date.now() - 61_000).toISOString();
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
+  assert.equal(
+    bookingInvitationProgress(bookingModel.bookingOverview(state)[0].mail).label,
+    "Sent by Google",
+  );
   const [deliveredInvitation] = google.emails;
   assert.equal(deliveredInvitation.to, contact.email);
   const links = Array.from(

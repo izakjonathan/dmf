@@ -167,6 +167,60 @@ export function bookingMailStatus(
   return { title, label, detail };
 }
 
+type InvitationMail = Pick<BookingMail, "kind" | "status" | "error">;
+
+export function bookingInvitationProgress<T extends InvitationMail>(
+  mail: readonly T[],
+) {
+  // Overviews contain the mail log in creation order and mark old versions
+  // and former contacts as superseded. Only report the newest current send.
+  const current = mail.findLast(
+    (entry) => entry.kind === "invitation" && entry.status !== "superseded",
+  );
+  if (!current)
+    return {
+      label: "No send recorded",
+      detail:
+        "If the band contact still needs access, share their private link with them only.",
+      action: "copy" as const,
+    };
+  const { label, detail } = bookingMailStatus(current);
+  switch (current.status) {
+    case "pending":
+      return {
+        label,
+        detail:
+          detail ||
+          "Usually sent within about six minutes. Refresh to check before trying again.",
+        action: current.error ? ("copy" as const) : ("refresh" as const),
+      };
+    case "sent":
+      return {
+        label,
+        detail:
+          "Inbox delivery isn’t confirmed. If it’s missing, ask the contact to check spam or share their private link with them only.",
+        action: "copy" as const,
+      };
+    case "failed":
+      return {
+        label,
+        detail:
+          current.error === "MAIL_ADDRESS"
+            ? "Google rejected the address. Correct the band contact’s email in the Bookings sheet."
+            : detail || "The email wasn’t sent. Check the recipient address.",
+        action: current.error === "MAIL_ADDRESS" ? null : ("copy" as const),
+      };
+    default:
+      return {
+        label,
+        detail:
+          detail ||
+          "Check with the band contact before sending anything again.",
+        action: "copy" as const,
+      };
+  }
+}
+
 export const bookingActionLabels = {
   confirm: "Confirm performance",
   sign: "Review and sign",
@@ -210,15 +264,16 @@ export function workbenchGroups<T extends WorkbenchBooking>(
     const hint = venueNextStep(booking);
     const group: WorkbenchGroup =
       key === "details" ? "blockers" : key === "none" ? "waiting" : "venue";
-    const invited = booking.mail?.find(
-      (mail) => mail.kind === "invitation" && mail.status !== "superseded",
-    );
+    const invitation = bookingInvitationProgress(booking.mail || []);
     const invitationsPending =
-      label === "Booked" && !reason && invited?.status === "pending";
+      label === "Booked" &&
+      !reason &&
+      !booking.performance &&
+      invitation.action === "refresh";
     const waiting = invitationsPending
       ? {
           title: "Waiting for Google to send the invitation",
-          detail: "Stagebook will send it on an upcoming email run.",
+          detail: invitation.detail,
         }
       : hint;
     return [

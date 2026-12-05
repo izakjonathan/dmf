@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   bookingOverview,
+  bookingRegistrationClosed,
   signingDeadline,
   type Booking,
   type BookingMail,
@@ -19,6 +20,7 @@ import {
   bookingActionLabels,
   bookingDestination,
   bookingMailStatus,
+  bookingInvitationProgress,
   venueNextStep,
   workbenchGroups,
 } from "@/lib/workflow-copy";
@@ -98,6 +100,17 @@ export default function Bookings({
   const saving = useRef(false);
   const bookingRequest = useRef("");
   const [updated, setUpdated] = useState("");
+  const [refreshingInvitation, setRefreshingInvitation] = useState("");
+  async function refreshInvitation(id: string) {
+    if (refreshingInvitation || saving.current) return;
+    setRefreshingInvitation(id);
+    setError("");
+    try {
+      await load();
+    } finally {
+      setRefreshingInvitation("");
+    }
+  }
   const [feeDraft, setFeeDraft] = useState({ date: "", fee: 0 });
   const feeWarning = tariffWarning(feeDraft.date, feeDraft.fee);
   const load = useCallback(async () => {
@@ -929,8 +942,21 @@ export default function Bookings({
                                 </dd>
                               </div>
                             </dl>
+                            {showBookingHandoff(booking) && (
+                              <BookingHandoff
+                                booking={booking}
+                                busy={busy || Boolean(refreshingInvitation)}
+                                refreshing={refreshingInvitation === booking.id}
+                                updated={updated}
+                                onRefresh={() => void refreshInvitation(booking.id)}
+                                onCopy={() => void act("contactLink", booking.id)}
+                              />
+                            )}
                             <div className="booking-act-next">
-                              <BookingNextStep booking={booking} />
+                              {(!showBookingHandoff(booking) ||
+                                booking.workflow.action !== "none") && (
+                                <BookingNextStep booking={booking} />
+                              )}
                               {nextAction(booking)}
                             </div>
                           </div>
@@ -1397,8 +1423,15 @@ export default function Bookings({
                                 <summary>Email status</summary>
                                 {!booking.cancelled &&
                                   !booking.sourceError &&
-                                  booking.approvedVersion !==
-                                    booking.version && (
+                                  !bookingRegistrationClosed(booking) &&
+                                  !booking.performance &&
+                                  !booking.mail.some(
+                                    (mail) =>
+                                      mail.kind === "invitation" &&
+                                      ["pending", "uncertain", "failed"].includes(
+                                        mail.status,
+                                      ),
+                                  ) && (
                                     <button
                                       className="link"
                                       disabled={busy}
@@ -2151,6 +2184,70 @@ function Schedule({ booking }: { booking: Booking }) {
     <p className="fine">
       Waiting for the band contact to complete the schedule.
     </p>
+  );
+}
+
+function showBookingHandoff(booking: View) {
+  return (
+    !booking.cancelled &&
+    !booking.sourceError &&
+    !bookingRegistrationClosed(booking) &&
+    (!booking.performance || booking.members.length < booking.expectedMembers)
+  );
+}
+
+function BookingHandoff({
+  booking,
+  busy,
+  refreshing,
+  updated,
+  onRefresh,
+  onCopy,
+}: {
+  booking: View;
+  busy: boolean;
+  refreshing: boolean;
+  updated: string;
+  onRefresh: () => void;
+  onCopy: () => void;
+}) {
+  const invitation = bookingInvitationProgress(booking.mail);
+  const scheduled = Boolean(booking.performance);
+  return (
+    <section className="booking-handoff" aria-label="Booking setup">
+      <ol className="booking-checklist">
+        <li>
+          <span>Invitation</span>
+          <strong>{invitation.label}</strong>
+        </li>
+        <li>
+          <span>Schedule</span>
+          <strong>{scheduled ? "Confirmed" : "With band contact"}</strong>
+        </li>
+        <li>
+          <span>Musician registrations</span>
+          <strong>{booking.members.length}/{booking.expectedMembers}</strong>
+        </li>
+      </ol>
+      <p className="fine">
+        {scheduled
+          ? "Each musician registers separately from the link shared by the band contact."
+          : invitation.detail}
+      </p>
+      {!scheduled && invitation.action === "refresh" && (
+        <div className="booking-handoff-action">
+          <button type="button" className="secondary" disabled={busy} onClick={onRefresh}>
+            {refreshing ? "Checking…" : "Refresh status"}
+          </button>
+          {updated && <small className="fine">Checked at {updated}</small>}
+        </div>
+      )}
+      {!scheduled && invitation.action === "copy" && (
+        <button type="button" className="secondary" disabled={busy} onClick={onCopy}>
+          Copy private band contact link
+        </button>
+      )}
+    </section>
   );
 }
 
