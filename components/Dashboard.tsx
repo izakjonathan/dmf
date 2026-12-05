@@ -24,6 +24,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
+import { Brand, StageWave, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -76,6 +77,24 @@ type Modal =
   | { kind: "void"; payment: Payment };
 const pages: Page[] = ["Bookings", "Payments", "Contracts"];
 const adminPages: Page[] = ["Overview", "Musicians", "Reports", "Venue"];
+const pageIcons = {
+  Bookings: "calendar",
+  Payments: "wallet",
+  Contracts: "file",
+  Overview: "overview",
+  Musicians: "people",
+  Reports: "chart",
+  Venue: "settings",
+} as const;
+const pageDescriptions: Record<Page, string> = {
+  Bookings: "See what needs attention and what’s coming up.",
+  Payments: "Review what’s due and record payments you’ve made.",
+  Contracts: "Review agreements, signatures and signing emails.",
+  Overview: "See recent payments and activity across your venue.",
+  Musicians: "Find and manage your musician records.",
+  Reports: "Review payment totals over time.",
+  Venue: "Manage the venue details used on your contracts.",
+};
 function fields(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget));
@@ -103,13 +122,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </label>
   );
 }
-export function Brand() {
-  return (
-    <a className="brand" href="/">
-      Stagebook
-    </a>
-  );
-}
 export default function Dashboard() {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
@@ -127,7 +139,6 @@ export default function Dashboard() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
   const [showDeletedMusicians, setShowDeletedMusicians] = useState(false);
-  const [actionsOpen, setActionsOpen] = useState(false);
   const [signingUrl, setSigningUrl] = useState("");
   const [emailCheck, setEmailCheck] = useState<{
     mail: string;
@@ -140,8 +151,6 @@ export default function Dashboard() {
   const [emailChecking, setEmailChecking] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
-  const actions = useRef<HTMLDivElement>(null);
-  const actionToggle = useRef<HTMLButtonElement>(null);
   const loadWorkspace = useCallback(async () => {
     const result = await request("/api/workspace");
     setWorkspace(result.workspace);
@@ -202,36 +211,16 @@ export default function Dashboard() {
   useEffect(() => {
     if (modal && !dialog.current?.open) dialog.current?.showModal();
   }, [modal]);
-  useEffect(() => {
-    if (!actionsOpen) return;
-    function dismiss(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !actions.current?.contains(event.target)
-      )
-        setActionsOpen(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setActionsOpen(false);
-      actionToggle.current?.focus();
-    }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [actionsOpen]);
   function go(next: Page) {
     if (reviewId || focusBooking) {
       window.history.replaceState(null, "", location.pathname);
       setReviewId("");
       setFocusBooking("");
     }
-    navigation.current?.hidePopover();
-    setActionsOpen(false);
+    if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     setPage(next);
+    window.scrollTo(0, 0);
+    document.getElementById("workspace-content")?.focus({ preventScroll: true });
     setSearch("");
     setError("");
   }
@@ -357,8 +346,11 @@ export default function Dashboard() {
     return (
       <main className="gate sign-in">
         <ViewportTheme />
+        <div className="auth-art" aria-hidden="true"><StageWave /></div>
         <div className="gate-inner">
-          <h1 className="brand">Stagebook</h1>
+          <Brand />
+          <h1 className="auth-title">{mode === "login" ? "Sign in" : "Venue workspace"}</h1>
+          {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
             <p className="error" role="alert">
               {error}
@@ -409,11 +401,7 @@ export default function Dashboard() {
             </section>
           ) : (
             <form className="panel auth" onSubmit={signIn}>
-              <h2>
-                {mode === "setup"
-                  ? "Create your administrator login"
-                  : "Sign in"}
-              </h2>
+              {mode === "setup" && <h2>Create your administrator login</h2>}
               <Field label="Email">
                 <input
                   name="email"
@@ -496,10 +484,10 @@ export default function Dashboard() {
       .reduce((sum, p) => sum + net(p), 0);
   const signOut = (
     <button
-      className="secondary"
+      className="workspace-nav-button"
       disabled={busy}
       onClick={async () => {
-        setActionsOpen(false);
+        if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
         setSigningUrl("");
         setEmailCheck(undefined);
         go("Overview");
@@ -507,62 +495,67 @@ export default function Dashboard() {
         await start();
       }}
     >
-      Sign out
+      <WorkspaceIcon name="logout" /> <span>Sign out</span>
+    </button>
+  );
+  const navButton = (item: Page) => (
+    <button
+      type="button"
+      className="workspace-nav-button"
+      aria-current={page === item ? "page" : undefined}
+      key={item}
+      onClick={() => go(item)}
+    >
+      <WorkspaceIcon name={pageIcons[item]} />
+      <span>{item}</span>
     </button>
   );
   return (
-    <div className="shell">
+    <div className="shell workspace-shell">
       <ViewportTheme />
-      <header className="workspace-header">
-        <h1>{page === "Overview" ? "Musician payments" : page}</h1>
-        {page !== "Bookings" && signOut}
-        <div className="workspace-menu-wrap">
-          <button
-            className="workspace-menu-toggle"
-            popoverTarget="workspace-menu"
-            aria-label="Open navigation menu"
-            aria-haspopup="true"
-          >
-            <span aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </button>
-          <div
-            id="workspace-menu"
-            className="workspace-menu-popup"
-            popover="auto"
-            ref={navigation}
-          >
-            <nav aria-label="Workspace">
-              {pages.map((item) => (
-                <button
-                  aria-current={page === item ? "page" : undefined}
-                  key={item}
-                  onClick={() => go(item)}
-                >
-                  {item}
-                </button>
-              ))}
-              <details>
-                <summary>Administration</summary>
-                {adminPages.map((item) => (
-                  <button
-                    aria-current={page === item ? "page" : undefined}
-                    key={item}
-                    onClick={() => go(item)}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </details>
-              {page === "Bookings" && signOut}
-            </nav>
-          </div>
+      <a className="workspace-skip" href="#workspace-content">Skip to content</a>
+      <aside className="workspace-rail">
+        <Brand />
+        <div className="workspace-venue">
+          <small>Venue workspace</small>
+          <strong>{data.venue?.name || "Your venue"}</strong>
         </div>
-      </header>
-      <main className="main">
+        <nav aria-label="Workspace">
+          <div className="workspace-nav-group">
+            <span className="workspace-nav-label">Operations</span>
+            {pages.map(navButton)}
+          </div>
+          <div className="workspace-nav-group">
+            <span className="workspace-nav-label">Administration</span>
+            {adminPages.map(navButton)}
+          </div>
+        </nav>
+        <div className="workspace-rail-footer">{signOut}</div>
+      </aside>
+      <header className="workspace-mobile-brand"><Brand /></header>
+      <nav className="workspace-mobile-nav" aria-label="Workspace">
+        {pages.map(navButton)}
+        <button type="button" className="workspace-nav-button"
+          popoverTarget="workspace-more" aria-haspopup="true"
+          data-active={adminPages.includes(page) || undefined}>
+          <WorkspaceIcon name="more" /> <span>More</span>
+        </button>
+      </nav>
+      <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
+        <nav aria-label="Administration">
+          {adminPages.map(navButton)}
+          {signOut}
+        </nav>
+      </div>
+      <main id="workspace-content" className="main" tabIndex={-1}>
+        <header className="app-masthead" data-page={page.toLowerCase()}>
+          {page === "Bookings" && <StageWave />}
+          <div className="app-masthead-copy">
+            <p className="eyebrow">{focusBooking ? "Booking workspace" : "Venue workspace"}</p>
+            <h1>{page === "Overview" ? "Musician payments" : page}</h1>
+            <p>{pageDescriptions[page]}</p>
+          </div>
+        </header>
         <section className="content">
           {error && !modal && (
             <p className="error" role="alert">
@@ -861,30 +854,6 @@ export default function Dashboard() {
           )}
         </section>
       </main>
-      <div ref={actions} className="quick-actions">
-        <button
-          ref={actionToggle}
-          className="quick-toggle"
-          aria-label={
-            actionsOpen ? "Close quick actions" : "Open quick actions"
-          }
-          aria-expanded={actionsOpen}
-          aria-controls={actionsOpen ? "workspace-actions" : undefined}
-          onClick={() => setActionsOpen(!actionsOpen)}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-        {actionsOpen && (
-          <div
-            id="workspace-actions"
-            className="quick-menu"
-            aria-label="Workspace actions"
-          >
-            <button onClick={() => go("Bookings")}>View bookings</button>
-            <button onClick={() => go("Payments")}>Pending payments</button>
-          </div>
-        )}
-      </div>
       {notice && (
         <div className="toast" role="status">
           {notice}

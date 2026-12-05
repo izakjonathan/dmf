@@ -171,23 +171,17 @@ button:disabled {
   color-scheme: dark;
 }
 
-.workspace-header,
 .main {
   width: min(100%, 700px);
   margin-inline: auto;
   padding-inline: 16px;
 }
 
-.workspace-header,
 .gate header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.workspace-header {
-  padding-top: 10px;
 }
 
 .main {
@@ -206,18 +200,6 @@ th {
   line-height: 1.15;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-}
-
-.workspace-header h1 {
-  font-size: clamp(25px, 7vw, 40px);
-  letter-spacing: -0.045em;
-  line-height: 1.05;
-}
-
-.workspace-header button {
-  flex: none;
-  border-color: transparent;
-  font-size: 13px;
 }
 
 .content,
@@ -528,51 +510,6 @@ label small {
   z-index: 3;
 }
 
-.quick-actions {
-  position: fixed;
-  z-index: 2;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  display: grid;
-  justify-items: end;
-  gap: 8px;
-}
-
-.quick-toggle {
-  grid-row: 2;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  font-size: 27px;
-  box-shadow: 0 3px 16px #0004;
-}
-
-.quick-menu {
-  grid-row: 1;
-  width: min(235px, calc(100vw - 32px));
-  display: grid;
-  gap: 2px;
-  padding: 5px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: var(--background);
-  box-shadow: 0 6px 24px #0006;
-}
-
-.quick-menu button {
-  justify-content: flex-start;
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  border-radius: 8px;
-  text-align: left;
-}
-
-.quick-menu button:hover,
-.quick-menu button:focus-visible {
-  background: var(--surface);
-}
-
 .clipboard-fallback {
   margin: 4px 6px 6px;
 }
@@ -767,7 +704,6 @@ label small {
 }
 
 @media (min-width: 900px) {
-  .workspace-header,
   .main {
     width: min(100%, 880px);
     padding-inline: 24px;
@@ -994,79 +930,6 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 .night-contract-status {
   margin: 16px 0;
-}
-
-/* Compact header navigation. Native popover handles outside click and Escape. */
-.workspace-header h1 {
-  flex: 1;
-}
-.workspace-menu-wrap {
-  flex: none;
-}
-.workspace-header .workspace-menu-toggle {
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
-  padding: 11px;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-}
-.workspace-menu-toggle > span {
-  display: grid;
-  gap: 4px;
-  width: 19px;
-}
-.workspace-menu-toggle i {
-  height: 1.5px;
-  width: 100%;
-  background: currentColor;
-  border-radius: 2px;
-}
-.workspace-menu-popup {
-  position: fixed;
-  inset: 66px max(16px, calc((100vw - 668px) / 2)) auto auto;
-  width: min(260px, calc(100vw - 32px));
-  margin: 0;
-  padding: 7px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: var(--background);
-  color: var(--ink);
-  box-shadow: 0 16px 48px #0002, 0 3px 10px #0001;
-}
-.workspace-menu-popup nav {
-  display: grid;
-  gap: 3px;
-}
-.workspace-menu-popup nav button {
-  justify-content: space-between;
-  padding: 12px 14px;
-  min-height: 44px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  text-align: left;
-  font-size: 14px;
-}
-.workspace-menu-popup nav button:hover,
-.workspace-menu-popup nav button[aria-current="page"] {
-  background: var(--surface);
-  color: var(--ink);
-}
-.workspace-menu-popup nav button[aria-current="page"]::after {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-@media (min-width: 900px) {
-  .workspace-menu-popup {
-    right: max(24px, calc((100vw - 832px) / 2));
-  }
 }
 
 /* Date and act cards retain the useful summary when closed. */
