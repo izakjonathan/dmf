@@ -768,8 +768,64 @@ function ensureBookingSheet(book) {
   return sheet;
 }
 function bookingSheetEdited(event) {
-  if (!event?.range || event.range.getSheet().getName() !== "Bookings" || event.range.getRow() < 2) return;
+  const cell = event?.range;
+  if (!cell || cell.getSheet().getName() !== "Bookings" || cell.getRow() < 2) return;
+  if (cell.getColumn() === BOOKING_PAYMENT_DATE_COLUMN && cell.getNumColumns() === 1 &&
+      cell.getSheet().getRange(1,BOOKING_PAYMENT_DATE_COLUMN).getValue() === BOOKING_PAYMENT_DATE_HEADER) {
+    if (cell.getNumRows() === 1 && event.value !== undefined) recordBookingPaymentDate(event);
+    return;
+  }
   runBookingAutomation();
+}
+
+function recordBookingPaymentDate(event) {
+  const {source: book, range: cell} = event;
+  const sheet = cell.getSheet();
+  const props = PropertiesService.getScriptProperties();
+  if (book.getId() !== props.getProperty("SPREADSHEET_ID") || !modernBookingSheet(sheet)) return;
+  const row = cell.getRow();
+  const bookingId = () => String(sheet.getRange(row,23).getValue()).trim();
+  const id = bookingId();
+  const zone = book.getSpreadsheetTimeZone();
+  const paidOn = bookingPaymentDate(cell.getValue(),zone);
+  const stillCurrent = () => bookingId() === id && bookingPaymentDate(cell.getValue(),zone) === paidOn;
+  try {
+    const owner = book.getOwner()?.getEmail();
+    const editor = event.user?.getEmail() || Session.getActiveUser().getEmail();
+    if (!owner || editor.toLowerCase() !== owner.toLowerCase())
+      throw Error("Only the workbook owner can record payments here.");
+    if (!paidOn || cell.getFormula()) throw Error("Enter an actual payment date in dd.mm.yyyy format.");
+    if (paidOn > Utilities.formatDate(new Date(),zone,"yyyy-MM-dd"))
+      throw Error("The actual payment date cannot be in the future.");
+    if (!/^[a-f0-9-]{36}$/i.test(id)) throw Error("Wait for the booking row to sync, then enter the date again.");
+    const details = requestSheetApproval({action:"paymentsReview",id},props);
+    if (paidOn < details.date) throw Error("The payment date cannot be before the performance.");
+    const state = readStoredState(book);
+    const booking = state.bookings.find(item=>item.id===id);
+    const paid = new Set(state.payments.filter(payment=>!payment.voidReason).map(payment=>payment.id));
+    const unpaid = booking?.members.filter(member=>!paid.has(member.paymentId)) || [];
+    const ready = new Set(details.ready.map(member=>member.id));
+    if (booking?.members.length !== booking?.expectedMembers || !unpaid.length ||
+        unpaid.length !== ready.size || unpaid.some(member=>!ready.has(member.id)))
+      throw Error("Every remaining musician must be ready. To record individual payments use Stagebook → Record processed payment.");
+    if (!stillCurrent() || cell.getFormula()) return;
+    const result = requestSheetApproval({action:"recordPayment",id,review:details.review,
+      signer:"Workbook owner",selection:"all",paidOn,accepted:true},props);
+    if (stillCurrent() && !cell.getFormula()) {
+      cell.setValue(sheetValue(paidOn,DATE_FORMAT,zone).numberValue);
+      cell.setNumberFormat("dd.mm.yyyy");
+      cell.setNote(result.message);
+    }
+    book.toast(result.message,"Stagebook");
+  } catch (error) {
+    const message = error.message || "Check the booking payment status before trying again.";
+    if (stillCurrent()) cell.setNote("Payment not confirmed from this edit. "+message);
+    book.toast(message,"Stagebook");
+  }
+}
+function bookingPaymentDate(value,zone) {
+  const dotted = typeof value === "string" && /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value.trim());
+  return bookingDate(dotted ? `${dotted[3]}-${dotted[2]}-${dotted[1]}` : value,zone);
 }
 function bookingHmac(message,props) {
   return Utilities.computeHmacSha256Signature(message,props.getProperty("API_SECRET"))
@@ -951,6 +1007,7 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
   if (modern) {
     ensureBookingActionColumns(sheet);
     ensureBookingScheduleColumns(sheet);
+    ensureBookingPaymentDateColumn(sheet);
     refreshBookingProjection(book,state);
   }
   for (const booking of state.bookings) if (!seen.has(booking.id)) {
@@ -1231,6 +1288,22 @@ function ensureBookingScheduleColumns(sheet) {
   headers.setValues([values]).setFontWeight("bold");
   sheet.getRange("AU:AU").setNumberFormat("hh:mm");
   sheet.getRange("AW:AX").setNumberFormat("hh:mm");
+}
+
+const BOOKING_PAYMENT_DATE_COLUMN = 52;
+const BOOKING_PAYMENT_DATE_HEADER = "Actual payment date";
+
+function ensureBookingPaymentDateColumn(sheet) {
+  if (!bookingWorkflowEnabled(sheet) || typeof sheet.getSheetId !== "function") return;
+  const column = BOOKING_PAYMENT_DATE_COLUMN;
+  const width = sheet.getMaxColumns();
+  if (width < column) sheet.insertColumnsAfter(width,column-width);
+  const header = sheet.getRange(1,column);
+  if (header.getValue() === BOOKING_PAYMENT_DATE_HEADER) return;
+  if (!sheet.getRange("AZ:AZ").isBlank()) return;
+  header.setValue(BOOKING_PAYMENT_DATE_HEADER);
+  header.setFontWeight("bold").setNote("Workbook owner: enter one date in dd.mm.yyyy format after paying all remaining musicians. Each must be ready to pay. The Payment complete checkbox confirms the records were saved.");
+  sheet.getRange("AZ2:AZ").setNumberFormat("dd.mm.yyyy");
 }
 
 const AUDIT_HEADERS = ["Timestamp","Action","Actor","Booking ID","Musician ID"];

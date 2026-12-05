@@ -27,7 +27,10 @@ The Apps Script writes native dates, times and DKK amounts to the generated tabs
 
 ## Development
 
-Run `npm ci`, `npm test` and `npm run build`. The demo works without a workbook and keeps its sample data in memory.
+Run `npm ci` and `npm run verify` for the shared workflow drift check, tests, and build. The demo works without a workbook and keeps its sample data in memory.
+
+- Use [release verification](docs/release-check.md) to compare GitHub, the saved workbook script, and the published Apps Script web app before changing production.
+- Run `npm run test:booking-lifecycle` for the isolated booking-to-payment checks. See [isolated booking QA](docs/isolated-booking-qa.md) for what the test covers and what still needs a real staging workbook and inbox.
 
 ## Privacy and data
 
