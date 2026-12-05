@@ -16,6 +16,7 @@ import {
 } from "@/lib/bookings";
 import { AttendanceEditor } from "./AttendanceEditor";
 import { WorkflowHint } from "./WorkflowHint";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -691,14 +692,14 @@ export default function Bookings({
                 aria-pressed={bookingView === "workbench"}
                 onClick={() => setBookingView("workbench")}
               >
-                Needs action
+                <WorkspaceIcon name="overview" /> Work queue
               </button>
               <button
                 type="button"
                 aria-pressed={bookingView === "calendar"}
                 onClick={() => setBookingView("calendar")}
               >
-                Calendar
+                <WorkspaceIcon name="calendar" /> Calendar
               </button>
             </div>
           )}
@@ -2002,23 +2003,66 @@ function BookingsWorkbench({
   bookings: View[];
   loaded: boolean;
 }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<(typeof workbenchSections)[number]["group"] | null>(null);
   const items = workbenchGroups(bookings);
-  const actionCount = items.filter((item) => item.group !== "waiting").length;
+  const search = query.trim().toLocaleLowerCase();
+  const visible = items.filter(
+    (item) => (!filter || item.group === filter) &&
+      item.booking.act.toLocaleLowerCase().includes(search),
+  );
+  const summaryLabels = { blockers: "Blocked", venue: "Venue action", waiting: "Waiting" };
   return (
-    <div className="booking-workbench" aria-label="Needs action workbench">
-      {loaded && actionCount === 0 && (
-        <p className="booking-workbench-empty">
-          {bookings.length
-            ? "No bookings need venue action right now."
-            : "No bookings yet. Add a booking to get started."}
-        </p>
+    <div className="booking-workbench" aria-label="Booking work queue">
+      {!loaded && <p className="booking-workbench-empty" role="status">Loading bookings…</p>}
+      {loaded && items.length > 0 && (
+        <>
+          <div className="queue-summary" role="group" aria-label="Filter by booking status">
+            {workbenchSections.map(({ group }) => {
+              const count = items.filter((item) => item.group === group).length;
+              return (
+                <button key={group} type="button" className="queue-metric" data-group={group}
+                  aria-pressed={filter === group} onClick={() => setFilter(filter === group ? null : group)}>
+                  <span><i aria-hidden="true" />{summaryLabels[group]}</span>
+                  <strong>{count}</strong>
+                </button>
+              );
+            })}
+          </div>
+          <div className="queue-tools">
+            <label className="queue-search">
+              <WorkspaceIcon name="search" />
+              <input aria-label="Find an active booking" type="search" placeholder="Find an active booking"
+                value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            {(filter || search) && (
+              <button type="button" className="secondary" onClick={() => {setFilter(null); setQuery("");}}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        </>
       )}
+      {loaded && visible.length === 0 && (
+        <div className="booking-workbench-empty" role="status">
+          <WorkspaceIcon name={items.length ? "search" : "calendar"} />
+          <div>
+            <strong>{items.length ? "No matching bookings" : "You’re all caught up"}</strong>
+            <p>{items.length ? "Try another name or clear the filters." : bookings.length
+              ? "Nothing needs attention. Find past bookings in Calendar."
+              : "Add a booking to see its next steps here."}</p>
+          </div>
+        </div>
+      )}
+      <div className="queue-board" data-filtered={Boolean(filter || search) || undefined} hidden={!visible.length}>
       {workbenchSections.map(({ group, heading, description }) => {
-        const entries = items.filter((item) => item.group === group);
-        if (!entries.length) return null;
+        const entries = visible.filter((item) => item.group === group);
+        if (!entries.length && (filter || search)) return null;
         return (
           <section
             className="booking-workbench-group"
+            data-group={group}
+            data-empty={!entries.length || undefined}
             key={group}
             aria-labelledby={"workbench-" + group}
           >
@@ -2028,7 +2072,8 @@ function BookingsWorkbench({
               </h2>
               <p>{description}</p>
             </div>
-            <ul>
+            {!entries.length && <p className="queue-lane-empty">No bookings here.</p>}
+            {entries.length > 0 && <ul>
               {entries.map(({ booking, title, detail, href, cta }) => (
                 <li key={booking.id}>
                   <article className="booking-workbench-card">
@@ -2079,17 +2124,19 @@ function BookingsWorkbench({
                           bookingDestination(booking.id) + "#booking-details"
                         }
                       >
-                        Details
+                        {cta ? "Details" : "View booking"}
+                        <WorkspaceIcon name="arrow" />
                         <span className="sr-only"> for {booking.act}</span>
                       </a>
                     </div>
                   </article>
                 </li>
               ))}
-            </ul>
+            </ul>}
           </section>
         );
       })}
+      </div>
     </div>
   );
 }

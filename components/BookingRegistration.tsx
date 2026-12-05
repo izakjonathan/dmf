@@ -6,7 +6,7 @@ import { money } from "@/lib/model";
 import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";
-import { Brand } from "./Dashboard";
+import { Brand } from "./WorkspaceChrome";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { WorkflowHint } from "./WorkflowHint";

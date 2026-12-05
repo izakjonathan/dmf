@@ -18,7 +18,7 @@ import {
   ContractReceipt,
   ContractTerms,
 } from "./Contract";
-import { Brand } from "./Dashboard";
+import { Brand } from "./WorkspaceChrome";
 import { ViewportTheme } from "./ViewportTheme";
 import { WorkflowHint } from "./WorkflowHint";
 import { PrivacyNotice } from "./PrivacyNotice";
