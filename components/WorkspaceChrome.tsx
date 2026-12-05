@@ -51,6 +51,7 @@ const icons = {
   logout: (
     <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m5-12 4 4-4 4m-6-4h10" />
   ),
+  close: <path d="m6 6 12 12M18 6 6 18" />,
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="5.5" />

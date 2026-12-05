@@ -86,8 +86,7 @@ const pageIcons = {
   Reports: "chart",
   Venue: "settings",
 } as const;
-const pageDescriptions: Record<Page, string> = {
-  Bookings: "See what needs attention and what’s coming up.",
+const pageDescriptions: Record<Exclude<Page, "Bookings">, string> = {
   Payments: "Review what’s due and record payments you’ve made.",
   Contracts: "Review agreements, signatures and signing emails.",
   Overview: "See recent payments and activity across your venue.",
@@ -547,10 +546,12 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
-        <header className="app-masthead">
-          <h1>{page === "Overview" ? "Musician payments" : page}</h1>
-          <p>{pageDescriptions[page]}</p>
-        </header>
+        {page !== "Bookings" && (
+          <header className="app-masthead">
+            <h1>{page === "Overview" ? "Musician payments" : page}</h1>
+            <p>{pageDescriptions[page]}</p>
+          </header>
+        )}
         <section className="content">
           {error && !modal && (
             <p className="error" role="alert">
