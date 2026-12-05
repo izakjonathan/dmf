@@ -102,18 +102,26 @@ function StageMark() {
   );
 }
 
+export function ProgrammeHeader({
+  title,
+  label,
+  tone,
+}: {
+  title: string;
+  label: string;
+  tone: "bookings" | "payments";
+}) {
+  return (
+    <header className="programme-header" data-tone={tone}>
+      <p className="press-label">{label}</p>
+      <h1 className="booking-page-title">{title}</h1>
+    </header>
+  );
+}
+
 export function PressArtwork() {
   return (
     <div className="press-artwork" aria-hidden="true">
-      <svg viewBox="0 0 560 480" preserveAspectRatio="xMidYMid slice" fill="none">
-        <path d="M0 65h560M0 160h560M0 255h560M0 350h560M0 445h560M95 0v480M465 0v480" stroke="currentColor" opacity=".23" />
-        {[206, 192, 178, 164, 150, 136, 122, 108, 94, 80, 66, 52, 38, 24].map(radius => (
-          <circle key={radius} cx="280" cy="250" r={radius} stroke="currentColor" strokeWidth={radius % 4 === 0 ? 1 : 2} />
-        ))}
-        <path d="M-20 354 581 121M-20 371l601-233M-20 388l601-233" stroke="var(--accent)" strokeWidth="12" />
-        <path d="M-20 354 581 121M-20 371l601-233M-20 388l601-233" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="280" cy="250" r="6" fill="currentColor" />
-      </svg>
       <span className="press-artwork-index">STAGEBOOK / LIVE MUSIC</span>
     </div>
   );

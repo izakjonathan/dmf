@@ -16,7 +16,7 @@ import {
 } from "@/lib/bookings";
 import { AttendanceEditor } from "./AttendanceEditor";
 import { WorkflowHint } from "./WorkflowHint";
-import { WorkspaceIcon } from "./WorkspaceChrome";
+import { ProgrammeHeader, WorkspaceIcon } from "./WorkspaceChrome";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -552,7 +552,7 @@ export default function Bookings({
         <>
           {!focusBooking && (
             <div className="booking-command-bar">
-              <header className="press-heading"><h1 className="booking-page-title">Bookings</h1></header>
+              <ProgrammeHeader title="Bookings" label="01 / Live programme" tone="bookings" />
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button">

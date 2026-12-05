@@ -24,7 +24,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
-import { Brand, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, PressArtwork, ProgrammeHeader, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -623,7 +623,7 @@ export default function Dashboard() {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              <header className="press-heading"><h1 className="booking-page-title">Payments</h1></header>
+              <ProgrammeHeader title="Payments" label="02 / Musician fees" tone="payments" />
               {!focusBooking && (
                 <div
                   className="booking-segments booking-workbench-controls payment-tabs"
