@@ -95,7 +95,7 @@ function StageMark() {
       height="34"
       viewBox="0 0 34 34"
     >
-      <rect width="34" height="34" rx="10" fill="currentColor" />
+      <rect width="34" height="34" rx="6" fill="currentColor" />
       <path
         d="M10 19v-4m5 8V11m5 15V8m5 13v-8"
         fill="none"
@@ -103,33 +103,6 @@ function StageMark() {
         strokeWidth="2"
         strokeLinecap="round"
       />
-    </svg>
-  );
-}
-
-export function StageWave() {
-  return (
-    <svg
-      className="stage-wave"
-      aria-hidden="true"
-      width="430"
-      height="240"
-      viewBox="0 0 430 240"
-      fill="none"
-    >
-      {Array.from({ length: 42 }, (_, i) => {
-        const height =
-          12 +
-          Math.abs(Math.sin(i * 0.53)) *
-            (18 + 158 * Math.sin((i / 41) * Math.PI) ** 2);
-        return (
-          <path
-            key={i}
-            d={`M${8 + 10 * i} ${120 - height / 2}v${height}`}
-            opacity={0.28 + i / 65}
-          />
-        );
-      })}
     </svg>
   );
 }
