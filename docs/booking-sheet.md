@@ -12,7 +12,7 @@ Each booking shows its **Workflow status** and, when staff can act, a **Next act
 
 A confirmed performance with an absent musician can proceed to countersigning and payment for the musicians who performed and signed. Keep the affected musician's exception open until its fee has been handled separately or no fee is due. Record the reason and your name under **Details → Resolve performance exception**. Stagebook retains the original attendance and signed records. The booking stays open until outstanding payments and exceptions are resolved.
 
-The **Payment complete** checkbox in column B is a technical output. Record processed payments through the booking's action. If delivery is uncertain, open the affected booking's email details and verify delivery before sharing a replacement link.
+The **Payment complete** checkbox in column B is an output; ticking it does not record a payment. After everyone still owed has actually been paid, the workbook owner can enter the **Actual payment date** in column AZ as `dd.mm.yyyy`. Every remaining musician must be **Ready to pay**. For individual payments, use **Stagebook → Record processed payment** instead. This records money already paid; it does not transfer funds. If email delivery is uncertain, open the affected booking's email details and verify delivery before sharing a replacement link.
 
 ## Work from either surface
 
@@ -92,6 +92,7 @@ The new ticket calculation has its own columns. The original manual entrance inc
 | AW | Soundcheck time | Only when Yes, stored as a time |
 | AX | Ends | Stored as a time; an end earlier than the start is next day |
 | AY | Technical notes | Notes supplied for the venue technician |
+| AZ | Actual payment date | Workbook owner, after paying all remaining ready musicians. |
 
 These columns are appended after the existing booking action columns during
 booking sync. Enter changes in Stagebook while contract terms are open. If an
