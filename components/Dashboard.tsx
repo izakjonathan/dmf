@@ -86,8 +86,7 @@ const pageIcons = {
   Reports: "chart",
   Venue: "settings",
 } as const;
-const pageDescriptions: Record<Exclude<Page, "Bookings">, string> = {
-  Payments: "Review what’s due and record payments you’ve made.",
+const pageDescriptions: Record<Exclude<Page, "Bookings" | "Payments">, string> = {
   Contracts: "Review agreements, signatures and signing emails.",
   Overview: "See recent payments and activity across your venue.",
   Musicians: "Find and manage your musician records.",
@@ -125,6 +124,7 @@ export default function Dashboard() {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>("Bookings");
+  const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [mode, setMode] = useState<
     "loading" | "connect" | "setup" | "login" | "app"
   >("loading");
@@ -218,6 +218,7 @@ export default function Dashboard() {
     }
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     setPage(next);
+    if (next === "Payments") setPaymentView("queue");
     window.scrollTo(0, 0);
     document.getElementById("workspace-content")?.focus({ preventScroll: true });
     setSearch("");
@@ -546,7 +547,7 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {page !== "Bookings" && (
+        {page !== "Bookings" && page !== "Payments" && (
           <header className="app-masthead">
             <h1>{page === "Overview" ? "Musician payments" : page}</h1>
             <p>{pageDescriptions[page]}</p>
@@ -634,36 +635,66 @@ export default function Dashboard() {
             </>
           )}
           {page === "Payments" && (
-            <section aria-label="Payment history">
-              <Bookings
-                payments
-                focusBooking={focusBooking}
-                onPaid={() => void loadWorkspace()}
-              />
-              <div className="section-title booking-date">
-                <h2>Payment history</h2>
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => setModal({ kind: "payment" })}
+            <section className="payments-page" aria-label="Payments">
+              <h1 className="booking-page-title">Payments</h1>
+              {!focusBooking && (
+                <div
+                  className="booking-segments booking-workbench-controls payment-tabs"
+                  role="group"
+                  aria-label="Payment sections"
                 >
-                  Record other payment
-                </button>
-              </div>
-              <input
-                className="search"
-                placeholder="Search payments"
-                aria-label="Search payments"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              {history.length || !search.trim() ? (
-                <Payments
-                  rows={history}
-                  onVoid={(payment) => setModal({ kind: "void", payment })}
+                  <button
+                    type="button"
+                    aria-pressed={paymentView === "queue"}
+                    onClick={() => setPaymentView("queue")}
+                  >
+                    Queue
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={paymentView === "history"}
+                    onClick={() => setPaymentView("history")}
+                  >
+                    History
+                  </button>
+                </div>
+              )}
+              {focusBooking || paymentView === "queue" ? (
+                <Bookings
+                  payments
+                  focusBooking={focusBooking}
+                  onPaid={() => void loadWorkspace()}
                 />
               ) : (
-                <p>No payments match your search.</p>
+                <section
+                  className="payment-history"
+                  aria-label="Payment history"
+                >
+                  <div className="payment-history-tools">
+                    <input
+                      className="search"
+                      placeholder="Search payments"
+                      aria-label="Search payments"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => setModal({ kind: "payment" })}
+                    >
+                      Record other payment
+                    </button>
+                  </div>
+                  {history.length || !search.trim() ? (
+                    <Payments
+                      rows={history}
+                      onVoid={(payment) => setModal({ kind: "void", payment })}
+                    />
+                  ) : (
+                    <p>No payments match your search.</p>
+                  )}
+                </section>
               )}
             </section>
           )}
