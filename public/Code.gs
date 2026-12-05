@@ -455,11 +455,15 @@ function writeWorkbook(book,state,audit = [],extraRequests = []) {
     try { refreshBookingProjection(book,state); }
     catch (error) { console.warn("Booking projection will be retried."); }
   }
+  maybeRefreshStagebookDashboard(book,state);
 }
 
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("Stagebook")
+    .addItem("New booking", "showStagebookNewBooking")
+    .addItem("Open dashboard", "openStagebookDashboard")
+    .addSeparator()
     .addItem("Open selected booking", "openSelectedBooking")
     .addItem("Confirm performance", "confirmSelectedPerformance")
     .addItem("Review and sign contracts", "reviewAndSendBookingContracts")
@@ -788,30 +792,51 @@ function recordBookingPaymentDate(event) {
   const id = bookingId();
   const zone = book.getSpreadsheetTimeZone();
   const paidOn = bookingPaymentDate(cell.getValue(),zone);
-  const stillCurrent = () => bookingId() === id && bookingPaymentDate(cell.getValue(),zone) === paidOn;
+  const originalValue = cell.getValue();
+  const originalFormula = cell.getFormula();
+  const stillCurrent = () => bookingId() === id && bookingPaymentDate(cell.getValue(),zone) === paidOn &&
+    (paidOn || String(cell.getValue()) === String(originalValue)) && cell.getFormula() === originalFormula;
+  let submitted = false;
+  let confirmed = false;
+  let notRecorded = "Not recorded · Check the booking and try again.";
   try {
     const owner = book.getOwner()?.getEmail();
     const editor = event.user?.getEmail() || Session.getActiveUser().getEmail();
-    if (!owner || editor.toLowerCase() !== owner.toLowerCase())
+    if (!owner || editor.toLowerCase() !== owner.toLowerCase()) {
+      notRecorded = "Not recorded · Workbook owner only.";
       throw Error("Only the workbook owner can record payments here.");
-    if (!paidOn || cell.getFormula()) throw Error("Enter an actual payment date in dd.mm.yyyy format.");
-    if (paidOn > Utilities.formatDate(new Date(),zone,"yyyy-MM-dd"))
+    }
+    if (!paidOn || originalFormula) {
+      notRecorded = "Not recorded · Enter a date as dd.mm.yyyy (no formula).";
+      throw Error("Enter an actual payment date in dd.mm.yyyy format.");
+    }
+    if (paidOn > Utilities.formatDate(new Date(),zone,"yyyy-MM-dd")) {
+      notRecorded = "Not recorded · Date is in the future.";
       throw Error("The actual payment date cannot be in the future.");
+    }
     if (!/^[a-f0-9-]{36}$/i.test(id)) throw Error("Wait for the booking row to sync, then enter the date again.");
     const details = requestSheetApproval({action:"paymentsReview",id},props);
-    if (paidOn < details.date) throw Error("The payment date cannot be before the performance.");
+    if (paidOn < details.date) {
+      notRecorded = "Not recorded · Date is before the performance.";
+      throw Error("The payment date cannot be before the performance.");
+    }
     const state = readStoredState(book);
     const booking = state.bookings.find(item=>item.id===id);
     const paid = new Set(state.payments.filter(payment=>!payment.voidReason).map(payment=>payment.id));
     const unpaid = booking?.members.filter(member=>!paid.has(member.paymentId)) || [];
     const ready = new Set(details.ready.map(member=>member.id));
     if (booking?.members.length !== booking?.expectedMembers || !unpaid.length ||
-        unpaid.length !== ready.size || unpaid.some(member=>!ready.has(member.id)))
+        unpaid.length !== ready.size || unpaid.some(member=>!ready.has(member.id))) {
+      notRecorded = "Not recorded · Not all remaining musicians are ready.";
       throw Error("Every remaining musician must be ready. To record individual payments use Stagebook → Record processed payment.");
+    }
     if (!stillCurrent() || cell.getFormula()) return;
+    submitted = true;
     const result = requestSheetApproval({action:"recordPayment",id,review:details.review,
       signer:"Workbook owner",selection:"all",paidOn,accepted:true},props);
+    confirmed = true;
     if (stillCurrent() && !cell.getFormula()) {
+      writeStagebookPaymentResult(sheet,row,props,"Recorded · "+unpaid.length+" payment(s)");
       cell.setValue(sheetValue(paidOn,DATE_FORMAT,zone).numberValue);
       cell.setNumberFormat("dd.mm.yyyy");
       cell.setNote(result.message);
@@ -819,8 +844,12 @@ function recordBookingPaymentDate(event) {
     book.toast(result.message,"Stagebook");
   } catch (error) {
     const message = error.message || "Check the booking payment status before trying again.";
-    if (stillCurrent()) cell.setNote("Payment not confirmed from this edit. "+message);
-    book.toast(message,"Stagebook");
+    if (!confirmed && stillCurrent()) {
+      writeStagebookPaymentResult(sheet,row,props,submitted ?
+        "Not confirmed · Check Payments before retrying." : notRecorded);
+      cell.setNote("Payment not confirmed from this edit. "+message);
+    }
+    book.toast(confirmed ? "Payment recorded. Open Payments to verify." : message,"Stagebook");
   }
 }
 function bookingPaymentDate(value,zone) {
@@ -863,7 +892,7 @@ function syncAndQueueBookingMail(book,state,props) {
     const audit = (state.bookings || []).filter(b=>!known.has(b.id))
       .map(b=>auditRow("Booking created","admin",b.id));
     writeBookingState(book,state,audit);
-  }
+  } else maybeRefreshStagebookDashboard(book,state,props);
 }
 function bookingDate(value,zone) {
   if (value instanceof Date && !isNaN(value.getTime())) return Utilities.formatDate(value,zone,"yyyy-MM-dd");
@@ -1206,19 +1235,12 @@ function refreshBookingProjection(book,state) {
     if (!booking) return;
     if (actions) {
       const stage = bookingStage(state,booking);
-      const next = {
-        confirm:["Confirm performance","booking"],
-        sign:["Review and sign","review"],
-        pay:["Mark paid","bookingPayments"],
-        issue:["Issue signing requests","booking"],
-        details:["Review issue","booking"]
-      }[stage.action];
-      const url = next ? "https://dmf-eta.vercel.app/?"+next[1]+"="+booking.id : "";
+      const next = stagebookBookingAction(booking,stage);
       const label = stage.label+(stage.reason ? " · "+stage.reason : "");
       sheet.getRange(index+2,44).setValue(label);
       const cell = sheet.getRange(index+2,45);
-      if (url && /^[a-f0-9-]{36}$/i.test(booking.id))
-        cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next[0]).setLinkUrl(url).build());
+      if (stage.action!=="none" && next.url)
+        cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next.label).setLinkUrl(next.url).build());
       else cell.clearContent();
     }
     if (scheduleColumns) {
@@ -1304,6 +1326,312 @@ function ensureBookingPaymentDateColumn(sheet) {
   header.setValue(BOOKING_PAYMENT_DATE_HEADER);
   header.setFontWeight("bold").setNote("Workbook owner: enter one date in dd.mm.yyyy format after paying all remaining musicians. Each must be ready to pay. The Payment complete checkbox confirms the records were saved.");
   sheet.getRange("AZ2:AZ").setNumberFormat("dd.mm.yyyy");
+}
+
+const STAGEBOOK_DASHBOARD_NAME = "Stagebook Dashboard";
+const STAGEBOOK_DASHBOARD_ID = "STAGEBOOK_DASHBOARD_SHEET_ID";
+const STAGEBOOK_PAYMENT_RESULT_KEY = "STAGEBOOK_PAYMENT_RESULT_COLUMN";
+const STAGEBOOK_PAYMENT_RESULT_HEADER = "Payment entry result";
+const STAGEBOOK_BOOKING_ACTIONS = {
+  confirm:["Confirm performance","booking"],
+  sign:["Review and sign","review"],
+  pay:["Record payment","bookingPayments"],
+  issue:["Issue signing requests","booking"],
+  details:["Review issue","booking"]
+};
+
+function stagebookBookingAction(booking,stage) {
+  if (!/^[a-f0-9-]{36}$/i.test(booking.id)) return {label:"",url:""};
+  const [label,page] = STAGEBOOK_BOOKING_ACTIONS[stage.action] || ["Open booking","booking"];
+  return {label,url:"https://dmf-eta.vercel.app/?"+page+"="+booking.id};
+}
+
+function requireStagebookBookingSheet(book,props) {
+  if (!book || book.getId() !== props.getProperty("SPREADSHEET_ID"))
+    throw Error("Open the workbook connected to Stagebook.");
+  const sheet = book.getSheetByName("Bookings");
+  if (!sheet || !modernBookingSheet(sheet) || !bookingWorkflowEnabled(sheet))
+    throw Error("Use the current Bookings layout before enabling this feature.");
+  const values = sheet.getRange(1,1,1,BOOKING_OPERATIONS_HEADERS.length).getValues()[0];
+  const workflow = sheet.getRange(1,30,1,BOOKING_WORKFLOW_HEADERS.length).getValues()[0];
+  if (!BOOKING_OPERATIONS_HEADERS.every((header,index)=>values[index]===header ||
+      (BOOKING_OPERATIONS_HEADER_ALIASES[header] && values[index]===BOOKING_OPERATIONS_HEADER_ALIASES[header])) ||
+      !BOOKING_WORKFLOW_HEADERS.every((header,index)=>workflow[index]===header))
+    throw Error("The Bookings columns do not match Stagebook. Do not move or rename them.");
+  return sheet;
+}
+
+function openStagebookDashboard() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const id = PropertiesService.getScriptProperties().getProperty(STAGEBOOK_DASHBOARD_ID);
+  const dashboard = book?.getSheetByName(STAGEBOOK_DASHBOARD_NAME);
+  if (!id || !dashboard || String(dashboard.getSheetId())!==id) {
+    SpreadsheetApp.getUi().alert("Ask the workbook owner to install Stagebook Sheet views.");
+    return;
+  }
+  book.setActiveSheet(dashboard);
+}
+
+function showStagebookNewBooking() {
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(stagebookNewBookingHtml(Utilities.getUuid())).setTitle("New Stagebook booking"));
+}
+
+function stagebookNewBookingHtml(requestId) {
+  return `<!doctype html><html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>body{font:14px/1.45 system-ui,sans-serif;color:#14251e;margin:16px}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 12px}label{display:block;font-weight:600;margin:0 0 9px}input{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:8px;border:1px solid #799286;border-radius:4px;font:inherit;color:inherit}button{padding:9px 14px;font:inherit;font-weight:600;background:#19523d;color:white;border:0;border-radius:4px}button:disabled{opacity:.55}#status{margin-top:10px}a{color:#174a35}</style></head>
+  <body><h1>New booking</h1><p>Enter all seven fields. For free entry use 0. Saving queues the contact invitation.</p>
+  <form id="new-booking"><label>Show date<input type="date" name="date" required></label>
+  <label>Act or band name<input name="act" maxlength="300" required></label>
+  <label>Contact name<input name="contactName" autocomplete="name" maxlength="300" required></label>
+  <label>Contact email<input type="email" name="contactEmail" autocomplete="email" maxlength="254" required></label>
+  <label>Responsible booker<input name="booker" maxlength="300" required></label>
+  <label>Ticket price (DKK)<input name="ticketPrice" inputmode="decimal" maxlength="10" required></label>
+  <label>Fee per musician (DKK)<input name="fee" inputmode="decimal" maxlength="10" required></label>
+  <button type="submit">Save booking</button><p id="status" role="status" aria-live="polite"></p>
+  <a id="open-booking" target="_blank" rel="noopener" hidden>Open booking in Stagebook</a></form>
+  <script>
+    const form=document.querySelector('form'), button=form.querySelector('button'), status=document.querySelector('#status');
+    form.addEventListener('submit', function(event){
+      event.preventDefault();
+      if(button.disabled)return;
+      const fields=Object.fromEntries(new FormData(form));
+      fields.requestId=${JSON.stringify(requestId)};
+      button.disabled=true; status.textContent='Saving…';
+      const finish=function(result){
+        status.textContent=result.message;
+        if(!result.ok){button.disabled=false;return;}
+        for(const input of form.querySelectorAll('input'))input.disabled=true;
+        const link=document.querySelector('#open-booking');
+        link.href='https://dmf-eta.vercel.app/?booking='+encodeURIComponent(fields.requestId);link.hidden=false;
+      };
+      google.script.run.withSuccessHandler(finish).withFailureHandler(function(){
+        finish({ok:false,message:'Save not confirmed. Retry in this form so Stagebook can reuse the same booking.'});
+      }).saveStagebookSidebarBooking(fields);
+    });
+  </script></body></html>`;
+}
+
+function stagebookSidebarInput(fields) {
+  const clean = (key,max) => {
+    const value = typeof fields?.[key]==="string" ? fields[key].trim() : "";
+    if (!value || value.length>max || value.startsWith("=") || /[\u0000-\u001f]/.test(value))
+      throw Error("Check the required booking fields.");
+    return value;
+  };
+  const decimal = (key,allowZero) => {
+    const value = typeof fields?.[key]==="string" ? fields[key].trim() : "";
+    const parts = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(value);
+    const amount = parts ? Number(parts[1])*100 + Number((parts[2] || "").padEnd(2,"0")) : -1;
+    if (amount < (allowZero ? 0 : 1) || amount > 100000000)
+      throw Error(allowZero ? "Enter a ticket price in DKK (0 for free entry)." : "Enter the agreed fee per musician in DKK.");
+    return amount;
+  };
+  const date = bookingDate(clean("date",10),"");
+  if (!date) throw Error("Enter a valid show date.");
+  const contactEmail = clean("contactEmail",254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw Error("Enter a valid contact email.");
+  const requestId = clean("requestId",36);
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId))
+    throw Error("Reopen the New booking form and try again.");
+  return {requestId,date,contactEmail,contactName:clean("contactName",300),act:clean("act",300),
+    booker:clean("booker",300),ticketPrice:decimal("ticketPrice",true),fee:decimal("fee",false)};
+}
+
+function saveStagebookSidebarBooking(fields) {
+  let data, book, props, sheet;
+  try {
+    data = stagebookSidebarInput(fields);
+    book = SpreadsheetApp.getActiveSpreadsheet();
+    props = PropertiesService.getScriptProperties();
+    sheet = requireStagebookBookingSheet(book,props);
+  } catch (error) {
+    return {ok:false,message:error.message};
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return {ok:false,message:"Stagebook is busy. Retry in this same form."};
+  try {
+    const state = readStoredState(book);
+    if (!state?.auth) return {ok:false,message:"Stagebook setup is incomplete. Ask the venue administrator."};
+    appendStagebookBooking(book,sheet,data);
+    SpreadsheetApp.flush();
+    syncAndQueueBookingMail(book,state,props);
+    const booking = state.bookings?.find(item=>item.id===data.requestId);
+    if (!booking || booking.sourceError)
+      return {ok:false,message:"Save not confirmed. Check the Bookings row and retry in this same form."};
+    const invitation = state.bookingMail?.find(mail=>mail.bookingId===booking.id && mail.kind==="invitation" && currentBookingMail(mail,booking));
+    return {ok:true,message:invitation?.status==="sent" ? "Booking saved. The invitation was sent." :
+      invitation?.status==="pending" ? "Booking saved. The invitation is queued." : "Booking saved. Check its email status in Stagebook."};
+  } catch (error) {
+    return {ok:false,message:"Save not confirmed. Retry in this form so Stagebook can reuse the same booking."};
+  } finally { lock.releaseLock(); }
+}
+
+// Optional owner-only installation. No sync, mail, payment, row reordering or trigger changes.
+function installStagebookSheetViews() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const props = PropertiesService.getScriptProperties();
+  const bookings = requireStagebookBookingSheet(book,props);
+  const owner = book.getOwner()?.getEmail();
+  if (!owner || Session.getActiveUser().getEmail().toLowerCase() !== owner.toLowerCase())
+    throw Error("Only the workbook owner can install Stagebook Sheet views.");
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw Error("Stagebook is busy. Run the installer again in a moment.");
+  try {
+    if (bookings.getMaxColumns() < BOOKING_PAYMENT_DATE_COLUMN ||
+        bookings.getRange(1,BOOKING_PAYMENT_DATE_COLUMN).getValue() !== BOOKING_PAYMENT_DATE_HEADER)
+      throw Error("The current AZ Actual payment date column is required before installation.");
+    const currentId = props.getProperty(STAGEBOOK_DASHBOARD_ID);
+    let dashboard = book.getSheetByName(STAGEBOOK_DASHBOARD_NAME);
+    if (dashboard && String(dashboard.getSheetId()) !== currentId)
+      throw Error("A tab named Stagebook Dashboard already exists. The installer will not overwrite it.");
+    if (!dashboard && currentId && book.getSheets().some(sheet=>String(sheet.getSheetId())===currentId))
+      throw Error("The managed Stagebook Dashboard was renamed. Restore that name before reinstalling.");
+    if (!dashboard) {
+      dashboard = book.insertSheet(STAGEBOOK_DASHBOARD_NAME);
+      props.setProperty(STAGEBOOK_DASHBOARD_ID,String(dashboard.getSheetId()));
+    }
+    const label = "Stagebook-managed dashboard; read-only for staff";
+    const protection = dashboard.getProtections(SpreadsheetApp.ProtectionType.SHEET).find(item=>item.getDescription()===label) ||
+      dashboard.protect().setDescription(label);
+    protection.setWarningOnly(false).setUnprotectedRanges([]);
+    protection.addEditor(owner);
+    const others = protection.getEditors().filter(user=>user.getEmail().toLowerCase()!==owner.toLowerCase());
+    if (others.length) protection.removeEditors(others);
+    if (protection.canDomainEdit()) protection.setDomainEdit(false);
+    dashboard.setFrozenRows(2);
+    [108,200,145,176,258,150,158].forEach((width,index)=>dashboard.setColumnWidth(index+1,width));
+    installStagebookPaymentResultColumn(bookings,props);
+    styleStagebookBookingHeaders(bookings);
+    refreshStagebookDashboard(book,readStoredState(book) || {bookings:[]},props);
+  } finally { lock.releaseLock(); }
+}
+
+function styleStagebookBookingHeaders(sheet) {
+  const required = sheet.getRangeList(["A1","C1:D1","J1","L1","S1","AD1"]);
+  const staff = sheet.getRangeList(["E1","H1","M1:R1","U1:V1","AE1:AF1","AZ1"]);
+  const output = sheet.getRangeList(["B1","F1:G1","I1","K1","T1","W1:AC1","AG1:AY1"]);
+  required.setBackground("#dcefe1").setFontColor("#163d2a").setFontWeight("bold");
+  staff.setBackground("#dfebf7").setFontColor("#233d56").setFontWeight("bold");
+  output.setBackground("#e8edf0").setFontColor("#26343d").setFontWeight("bold");
+}
+
+function stagebookPaymentResultColumn(sheet,props) {
+  if (typeof sheet.getMaxColumns!=="function") return 0;
+  const column = Number(props.getProperty(STAGEBOOK_PAYMENT_RESULT_KEY));
+  return Number.isInteger(column) && column > BOOKING_PAYMENT_DATE_COLUMN && column <= sheet.getMaxColumns() &&
+    sheet.getRange(1,column).getValue() === STAGEBOOK_PAYMENT_RESULT_HEADER ? column : 0;
+}
+
+function installStagebookPaymentResultColumn(sheet,props) {
+  const old = props.getProperty(STAGEBOOK_PAYMENT_RESULT_KEY);
+  if (old) {
+    if (!stagebookPaymentResultColumn(sheet,props))
+      throw Error("The existing payment result column changed. Restore its header and position before reinstalling.");
+    return;
+  }
+  if (sheet.getMaxColumns() < BOOKING_PAYMENT_DATE_COLUMN ||
+      sheet.getRange(1,BOOKING_PAYMENT_DATE_COLUMN).getValue() !== BOOKING_PAYMENT_DATE_HEADER)
+    throw Error("The existing AZ Actual payment date column is required. Do not overwrite any staff column.");
+  let column = Math.max(BOOKING_PAYMENT_DATE_COLUMN + 1,sheet.getLastColumn() + 1);
+  const width = sheet.getMaxColumns();
+  // Don't adopt an existing column if it has cell values, notes, or a column group.
+  if (column <= width) {
+    const candidate = sheet.getRange(1,column,sheet.getMaxRows(),1);
+    if (!candidate.isBlank() || candidate.getNotes().some(row=>Boolean(row[0])) || sheet.getColumnGroupDepth(column))
+      column = width + 1;
+  }
+  if (column > width) sheet.insertColumnsAfter(width,column-width);
+  sheet.getRange(1,column).setValue(STAGEBOOK_PAYMENT_RESULT_HEADER)
+    .setBackground("#e8edf0").setFontColor("#26343d").setFontWeight("bold")
+    .setNote("Stagebook output for single-cell edits to AZ. The checkbox in B still reflects the payment records.");
+  props.setProperty(STAGEBOOK_PAYMENT_RESULT_KEY,String(column));
+}
+
+function writeStagebookPaymentResult(sheet,row,props,status) {
+  try {
+    const column = stagebookPaymentResultColumn(sheet,props);
+    if (!column || !status) return;
+    const colors = status.startsWith("Recorded") ? ["#d9eee2","#143b2c"] :
+      status.startsWith("Not confirmed") ? ["#fff0cf","#583706"] : ["#f1e7e5","#583426"];
+    sheet.getRange(row,column).setValue(status).setBackground(colors[0]).setFontColor(colors[1]);
+  } catch (error) { console.warn("Stagebook payment entry result could not be displayed."); }
+}
+
+function stagebookDashboardRows(state,date) {
+  const groups = [
+    {label:"Needs action",items:[]},
+    {label:"Upcoming",items:[]},
+    {label:"Ready to pay",items:[]}
+  ];
+  const paidByBooking = new Map(), paidById = new Map();
+  for (const payment of state.payments || []) {
+    if (payment.voidReason || payment.kind!=="Payment") continue;
+    const paidOn = bookingDate(payment.paidOn,"");
+    if (!paidOn) continue;
+    if (payment.id) paidById.set(payment.id,paidOn);
+    if (payment.bookingId && paidOn > (paidByBooking.get(payment.bookingId) || ""))
+      paidByBooking.set(payment.bookingId,paidOn);
+  }
+  const bookings = (state.bookings || []).filter(booking=>!booking.cancelled && !booking.retentionArchived)
+    .sort((a,b)=>a.date.localeCompare(b.date) || String(a.act || "").localeCompare(String(b.act || "")));
+  for (const booking of bookings) {
+    const stage = bookingStage(state,booking);
+    const lastPayment = booking.members.reduce((latest,member)=>{
+      const date = paidById.get(member.paymentId) || "";
+      return date > latest ? date : latest;
+    },paidByBooking.get(booking.id) || "");
+    const item = {booking,stage,lastPayment,action:stagebookBookingAction(booking,stage)};
+    if (stage.action==="pay") groups[2].items.push(item);
+    else if (stage.action!=="none") groups[0].items.push(item);
+    if (booking.date>=date && stage.label!=="Complete") groups[1].items.push(item);
+  }
+  return groups;
+}
+
+function refreshStagebookDashboard(book,state,props) {
+  const id = props.getProperty(STAGEBOOK_DASHBOARD_ID);
+  if (!id) return;
+  const dashboard = book.getSheetByName(STAGEBOOK_DASHBOARD_NAME);
+  if (!dashboard || String(dashboard.getSheetId())!==id) return;
+  const date = Utilities.formatDate(new Date(),book.getSpreadsheetTimeZone(),"yyyy-MM-dd");
+  const groups = stagebookDashboardRows(state,date);
+  const colCount = 7, cells = [], backgrounds = [], foregrounds = [], weights = [];
+  const add = (values,style,statusColor) => {
+    const fill = style==="section" ? "#dcebe1" : style==="header" ? "#eff2f4" : style==="title" ? "#15563e" : "#ffffff";
+    cells.push(Array.from({length:colCount},(_,i)=>{
+      const value = values[i] || "";
+      const builder = SpreadsheetApp.newRichTextValue().setText(typeof value==="string" ? value : value.label);
+      if (value.url) builder.setLinkUrl(value.url);
+      return builder.build();
+    }));
+    backgrounds.push(Array.from({length:colCount},(_,i)=>i===3 && statusColor ? statusColor : fill));
+    foregrounds.push(Array(colCount).fill(style==="title" ? "#ffffff" : "#26343d"));
+    weights.push(Array(colCount).fill(style ? "bold" : "normal"));
+  };
+  add(["Stagebook Dashboard","","","","Generated view. Edit bookings on the Bookings tab."],"title");
+  add(["Date","Act","Booker","Workflow status","Reason","Last payment date","Next action"],"header");
+  groups.forEach(group=>{
+    add([group.label+" ("+group.items.length+")"],"section");
+    if (!group.items.length) add(["No bookings"]);
+    group.items.forEach(({booking,stage,lastPayment,action})=>{
+      const color = stage.action==="pay" ? "#ddf0e2" :
+        stage.label==="Needs attention" ? "#fff0cf" : stage.action==="none" ? "#eff2f4" : "#deebf7";
+      const displayDate = date => date ? date.split("-").reverse().join(".") : "";
+      add([displayDate(booking.date),String(booking.act || ""),String(booking.operations?.booker || ""),
+        stage.label,stage.reason || "",displayDate(lastPayment),action],undefined,color);
+    });
+  });
+  const oldRows = dashboard.getLastRow(), maxRows = dashboard.getMaxRows();
+  if (cells.length > maxRows) dashboard.insertRowsAfter(maxRows,cells.length-maxRows);
+  const output = dashboard.getRange(1,1,cells.length,colCount);
+  output.setRichTextValues(cells).setBackgrounds(backgrounds).setFontColors(foregrounds).setFontWeights(weights).setWrap(true);
+  if (oldRows > cells.length)
+    dashboard.getRange(cells.length+1,1,oldRows-cells.length,colCount).clearContent().clearFormat();
+}
+
+function maybeRefreshStagebookDashboard(book,state,props) {
+  try { refreshStagebookDashboard(book,state,props || PropertiesService.getScriptProperties()); }
+  catch (error) { console.warn("Stagebook Dashboard projection will be retried."); }
 }
 
 const AUDIT_HEADERS = ["Timestamp","Action","Actor","Booking ID","Musician ID"];

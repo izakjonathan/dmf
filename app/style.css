@@ -1706,3 +1706,192 @@ input[type="time"]::-webkit-date-and-time-value {
   gap: .25rem;
   overflow-wrap: anywhere;
 }
+
+/* Stagebook booking workbench and job-first phone views. */
+.booking-workbench-controls {
+  width: fit-content;
+  margin-block: 0 18px;
+}
+.booking-workbench-controls > button { min-height: 44px; }
+.booking-workbench {
+  display: grid;
+  gap: 20px;
+}
+.booking-workbench-group { min-width: 0; }
+.booking-workbench-heading { margin-block-end: 8px; }
+.booking-workbench-heading h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font: 650 1.15rem/1.2 var(--sans);
+}
+.booking-workbench-heading small {
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.booking-workbench-heading p,
+.booking-workbench-card-heading p,
+.booking-workbench-card-step p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.booking-workbench-group > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.booking-workbench-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 7px;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid var(--booking-edge);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--booking-card);
+}
+.booking-workbench-card-heading,
+.night-job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.booking-workbench-card-heading h3,
+.night-job-head h2 {
+  margin: 0;
+  font: 650 1rem/1.2 var(--sans);
+  overflow-wrap: anywhere;
+}
+.booking-workbench-card-step strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 630;
+}
+.booking-workbench-card-step span { display: block; }
+.booking-workbench-card-links,
+.booking-focus-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.booking-workbench-card-links > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.booking-workbench-card-links > .secondary,
+.booking-confirm-step > summary {
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: var(--ink);
+  color: var(--background);
+  text-decoration: none;
+}
+.booking-workbench-card-links .sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.booking-workbench-empty {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.booking-confirm-step > summary {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+.booking-confirm-step[open] > summary { margin-block-end: 8px; }
+.booking-confirm-step > .link { margin-block-start: 4px; }
+
+.night-shift .night-job-card { padding: 14px; }
+.night-job-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-block-start: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.night-job-schedule > strong { font-size: 1.15rem; }
+.night-job-schedule small { margin-inline-start: 6px; font-size: .75rem; }
+.night-job-meta {
+  margin: 3px 0 0;
+  color: var(--muted);
+}
+.night-job-notes { margin-top: 6px; }
+.night-job-notes p { margin-block: 4px; }
+.night-job-actions { margin-top: 10px; }
+.night-job-actions > details { margin-top: 5px; }
+.night-job-actions summary,
+.night-job-notes > summary,
+.booking-optional-fields > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.night-job-actions form { margin-top: 5px; }
+.booking-registration-venue { margin-block: 4px 0; }
+.booking-share-panel > h2 { margin-block-start: 0; }
+.booking-share-panel > .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: 10px;
+}
+.booking-manual-link { margin-block: 8px; }
+.booking-optional-fields {
+  margin-block: 10px;
+  border-block-start: 1px solid var(--rule);
+}
+.booking-signature-fields { margin-block-start: 14px; }
+.booking-job-button,
+.night-job-actions button { min-height: 44px; }
+
+@media (max-width: 600px) {
+  .booking-workbench-controls { width: 100%; }
+  .booking-workbench-controls > button { flex: 1; }
+  .booking-job-form input:not([type="checkbox"]),
+  .booking-job-form select,
+  .booking-job-form textarea,
+  .booking-manual-link input {
+    font-size: 16px;
+  }
+  .booking-job-button,
+  .night-job-actions button { width: 100%; }
+  .booking-share-panel > .link { margin-inline-start: 0; }
+}
+
+.booking-registration .registration-intro h1,
+.musician-signing .registration-intro h1 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .booking-registration .registration-intro header,
+  .musician-signing .registration-intro header {
+    margin-bottom: 12px;
+  }
+  .booking-registration .registration-intro .gate-inner,
+  .musician-signing .registration-intro .gate-inner {
+    padding-bottom: 8px;
+  }
+  .booking-registration .registration-content,
+  .musician-signing .registration-content { padding-top: 8px; }
+}

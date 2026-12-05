@@ -875,7 +875,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     allMusiciansPaid: false,
     workflow: "Ready to pay",
     action: {
-      text: "Mark paid",
+      text: "Record payment",
       url: "https://dmf-eta.vercel.app/?bookingPayments=" + bookingId,
     },
   });
