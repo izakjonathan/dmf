@@ -482,7 +482,12 @@ export default function Bookings({
           {notice}
         </p>
       )}
-      {!loaded && <p>Loading bookings…</p>}
+      {focusBooking && !payments && !contracts && (
+        <h1 className="booking-page-title">Booking</h1>
+      )}
+      {!loaded && (payments || contracts || calendarVisible) && (
+        <p role="status">Loading bookings…</p>
+      )}
       {focusBooking && (
         <p className="booking-focus-links">
           {payments && focusedDate && (
@@ -540,26 +545,7 @@ export default function Bookings({
         <>
           {!focusBooking && (
             <div className="booking-command-bar">
-              <div
-                className="booking-segments booking-workbench-controls"
-                role="group"
-                aria-label="Bookings sections"
-              >
-                <button
-                  type="button"
-                  aria-pressed={bookingView === "workbench"}
-                  onClick={() => setBookingView("workbench")}
-                >
-                  Work queue
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={bookingView === "calendar"}
-                  onClick={() => setBookingView("calendar")}
-                >
-                  Calendar
-                </button>
-              </div>
+              <h1 className="booking-page-title">Bookings</h1>
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button">
@@ -685,15 +671,6 @@ export default function Bookings({
                     type="button"
                     popoverTarget="booking-options"
                     popoverTargetAction="hide"
-                    onClick={() => void load()}
-                    disabled={busy}
-                  >
-                    Refresh view
-                  </button>
-                  <button
-                    type="button"
-                    popoverTarget="booking-options"
-                    popoverTargetAction="hide"
                     onClick={() => void act("sync")}
                     disabled={busy}
                   >
@@ -704,8 +681,37 @@ export default function Bookings({
                       Open booking sheet
                     </a>
                   )}
+                  <button
+                    type="button"
+                    popoverTarget="booking-options"
+                    popoverTargetAction="hide"
+                    onClick={() => void load()}
+                    disabled={busy}
+                  >
+                    Refresh view
+                  </button>
                   {updated && <small>Updated {updated}</small>}
                 </div>
+              </div>
+              <div
+                className="booking-segments booking-workbench-controls"
+                role="group"
+                aria-label="Bookings sections"
+              >
+                <button
+                  type="button"
+                  aria-pressed={bookingView === "workbench"}
+                  onClick={() => setBookingView("workbench")}
+                >
+                  To do
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={bookingView === "calendar"}
+                  onClick={() => setBookingView("calendar")}
+                >
+                  Calendar
+                </button>
               </div>
             </div>
           )}
@@ -1984,23 +1990,19 @@ export default function Bookings({
     </section>
   );
 }
-const workbenchSections = [
-  {
-    group: "blockers",
-    heading: "Blocked",
-    description: "These bookings need a fix before they can progress.",
-  },
-  {
-    group: "venue",
-    heading: "Ready for the venue",
-    description: "Take the next step for these bookings.",
-  },
-  {
-    group: "waiting",
-    heading: "Waiting on others or show day",
-    description: "No venue action is required right now.",
-  },
-] as const;
+const queueDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function queueDateLabel(date: string) {
+  const value = new Date(date + "T00:00:00Z");
+  return Number.isNaN(value.getTime())
+    ? "Date pending"
+    : queueDate.format(value);
+}
 
 function BookingsWorkbench({
   bookings,
@@ -2010,182 +2012,169 @@ function BookingsWorkbench({
   loaded: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<
-    (typeof workbenchSections)[number]["group"] | null
-  >(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   const items = workbenchGroups(bookings);
   const search = query.trim().toLocaleLowerCase();
-  const visible = items.filter(
-    (item) =>
-      (!filter || item.group === filter) &&
-      item.booking.act.toLocaleLowerCase().includes(search),
-  );
-  const summaryLabels = {
-    blockers: "Blocked",
-    venue: "Venue action",
-    waiting: "Waiting",
-  };
+  const prioritized = [
+    ...items.filter((item) => item.group === "blockers"),
+    ...items.filter((item) => item.group === "venue"),
+  ];
+  const waiting = items.filter((item) => item.group === "waiting");
+  const matches = search
+    ? [...prioritized, ...waiting].filter((item) =>
+        item.booking.act.toLocaleLowerCase().includes(search),
+      )
+    : [];
+
+  useEffect(() => {
+    if (searchOpen) searchField.current?.focus();
+  }, [searchOpen]);
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery("");
+    searchTrigger.current?.focus();
+  }
+
   return (
-    <div className="booking-workbench" aria-label="Booking work queue">
-      {!loaded && (
-        <p className="booking-workbench-empty" role="status">
+    <section className="booking-queue" aria-labelledby="queue-heading">
+      <div className="booking-queue-head">
+        <h2 id="queue-heading">
+          {search ? "Search results" : "Needs your attention"}
+          {loaded && (
+            <span>{search ? matches.length : prioritized.length}</span>
+          )}
+        </h2>
+        {(searchOpen || (loaded && items.length > 0)) && (
+          <button
+            type="button"
+            className="booking-search-toggle"
+            ref={searchTrigger}
+            aria-label={searchOpen ? "Close booking search" : "Find a booking"}
+            aria-expanded={searchOpen}
+            aria-controls={searchOpen ? "queue-search" : undefined}
+            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          >
+            <WorkspaceIcon name={searchOpen ? "close" : "search"} />
+          </button>
+        )}
+      </div>
+      {searchOpen && (
+        <input
+          id="queue-search"
+          className="booking-queue-search"
+          ref={searchField}
+          type="search"
+          aria-label="Find an active booking"
+          placeholder="Search by artist or band"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeSearch();
+            }
+          }}
+        />
+      )}
+      {!loaded ? (
+        <p className="booking-queue-empty" role="status">
           Loading bookings…
         </p>
-      )}
-      {loaded && items.length > 0 && (
-        <div className="queue-tools">
-          <div
-            className="queue-summary"
-            role="group"
-            aria-label="Filter by booking status"
-          >
-            <button
-              type="button"
-              className="queue-metric"
-              aria-pressed={!filter}
-              onClick={() => setFilter(null)}
-            >
-              All <span>{items.length}</span>
-            </button>
-            {workbenchSections.map(({ group }) => {
-              const count = items.filter((item) => item.group === group).length;
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  className="queue-metric"
-                  data-group={group}
-                  aria-pressed={filter === group}
-                  onClick={() => setFilter(filter === group ? null : group)}
-                >
-                  {summaryLabels[group]} <span>{count}</span>
-                </button>
-              );
-            })}
-          </div>
-          <label className="queue-search">
-            <WorkspaceIcon name="search" />
-            <input
-              aria-label="Find an active booking"
-              type="search"
-              placeholder="Find an active booking"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          {(filter || search) && (
-            <button
-              type="button"
-              className="link queue-reset"
-              onClick={() => {
-                setFilter(null);
-                setQuery("");
-              }}
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
-      )}
-      {loaded && visible.length === 0 && (
-        <div className="booking-workbench-empty" role="status">
-          <WorkspaceIcon name={items.length ? "search" : "calendar"} />
-          <div>
-            <strong>
-              {items.length ? "No matching bookings" : "You’re all caught up"}
-            </strong>
-            <p>
-              {items.length
-                ? "Try another name or clear the filters."
-                : bookings.length
-                  ? "Nothing needs attention. Find past bookings in Calendar."
-                  : "Add a booking to see its next steps here."}
+      ) : search ? (
+        matches.length ? (
+          <BookingQueueRows items={matches} />
+        ) : (
+          <p className="booking-queue-empty" role="status">
+            No active bookings match that name.
+          </p>
+        )
+      ) : (
+        <>
+          {prioritized.length ? (
+            <BookingQueueRows items={prioritized} />
+          ) : (
+            <p className="booking-queue-empty">
+              {bookings.length
+                ? "No bookings need action right now."
+                : "No bookings yet. Add one to get started."}
             </p>
-          </div>
-        </div>
+          )}
+          {waiting.length > 0 && (
+            <details className="booking-queue-waiting">
+              <summary>
+                Waiting <span>{waiting.length}</span>
+                <span className="card-chevron" aria-hidden="true" />
+              </summary>
+              <BookingQueueRows items={waiting} />
+            </details>
+          )}
+        </>
       )}
-      <div className="queue-board" hidden={!visible.length}>
-        {workbenchSections.map(({ group, heading, description }) => {
-          const entries = visible.filter((item) => item.group === group);
-          if (!entries.length) return null;
-          return (
-            <section
-              className="booking-workbench-group"
+    </section>
+  );
+}
+
+function BookingQueueRows({
+  items,
+}: {
+  items: ReturnType<typeof workbenchGroups<View>>;
+}) {
+  return (
+    <ul className="booking-queue-list">
+      {items.map(({ booking, title, detail, href, cta, group }) => {
+        const note =
+          group === "blockers" ? detail : group === "waiting" ? title : null;
+        const payment = booking.workflow.action === "pay";
+        const sameDate = payment && booking.date === booking.dueOn;
+        return (
+          <li key={booking.id}>
+            <a
+              className="booking-queue-row"
+              href={href}
               data-group={group}
-              key={group}
-              aria-labelledby={"workbench-" + group}
+              aria-label={
+                cta
+                  ? `${cta} for ${booking.act}`
+                  : `View booking for ${booking.act}`
+              }
             >
-              <div className="booking-workbench-heading">
-                <h2 id={"workbench-" + group}>
-                  {heading} <small>{entries.length}</small>
-                </h2>
-                <p>{description}</p>
+              <div>
+                <h3>{booking.act}</h3>
+                <p className="booking-queue-date">
+                  {!sameDate && (
+                    <time dateTime={booking.date}>
+                      {queueDateLabel(booking.date)}
+                    </time>
+                  )}
+                  {payment && (
+                    <>
+                      {!sameDate && (
+                        <>
+                          {" "}
+                          <span aria-hidden="true">·</span>{" "}
+                        </>
+                      )}
+                      Due{" "}
+                      <time dateTime={booking.dueOn}>
+                        {queueDateLabel(booking.dueOn)}
+                      </time>
+                    </>
+                  )}
+                </p>
+                {note && <p className="booking-queue-note">{note}</p>}
               </div>
-              <ul>
-                {entries.map(({ booking, title, detail, href, cta }) => (
-                  <li key={booking.id}>
-                    <article className="booking-workbench-card">
-                      <div className="booking-workbench-card-heading">
-                        <div>
-                          <h3>{booking.act}</h3>
-                          <p>
-                            <time dateTime={booking.date}>
-                              {bookingDate(booking.date)}
-                            </time>
-                            {booking.performance &&
-                              " · " +
-                                booking.performance.start +
-                                "–" +
-                                booking.performance.end}
-                          </p>
-                        </div>
-                        <span
-                          className="booking-status"
-                          data-action={booking.workflow.action}
-                        >
-                          {booking.workflow.label}
-                        </span>
-                      </div>
-                      <div className="booking-workbench-card-step">
-                        <p>
-                          <strong>{title}</strong>
-                          {detail && <span>{detail}</span>}
-                        </p>
-                        {booking.workflow.action === "pay" && (
-                          <p className="fine">
-                            Due{" "}
-                            <time dateTime={booking.dueOn}>
-                              {bookingDate(booking.dueOn)}
-                            </time>
-                          </p>
-                        )}
-                      </div>
-                      <div className="booking-workbench-card-links">
-                        {cta && (
-                          <a className="secondary" href={href}>
-                            {cta}
-                          </a>
-                        )}
-                        <a
-                          className="link"
-                          href={
-                            bookingDestination(booking.id) + "#booking-details"
-                          }
-                        >
-                          {cta ? "Details" : "View booking"}
-                          <WorkspaceIcon name="arrow" />
-                          <span className="sr-only"> for {booking.act}</span>
-                        </a>
-                      </div>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </div>
+              <span className="booking-queue-action">
+                {cta && <span>{cta}</span>}
+                <WorkspaceIcon name="arrow" />
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

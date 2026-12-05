@@ -11,7 +11,7 @@ Stagebook is a daily work tool, not a landing page. Use typography and alignment
 
 ## Applying it
 
-- Use grouped records separated by rules on the default booking screen. Keep the date, status, next step and action aligned on desktop and in reading order on phones.
+- On Bookings, show only actionable rows by default, with blockers first. Each row has one link to the next step. Keep waiting bookings collapsed and search out of the way until requested. Search still covers all active bookings. Leave detailed instructions on the booking or action screen rather than repeating them in the queue.
 - Prefer one solid near-black primary action per toolbar. Use outlines for secondary actions and text links for navigation. Keep phone controls at least 44 px high.
 - Avoid nested panels, filled status badges and heavy outlines on layout surfaces. Pair a small status dot with its text; never communicate state through color alone.
 - Keep venue navigation intact, and keep it off private artist and staff links. This is a presentation layer: do not make contract, payment or Sheets behavior depend on styling.
