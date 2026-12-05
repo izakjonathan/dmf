@@ -1,12 +1,4 @@
 @font-face {
-  font-family: Agilera;
-  src: url("/fonts/Agilera.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: "Bricolage Grotesque";
   src: url("/fonts/BricolageGrotesque-variable.woff2") format("woff2");
   font-weight: 200 700;
@@ -15,21 +7,7 @@
 }
 
 :root {
-  --navy: #ebebeb;
-  --blue: #ebebeb;
-  --cream: #0d0d0d;
-  --background: var(--navy);
-  --ink: var(--cream);
-  --display: Agilera, Georgia, serif;
-  --sans: "Bricolage Grotesque", system-ui, sans-serif;
-  --public-gutter: clamp(24px, 6vw, 88px);
-}
-
-:root,
-.sign-in {
-  --muted: color-mix(in srgb, var(--ink) 66%, var(--background));
-  --rule: color-mix(in srgb, var(--ink) 22%, var(--background));
-  --surface: color-mix(in srgb, var(--ink) 7%, var(--background));
+  --public-gutter: clamp(20px, 5vw, 78px);
 }
 
 * {
@@ -39,10 +17,6 @@
 html {
   background: var(--background);
   -webkit-text-size-adjust: 100%;
-}
-
-html:has(.sign-in) {
-  --background: var(--cream);
 }
 
 body {
@@ -601,38 +575,6 @@ label small {
 
 .gate .auth {
   max-width: 440px;
-}
-
-.sign-in .error {
-  color: #7b2b22;
-}
-
-.sign-in input,
-.sign-in select {
-  background: color-mix(in srgb, var(--cream) 85%, white);
-}
-
-.sign-in {
-  --background: var(--cream);
-  --ink: var(--blue);
-  color-scheme: light;
-  display: grid;
-  place-items: center;
-  padding: 32px 24px;
-}
-
-.sign-in .gate-inner {
-  width: min(100%, 400px);
-  padding: 0;
-}
-
-.sign-in .brand {
-  margin-bottom: 32px;
-  font-size: clamp(40px, 9vw, 58px);
-  text-align: center;
-}
-.workspace-loading {
-  text-align: center;
 }
 
 .sign-in .auth {

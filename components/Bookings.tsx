@@ -552,7 +552,7 @@ export default function Bookings({
         <>
           {!focusBooking && (
             <div className="booking-command-bar">
-              <h1 className="booking-page-title">Bookings</h1>
+              <header className="press-heading"><h1 className="booking-page-title">Bookings</h1></header>
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button">
@@ -2212,29 +2212,17 @@ function BookingQueueRows({
                   : `View booking for ${booking.act}`
               }
             >
-              <div>
+              <time className="booking-date-stub" dateTime={sameDate ? booking.dueOn : booking.date}>
+                {sameDate && <span>Due</span>}
+                {queueDateLabel(sameDate ? booking.dueOn : booking.date)}
+              </time>
+              <div className="booking-queue-act">
                 <h3>{booking.act}</h3>
-                <p className="booking-queue-date">
-                  {!sameDate && (
-                    <time dateTime={booking.date}>
-                      {queueDateLabel(booking.date)}
-                    </time>
-                  )}
-                  {payment && (
-                    <>
-                      {!sameDate && (
-                        <>
-                          {" "}
-                          <span aria-hidden="true">·</span>{" "}
-                        </>
-                      )}
-                      Due{" "}
-                      <time dateTime={booking.dueOn}>
-                        {queueDateLabel(booking.dueOn)}
-                      </time>
-                    </>
-                  )}
-                </p>
+                {payment && !sameDate && (
+                  <p className="booking-queue-date">
+                    Due <time dateTime={booking.dueOn}>{queueDateLabel(booking.dueOn)}</time>
+                  </p>
+                )}
                 {note && <p className="booking-queue-note">{note}</p>}
               </div>
               <span className="booking-queue-action">

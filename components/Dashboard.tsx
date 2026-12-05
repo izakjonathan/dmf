@@ -24,7 +24,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
-import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -346,8 +346,10 @@ export default function Dashboard() {
     return (
       <main className="gate sign-in">
         <ViewportTheme />
+        <div className="sign-in-masthead"><Brand /></div>
+        <PressArtwork />
         <div className="gate-inner">
-          <Brand />
+          <p className="press-label">Venue workspace</p>
           <h1 className="auth-title">{mode === "login" ? "Sign in" : "Venue workspace"}</h1>
           {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
@@ -513,33 +515,18 @@ export default function Dashboard() {
     <div className="shell workspace-shell">
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      <aside className="workspace-rail">
+      <header className="workspace-header">
         <Brand />
-        <div className="workspace-venue">
-          <small>Venue workspace</small>
-          <strong>{data.venue?.name || "Your venue"}</strong>
-        </div>
-        <nav aria-label="Workspace">
-          <div className="workspace-nav-group">
-            <span className="workspace-nav-label">Operations</span>
-            {pages.map(navButton)}
-          </div>
-          <div className="workspace-nav-group">
-            <span className="workspace-nav-label">Administration</span>
-            {adminPages.map(navButton)}
-          </div>
+        <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
+        <nav className="workspace-nav" aria-label="Workspace">
+          {pages.map(navButton)}
+          <button type="button" className="workspace-nav-button workspace-more-toggle"
+            popoverTarget="workspace-more" aria-haspopup="true"
+            data-active={adminPages.includes(page) || undefined}>
+            <WorkspaceIcon name="more" /> <span>More</span>
+          </button>
         </nav>
-        <div className="workspace-rail-footer">{signOut}</div>
-      </aside>
-      <header className="workspace-mobile-brand"><Brand /></header>
-      <nav className="workspace-mobile-nav" aria-label="Workspace">
-        {pages.map(navButton)}
-        <button type="button" className="workspace-nav-button"
-          popoverTarget="workspace-more" aria-haspopup="true"
-          data-active={adminPages.includes(page) || undefined}>
-          <WorkspaceIcon name="more" /> <span>More</span>
-        </button>
-      </nav>
+      </header>
       <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
         <nav aria-label="Administration">
           {adminPages.map(navButton)}
@@ -548,7 +535,7 @@ export default function Dashboard() {
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
         {page !== "Bookings" && page !== "Payments" && (
-          <header className="app-masthead">
+          <header className="app-masthead press-heading">
             <h1>{page === "Overview" ? "Musician payments" : page}</h1>
             <p>{pageDescriptions[page]}</p>
           </header>
@@ -636,7 +623,7 @@ export default function Dashboard() {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              <h1 className="booking-page-title">Payments</h1>
+              <header className="press-heading"><h1 className="booking-page-title">Payments</h1></header>
               {!focusBooking && (
                 <div
                   className="booking-segments booking-workbench-controls payment-tabs"
