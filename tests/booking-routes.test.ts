@@ -7,15 +7,19 @@ import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as bookingModel from "../lib/bookings.ts";
+import { syntheticBookingGoogle } from "./synthetic-booking-google.ts";
 
 test("booking API completes registration, signatures, attendance and payment without exposing another musician's bank details", async () => {
   let state = model.demoWorkspace();
   const contact = state.musicians[0];
   const musician = state.musicians[1];
+  contact.email = "played@example.test";
+  musician.email = "absent@example.test";
   const bookingId = crypto.randomUUID();
   const bookingToken = "a".repeat(64);
   let administrator = true;
   const secret = "synthetic-test-secret";
+  let google: ReturnType<typeof syntheticBookingGoogle> | undefined;
   let sheetReady = true;
   let legacyAdapter = false;
   let syncs = 0;
@@ -41,6 +45,12 @@ test("booking API completes registration, signatures, attendance and payment wit
       this.status = status;
     }
   }
+  const signedBookingToken = (id: string) =>
+    createHmac("sha256", secret)
+      .update("stagebook-booking:" + id)
+      .digest("hex");
+  const receiptTokenFor = (id: string) =>
+    google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
   const server = {
     admin: async () => {
       if (!administrator) throw new RequestError("Sign in", 401);
@@ -48,7 +58,12 @@ test("booking API completes registration, signatures, attendance and payment wit
     sameOrigin: (req: Request) => {
       assert.equal(req.headers.get("origin"), "https://example.com");
     },
-    bookingToken: (id: string) => (id === bookingId ? bookingToken : hash(id)),
+    bookingToken: (id: string) =>
+      google
+        ? signedBookingToken(id)
+        : id === bookingId
+          ? bookingToken
+          : hash(id),
     bookingContractToken: (id: string) => hash("sign:" + id),
     bookingSigningCredentials: (id: string) => ({
       hash: hash(hash("sign:" + id)),
@@ -56,14 +71,25 @@ test("booking API completes registration, signatures, attendance and payment wit
     }),
     bookingReceiptUrl: (id: string) =>
       "https://dmf-eta.vercel.app/register/" +
-      hash("receipt:" + id) +
+      receiptTokenFor(id) +
       "?receipt=1",
     token: () => hash(crypto.randomUUID()),
     hash,
     equals: (a: string, b: string) => a === b,
     RequestError,
     readState: async () => structuredClone(state),
-    sheets: async (action: string, options?: { id: string }) => {
+    sheets: async (
+      action: string,
+      options?: {
+        id?: string;
+        booking?: Parameters<NonNullable<typeof google>["create"]>[1];
+      },
+    ) => {
+      if (google && action === "createBooking") {
+        assert.ok(options?.booking);
+        google.create(state, options.booking);
+        return { state: structuredClone(state) };
+      }
       if (legacyAdapter && action === "sheetBookingReview")
         throw new RequestError(
           "Update the existing Apps Script deployment before signing from Sheets.",
@@ -83,7 +109,8 @@ test("booking API completes registration, signatures, attendance and payment wit
       }
       assert.equal(action, "sheetBookingReview");
       assert.equal(options?.id, bookingId);
-      if (!sheetReady) throw new RequestError("Booking source changed", 409);
+      if (!sheetReady || (google && !google.rowMatches(state, bookingId)))
+        throw new RequestError("Booking source changed", 409);
       return { state: structuredClone(state) };
     },
     writeState: async (
@@ -97,6 +124,10 @@ test("booking API completes registration, signatures, attendance and payment wit
       return structuredClone(state);
     },
     dispatchBookingMail: async () => {
+      if (google) {
+        const result = google.dispatch(state);
+        return { ...result, state: structuredClone(result.state) };
+      }
       for (const mail of state.bookingMail || [])
         if (mail.status === "pending") {
           mail.status = "sent";
@@ -589,16 +620,61 @@ test("booking API completes registration, signatures, attendance and payment wit
     400,
   );
 
-  // Run the newer artist-first flow through the same public and sheet endpoints.
+  // Exercise the current artist-first workflow with a real Apps Script mail and
+  // sheet projection running against in-memory services, never Google or Vercel.
   state = structuredClone(beforeDirectRegistration);
-  const booking = state.bookings![0];
-  booking.artistFirst = true;
-  booking.expectedMembers = 1;
-  const contactContext = {
-    params: Promise.resolve({
-      token: hash(bookingModel.contactBookingId(booking)),
-    }),
-  };
+  google = syntheticBookingGoogle(secret);
+  state.bookings = [];
+  const newBooking = () =>
+    owner.POST(
+      post({
+        action: "createBooking",
+        data: {
+          requestId: bookingId,
+          date: model.today(),
+          act: "Synthetic artist-first duo",
+          contactName: contact.name,
+          contactEmail: contact.email,
+          booker: "Venue Owner",
+          fee: 315000,
+          ticketPrice: 0,
+        },
+      }),
+    );
+  const created = await newBooking();
+  assert.equal(created.status, 200);
+  assert.match((await created.json()).message, /invitation is queued/i);
+  assert.equal((await newBooking()).status, 200);
+  assert.equal(state.bookings.length, 1);
+  assert.equal(
+    state.bookingMail!.filter((mail) => mail.kind === "invitation").length,
+    1,
+  );
+  const booking = state.bookings[0];
+  assert.equal(booking.artistFirst, true);
+  assert.equal(
+    state.bookingMail!.find((mail) => mail.kind === "invitation")?.status,
+    "pending",
+  );
+  assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
+  assert.equal(google.emails.length, 0);
+  state.bookingMail!.find((mail) => mail.kind === "invitation")!.createdAt =
+    new Date(Date.now() - 61_000).toISOString();
+  assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
+  const [deliveredInvitation] = google.emails;
+  assert.equal(deliveredInvitation.to, contact.email);
+  const links = Array.from(
+    deliveredInvitation.body.matchAll(/\/b\/([a-f0-9]{64})/g),
+    (match) => match[1],
+  );
+  assert.deepEqual(links, [
+    signedBookingToken(bookingModel.contactBookingId(booking)),
+    signedBookingToken(bookingId),
+  ]);
+  assert.equal(deliveredInvitation.attachments, undefined);
+  const contactContext = { params: Promise.resolve({ token: links[0] }) };
+  const sharedContext = { params: Promise.resolve({ token: links[1] }) };
+
   const uncheckedContact = await artist.POST(
     post({ action: "act" }),
     contactContext,
@@ -619,11 +695,11 @@ test("booking API completes registration, signatures, attendance and payment wit
         genre: "Folk",
         getIn: "19:00",
       },
-      expectedMembers: 1,
+      expectedMembers: 2,
       fee: booking.fee,
       promotion: {
-        bio: "A synthetic trio",
-        photoUrl: "https://example.com/photo.jpg",
+        bio: "A synthetic duo",
+        photoUrl: "https://example.test/photo.jpg",
       },
     }),
     contactContext,
@@ -635,74 +711,78 @@ test("booking API completes registration, signatures, attendance and payment wit
     privacy.privacyNoticeVersion,
   );
   assert.equal(state.invites.length, 0);
-  assert.equal(
-    (
-      await artist.POST(
-        post({
-          action: "register",
-          privacyAcknowledged: "on",
-          profile: { ...contact, preferredPaymentType: "Bank transfer" },
-        }),
-        context,
-      )
-    ).status,
-    200,
-  );
-  assert.equal(
-    state.bookings![0].members[0].privacyAcknowledgement?.version,
-    privacy.privacyNoticeVersion,
-  );
-  assert.ok(
-    state.bookings![0].members[0].privacyAcknowledgement?.acknowledgedAt,
-  );
-  const [invite] = state.invites;
-  assert.ok(invite);
-  assert.equal(invite.offer!.organizerSignedAt, undefined);
-  assert.equal(invite.offer!.genre, "Folk");
-  assert.equal(invite.offer!.getIn, "19:00");
-  assert.equal(invite.offer!.soundcheckRequired, "No");
-  assert.equal(
-    state.bookingMail!.some(
-      (mail) => mail.id === "contract:" + invite.id && mail.status === "sent",
-    ),
-    true,
-  );
+  for (const [index, person] of [contact, musician].entries()) {
+    const registered = await artist.POST(
+      post({
+        action: "register",
+        privacyAcknowledged: "on",
+        profile: { ...person, preferredPaymentType: "Bank transfer" },
+      }),
+      sharedContext,
+    );
+    assert.equal(registered.status, 200);
+    assert.equal(state.invites.length, index === 0 ? 0 : 2);
+    assert.equal(
+      state.bookings![0].members[index].privacyAcknowledgement?.version,
+      privacy.privacyNoticeVersion,
+    );
+    assert.ok(
+      state.bookings![0].members[index].privacyAcknowledgement?.acknowledgedAt,
+    );
+  }
   assert.equal((await sheetApproval.POST(sheetPost("review"))).status, 409);
-  const token = hash("sign:" + invite.id);
-  const signingContext = { params: Promise.resolve({ token }) };
-  const performerSignature = {
-    name: invite.performer!.name,
-    accepted: "on",
-    version: model.dmfTemplate.version,
-  };
-  assert.equal(
-    (
-      await signing.POST(
-        post({ email: contact.email, signature: performerSignature }),
-        signingContext,
-      )
-    ).status,
-    200,
-  );
+  const receiptTokens = new Map<string, string>();
+  for (const invite of state.invites) {
+    assert.equal(invite.offer!.organizerSignedAt, undefined);
+    assert.equal(invite.offer!.genre, "Folk");
+    assert.equal(invite.offer!.getIn, "19:00");
+    assert.equal(invite.offer!.soundcheckRequired, "No");
+    const email = invite.offer!.performerEmail;
+    const message: (typeof google.emails)[number] | undefined =
+      google.emails.find(
+        (mail) =>
+          mail.to === email && mail.body.includes(hash("sign:" + invite.id)),
+      );
+    assert.ok(message);
+    assert.equal(message.attachments?.[0], google.attachment);
+    assert.equal(
+      state.bookingMail!.find((mail) => mail.id === "contract:" + invite.id)
+        ?.status,
+      "sent",
+    );
+    const token: string = message.body.match(/register\/([a-f0-9]{64})/)![1];
+    const signed: Response = await signing.POST(
+      post({
+        email,
+        signature: {
+          name: invite.performer!.name,
+          accepted: "on",
+          version: model.dmfTemplate.version,
+        },
+      }),
+      { params: Promise.resolve({ token }) },
+    );
+    assert.equal(signed.status, 200);
+    receiptTokens.set(email, receiptTokenFor(invite.id));
+  }
   assert.equal(
     state.bookingMail!.some((mail) => mail.kind === "receipt"),
     false,
   );
-  const receiptToken = hash("receipt:" + invite.id);
-  const getReceipt = () =>
+  const getReceipt = (token: string) =>
     signing.GET(
-      new Request(
-        "https://example.com/register/" + receiptToken + "?receipt=1",
-      ),
-      {
-        params: Promise.resolve({ token: receiptToken }),
-      },
+      new Request("https://example.test/register/" + token + "?receipt=1"),
+      { params: Promise.resolve({ token }) },
     );
-  assert.equal((await getReceipt()).status, 404);
+  assert.equal(
+    (await getReceipt(receiptTokens.get(contact.email)!)).status,
+    404,
+  );
   assert.equal(
     (await sheetApproval.POST(sheetPost("paymentsReview"))).status,
     409,
   );
+  const beforeChecklist = structuredClone(state);
   const attendance = await (
     await sheetApproval.POST(sheetPost("attendanceReview"))
   ).json();
@@ -714,12 +794,39 @@ test("booking API completes registration, signatures, attendance and payment wit
     }),
   );
   assert.equal(confirmation.status, 200);
+  assert.ok(
+    state.bookings![0].members.every(
+      (member) => member.attendance === "played",
+    ),
+  );
+  state = beforeChecklist;
+  const [played, absent] = state.bookings![0].members;
+  const checklist = await owner.POST(
+    post({
+      action: "attendance",
+      id: bookingId,
+      data: {
+        by: "Venue Owner",
+        note: "One musician did not perform.",
+        members: [
+          { id: played.id, status: "played" },
+          { id: absent.id, status: "absent" },
+        ],
+      },
+    }),
+  );
+  assert.equal(checklist.status, 200);
+  assert.equal(state.bookings![0].members[1].attendance, "absent");
   assert.equal(
     (await sheetApproval.POST(sheetPost("paymentsReview"))).status,
     409,
   );
   const review = await (await sheetApproval.POST(sheetPost("review"))).json();
   assert.equal(review.countersign, true);
+  assert.deepEqual(
+    review.members.map((member: { id: string }) => member.id),
+    [played.id],
+  );
   assert.equal(
     (
       await sheetApproval.POST(
@@ -732,19 +839,53 @@ test("booking API completes registration, signatures, attendance and payment wit
     ).status,
     200,
   );
-  assert.equal(state.contracts![0].offer.organizerSigner, "Venue Owner");
-  assert.ok(state.contracts![0].offer.organizerSignedAt);
-  assert.equal((await getReceipt()).status, 200);
-  assert.equal(
-    state.bookingMail!.filter(
-      (mail) => mail.kind === "receipt" && mail.status === "sent",
-    ).length,
-    1,
+  const contracts = state.contracts!.filter(
+    (contract) => contract.bookingId === bookingId,
   );
+  assert.equal(contracts.length, 2);
+  assert.equal(
+    contracts.find(
+      (contract) => contract.offer.performerEmail === contact.email,
+    )?.offer.organizerSigner,
+    "Venue Owner",
+  );
+  assert.equal(
+    contracts.find(
+      (contract) => contract.offer.performerEmail === musician.email,
+    )?.offer.organizerSignedAt,
+    undefined,
+  );
+  const receiptMail = google.emails.filter((mail) =>
+    mail.body.includes("?receipt=1"),
+  );
+  assert.equal(receiptMail.length, 1);
+  assert.equal(receiptMail[0].to, contact.email);
+  assert.equal(receiptMail[0].attachments?.[0], google.attachment);
+  const deliveredReceiptToken = receiptMail[0].body.match(
+    /register\/([a-f0-9]{64})/,
+  )![1];
+  assert.equal(deliveredReceiptToken, receiptTokens.get(contact.email));
+  assert.equal((await getReceipt(deliveredReceiptToken)).status, 200);
+  assert.equal(
+    (await getReceipt(receiptTokens.get(musician.email)!)).status,
+    404,
+  );
+
+  assert.deepEqual(google.project(state), {
+    allMusiciansPaid: false,
+    workflow: "Ready to pay",
+    action: {
+      text: "Mark paid",
+      url: "https://dmf-eta.vercel.app/?bookingPayments=" + bookingId,
+    },
+  });
   const queue = await (
     await sheetApproval.POST(sheetPost("paymentsReview"))
   ).json();
-  assert.equal(queue.ready.length, 1);
+  assert.deepEqual(
+    queue.ready.map((member: { id: string }) => member.id),
+    [played.id],
+  );
   const record = () =>
     sheetApproval.POST(
       sheetPost("recordPayment", {
@@ -758,11 +899,39 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal((await record()).status, 200);
   assert.equal((await record()).status, 409);
   assert.equal(state.payments.length, historyCount + 1);
+  assert.ok(state.bookings![0].members[0].paymentId);
+  assert.equal(state.bookings![0].members[1].paymentId, undefined);
+  const afterPayment = google.project(state);
+  assert.equal(afterPayment.allMusiciansPaid, false);
+  assert.match(String(afterPayment.workflow), /^Needs attention/);
+  const resolved = await owner.POST(
+    post({
+      action: "resolveException",
+      id: bookingId,
+      data: {
+        memberId: absent.id,
+        by: "Venue Owner",
+        reason: "No fee due in this synthetic case",
+        accepted: true,
+      },
+    }),
+  );
+  assert.equal(resolved.status, 200);
+  assert.deepEqual(google.project(state), {
+    allMusiciansPaid: false,
+    workflow: "Complete",
+    action: undefined,
+  });
+  assert.equal(state.payments.length, historyCount + 1);
   const old = state.bookings![0];
   old.date = "2020-01-01";
   assert.equal(
-    (await artist.GET(new Request("https://example.com/api/bookings"), context))
-      .status,
+    (
+      await artist.GET(
+        new Request("https://example.com/api/bookings"),
+        sharedContext,
+      )
+    ).status,
     410,
   );
 });
