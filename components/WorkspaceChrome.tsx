@@ -102,21 +102,8 @@ function StageMark() {
   );
 }
 
-export function ProgrammeHeader({
-  title,
-  label,
-  tone,
-}: {
-  title: string;
-  label: string;
-  tone: "bookings" | "payments";
-}) {
-  return (
-    <header className="programme-header" data-tone={tone}>
-      <p className="press-label">{label}</p>
-      <h1 className="booking-page-title">{title}</h1>
-    </header>
-  );
+export function DeskHeading({ title }: { title: string }) {
+  return <h1 className="desk-heading">{title}</h1>;
 }
 
 export function PressArtwork() {

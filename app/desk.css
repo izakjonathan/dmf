@@ -1,0 +1,234 @@
+/* Working layouts: the list is an index, not the detail surface. */
+.desk-heading {
+  margin: 0;
+  color: var(--ink);
+  font: 675 clamp(30px, 4vw, 58px)/.98 var(--display);
+  letter-spacing: -.055em;
+}
+.workspace-shell:has(.desk-layout) .main {
+  width: min(100%, 1500px);
+  padding-top: clamp(16px, 3vw, 35px);
+}
+.workspace-shell .desk-command,
+.payment-desk-command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.workspace-shell .desk-command .booking-actions {
+  max-width: 100%;
+}
+.workspace-shell .desk-command .booking-workbench-controls {
+  grid-column: 1 / -1;
+}
+.workspace-shell .payment-desk-command .payment-tabs {
+  grid-column: 2;
+  justify-self: end;
+  width: fit-content;
+  margin: 0;
+  border-bottom: 0;
+}
+.desk-layout,
+.desk-index,
+.desk-detail {
+  min-width: 0;
+}
+.desk-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-detail {
+  background: var(--paper);
+}
+.desk-placeholder,
+.payment-record {
+  padding: clamp(16px, 3vw, 32px);
+}
+.desk-placeholder h2 {
+  margin: 8px 0;
+  font: 650 clamp(25px, 3vw, 39px)/1.08 var(--display);
+}
+.desk-record-title {
+  color: var(--ink);
+  margin: 8px 0 15px;
+  font: 680 clamp(30px, 4.5vw, 60px)/.98 var(--display);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.desk-detail .press-label { color: var(--accent); }
+.desk-detail :is(.booking-day-card, .booking-act-card, .booking-act-overview) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.desk-detail .booking-day-card,
+.desk-detail .booking-day-body,
+.desk-detail .booking-act-card {
+  padding: 0;
+  margin: 0;
+}
+.desk-detail .booking-day-card {
+  padding: clamp(16px, 3vw, 30px);
+}
+.desk-detail .booking-date-heading {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.desk-detail .booking-date-heading h2 {
+  margin: 0;
+  color: var(--accent);
+  font: 500 11px/1.35 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+.desk-detail .booking-act-heading {
+  display: grid;
+  justify-content: stretch;
+  gap: 0;
+  margin-bottom: 16px;
+}
+.desk-detail .booking-act-overview { padding: 0; }
+.desk-detail .booking-act-facts { margin-bottom: 14px; }
+.desk-detail .booking-act-card .act-card-body { padding-inline: 0; }
+.desk-detail .booking-details {
+  border-top: 1px solid var(--rule);
+  margin-top: 18px;
+}
+.desk-detail .booking-act-next {
+  margin-top: 14px;
+}
+.desk-layout .booking-queue {
+  margin-top: 0;
+}
+.desk-layout .booking-queue-head {
+  min-height: 48px;
+  margin: 0;
+}
+.desk-layout .booking-queue-head h2 {
+  font: 500 11px/1.25 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.desk-layout .booking-queue-row {
+  grid-template-columns: 61px minmax(0, 1fr) 18px;
+  padding: 12px;
+  align-items: center;
+}
+.desk-layout .booking-queue-row h3 {
+  font-size: clamp(16px, 4.5vw, 20px);
+}
+.desk-layout .booking-queue-row > svg,
+.desk-layout .payment-booking-summary > svg {
+  color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.desk-back {
+  display: inline-flex;
+  margin: 5px 0 0 12px;
+  padding: 0 4px;
+  min-height: 44px;
+  text-underline-offset: .25em;
+}
+.payment-desk .payment-summary {
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.payment-desk .payment-summary strong {
+  color: var(--accent);
+  font-size: clamp(24px, 5vw, 32px);
+}
+.payment-desk .payment-summary .payment-ready-filter:focus-visible {
+  outline-color: var(--accent);
+}
+.payment-desk .payment-list-toolbar {
+  margin-block: 8px 5px;
+}
+.payment-desk .payment-booking-summary {
+  width: 100%;
+  justify-items: start;
+  text-align: start;
+  padding-inline: 12px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  border-radius: 0;
+  overflow: hidden;
+}
+.payment-desk .payment-booking-summary + .payment-booking-summary {
+  border-top: 1px solid var(--rule);
+}
+.payment-desk .payment-booking-summary:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.payment-desk .payment-booking-summary .payment-booking-label > strong {
+  font-size: clamp(16px, 4.5vw, 20px);
+}
+.payment-desk .payment-booking-content {
+  padding: 0;
+}
+.payment-desk .payment-confirm {
+  margin: 0;
+  padding: clamp(16px, 3vw, 32px);
+  border: 0;
+}
+.payment-desk-footer {
+  position: sticky;
+  bottom: var(--nav-inset);
+  align-self: end;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+  background: var(--background);
+}
+.payment-desk-footer .payment-review-link { margin: 0; }
+.payment-desk-footer .payment-review-link svg { width: 16px; height: 16px; }
+@media (min-width: 900px) {
+  .desk-layout {
+    grid-template-columns: minmax(285px, .75fr) minmax(0, 1.65fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .desk-index {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+  }
+  .desk-detail { min-height: 410px; }
+  .desk-layout :is(.booking-queue-row,.payment-booking-summary)[aria-current="true"] {
+    box-shadow: inset 3px 0 var(--accent);
+    background: var(--surface);
+  }
+  .bookings-screen .desk-back,
+  .payment-desk:not(:has(.payment-confirm)) .desk-back { display: none; }
+}
+@media (max-width: 899px) {
+  [data-split-desk] > .desk-detail,
+  .payment-desk > .desk-detail { display: none; }
+  .bookings-screen[data-desk-open="true"] > .desk-command,
+  .bookings-screen[data-desk-open="true"] [data-split-desk] > .desk-index,
+  .payment-desk[data-desk-open="true"] > .desk-index,
+  .payments-page:has(.payment-desk[data-desk-open="true"]) > .payment-desk-command {
+    display: none;
+  }
+  .bookings-screen[data-desk-open="true"] [data-split-desk] > .desk-detail,
+  .payment-desk[data-desk-open="true"] > .desk-detail { display: block; }
+  .desk-layout .booking-queue-row {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 899px) {
+  .payment-desk[data-linked="true"] > .desk-detail { display: block; }
+}
