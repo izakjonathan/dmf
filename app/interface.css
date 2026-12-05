@@ -87,19 +87,14 @@ h2 {
   .button:hover {
     opacity: 1;
   }
-  button:not(
-      :disabled,
-      .secondary,
-      .link,
-      .text-action,
-      .workspace-nav-button,
-      .queue-metric,
-      .musician-row
-    ):hover,
-  .button:hover {
+  .button:hover,
+  .sign-in .auth button:not(:disabled):hover,
+  .booking-job-button:not(:disabled):hover {
     background: #333432;
   }
-  :is(.secondary, .queue-metric):not(:disabled):hover {
+  :is(.secondary, .queue-metric, .booking-segments > button):not(
+      :disabled
+    ):hover {
     background: var(--surface);
   }
   .link:hover {
