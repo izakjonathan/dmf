@@ -24,7 +24,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
-import { Brand, StageWave, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -346,7 +346,6 @@ export default function Dashboard() {
     return (
       <main className="gate sign-in">
         <ViewportTheme />
-        <div className="auth-art" aria-hidden="true"><StageWave /></div>
         <div className="gate-inner">
           <Brand />
           <h1 className="auth-title">{mode === "login" ? "Sign in" : "Venue workspace"}</h1>
@@ -548,13 +547,9 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
-        <header className="app-masthead" data-page={page.toLowerCase()}>
-          {page === "Bookings" && <StageWave />}
-          <div className="app-masthead-copy">
-            <p className="eyebrow">{focusBooking ? "Booking workspace" : "Venue workspace"}</p>
-            <h1>{page === "Overview" ? "Musician payments" : page}</h1>
-            <p>{pageDescriptions[page]}</p>
-          </div>
+        <header className="app-masthead">
+          <h1>{page === "Overview" ? "Musician payments" : page}</h1>
+          <p>{pageDescriptions[page]}</p>
         </header>
         <section className="content">
           {error && !modal && (
