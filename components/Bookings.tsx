@@ -7,8 +7,15 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { bookingOverview, signingDeadline, type Booking } from "@/lib/bookings";
+import {
+  bookingOverview,
+  signingDeadline,
+  type Booking,
+  type BookingMail,
+} from "@/lib/bookings";
 import { AttendanceEditor } from "./AttendanceEditor";
+import { WorkflowHint } from "./WorkflowHint";
+import { bookingMailStatus, venueNextStep } from "@/lib/workflow-copy";
 import { money, tariffWarning, today } from "@/lib/model";
 const dateHeading = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -325,13 +332,13 @@ export default function Bookings({
     if (action === "sign")
       return (
         <a className="secondary" href={"/?review=" + booking.id}>
-          Review and countersign
+          {booking.artistFirst ? "Review and countersign" : "Review and sign"}
         </a>
       );
     if (action === "pay")
       return (
         <a className="secondary" href={"/?bookingPayments=" + booking.id}>
-          Mark paid
+          Open payment queue
         </a>
       );
     if (action === "issue")
@@ -362,7 +369,7 @@ export default function Bookings({
             Your name
             <input name="by" required minLength={2} defaultValue={employee} />
           </label>
-          <button disabled={busy}>Confirm performance</button>
+          <button disabled={busy}>Confirm everyone played</button>
         </form>
       );
     if (action === "details")
@@ -834,11 +841,7 @@ export default function Bookings({
                               </div>
                             </dl>
                             <div className="booking-act-next">
-                              {booking.workflow.reason && (
-                                <p className="fine">
-                                  {booking.workflow.reason}
-                                </p>
-                              )}
+                              <BookingNextStep booking={booking} />
                               {nextAction(booking)}
                             </div>
                           </div>
@@ -1316,10 +1319,7 @@ export default function Bookings({
                                 {booking.mail.length ? (
                                   booking.mail.map((mail) => (
                                     <div className="invite-row" key={mail.id}>
-                                      <span>
-                                        {mail.to} · {mail.kind} · {mail.status}
-                                        {mail.error && <> · {mail.error}</>}
-                                      </span>
+                                      <BookingEmailCopy mail={mail} />
                                       {mail.kind === "receipt" &&
                                         ["failed", "uncertain"].includes(
                                           mail.status,
@@ -1617,8 +1617,8 @@ export default function Bookings({
             ))}
           </div>
           <p className="fine">
-            Process the payment using the musician’s chosen method, then record
-            it here.
+            Pay the musician outside Stagebook first, then record the actual
+            date here. This screen does not transfer money.
           </p>
           <div className="stats">
             <div className="stat">
@@ -1743,9 +1743,11 @@ export default function Bookings({
                   </div>
                   <p>{member.paymentType}</p>
                   <p>
-                    {member.status} · Due {booking.dueOn}
+                    {member.status} · Due {bookingDate(booking.dueOn)}
                     {booking.dueOn < today() &&
-                      member.status !== "Paid" &&
+                      ![
+                        "Paid", "Cancelled", "Artist absent", "Exception resolved",
+                      ].includes(member.status) &&
                       " · Overdue"}
                   </p>
                   {accounts[booking.id]
@@ -1828,7 +1830,7 @@ export default function Bookings({
                 payments have been processed.
               </label>
               <div className="row">
-                <button disabled={busy}>Mark selected as paid</button>
+                <button disabled={busy}>Record selected payments</button>
                 <button
                   type="button"
                   className="secondary"
@@ -1943,33 +1945,6 @@ function BookingChecklist({ booking }: { booking: View }) {
   const paid = booking.members.filter((m) => m.status === "Paid").length;
   const recorded = booking.members.filter((m) => m.attendance).length;
   const company = booking.approvedVersion === booking.version;
-  const next = booking.cancelled
-    ? "Cancelled"
-    : booking.sourceError
-      ? "Fix the booking row in Google Sheets"
-      : !booking.performance
-        ? "Ask the band contact for the schedule"
-        : registered !== booking.expectedMembers
-          ? "Share the musician registration link"
-          : booking.artistFirst && !company
-            ? signed < registered
-              ? booking.contractsVersion === booking.version
-                ? "Waiting for musician signatures"
-                : "Check signing requests under Contracts"
-              : !booking.confirmedAt
-                ? "Record who performed"
-                : "Review countersignature under Contracts"
-            : !company
-              ? "Sign for the venue from Contracts or the Bookings sheet"
-              : signed < registered
-                ? "Follow up on unsigned contracts"
-                : recorded < registered
-                  ? "Record who performed"
-                  : booking.members.some((m) => m.status === "Ready to pay")
-                    ? "Process the ready payments"
-                    : paid < registered
-                      ? "Review any performance exceptions"
-                      : "Complete";
   return (
     <div className="booking-progress">
       <p>
@@ -2009,9 +1984,28 @@ function BookingChecklist({ booking }: { booking: View }) {
           </strong>
         </li>
       </ul>
-      <p className="fine">{next}</p>
     </div>
   );
+}
+
+function BookingEmailCopy({
+  mail,
+}: {
+  mail: Pick<BookingMail, "kind" | "status" | "error" | "to">;
+}) {
+  const { title, label, detail } = bookingMailStatus(mail);
+  return (
+    <span className="booking-email-copy">
+      <strong>{title} · {label}</strong>
+      <small>{mail.to}</small>
+      {detail && <small>{detail}</small>}
+    </span>
+  );
+}
+
+function BookingNextStep({ booking }: { booking: View }) {
+  const hint = venueNextStep(booking);
+  return hint && <WorkflowHint {...hint} />;
 }
 
 function PaymentDetails({

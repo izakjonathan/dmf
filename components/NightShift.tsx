@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { today } from "@/lib/model";
 import { ViewportTheme } from "./ViewportTheme";
+import { WorkflowHint } from "./WorkflowHint";
 
 type Act = {
   id: string;
@@ -77,8 +78,8 @@ export default function NightShift({ token }: { token: string }) {
       setNight(await request({ action: "attendance", id, data }));
       setNotice(
         data.result === "deviation"
-          ? "Deviation recorded for venue review."
-          : "Performance recorded.",
+          ? "Report sent to the venue. They’ll follow up."
+          : "Attendance saved. The venue handles contracts and payments.",
       );
     } catch (e) {
       setError((e as Error).message);
@@ -105,6 +106,20 @@ export default function NightShift({ token }: { token: string }) {
       )}
       {!night && !error && <p>Opening night overview…</p>}
       {night && !night.bookings.length && <p>No acts scheduled.</p>}
+      {night && night.bookings.length > 0 && (
+        <WorkflowHint
+          title={
+            night.day > today()
+              ? "Check the schedule"
+              : "Confirm each act after it plays"
+          }
+          detail={
+            night.day > today()
+              ? "Open an act for set times, soundcheck, and notes. Attendance opens on show day."
+              : "Open an act to confirm the lineup performed or report a change. The venue handles the rest."
+          }
+        />
+      )}
       {night?.bookings.map((act) => (
         <details key={act.id} className="night-act booking-act-card">
           <summary className="act-card-summary">
@@ -152,10 +167,10 @@ export default function NightShift({ token }: { token: string }) {
                   disabled={busy}
                   onClick={() => void save(act.id, { result: "performed" })}
                 >
-                  Performed as agreed
+                  Confirm act performed
                 </button>
                 <details>
-                  <summary>Something differed</summary>
+                  <summary>Report a change</summary>
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -166,7 +181,7 @@ export default function NightShift({ token }: { token: string }) {
                     }}
                   >
                     <label>
-                      What differed?
+                      What changed?
                       <textarea
                         name="note"
                         required
