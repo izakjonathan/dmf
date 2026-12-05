@@ -15,7 +15,13 @@ import {
 } from "@/lib/bookings";
 import { AttendanceEditor } from "./AttendanceEditor";
 import { WorkflowHint } from "./WorkflowHint";
-import { bookingMailStatus, venueNextStep } from "@/lib/workflow-copy";
+import {
+  bookingActionLabels,
+  bookingDestination,
+  bookingMailStatus,
+  venueNextStep,
+  workbenchGroups,
+} from "@/lib/workflow-copy";
 import { money, tariffWarning, today } from "@/lib/model";
 const dateHeading = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -73,6 +79,9 @@ export default function Bookings({
   const [bookings, setBookings] = useState<View[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [selectedDate, setSelectedDate] = useState("");
+  const [bookingView, setBookingView] = useState<"workbench" | "calendar">(
+    "workbench",
+  );
   const [past, setPast] = useState(false);
   const [management, setManagement] = useState(true);
   const [employee, setEmployee] = useState("");
@@ -140,6 +149,7 @@ export default function Bookings({
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [load]);
+  const calendarVisible = Boolean(focusBooking) || bookingView === "calendar";
   const focusedDate = bookings.find(
     (booking) => booking.id === focusBooking,
   )?.date;
@@ -151,6 +161,23 @@ export default function Bookings({
     setPast(bookingDate < today());
     setManagement(true);
   }, [focusBooking, payments, contracts, focusedDate]);
+  useEffect(() => {
+    if (
+      !focusBooking ||
+      !focusedDate ||
+      selectedDate !== focusedDate ||
+      payments ||
+      contracts
+    )
+      return;
+    if (location.hash !== "#booking-details") return;
+    const details = document.getElementById("booking-details");
+    if (!(details instanceof HTMLDetailsElement)) return;
+    details.open = true;
+    const summary = details.querySelector("summary");
+    summary?.focus();
+    summary?.scrollIntoView({ block: "nearest" });
+  }, [focusBooking, focusedDate, selectedDate, payments, contracts]);
   function chooseDate(date: string) {
     setSelectedDate(date);
     sessionStorage.setItem("stagebook-booking-date", date);
@@ -175,6 +202,7 @@ export default function Bookings({
       if (result.bookingDate) {
         setPast(result.bookingDate < today());
         chooseDate(result.bookingDate);
+        setBookingView("calendar");
         setManagement(true);
       }
       if (result.bookings) {
@@ -331,14 +359,14 @@ export default function Bookings({
     const { action } = booking.workflow;
     if (action === "sign")
       return (
-        <a className="secondary" href={"/?review=" + booking.id}>
-          {booking.artistFirst ? "Review and countersign" : "Review and sign"}
+        <a className="secondary" href={bookingDestination(booking.id, action)}>
+          {bookingActionLabels[action]}
         </a>
       );
     if (action === "pay")
       return (
-        <a className="secondary" href={"/?bookingPayments=" + booking.id}>
-          Open payment queue
+        <a className="secondary" href={bookingDestination(booking.id, action)}>
+          {bookingActionLabels[action]}
         </a>
       );
     if (action === "issue")
@@ -347,30 +375,55 @@ export default function Bookings({
           disabled={busy}
           onClick={() => void act("issueContracts", booking.id)}
         >
-          Issue signing requests
+          {bookingActionLabels[action]}
         </button>
       );
     if (action === "confirm")
       return (
-        <form
-          className="booking-confirm-form"
-          onSubmit={(event) => {
-            const fields = values(event);
-            void act("attendance", booking.id, {
-              by: fields.by,
-              members: booking.members.map((member) => ({
-                id: member.id,
-                status: "played",
-              })),
-            });
-          }}
+        <details
+          className="booking-confirm-step"
+          open={focusBooking === booking.id || undefined}
         >
-          <label>
-            Your name
-            <input name="by" required minLength={2} defaultValue={employee} />
-          </label>
-          <button disabled={busy}>Confirm everyone played</button>
-        </form>
+          <summary className="secondary">{bookingActionLabels[action]}</summary>
+          <form
+            className="booking-confirm-form"
+            onSubmit={(event) => {
+              const fields = values(event);
+              void act("attendance", booking.id, {
+                by: fields.by,
+                members: booking.members.map((member) => ({
+                  id: member.id,
+                  status: "played",
+                })),
+              });
+            }}
+          >
+            <label>
+              Your name
+              <input name="by" required minLength={2} defaultValue={employee} />
+            </label>
+            <button disabled={busy}>Confirm everyone played</button>
+          </form>
+          <button
+            type="button"
+            className="link"
+            onClick={(event) => {
+              const details = event.currentTarget
+                .closest("article")
+                ?.querySelector<HTMLDetailsElement>(".booking-details");
+              const exceptions = details?.querySelector<HTMLDetailsElement>(
+                ".booking-attendance-details",
+              );
+              if (details && exceptions) {
+                details.open = true;
+                exceptions.open = true;
+                exceptions.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            Record a different lineup or issue
+          </button>
+        </details>
       );
     if (action === "details")
       return (
@@ -386,7 +439,7 @@ export default function Bookings({
             }
           }}
         >
-          Review issue
+          {bookingActionLabels[action]}
         </button>
       );
     return null;
@@ -417,8 +470,13 @@ export default function Bookings({
       )}
       {!loaded && <p>Loading bookings…</p>}
       {focusBooking && (
-        <p>
-          <a href="/">Back to all bookings</a>
+        <p className="booking-focus-links">
+          {payments && focusedDate && (
+            <a href={bookingDestination(focusBooking)}>Back to this booking</a>
+          )}
+          <a href="/">
+            {payments && focusedDate ? "All bookings" : "Back to all bookings"}
+          </a>
         </p>
       )}
       {loaded && focusBooking && !focusedDate && (
@@ -454,10 +512,11 @@ export default function Bookings({
                     </button>
                   )}
                 {!booking.sourceError && booking.workflow.action === "sign" && (
-                  <a className="link" href={"/?review=" + booking.id}>
-                    {booking.artistFirst
-                      ? "Review and countersign"
-                      : "Review booking contracts"}
+                  <a
+                    className="link"
+                    href={bookingDestination(booking.id, "sign")}
+                  >
+                    {bookingActionLabels.sign}
                   </a>
                 )}
               </div>
@@ -609,6 +668,31 @@ export default function Bookings({
             </div>
           </div>
           {!focusBooking && (
+            <div
+              className="booking-segments booking-workbench-controls"
+              role="group"
+              aria-label="Bookings sections"
+            >
+              <button
+                type="button"
+                aria-pressed={bookingView === "workbench"}
+                onClick={() => setBookingView("workbench")}
+              >
+                Needs action
+              </button>
+              <button
+                type="button"
+                aria-pressed={bookingView === "calendar"}
+                onClick={() => setBookingView("calendar")}
+              >
+                Calendar
+              </button>
+            </div>
+          )}
+          {!focusBooking && bookingView === "workbench" && (
+            <BookingsWorkbench bookings={bookings} loaded={loaded} />
+          )}
+          {calendarVisible && !focusBooking && (
             <div className="booking-toolbar">
               {selectedDate ? (
                 <div
@@ -668,7 +752,7 @@ export default function Bookings({
                 )}
             </div>
           )}
-          {loaded && !bookings.length && (
+          {calendarVisible && loaded && !bookings.length && (
             <p className="panel">
               Add dates, act names, contact emails and musician counts to the
               Bookings tab in your Google Sheet, then update bookings.
@@ -676,12 +760,16 @@ export default function Bookings({
               automation is enabled.
             </p>
           )}
-          {loaded && bookings.length > 0 && !selectedDate && !days.length && (
-            <p className="panel">
-              {past ? "No past bookings." : "No upcoming bookings."}
-            </p>
-          )}
-          {!selectedDate ? (
+          {calendarVisible &&
+            loaded &&
+            bookings.length > 0 &&
+            !selectedDate &&
+            !days.length && (
+              <p className="panel">
+                {past ? "No past bookings." : "No upcoming bookings."}
+              </p>
+            )}
+          {calendarVisible && !selectedDate && (
             <ul className="booking-day-list">
               {days.map((date) => {
                 const acts = bookings.filter((b) => b.date === date);
@@ -711,7 +799,8 @@ export default function Bookings({
                 );
               })}
             </ul>
-          ) : (
+          )}
+          {calendarVisible && selectedDate && (
             <>
               <section className="booking-day-card is-expanded">
                 <div className="booking-date-heading">
@@ -847,6 +936,11 @@ export default function Bookings({
                           </div>
                           <details
                             className="booking-details"
+                            id={
+                              focusBooking === booking.id
+                                ? "booking-details"
+                                : undefined
+                            }
                             open={
                               focusBooking === booking.id &&
                               booking.workflow.action === "details"
@@ -1219,7 +1313,7 @@ export default function Bookings({
                                 !booking.sourceError &&
                                 booking.date <= today() &&
                                 !booking.members.some((m) => m.paymentId) && (
-                                  <details className="booking-form">
+                                  <details className="booking-form booking-attendance-details">
                                     <summary>
                                       {booking.confirmedAt
                                         ? "Correct performance confirmation"
@@ -1592,13 +1686,14 @@ export default function Bookings({
               </section>
             </>
           )}
-          {loaded && !days.length && bookings.length > 0 && (
-            <p className="panel">No dates in this view.</p>
-          )}
         </>
       ) : (
         <>
-          <h2>Payment queue</h2>
+          <h2>
+            {focusBooking && scopedBookings[0]
+              ? "Payment queue · " + scopedBookings[0].act
+              : "Payment queue"}
+          </h2>
           <div className="row booking-filters">
             {[
               "Pending",
@@ -1746,7 +1841,10 @@ export default function Bookings({
                     {member.status} · Due {bookingDate(booking.dueOn)}
                     {booking.dueOn < today() &&
                       ![
-                        "Paid", "Cancelled", "Artist absent", "Exception resolved",
+                        "Paid",
+                        "Cancelled",
+                        "Artist absent",
+                        "Exception resolved",
                       ].includes(member.status) &&
                       " · Overdue"}
                   </p>
@@ -1826,8 +1924,8 @@ export default function Bookings({
                 <input name="by" required minLength={2} />
               </label>
               <label className="check">
-                <input type="checkbox" required />I confirm the selected
-                payments have been processed.
+                <input type="checkbox" required />I already paid the selected
+                musicians outside Stagebook.
               </label>
               <div className="row">
                 <button disabled={busy}>Record selected payments</button>
@@ -1846,6 +1944,123 @@ export default function Bookings({
     </section>
   );
 }
+const workbenchSections = [
+  {
+    group: "blockers",
+    heading: "Blocked",
+    description: "These bookings need a fix before they can progress.",
+  },
+  {
+    group: "venue",
+    heading: "Ready for the venue",
+    description: "Take the next step for these bookings.",
+  },
+  {
+    group: "waiting",
+    heading: "Waiting on others or show day",
+    description: "No venue action is required right now.",
+  },
+] as const;
+
+function BookingsWorkbench({
+  bookings,
+  loaded,
+}: {
+  bookings: View[];
+  loaded: boolean;
+}) {
+  const items = workbenchGroups(bookings);
+  const actionCount = items.filter((item) => item.group !== "waiting").length;
+  return (
+    <div className="booking-workbench" aria-label="Needs action workbench">
+      {loaded && actionCount === 0 && (
+        <p className="booking-workbench-empty">
+          {bookings.length
+            ? "No bookings need venue action right now."
+            : "No bookings yet. Add a booking to get started."}
+        </p>
+      )}
+      {workbenchSections.map(({ group, heading, description }) => {
+        const entries = items.filter((item) => item.group === group);
+        if (!entries.length) return null;
+        return (
+          <section
+            className="booking-workbench-group"
+            key={group}
+            aria-labelledby={"workbench-" + group}
+          >
+            <div className="booking-workbench-heading">
+              <h2 id={"workbench-" + group}>
+                {heading} <small>{entries.length}</small>
+              </h2>
+              <p>{description}</p>
+            </div>
+            <ul>
+              {entries.map(({ booking, title, detail, href, cta }) => (
+                <li key={booking.id}>
+                  <article className="booking-workbench-card">
+                    <div className="booking-workbench-card-heading">
+                      <div>
+                        <h3>{booking.act}</h3>
+                        <p>
+                          <time dateTime={booking.date}>
+                            {bookingDate(booking.date)}
+                          </time>
+                          {booking.performance &&
+                            " · " +
+                              booking.performance.start +
+                              "–" +
+                              booking.performance.end}
+                        </p>
+                      </div>
+                      <span
+                        className="booking-status"
+                        data-action={booking.workflow.action}
+                      >
+                        {booking.workflow.label}
+                      </span>
+                    </div>
+                    <div className="booking-workbench-card-step">
+                      <p>
+                        <strong>{title}</strong>
+                        {detail && <span>{detail}</span>}
+                      </p>
+                      {booking.workflow.action === "pay" && (
+                        <p className="fine">
+                          Due{" "}
+                          <time dateTime={booking.dueOn}>
+                            {bookingDate(booking.dueOn)}
+                          </time>
+                        </p>
+                      )}
+                    </div>
+                    <div className="booking-workbench-card-links">
+                      {cta && (
+                        <a className="secondary" href={href}>
+                          {cta}
+                        </a>
+                      )}
+                      <a
+                        className="link"
+                        href={
+                          bookingDestination(booking.id) + "#booking-details"
+                        }
+                      >
+                        Details
+                        <span className="sr-only"> for {booking.act}</span>
+                      </a>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 function TechnicalSchedule({
   performance,
   busy,
@@ -1996,7 +2211,9 @@ function BookingEmailCopy({
   const { title, label, detail } = bookingMailStatus(mail);
   return (
     <span className="booking-email-copy">
-      <strong>{title} · {label}</strong>
+      <strong>
+        {title} · {label}
+      </strong>
       <small>{mail.to}</small>
       {detail && <small>{detail}</small>}
     </span>

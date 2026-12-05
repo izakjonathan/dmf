@@ -15,7 +15,7 @@ export function venueNextStep(booking: VenueBooking) {
     return {
       title: "Venue: review this booking",
       detail:
-        mailIssueText(reason) || "Open Details to see what’s blocking it.",
+        mailIssueText(reason) || "Open the booking to see what’s blocking it.",
     };
   if (action === "issue")
     return {
@@ -26,7 +26,7 @@ export function venueNextStep(booking: VenueBooking) {
     return {
       title: "Venue or staff: confirm attendance",
       detail:
-        "Confirm below only if everyone played. If the lineup changed, open Details to record who played.",
+        "Confirm only if everyone played. If the lineup changed, record who played and what changed.",
     };
   if (action === "sign")
     return booking.artistFirst
@@ -63,8 +63,8 @@ export function venueNextStep(booking: VenueBooking) {
   if (reason) return { title: "Waiting for show day", detail: reason };
   if (!booking.performance || booking.members.length < booking.expectedMembers)
     return {
-      title: "Check the booking invitation",
-      detail: "Open Details for the email status and registration links.",
+      title: "Waiting for the booking invitation",
+      detail: "Open the booking for email status and registration links.",
     };
   return null;
 }
@@ -165,4 +165,83 @@ export function bookingMailStatus(
     ? mailErrors.MAIL_UNCERTAIN
     : mailIssueText(mail.error);
   return { title, label, detail };
+}
+
+export const bookingActionLabels = {
+  confirm: "Confirm performance",
+  sign: "Review and sign",
+  pay: "Record payment",
+  issue: "Issue signing requests",
+  details: "Review issue",
+} as const;
+
+type BookingAction = keyof typeof bookingActionLabels;
+export type WorkbenchGroup = "blockers" | "venue" | "waiting";
+type WorkbenchBooking = VenueBooking & {
+  id: string;
+  date: string;
+  dueOn: string;
+  act: string;
+  mail?: ReadonlyArray<Pick<BookingMail, "kind" | "status" | "error">>;
+};
+
+export function bookingDestination(
+  id: string,
+  action: BookingAction | "none" = "none",
+) {
+  const view =
+    action === "sign"
+      ? "review"
+      : action === "pay"
+        ? "bookingPayments"
+        : "booking";
+  return "/?" + view + "=" + encodeURIComponent(id);
+}
+
+export function workbenchGroups<T extends WorkbenchBooking>(
+  bookings: readonly T[],
+) {
+  const visible = bookings.flatMap((booking) => {
+    const { action, label, reason } = booking.workflow;
+    if (["Complete", "Cancelled"].includes(label)) return [];
+    const key = Object.hasOwn(bookingActionLabels, action)
+      ? (action as BookingAction)
+      : "none";
+    const hint = venueNextStep(booking);
+    const group: WorkbenchGroup =
+      key === "details" ? "blockers" : key === "none" ? "waiting" : "venue";
+    const invited = booking.mail?.find(
+      (mail) => mail.kind === "invitation" && mail.status !== "superseded",
+    );
+    const invitationsPending =
+      label === "Booked" && !reason && invited?.status === "pending";
+    const waiting = invitationsPending
+      ? {
+          title: "Waiting for Google to send the invitation",
+          detail: "Stagebook will send it on an upcoming email run.",
+        }
+      : hint;
+    return [
+      {
+        booking,
+        group,
+        title:
+          (group === "waiting" ? waiting?.title : hint?.title) ||
+          "Check booking progress",
+        detail: (group === "waiting" ? waiting?.detail : hint?.detail) || "",
+        href: bookingDestination(booking.id, key),
+        cta: key === "none" ? null : bookingActionLabels[key],
+      },
+    ];
+  });
+  return visible.sort((a, b) => {
+    const priority = (item: typeof a) =>
+      item.booking.workflow.action === "pay"
+        ? item.booking.dueOn
+        : item.booking.date;
+    return (
+      priority(a).localeCompare(priority(b)) ||
+      a.booking.act.localeCompare(b.booking.act)
+    );
+  });
 }

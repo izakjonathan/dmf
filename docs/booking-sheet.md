@@ -6,19 +6,29 @@ The first 18 columns match the venue's original booking sheet. The active Stageb
 
 Deploy the application before updating the existing Apps Script web app with `public/Code.gs`. Use **Manage deployments → Edit → New version → Deploy** to keep the current web app URL. Reload the workbook to show the Stagebook menu. Approve the Google authorization prompt as the owner when needed. Existing booking triggers continue to run. **Bookings → Manage bookings → Update bookings** refreshes the sheet and its columns. For a legacy layout headed `Performance date`, run `upgradeBookingSheet` first. The upgrade keeps the original tab as a backup.
 
+## Optional staff dashboard
+
+With the current `Bookings` layout and the AZ payment-date column already present, the workbook owner can run `installStagebookSheetViews` once from the **bound** Apps Script editor. This creates a protected **Stagebook Dashboard** tab, styles the existing `Bookings` headers, and adds **Payment entry result** after the used columns. It does not reorder, ungroup, or write data into existing booking columns; it does not sync, send mail, record payments, or change triggers. It refuses to overwrite a tab with the same name if Stagebook did not create it. It is safe to rerun as the owner.
+
+Open **Stagebook → Open dashboard** on desktop, or open the dashboard tab directly. **Needs action**, **Upcoming**, and **Ready to pay** show the act, date, responsible booker, workflow status, last recorded payment date, and a link to the relevant Stagebook booking or action. Bookings may appear in multiple sections; cancelled and archived bookings are omitted. Unsynced rows remain in `Bookings` with any problem shown in **Issue** (AB). The dashboard does not show musician contact or payout details. **Last payment date** comes from recorded non-void payments, not from an unverified AZ entry. Edit data in `Bookings` or Stagebook; the dashboard is a read-only projection refreshed by the existing workflow.
+
+On desktop, **Stagebook → New booking** opens a sidebar with the seven required inputs in one place. Use 0 for free entry; prices accept a comma or period as the decimal separator. Saving uses the same Bookings row and sync as the app and queues the invitation. If a save is not confirmed, retry from the same sidebar to reuse its request ID instead of reopening it. On phones, use **Bookings → New booking** in the Stagebook app or edit the existing staff input cells in Google Sheets.
+
+Light green headers are required to create a booking; blue headers are other inputs (AZ is owner-only); gray headers are generated outputs. Existing groupings are unchanged. The sidebar is included in `Code.gs`; no extra HTML file is needed.
+
 ## Daily workflow
 
 Each booking shows its **Workflow status** and, when staff can act, a **Next action**. In Sheets these are columns AR and AS. The link opens the exact booking, payment queue or contract review in Stagebook and works from a phone browser. Contract review remains under **Contracts**. The desktop Sheets menu remains available.
 
 A confirmed performance with an absent musician can proceed to countersigning and payment for the musicians who performed and signed. Keep the affected musician's exception open until its fee has been handled separately or no fee is due. Record the reason and your name under **Details → Resolve performance exception**. Stagebook retains the original attendance and signed records. The booking stays open until outstanding payments and exceptions are resolved.
 
-The **Payment complete** checkbox in column B is an output; ticking it does not record a payment. After everyone still owed has actually been paid, the workbook owner can enter the **Actual payment date** in column AZ as `dd.mm.yyyy`. Every remaining musician must be **Ready to pay**. For individual payments, use **Stagebook → Record processed payment** instead. This records money already paid; it does not transfer funds. If email delivery is uncertain, open the affected booking's email details and verify delivery before sharing a replacement link.
+The **Payment complete** checkbox in column B is an output; ticking it does not record a payment. After everyone still owed has actually been paid, the workbook owner can enter the **Actual payment date** in column AZ as `dd.mm.yyyy`. Every remaining musician must be **Ready to pay**. For individual payments, use **Stagebook → Record processed payment** instead. This records money already paid; it does not transfer funds. Once installed, **Payment entry result** (normally BA; later if that column is in use) shows the outcome of the last attempted single-cell AZ edit: **Recorded**, **Not recorded**, or **Not confirmed**. For an unconfirmed submission, check Payments before retrying. Clearing AZ does not reverse or remove a recorded payment; the result column reflects the last attempt, while the column B checkbox and payment records are authoritative. If email delivery is uncertain, open the affected booking's email details and verify delivery before sharing a replacement link.
 
 ## Work from either surface
 
 | Task | Google Sheets | Stagebook |
 | --- | --- | --- |
-| Add a booking | Fill the booking row with A, C, D, J, L, S and AD. Optional contact phone goes in AE. | **Bookings → New booking** saves to the same sheet. |
+| Add a booking | Use **Stagebook → New booking** on desktop, or fill A, C, D, J, L, S and AD. Optional contact phone goes in AE. | **Bookings → New booking** saves to the same sheet. |
 | Check registration and emails | Columns X–AB and AI show registration and email progress and the two event links. | **Manage bookings** shows the schedule, registration count, promotion details and email history. |
 | Confirm performance | Select the row and choose **Stagebook → Confirm performance**. For exceptions, choose **Open selected booking**. | Open the date in **Bookings** or use a date-scoped staff link. |
 | Countersign after the show | Select the row and choose **Stagebook → Review and sign contracts**. | Open **Contracts → Booking contracts → Review and countersign**. |

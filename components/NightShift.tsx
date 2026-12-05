@@ -115,53 +115,67 @@ export default function NightShift({ token }: { token: string }) {
           }
           detail={
             night.day > today()
-              ? "Open an act for set times, soundcheck, and notes. Attendance opens on show day."
-              : "Open an act to confirm the lineup performed or report a change. The venue handles the rest."
+              ? "Set times and soundcheck are below. Attendance opens on show day."
+              : "Check set times below. After each act, confirm the lineup performed or report a change."
           }
         />
       )}
-      {night?.bookings.map((act) => (
-        <details key={act.id} className="night-act booking-act-card">
-          <summary className="act-card-summary">
-            <span className="act-card-title">
-              <strong>{act.act}</strong>
-              <small>
-                {act.musicianCount}{" "}
-                {act.musicianCount === 1 ? "musician" : "musicians"} ·{" "}
-                {status[act.attendance]}
-              </small>
-            </span>
-            <span className="act-card-meta">
-              {act.start || "Time pending"}
-              <span className="card-chevron" aria-hidden="true" />
-            </span>
-          </summary>
-          <div className="act-card-body">
-            {act.genre && <p>{act.genre}</p>}
-            {act.start ? (
-              <p>
-                <strong>
-                  {act.start}–{act.end}
-                </strong>{" "}
-                · {act.sets} × {act.minutesPerSet} min
-              </p>
-            ) : (
-              <p>Schedule pending</p>
+      {night?.bookings
+        .slice()
+        .sort(
+          (a, b) =>
+            (a.start || "99:99").localeCompare(b.start || "99:99") ||
+            a.act.localeCompare(b.act),
+        )
+        .map((act) => (
+          <article
+            key={act.id}
+            className="night-act booking-act-card night-job-card"
+          >
+            <div className="night-job-head">
+              <h2>{act.act}</h2>
+              <span className="booking-status">{status[act.attendance]}</span>
+            </div>
+            <div className="night-job-schedule">
+              {act.start ? (
+                <>
+                  <strong>
+                    {act.start}–{act.end}
+                    {act.end && act.end < act.start && (
+                      <small>Ends next day</small>
+                    )}
+                  </strong>
+                  {act.sets && (
+                    <span>
+                      {act.sets} × {act.minutesPerSet} min
+                    </span>
+                  )}
+                </>
+              ) : (
+                <strong>Set time pending</strong>
+              )}
+            </div>
+            <p className="night-job-meta">
+              {act.musicianCount}{" "}
+              {act.musicianCount === 1 ? "musician" : "musicians"}
+              {act.getIn && " · Get-in " + act.getIn}
+              {act.soundcheck &&
+                " · Soundcheck " +
+                  (act.soundcheckTime || act.soundcheck.toLowerCase())}
+            </p>
+            {(act.genre || act.requests || act.notes) && (
+              <details className="night-job-notes">
+                <summary>Show notes</summary>
+                {act.genre && <p>Genre · {act.genre}</p>}
+                {act.requests && <p>Special requests · {act.requests}</p>}
+                {act.notes && <p>{act.notes}</p>}
+              </details>
             )}
-            {act.getIn && <p>Get-in · {act.getIn}</p>}
-            {act.soundcheck && (
-              <p>
-                Soundcheck · {act.soundcheck}
-                {act.soundcheckTime && " · " + act.soundcheckTime}
-              </p>
-            )}
-            {act.requests && <p>Special requests · {act.requests}</p>}
-            {act.notes && <p className="fine">{act.notes}</p>}
             {act.attendance === "pending" && night.day > today() && (
               <p className="fine">Attendance opens on the performance date.</p>
             )}
             {act.attendance === "pending" && night.day <= today() && (
-              <>
+              <div className="night-job-actions">
                 <button
                   type="button"
                   disabled={busy}
@@ -189,14 +203,13 @@ export default function NightShift({ token }: { token: string }) {
                         rows={3}
                       />
                     </label>
-                    <button disabled={busy}>Send to venue</button>
+                    <button disabled={busy}>Send report to venue</button>
                   </form>
                 </details>
-              </>
+              </div>
             )}
-          </div>
-        </details>
-      ))}
+          </article>
+        ))}
     </main>
   );
 }

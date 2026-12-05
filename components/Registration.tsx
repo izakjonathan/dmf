@@ -180,7 +180,7 @@ export default function Registration({ token }: { token: string }) {
     }
   }
   return (
-    <main className="gate registration">
+    <main className="gate registration musician-signing">
       <ViewportTheme />
       <div className="registration-intro">
         <div className="gate-inner">
@@ -194,10 +194,16 @@ export default function Registration({ token }: { token: string }) {
                 ? "Signed contract"
                 : "Signature recorded"
               : details?.signingOnly
-                ? "Sign contract"
+                ? "Review and sign"
                 : "Musician details"}
           </h1>
-          {details && <p className="lead">{details.venue.name}</p>}
+          {details && (
+            <p className="lead">
+              {details.offer?.bookingAct || details.venue.name}
+              {details.offer?.performanceDate &&
+                " · " + details.offer.performanceDate}
+            </p>
+          )}
         </div>
       </div>
       <div className="gate-inner registration-content">
@@ -223,28 +229,19 @@ export default function Registration({ token }: { token: string }) {
         )}
         {details?.signingOnly && !saved && !demo && (
           <WorkflowHint
-            title="Review and sign your agreement"
-            detail="Check the terms, then sign with the email address that received this link. If the venue still needs to sign, its signed copy will follow separately."
+            title="Check your agreement, then sign"
+            detail="Use the email address that received this link. If the venue still needs to sign, your final copy will follow separately."
           />
         )}
         {details && !saved && (
-          <form className="panel" onSubmit={submit}>
+          <form className="panel booking-job-form" onSubmit={submit}>
             {demo && (
               <p className="banner">Use fictional details to try this form.</p>
             )}
             {details.signingOnly ? (
-              <>
+              details.performerName && (
                 <p className="fine">Contract for {details.performerName}.</p>
-                <label>
-                  Confirm your email
-                  <input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                  />
-                </label>
-              </>
+              )
             ) : (
               <>
                 <div className="grid">
@@ -342,32 +339,46 @@ export default function Registration({ token }: { token: string }) {
                   offer={details.offer}
                   recordedPayment={details.signingOnly}
                 />
-                <label>
-                  Your signature · type your full name
-                  <input
-                    name="signatureName"
-                    autoComplete="name"
-                    required
-                    minLength={2}
-                    maxLength={300}
-                  />
-                </label>
-                <label className="check">
-                  <input name="signatureAccepted" type="checkbox" required />{" "}
-                  {demo
-                    ? "Simulate accepting the DMF contract."
-                    : "I have read the DMF standard contract and agree to the performance terms above."}
-                </label>
+                <fieldset className="form-fieldset booking-signature-fields">
+                  <legend>Your signature</legend>
+                  {details.signingOnly && (
+                    <label>
+                      Email this contract was sent to
+                      <input
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                      />
+                    </label>
+                  )}
+                  <label>
+                    Type your full name
+                    <input
+                      name="signatureName"
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      maxLength={300}
+                    />
+                  </label>
+                  <label className="check">
+                    <input name="signatureAccepted" type="checkbox" required />{" "}
+                    {demo
+                      ? "Simulate accepting the DMF contract."
+                      : "I have read the DMF standard contract and agree to the performance terms above."}
+                  </label>
+                </fieldset>
               </section>
             )}
-            <button disabled={busy}>
+            <button className="booking-job-button" disabled={busy}>
               {busy
                 ? "Submitting…"
                 : details.offer
                   ? demo
                     ? "Simulate signing"
-                    : "Sign contract and submit"
-                  : "Submit details"}
+                    : "Sign this contract"
+                  : "Submit my details"}
             </button>
           </form>
         )}

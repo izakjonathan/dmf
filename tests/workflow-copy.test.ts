@@ -2,8 +2,11 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import {
   artistNextStep,
+  bookingActionLabels,
+  bookingDestination,
   bookingMailStatus,
   venueNextStep,
+  workbenchGroups,
 } from "../lib/workflow-copy.ts";
 
 const booking = { members: [], expectedMembers: 2, artistFirst: true };
@@ -105,4 +108,106 @@ test("mail copy distinguishes a queue, a send, a known blocker and an uncertain 
     bookingMailStatus({ kind: "receipt", status: "uncertain" }).detail || "",
     /before resending/,
   );
+});
+
+test("workbench routes each action to the exact booking, payment queue or contract", () => {
+  const view = {
+    ...booking,
+    id: "booking-1",
+    act: "Act one",
+    date: "2026-11-25",
+    dueOn: "2026-11-27",
+  };
+  const expected = {
+    details: ["blockers", "/?booking=booking-1"],
+    confirm: ["venue", "/?booking=booking-1"],
+    issue: ["venue", "/?booking=booking-1"],
+    sign: ["venue", "/?review=booking-1"],
+    pay: ["venue", "/?bookingPayments=booking-1"],
+  } as const;
+  for (const [action, [group, href]] of Object.entries(expected)) {
+    const [item] = workbenchGroups([
+      { ...view, workflow: { label: "Active", action } },
+    ]);
+    assert.equal(item.group, group);
+    assert.equal(item.href, href);
+    assert.equal(
+      item.cta,
+      bookingActionLabels[action as keyof typeof bookingActionLabels],
+    );
+  }
+  assert.equal(
+    bookingDestination("one&review=two", "pay"),
+    "/?bookingPayments=one%26review%3Dtwo",
+  );
+});
+
+test("workbench does not push external wait, completed or cancelled work into venue actions", () => {
+  const view = {
+    ...booking,
+    id: "initial",
+    act: "Act",
+    date: "2026-11-25",
+    dueOn: "2026-11-27",
+  };
+  const entries = workbenchGroups([
+    {
+      ...view,
+      id: "complete",
+      workflow: { action: "none", label: "Complete" },
+    },
+    {
+      ...view,
+      id: "cancelled",
+      workflow: { action: "none", label: "Cancelled" },
+    },
+    {
+      ...view,
+      id: "queued",
+      workflow: { action: "none", label: "Booked" },
+      mail: [{ kind: "invitation", status: "pending" }],
+    },
+    {
+      ...view,
+      id: "contact",
+      workflow: { action: "none", label: "Waiting for registrations" },
+    },
+    {
+      ...view,
+      id: "signed",
+      workflow: { action: "none", label: "Waiting for signatures" },
+    },
+    {
+      ...view,
+      id: "blocked",
+      workflow: {
+        action: "details",
+        label: "Needs attention",
+        reason: "MAIL_PERMISSION",
+      },
+    },
+    {
+      ...view,
+      id: "show",
+      workflow: {
+        action: "none",
+        label: "Booked",
+        reason: "Confirm after the show.",
+      },
+    },
+  ]);
+  assert.equal(entries.length, 5);
+  const items = Object.fromEntries(
+    entries.map((item) => [item.booking.id, item]),
+  );
+  assert.match(items.queued.title, /Google to send/);
+  assert.match(items.contact.title, /band contact/);
+  assert.match(items.signed.title, /musician signatures/);
+  assert.match(items.show.title, /show day/);
+  assert.match(items.blocked.detail, /hasn’t authorized/);
+  assert.equal(items.blocked.group, "blockers");
+  for (const key of ["queued", "contact", "signed", "show"]) {
+    assert.equal(items[key].group, "waiting");
+    assert.equal(items[key].cta, null);
+  }
 });

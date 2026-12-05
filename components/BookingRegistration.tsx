@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Booking } from "@/lib/bookings";
 import type { Musician } from "@/lib/model";
 import { money } from "@/lib/model";
@@ -78,13 +78,35 @@ export default function BookingRegistration({ token }: { token: string }) {
     };
   }, [endpoint]);
   const [copyMessage, setCopyMessage] = useState("");
-  async function copySharedLink() {
-    const url = location.origin + details!.sharedPath;
+  const [showManualLink, setShowManualLink] = useState(false);
+  const [focusShare, setFocusShare] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!focusShare) return;
+    if (shareButton.current) {
+      shareButton.current.focus();
+      shareButton.current.scrollIntoView({ block: "nearest" });
+    }
+    setFocusShare(false);
+  }, [focusShare, details?.booking.performance]);
+  async function shareMusicianLink() {
+    if (!details?.sharedPath) return;
+    const url = new URL(details.sharedPath, location.origin).href;
+    setCopyMessage("");
+    setShowManualLink(false);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "Musician registration", url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(url);
       setCopyMessage("Musician registration link copied.");
     } catch {
-      setCopyMessage(url);
+      setShowManualLink(true);
     }
   }
   async function submit(event: FormEvent<HTMLFormElement>, action: string) {
@@ -131,12 +153,14 @@ export default function BookingRegistration({ token }: { token: string }) {
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Please try again.");
-      if (result.booking)
+      if (result.booking) {
+        if (action === "act") setFocusShare(true);
         setDetails((current) => ({
           ...current!,
           ...result,
           registered: action === "register" || current?.registered,
         }));
+      }
       setMessage(
         result.message ||
           (action === "register"
@@ -152,7 +176,7 @@ export default function BookingRegistration({ token }: { token: string }) {
     }
   }
   return (
-    <main className="gate registration">
+    <main className="gate registration booking-registration">
       <ViewportTheme />
       <div className="registration-intro">
         <div className="gate-inner">
@@ -171,7 +195,7 @@ export default function BookingRegistration({ token }: { token: string }) {
               <p className="lead">
                 {details.booking.act} · {details.booking.date}
               </p>
-              <p>{details.venue.name}</p>
+              <p className="booking-registration-venue">{details.venue.name}</p>
             </>
           )}
         </div>
@@ -220,25 +244,48 @@ export default function BookingRegistration({ token }: { token: string }) {
                   details.booking.performance &&
                   details.sharedPath && (
                     <section
-                      className="panel"
-                      aria-label="Share the musician registration link"
+                      className="panel booking-share-panel"
+                      aria-labelledby="share-musician-heading"
                     >
-                      <h2>Musician registration link</h2>
+                      <h2 id="share-musician-heading">
+                        Musician registration link
+                      </h2>
                       <p className="fine">
                         Send this link to each performer. Keep your band contact
                         link private.
                       </p>
                       <button
                         type="button"
-                        className="secondary"
-                        onClick={() => void copySharedLink()}
+                        ref={shareButton}
+                        className="booking-job-button"
+                        onClick={() => void shareMusicianLink()}
                       >
-                        Copy musician registration link
+                        Share musician registration link
                       </button>
+                      {showManualLink && (
+                        <label className="booking-manual-link">
+                          Link to copy
+                          <input
+                            readOnly
+                            value={
+                              typeof location === "undefined"
+                                ? details.sharedPath
+                                : new URL(details.sharedPath, location.origin)
+                                    .href
+                            }
+                            onFocus={(event) => event.currentTarget.select()}
+                          />
+                        </label>
+                      )}
                       {copyMessage && (
                         <p className="fine workflow-copy-result" role="status">
                           {copyMessage}
                         </p>
+                      )}
+                      {!verification && !details.registered && (
+                        <a className="link" href={details.sharedPath}>
+                          I’m performing too: register myself
+                        </a>
                       )}
                     </section>
                   )}
@@ -252,11 +299,12 @@ export default function BookingRegistration({ token }: { token: string }) {
                         ? "Review or edit the schedule and lineup"
                         : "Schedule and lineup"}
                     </summary>
-                    <form onSubmit={(e) => void submit(e, "act")}>
+                    <form
+                      className="booking-job-form"
+                      onSubmit={(e) => void submit(e, "act")}
+                    >
                       <p className="fine">
-                        Complete the schedule once for the whole act. Share the
-                        musician registration link with every performing
-                        musician.
+                        Enter the details for the whole act once.
                       </p>
                       <div className="grid">
                         <label>
@@ -300,46 +348,59 @@ export default function BookingRegistration({ token }: { token: string }) {
                         contact
                         value={details.booking.performance}
                       />
-                      <label>
-                        Act bio for promotion (optional)
-                        <textarea
-                          name="bio"
-                          maxLength={4000}
-                          defaultValue={details.promotion?.bio}
-                        />
-                      </label>
-                      <div className="grid">
+                      <details
+                        className="booking-optional-fields"
+                        open={
+                          Boolean(
+                            details.promotion?.bio ||
+                              details.promotion?.photoUrl ||
+                              details.promotion?.website,
+                          ) || undefined
+                        }
+                      >
+                        <summary>Add promotion details (optional)</summary>
                         <label>
-                          Press photo link (optional)
-                          <input
-                            name="photoUrl"
-                            type="url"
-                            maxLength={1000}
-                            defaultValue={details.promotion?.photoUrl}
+                          Act bio for promotion (optional)
+                          <textarea
+                            name="bio"
+                            maxLength={4000}
+                            defaultValue={details.promotion?.bio}
                           />
                         </label>
-                        <label>
-                          Website or social link (optional)
-                          <input
-                            name="website"
-                            type="url"
-                            maxLength={1000}
-                            defaultValue={details.promotion?.website}
-                          />
-                        </label>
-                      </div>
+                        <div className="grid">
+                          <label>
+                            Press photo link (optional)
+                            <input
+                              name="photoUrl"
+                              type="url"
+                              maxLength={1000}
+                              defaultValue={details.promotion?.photoUrl}
+                            />
+                          </label>
+                          <label>
+                            Website or social link (optional)
+                            <input
+                              name="website"
+                              type="url"
+                              maxLength={1000}
+                              defaultValue={details.promotion?.website}
+                            />
+                          </label>
+                        </div>
+                      </details>
                       <PrivacyNotice venue={details.venue} kind="contact" />
                       <div className="row">
-                        <button disabled={busy}>
-                          Save schedule and lineup
+                        <button className="booking-job-button" disabled={busy}>
+                          {busy ? "Saving…" : "Save schedule and lineup"}
                         </button>
                       </div>
                     </form>
                   </details>
                 )}
-                {details.registered && !verification ? null : (
+                {(details.isContact && !verification && details.sharedPath) ||
+                (details.registered && !verification) ? null : (
                   <form
-                    className="panel"
+                    className="panel booking-job-form"
                     onSubmit={(e) => void submit(e, "register")}
                   >
                     <h2>
@@ -464,41 +525,45 @@ export default function BookingRegistration({ token }: { token: string }) {
                       )}
                     </p>
                     <PrivacyNotice venue={details.venue} kind="musician" />
-                    <button disabled={busy}>
-                      {busy ? "Saving…" : "Save my details"}
+                    <button className="booking-job-button" disabled={busy}>
+                      {busy
+                        ? "Saving…"
+                        : details.registered
+                          ? "Save updated details"
+                          : "Register me for this booking"}
                     </button>
                   </form>
                 )}
-                {!verification && !details.registered && (
-                  <details className="panel">
-                    <summary>
-                      {details.isContact
-                        ? "Reuse previously saved details"
-                        : "Reuse saved details or update your registration"}
-                    </summary>
-                    <form
-                      className="booking-form"
-                      onSubmit={(e) => void submit(e, "verify")}
-                    >
-                      <p className="fine">
-                        We’ll email you a private link to use your existing
-                        details or correct your entry.
-                        {!details.isContact &&
-                          " If you’re the booking contact, you can also use it to edit the schedule."}
-                      </p>
-                      <label>
-                        Email
-                        <input
-                          name="email"
-                          type="email"
-                          required
-                          autoComplete="email"
-                        />
-                      </label>
-                      <button disabled={busy}>Email me a private link</button>
-                    </form>
-                  </details>
-                )}
+                {!verification &&
+                  !details.registered &&
+                  (!details.isContact || !details.sharedPath) && (
+                    <details className="panel">
+                      <summary>
+                        Reuse saved details or update your registration
+                      </summary>
+                      <form
+                        className="booking-form"
+                        onSubmit={(e) => void submit(e, "verify")}
+                      >
+                        <p className="fine">
+                          We’ll email you a private link to use your existing
+                          details or correct your entry.
+                          {!details.isContact &&
+                            " If you’re the booking contact, you can also use it to edit the schedule."}
+                        </p>
+                        <label>
+                          Email
+                          <input
+                            name="email"
+                            type="email"
+                            required
+                            autoComplete="email"
+                          />
+                        </label>
+                        <button disabled={busy}>Email me a private link</button>
+                      </form>
+                    </details>
+                  )}
               </>
             )}
           </>
