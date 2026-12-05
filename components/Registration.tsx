@@ -20,6 +20,7 @@ import {
 } from "./Contract";
 import { Brand } from "./Dashboard";
 import { ViewportTheme } from "./ViewportTheme";
+import { WorkflowHint } from "./WorkflowHint";
 import { PrivacyNotice } from "./PrivacyNotice";
 type Details = {
   venue: {
@@ -219,6 +220,12 @@ export default function Registration({ token }: { token: string }) {
               <h2>Details received</h2>
             )}
           </div>
+        )}
+        {details?.signingOnly && !saved && !demo && (
+          <WorkflowHint
+            title="Review and sign your agreement"
+            detail="Check the terms, then sign with the email address that received this link. If the venue still needs to sign, its signed copy will follow separately."
+          />
         )}
         {details && !saved && (
           <form className="panel" onSubmit={submit}>

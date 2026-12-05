@@ -9,6 +9,8 @@ import type { SensitiveDetails } from "./RevealSensitive";
 import { Brand } from "./Dashboard";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
+import { WorkflowHint } from "./WorkflowHint";
+import { artistNextStep } from "@/lib/workflow-copy";
 type Details = {
   booking: Pick<
     Booking,
@@ -139,7 +141,9 @@ export default function BookingRegistration({ token }: { token: string }) {
         result.message ||
           (action === "register"
             ? "Your details are saved for this booking. Check your email for the signing link once the lineup is complete."
-            : "Act details saved. Every performing musician must also register individually."),
+            : action === "act"
+              ? "Schedule saved. Share the musician registration link with each performer."
+              : "Check your inbox for your private link."),
       );
     } catch (e) {
       setError((e as Error).message);
@@ -155,7 +159,13 @@ export default function BookingRegistration({ token }: { token: string }) {
           <header>
             <Brand />
           </header>
-          <h1>Booking details</h1>
+          <h1>
+            {!details
+              ? "Booking details"
+              : details.isContact
+                ? "Band contact"
+                : "Musician registration"}
+          </h1>
           {details && (
             <>
               <p className="lead">
@@ -180,6 +190,14 @@ export default function BookingRegistration({ token }: { token: string }) {
         {!details && !error && <p>Opening booking…</p>}
         {details && (
           <>
+            <WorkflowHint
+              {...artistNextStep({
+                isContact: details.isContact,
+                hasSchedule: Boolean(details.booking.performance),
+                registrationClosed: details.booking.approved,
+                registered: details.registered,
+              })}
+            />
             <p className="fine">
               {details.booking.performance
                 ? `${details.booking.registered} of ${details.booking.expectedMembers} musicians registered.`
@@ -188,124 +206,138 @@ export default function BookingRegistration({ token }: { token: string }) {
             </p>
             {details.booking.approved ? (
               <div className="panel">
-                <h2>Registration complete</h2>
                 <p>
-                  Check your inbox for your individual signing request. Contact{" "}
-                  {details.venue.email} if any details need changing.
+                  Need help? Contact{" "}
+                  <a href={"mailto:" + details.venue.email}>
+                    {details.venue.email}
+                  </a>
+                  .
                 </p>
               </div>
             ) : (
               <>
-                {details.isContact && (
-                  <form
-                    className="panel"
-                    onSubmit={(e) => void submit(e, "act")}
-                  >
-                    <h2>Act and lineup</h2>
-                    <p className="fine">
-                      Complete the schedule once for the whole act. Share the
-                      musician registration link with every performing musician.
-                    </p>
-                    <div className="grid">
-                      <label>
-                        Number of musicians
-                        <input
-                          name="expectedMembers"
-                          type="number"
-                          required
-                          min={1}
-                          max={100}
-                          defaultValue={Math.max(
-                            details.booking.registered,
-                            details.booking.expectedMembers,
-                          )}
-                        />
-                      </label>
-                      {details.booking.venueFee ? (
-                        <p>
-                          Agreed fee per musician · {money(details.booking.fee)}
-                        </p>
-                      ) : (
-                        <label>
-                          Agreed fee per musician (DKK)
-                          <input
-                            name="fee"
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            required
-                            defaultValue={
-                              details.booking.fee
-                                ? details.booking.fee / 100
-                                : ""
-                            }
-                          />
-                        </label>
-                      )}
-                    </div>
-                    <ArtistPerformanceFields
-                      contact
-                      value={details.booking.performance}
-                    />
-                    <label>
-                      Act bio for promotion (optional)
-                      <textarea
-                        name="bio"
-                        maxLength={4000}
-                        defaultValue={details.promotion?.bio}
-                      />
-                    </label>
-                    <div className="grid">
-                      <label>
-                        Press photo link (optional)
-                        <input
-                          name="photoUrl"
-                          type="url"
-                          maxLength={1000}
-                          defaultValue={details.promotion?.photoUrl}
-                        />
-                      </label>
-                      <label>
-                        Website or social link (optional)
-                        <input
-                          name="website"
-                          type="url"
-                          maxLength={1000}
-                          defaultValue={details.promotion?.website}
-                        />
-                      </label>
-                    </div>
-                    <PrivacyNotice venue={details.venue} kind="contact" />
-                    <div className="row">
-                      <button disabled={busy}>Save act details</button>
+                {details.isContact &&
+                  details.booking.performance &&
+                  details.sharedPath && (
+                    <section
+                      className="panel"
+                      aria-label="Share the musician registration link"
+                    >
+                      <h2>Musician registration link</h2>
+                      <p className="fine">
+                        Send this link to each performer. Keep your band contact
+                        link private.
+                      </p>
                       <button
                         type="button"
                         className="secondary"
                         onClick={() => void copySharedLink()}
                       >
-                        Copy musician link
+                        Copy musician registration link
                       </button>
-                    </div>
-                    {copyMessage && (
-                      <p className="fine" role="status">
-                        {copyMessage}
+                      {copyMessage && (
+                        <p className="fine workflow-copy-result" role="status">
+                          {copyMessage}
+                        </p>
+                      )}
+                    </section>
+                  )}
+                {details.isContact && (
+                  <details
+                    className="panel contact-schedule"
+                    open={!details.booking.performance || undefined}
+                  >
+                    <summary>
+                      {details.booking.performance
+                        ? "Review or edit the schedule and lineup"
+                        : "Schedule and lineup"}
+                    </summary>
+                    <form onSubmit={(e) => void submit(e, "act")}>
+                      <p className="fine">
+                        Complete the schedule once for the whole act. Share the
+                        musician registration link with every performing
+                        musician.
                       </p>
-                    )}
-                  </form>
+                      <div className="grid">
+                        <label>
+                          Number of musicians
+                          <input
+                            name="expectedMembers"
+                            type="number"
+                            required
+                            min={1}
+                            max={100}
+                            defaultValue={Math.max(
+                              details.booking.registered,
+                              details.booking.expectedMembers,
+                            )}
+                          />
+                        </label>
+                        {details.booking.venueFee ? (
+                          <p>
+                            Agreed fee per musician ·{" "}
+                            {money(details.booking.fee)}
+                          </p>
+                        ) : (
+                          <label>
+                            Agreed fee per musician (DKK)
+                            <input
+                              name="fee"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              required
+                              defaultValue={
+                                details.booking.fee
+                                  ? details.booking.fee / 100
+                                  : ""
+                              }
+                            />
+                          </label>
+                        )}
+                      </div>
+                      <ArtistPerformanceFields
+                        contact
+                        value={details.booking.performance}
+                      />
+                      <label>
+                        Act bio for promotion (optional)
+                        <textarea
+                          name="bio"
+                          maxLength={4000}
+                          defaultValue={details.promotion?.bio}
+                        />
+                      </label>
+                      <div className="grid">
+                        <label>
+                          Press photo link (optional)
+                          <input
+                            name="photoUrl"
+                            type="url"
+                            maxLength={1000}
+                            defaultValue={details.promotion?.photoUrl}
+                          />
+                        </label>
+                        <label>
+                          Website or social link (optional)
+                          <input
+                            name="website"
+                            type="url"
+                            maxLength={1000}
+                            defaultValue={details.promotion?.website}
+                          />
+                        </label>
+                      </div>
+                      <PrivacyNotice venue={details.venue} kind="contact" />
+                      <div className="row">
+                        <button disabled={busy}>
+                          Save schedule and lineup
+                        </button>
+                      </div>
+                    </form>
+                  </details>
                 )}
-                {details.registered && !verification ? (
-                  <div className="panel">
-                    <h2>Thank you</h2>
-                    <p>
-                      Your details are saved. Your contract will be sent to your
-                      email once the booking details are ready.
-                    </p>
-                    <p className="fine">
-                      Share the musician registration link with everyone
-                      performing.
-                    </p>
-                  </div>
-                ) : (
+                {details.registered && !verification ? null : (
                   <form
                     className="panel"
                     onSubmit={(e) => void submit(e, "register")}
