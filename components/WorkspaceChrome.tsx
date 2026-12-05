@@ -96,14 +96,25 @@ function StageMark() {
       height="34"
       viewBox="0 0 34 34"
     >
-      <rect width="34" height="34" rx="6" fill="currentColor" />
-      <path
-        d="M10 19v-4m5 8V11m5 15V8m5 13v-8"
-        fill="none"
-        stroke="var(--mark-line, white)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
+      <path d="M2 32V2h15a8.5 8.5 0 0 1 4.8 15.5A7.5 7.5 0 0 1 19 32H2Zm6-18h9a3 3 0 1 0 0-6H8v6Zm0 12h11a2.8 2.8 0 1 0 0-5.6H8V26Z" fill="currentColor" />
+      <path d="M28 0v34" stroke="currentColor" strokeWidth="2" />
     </svg>
+  );
+}
+
+export function PressArtwork() {
+  return (
+    <div className="press-artwork" aria-hidden="true">
+      <svg viewBox="0 0 560 480" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M0 65h560M0 160h560M0 255h560M0 350h560M0 445h560M95 0v480M465 0v480" stroke="currentColor" opacity=".23" />
+        {[206, 192, 178, 164, 150, 136, 122, 108, 94, 80, 66, 52, 38, 24].map(radius => (
+          <circle key={radius} cx="280" cy="250" r={radius} stroke="currentColor" strokeWidth={radius % 4 === 0 ? 1 : 2} />
+        ))}
+        <path d="M-20 354 581 121M-20 371l601-233M-20 388l601-233" stroke="var(--accent)" strokeWidth="12" />
+        <path d="M-20 354 581 121M-20 371l601-233M-20 388l601-233" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="280" cy="250" r="6" fill="currentColor" />
+      </svg>
+      <span className="press-artwork-index">STAGEBOOK / LIVE MUSIC</span>
+    </div>
   );
 }

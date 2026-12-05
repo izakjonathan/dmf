@@ -1,17 +1,11 @@
-# Stagebook interface direction · December 2026
+# Stagebook / programme design
 
-Stagebook is a daily work tool, not a landing page. Use typography and alignment to make the act, current status and next action easy to find. Do not put an illustration, gradient or promotional hero above the work.
+Stagebook should feel like a venue's own modern gig programme, not an admin template. The interface uses warm paper, near-black ink and a single signal-blue accent. Bricolage headlines carry the identity; Geist keeps small controls and forms legible. Mono date stamps and fine rules separate records without boxing them into cards. The only decorative artwork is an original record-groove graphic at sign-in.
 
-## References and decisions
+[Unsound's 2026 programme](https://www.unsound.pl/en/2026/unsound-london-2026) is a reference for date-first event scanning. [NTS](https://www.nts.live/) is a reference for a music identity that works with tightly organized lists and archives. Neither is a template for the staff workflow.
 
-- [Bulletproof, Awwwards Site of the Day, 16 November 2026](https://www.awwwards.com/sites/bulletproof) and its [Work page](https://www.wearebulletproof.com/work): strong editorial hierarchy and repeatable entries. Apply the hierarchy and alignment, not its scroll effects or display scale.
-- [Fourmula AI on Awwwards](https://www.awwwards.com/sites/fourmula-ai): deliberately small palette. Use one cobalt accent on top of near-black, white and an off-white sidebar; keep status colors separate from branding.
-- [Linear's 2026 UI refresh](https://linear.app/now/behind-the-latest-design-refresh): supporting navigation should recede, and controls should appear in consistent locations.
-- [Vercel Geist typography](https://vercel.com/geist/typography), [buttons](https://vercel.com/geist/button) and [color roles](https://vercel.com/geist/colors): use a small type scale, clear primary/secondary action tiers and neutral borders. Stagebook uses the bundled Geist Sans font, not a runtime font request.
-
-## Applying it
-
-- On Bookings, show only actionable rows by default, with blockers first. Each row has one link to the next step. Keep waiting bookings collapsed and search out of the way until requested. Search still covers all active bookings. Leave detailed instructions on the booking or action screen rather than repeating them in the queue.
-- Prefer one solid near-black primary action per toolbar. Use outlines for secondary actions and text links for navigation. Keep phone controls at least 44 px high.
-- Avoid nested panels, filled status badges and heavy outlines on layout surfaces. Pair a small status dot with its text; never communicate state through color alone.
-- Keep venue navigation intact, and keep it off private artist and staff links. This is a presentation layer: do not make contract, payment or Sheets behavior depend on styling.
+- Desktop uses one site masthead, not a sidebar. Phones keep the three daily actions and More within thumb reach. Private links carry the same brand without showing workspace navigation.
+- Bookings puts next actions first. The performance date sits at the left of each row; ticketing, signing, or payment instructions stay on the booking itself. Search and waiting bookings remain available without filling the default queue.
+- Payments keeps a single large ready-to-pay total above a flat list, with history one tab away. Amount, status, and due date remain explicit. Bank details stay hidden until requested; the confirmation still records a payment already made outside Stagebook.
+- The accent never conveys state on its own. Controls retain labels and visible focus, and payment and booking rows have comfortable touch targets. Avoid animation, gradients, extra badges and decorative panels on the work screens.
+- This is a presentation layer. The layout must not change contracts, payment eligibility, Google Sheets, or any of the private-link behavior.
