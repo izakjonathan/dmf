@@ -723,6 +723,7 @@ test("original Danish contract attachment checks the exact PDF digest and refuse
     return { getResponseCode: () => 200, getBlob: () => attachment };
   };
   const context = {
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
     UrlFetchApp: { fetch },
     Utilities: {
       DigestAlgorithm: { SHA_256: "SHA_256" },

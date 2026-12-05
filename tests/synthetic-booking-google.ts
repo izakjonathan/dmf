@@ -23,7 +23,7 @@ type BookingInput = {
   ticketPrice: number;
 };
 
-export function syntheticBookingGoogle(secret: string) {
+export function syntheticBookingGoogle(secret: string, origin: string) {
   const emails: Array<{
     to: string;
     subject: string;
@@ -78,7 +78,14 @@ export function syntheticBookingGoogle(secret: string) {
     getSheetByName: (name: string) => (name === "Bookings" ? sheet : null),
     getSpreadsheetTimeZone: () => "Europe/Copenhagen",
   };
-  const properties = new Map([["API_SECRET", secret]]);
+  const properties = new Map([
+    ["API_SECRET", secret],
+    ["STAGEBOOK_ENVIRONMENT", "staging"],
+    ["STAGEBOOK_APP_ORIGIN", origin],
+    ["SPREADSHEET_ID", "test-workbook"],
+    ["STAGEBOOK_STAGING_WORKBOOK_ID", "test-workbook"],
+    ["STAGEBOOK_STAGING_MAIL_TO", "played@example.test,absent@example.test"],
+  ]);
   const props = {
     getProperty: (key: string) => properties.get(key) ?? null,
     setProperty: (key: string, value: string) => properties.set(key, value),
@@ -104,12 +111,14 @@ export function syntheticBookingGoogle(secret: string) {
       getRemainingDailyQuota: () => 100,
       sendEmail: (message: (typeof emails)[number]) => {
         assert.match(message.to, /@example\.test$/);
+        assert.ok(!message.body.includes("https://dmf-eta.vercel.app"));
         emails.push(message);
       },
     },
     PropertiesService: { getScriptProperties: () => props },
     UrlFetchApp: {
       fetch: (url: string, opts: { followRedirects: boolean }) => {
+        assert.equal(new URL(url).origin, origin);
         assert.equal(new URL(url).pathname, "/legal/DMF_Standardkontrakt.pdf");
         assert.equal(opts.followRedirects, false);
         return { getResponseCode: () => 200, getBlob: () => blob };

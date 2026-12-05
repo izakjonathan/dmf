@@ -39,19 +39,11 @@ does not verify Google authorization, actual mail delivery, or iPhone Safari.
 
 ## Optional real staging checklist
 
-Do **not** make a copy of the live workbook and run its triggers for this test.
-Some URLs are currently hard-coded to production, including the Apps Script
-callback into the payment review API and the booking/signing links. Changing the
-workbook and secrets alone is **not** enough to isolate the workflow.
-
-Before enabling a real staging run, configure a distinct staging app origin
-through every link, PDF request and Apps Script callback. Verify that every
-generated URL goes to the staging origin before enabling triggers or opening a
-link. Create a blank restricted workbook, its own bound Apps Script deployment,
-and new staging-only credentials. Use only synthetic musician details, a
-dedicated inbox you control for both performer aliases, and a mail allowlist
-in staging. Never reuse production workbook IDs, secrets, recipients, or payout
-details.
+Before enabling triggers or opening a booking link, follow the [isolated
+staging setup](staging-setup.md). Use a new blank workbook and new secrets,
+verify that links and callbacks use only the staging origin, and start with
+email blocked. Use synthetic data and allowlist only the test inbox aliases
+you control. Do not copy the live workbook, credentials, or payout settings.
 
 1. In the staging app, create a booking dated today with two musicians. Also
    try starting one from the seven required Sheet inputs. Confirm the form

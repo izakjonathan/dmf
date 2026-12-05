@@ -3,6 +3,7 @@ import {
   admin,
   bookingSigningCredentials,
   bookingToken,
+  stagebookAppOrigin,
   bookingReceiptUrl,
   dispatchBookingMail,
   fail,
@@ -544,7 +545,7 @@ export async function POST(req: Request) {
           mail.status === "pending"
         )
           mail.status = "superseded";
-      const root = "https://dmf-eta.vercel.app/b/";
+      const root = stagebookAppOrigin() + "/b/";
       entries.push({
         id: "invitation:" + crypto.randomUUID(),
         bookingId: booking.id,

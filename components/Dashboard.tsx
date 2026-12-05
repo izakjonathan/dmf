@@ -51,6 +51,7 @@ const deliveryMessages: Record<string, string> = {
     "Google rejected the recipient address. Copy the signing link and verify the recipient before sharing.",
   MAIL_ATTACHMENT:
     "The DMF template could not be attached. Check that the current Vercel build is live, then retry.",
+  MAIL_STAGING_BLOCKED: "Staging email was blocked. Check the test inbox allowlist and the link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
     "Google didn’t confirm whether this email was sent. Copy the signing link to share it manually.",
