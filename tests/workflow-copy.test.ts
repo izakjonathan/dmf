@@ -5,6 +5,7 @@ import {
   bookingActionLabels,
   bookingDestination,
   bookingMailStatus,
+  bookingInvitationProgress,
   venueNextStep,
   workbenchGroups,
 } from "../lib/workflow-copy.ts";
@@ -210,4 +211,41 @@ test("workbench does not push external wait, completed or cancelled work into ve
     assert.equal(items[key].group, "waiting");
     assert.equal(items[key].cta, null);
   }
+});
+
+test("booking handoff reports the newest invitation for the current contact only", () => {
+  const stale = { kind: "invitation", status: "superseded" } as const;
+  const sent = { kind: "invitation", status: "sent" } as const;
+  const queued = { kind: "invitation", status: "pending" } as const;
+  assert.equal(bookingInvitationProgress([stale]).label, "No send recorded");
+  const latest = bookingInvitationProgress([sent, queued, stale]);
+  assert.equal(latest.label, "Queued");
+  assert.equal(latest.action, "refresh");
+  assert.match(latest.detail, /about six minutes/);
+  const delivered = bookingInvitationProgress([
+    queued,
+    sent,
+    { kind: "contract", status: "failed" },
+  ]);
+  assert.equal(delivered.label, "Sent by Google");
+  assert.equal(delivered.action, "copy");
+  assert.match(delivered.detail, /Inbox delivery isn’t confirmed/);
+});
+
+test("booking handoff gives a safe recovery action instead of blindly resending", () => {
+  const invitation = { kind: "invitation" } as const;
+  assert.equal(
+    bookingInvitationProgress([{ ...invitation, status: "uncertain" }]).action,
+    "copy",
+  );
+  const rejected = bookingInvitationProgress([
+    { ...invitation, status: "failed", error: "MAIL_ADDRESS" },
+  ]);
+  assert.equal(rejected.action, null);
+  assert.match(rejected.detail, /Correct .* email in the Bookings sheet/);
+  const blocked = bookingInvitationProgress([
+    { ...invitation, status: "pending", error: "MAIL_PERMISSION" },
+  ]);
+  assert.equal(blocked.action, "copy");
+  assert.match(blocked.detail, /workbook owner/);
 });

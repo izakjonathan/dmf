@@ -1604,6 +1604,24 @@ input[type="time"]::-webkit-date-and-time-value {
   font-weight: 450;
 }
 
+.booking-handoff {
+  border-block-start: 1px solid var(--booking-edge);
+  padding-block-start: 10px;
+}
+.booking-handoff .fine {
+  margin-block: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.booking-handoff-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.booking-handoff button {
+  min-height: 44px;
+}
+
 .booking-act-next {
   display: grid;
   justify-items: start;
