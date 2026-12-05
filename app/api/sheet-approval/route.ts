@@ -20,6 +20,7 @@ import {
 import {
   admin,
   sameOrigin,
+  stagebookRequestPrefix,
   readState,
   bookingSigningCredentials,
   bookingReceiptUrl,
@@ -158,7 +159,7 @@ export async function POST(req: Request) {
           !equals(
             req.headers.get("x-stagebook-signature") || "",
             createHmac("sha256", secret)
-              .update("stagebook-sheet-approval:" + raw)
+              .update(stagebookRequestPrefix("sheet-approval") + raw)
               .digest("hex"),
           )))
     )

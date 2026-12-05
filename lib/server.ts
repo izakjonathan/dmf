@@ -8,14 +8,19 @@ import {
 import { cookies } from "next/headers";
 import { ZodError } from "zod";
 import { empty, type Workspace } from "./model";
+import { stagebookEnvironment, stagebookRequestPrefix } from "./stagebook-environment";
+export { stagebookRequestPrefix };
+export const stagebookAppOrigin = () => stagebookEnvironment().origin;
 
-export const configured = () =>
-  Boolean(
+export const configured = () => {
+  try { stagebookEnvironment(); } catch { return false; }
+  return Boolean(
     process.env.GOOGLE_SCRIPT_URL &&
       process.env.GOOGLE_SCRIPT_SECRET &&
       process.env.AUTH_SECRET &&
       process.env.SETUP_TOKEN,
   );
+};
 export const spreadsheet = () =>
   /^[\w-]+$/.test(process.env.GOOGLE_SPREADSHEET_ID || "")
     ? "https://docs.google.com/spreadsheets/d/" +
@@ -85,7 +90,7 @@ export async function sheets(action: string, data: object = {}) {
     method: "POST",
     body: JSON.stringify({
       body,
-      signature: sign(body, process.env.GOOGLE_SCRIPT_SECRET!),
+      signature: sign(stagebookRequestPrefix("workbook") + body, process.env.GOOGLE_SCRIPT_SECRET!),
     }),
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
@@ -153,12 +158,12 @@ export function registrationToken(id: string) {
 
 export function bookingSigningCredentials(id: string) {
   const raw = bookingContractToken(id);
-  return { hash: hash(raw), url: "https://dmf-eta.vercel.app/register/" + raw };
+  return { hash: hash(raw), url: stagebookAppOrigin() + "/register/" + raw };
 }
 
 export function bookingReceiptUrl(id: string) {
   return (
-    "https://dmf-eta.vercel.app/register/" +
+    stagebookAppOrigin() + "/register/" +
     bookingToken("receipt:" + id) +
     "?receipt=1"
   );
@@ -193,7 +198,7 @@ export async function sendContractEmails(
   return sheets("emailContracts", {
     links: invites.map((invite) => ({
       id: invite.id,
-      url: "https://dmf-eta.vercel.app" + paymentSigningPath(invite),
+      url: stagebookAppOrigin() + paymentSigningPath(invite),
     })),
   });
 }

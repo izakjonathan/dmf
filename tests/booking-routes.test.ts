@@ -7,6 +7,7 @@ import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as bookingModel from "../lib/bookings.ts";
+import { stagebookRequestPrefix } from "../lib/stagebook-environment.ts";
 import { syntheticBookingGoogle } from "./synthetic-booking-google.ts";
 
 test("booking API completes registration, signatures, attendance and payment without exposing another musician's bank details", async () => {
@@ -19,6 +20,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   const bookingToken = "a".repeat(64);
   let administrator = true;
   const secret = "synthetic-test-secret";
+  const origin = "https://stagebook-staging.example.test";
+  const env = { STAGEBOOK_ENVIRONMENT: "staging", STAGEBOOK_APP_ORIGIN: origin };
   let google: ReturnType<typeof syntheticBookingGoogle> | undefined;
   let sheetReady = true;
   let legacyAdapter = false;
@@ -52,6 +55,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   const receiptTokenFor = (id: string) =>
     google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
   const server = {
+    stagebookAppOrigin: () => origin,
+    stagebookRequestPrefix: (kind: "sheet-approval") => stagebookRequestPrefix(kind, env),
     admin: async () => {
       if (!administrator) throw new RequestError("Sign in", 401);
     },
@@ -67,10 +72,10 @@ test("booking API completes registration, signatures, attendance and payment wit
     bookingContractToken: (id: string) => hash("sign:" + id),
     bookingSigningCredentials: (id: string) => ({
       hash: hash(hash("sign:" + id)),
-      url: "https://dmf-eta.vercel.app/register/" + hash("sign:" + id),
+      url: origin + "/register/" + hash("sign:" + id),
     }),
     bookingReceiptUrl: (id: string) =>
-      "https://dmf-eta.vercel.app/register/" +
+      origin + "/register/" +
       receiptTokenFor(id) +
       "?receipt=1",
     token: () => hash(crypto.randomUUID()),
@@ -197,7 +202,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       ...extra,
     });
     const signature = createHmac("sha256", secret)
-      .update("stagebook-sheet-approval:" + body)
+      .update(stagebookRequestPrefix("sheet-approval", env) + body)
       .digest("hex");
     return new Request("https://example.com/api/sheet-approval", {
       method: "POST",
@@ -623,7 +628,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   // Exercise the current artist-first workflow with a real Apps Script mail and
   // sheet projection running against in-memory services, never Google or Vercel.
   state = structuredClone(beforeDirectRegistration);
-  google = syntheticBookingGoogle(secret);
+  google = syntheticBookingGoogle(secret, origin);
   state.bookings = [];
   const newBooking = () =>
     owner.POST(
@@ -876,7 +881,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     workflow: "Ready to pay",
     action: {
       text: "Mark paid",
-      url: "https://dmf-eta.vercel.app/?bookingPayments=" + bookingId,
+      url: origin + "/?bookingPayments=" + bookingId,
     },
   });
   const queue = await (

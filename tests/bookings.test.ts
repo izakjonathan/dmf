@@ -244,7 +244,7 @@ function sheetFixture(rows: unknown[][]) {
     getSheetByName: () => sheet,
     getSpreadsheetTimeZone: () => "Europe/Copenhagen",
   };
-  const props = { getProperty: () => "secret" };
+  const props = { getProperty: (key: string) => key === "API_SECRET" ? "secret" : null };
   const Utilities = {
     getUuid: () => crypto.randomUUID(),
     computeHmacSha256Signature: () => [1, 2, 3],
@@ -393,7 +393,7 @@ test("an unknown mail outcome is held for manual follow-up instead of sent twice
       body: "Register",
     },
   ];
-  const props = { getProperty: () => "sending" };
+  const props = { getProperty: (key: string) => key.startsWith("stagebook-booking-mail:") ? "sending" : null };
   let sends = 0;
   runInNewContext(
     script +
@@ -706,7 +706,7 @@ function operationsFixture(
     getSheetByName: () => sheet,
     getSpreadsheetTimeZone: () => "Europe/Copenhagen",
   };
-  const props = { getProperty: () => "secret" };
+  const props = { getProperty: (key: string) => key === "API_SECRET" ? "secret" : null };
   const Utilities = {
     getUuid: () => crypto.randomUUID(),
     computeHmacSha256Signature: () => [1, 2, 3],
@@ -890,7 +890,7 @@ test("upgrade keeps the original tab, refreshes legacy values and retains staff 
     book: { getSheetByName: (name: string) => sheets[name] },
     state: demoWorkspace(),
     PropertiesService: {
-      getScriptProperties: () => ({ getProperty: () => "id" }),
+      getScriptProperties: () => ({ getProperty: (key: string) => key === "SPREADSHEET_ID" ? "id" : null }),
     },
     SpreadsheetApp: { openById: () => context.book },
     LockService: {
