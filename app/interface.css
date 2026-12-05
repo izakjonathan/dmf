@@ -515,7 +515,7 @@ h2 {
   align-items: center;
   justify-content: end;
   gap: 5px;
-  max-width: clamp(116px, 31vw, 220px);
+  max-width: clamp(128px, 38vw, 220px);
   text-align: end;
   color: var(--accent);
   font-size: 12px;

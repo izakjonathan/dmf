@@ -2127,6 +2127,8 @@ function BookingQueueRows({
       {items.map(({ booking, title, detail, href, cta, group }) => {
         const note =
           group === "blockers" ? detail : group === "waiting" ? title : null;
+        const payment = booking.workflow.action === "pay";
+        const sameDate = payment && booking.date === booking.dueOn;
         return (
           <li key={booking.id}>
             <a
@@ -2142,13 +2144,20 @@ function BookingQueueRows({
               <div>
                 <h3>{booking.act}</h3>
                 <p className="booking-queue-date">
-                  <time dateTime={booking.date}>
-                    {queueDateLabel(booking.date)}
-                  </time>
-                  {booking.workflow.action === "pay" && (
+                  {!sameDate && (
+                    <time dateTime={booking.date}>
+                      {queueDateLabel(booking.date)}
+                    </time>
+                  )}
+                  {payment && (
                     <>
-                      {" "}
-                      <span aria-hidden="true">·</span> Due{" "}
+                      {!sameDate && (
+                        <>
+                          {" "}
+                          <span aria-hidden="true">·</span>{" "}
+                        </>
+                      )}
+                      Due{" "}
                       <time dateTime={booking.dueOn}>
                         {queueDateLabel(booking.dueOn)}
                       </time>
