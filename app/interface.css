@@ -766,3 +766,341 @@ h2 {
     padding: 0;
   }
 }
+
+/* The phone surfaces share one restrained identity and one action per level. */
+:root {
+  --accent: #14594c;
+  --accent-tint: #eaf3ed;
+  --canvas: #f7f8f5;
+  --app-edge: #dce5dc;
+  --app-sheet: #fff;
+}
+.stage-mark {
+  color: var(--accent);
+}
+.workflow-hint {
+  border-left-color: #9abeb0;
+}
+.workspace-shell :is(.booking-create > .button, .payment-review-link) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.workspace-shell :is(.booking-create > .button, .payment-review-link):hover {
+  background: #10483e;
+}
+.workspace-shell .main {
+  background: var(--background);
+}
+.workspace-shell .booking-command-bar {
+  gap: 14px 5px;
+  border-bottom: 0;
+}
+.workspace-shell .booking-workbench-controls {
+  min-width: 154px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: #edf0ea;
+}
+.workspace-shell .booking-workbench-controls > button {
+  flex: 1;
+  min-height: var(--control-height);
+  min-width: 74px;
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+.workspace-shell .booking-workbench-controls > button[aria-pressed="true"] {
+  border-color: var(--app-edge);
+  background: var(--paper);
+  color: var(--accent);
+}
+.workspace-shell
+  .booking-workbench-controls
+  > button[aria-pressed="true"]::after {
+  display: none;
+}
+.workspace-mobile-nav :is([aria-current="page"], [data-active="true"]) {
+  background: var(--accent-tint);
+}
+.workspace-mobile-nav .workspace-nav-button {
+  border-radius: 10px;
+}
+.workspace-mobile-nav .workspace-nav-button > svg {
+  width: 19px;
+  height: 19px;
+}
+.booking-queue,
+.payments-page {
+  max-width: 950px;
+}
+.booking-queue-head {
+  margin-block: 4px;
+  padding-inline: 3px;
+}
+.booking-queue-head h2 {
+  font-size: 15px;
+}
+.booking-queue-list,
+.payment-groups {
+  border: 1px solid var(--app-edge);
+  border-radius: 13px;
+  background: var(--app-sheet);
+}
+.payment-groups:empty {
+  display: none;
+}
+.booking-queue-list > li + li {
+  border-top-color: var(--app-edge);
+}
+.booking-queue-row {
+  min-height: 67px;
+  padding: 10px 12px;
+}
+.booking-queue-row:focus-visible {
+  border-radius: 10px;
+}
+.booking-queue-note {
+  font-size: 12px;
+}
+.booking-queue-row[data-group="blockers"] .booking-queue-note {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--danger);
+  background: #fff1ee;
+}
+.booking-queue-waiting {
+  margin-top: 9px;
+  padding-inline: 3px;
+  border-top: 0;
+}
+.booking-queue-waiting > ul {
+  border-top: 1px solid var(--app-edge);
+}
+
+.payments-page > .booking-page-title {
+  margin-bottom: 13px;
+}
+.payments-page .payment-tabs {
+  margin-block: 0 15px;
+}
+.payments-page .booking-focus-links {
+  margin-block: 12px;
+}
+.payment-summary {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  padding: 14px 15px;
+  border: 1px solid var(--app-edge);
+  border-radius: 13px;
+  background: var(--accent-tint);
+  color: #18433a;
+}
+.payment-summary .payment-ready-filter {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.payment-ready-filter strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.payment-ready-filter strong svg {
+  width: 15px;
+  height: 15px;
+}
+.payment-ready-filter:hover strong {
+  text-decoration: underline;
+}
+.payment-summary span {
+  font-size: 12px;
+  font-weight: 570;
+}
+.payment-summary strong {
+  font-size: clamp(24px, 6vw, 34px);
+  font-weight: 610;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.payment-summary p {
+  color: #365a4d;
+  font-size: 12px;
+}
+.payment-list-toolbar,
+.payment-history-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 13px 8px;
+}
+.payment-list-toolbar h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.payment-list-toolbar label {
+  margin: 0;
+}
+.payment-list-toolbar select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  border-color: var(--app-edge);
+  min-height: var(--control-height);
+}
+.payment-lineup-note,
+.payment-empty {
+  margin: 0 0 9px;
+  font-size: 13px;
+}
+.payment-groups + .payment-lineup-note {
+  margin-top: 9px;
+}
+.payment-missing {
+  margin-block: 6px 9px;
+}
+.payment-missing > summary {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--accent);
+}
+.workspace-shell .payment-groups .payment-booking {
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.workspace-shell .payment-groups .payment-booking + .payment-booking {
+  border-top: 1px solid var(--app-edge);
+  border-radius: 0;
+}
+.payment-booking-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 67px;
+  padding: 10px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.payment-booking-summary::-webkit-details-marker {
+  display: none;
+}
+.payment-booking-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.payment-booking-label > strong {
+  display: block;
+  line-height: 1.25;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+.payment-booking-label small {
+  font-size: 12px;
+}
+.payment-booking-amount {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.payment-booking-summary .card-chevron {
+  margin: 0 2px 4px;
+}
+.payment-booking[open] > summary .card-chevron {
+  transform: rotate(225deg);
+  margin-block: 4px 0;
+}
+.payment-booking-content {
+  padding: 1px 12px 12px;
+}
+.payment-booking-content > .row {
+  gap: 4px 14px;
+}
+.payment-booking-content .link {
+  padding-inline: 0;
+  color: var(--accent);
+}
+.payment-person .check {
+  margin: 0;
+}
+.payment-person .section-title {
+  align-items: start;
+}
+.payment-person .section-title > strong:last-child {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.payment-person .section-title > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.payment-person-meta {
+  font-size: 12px;
+}
+.payment-empty {
+  padding-block-start: 5px;
+}
+.payment-history-tools .search {
+  margin: 0;
+  flex: 1 1 155px;
+}
+.payment-history-tools > button {
+  flex: 0 0 auto;
+}
+.payment-review-link {
+  margin-block-start: 12px;
+}
+.payment-confirm {
+  margin-block-start: 14px;
+  scroll-margin-top: 14px;
+}
+.payment-confirm > p {
+  margin-block: 8px;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  html:has(.workspace-shell) {
+    --background: var(--canvas);
+  }
+  .workspace-shell {
+    background: var(--canvas);
+  }
+  .workspace-mobile-brand {
+    background: var(--canvas);
+    border-bottom-color: var(--app-edge);
+  }
+  .workspace-mobile-nav {
+    padding-inline: max(8px, env(safe-area-inset-left, 0px))
+      max(8px, env(safe-area-inset-right, 0px));
+  }
+}

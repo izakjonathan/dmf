@@ -284,12 +284,13 @@ export default function Bookings({
       setBusy(false);
     }
   }
-  async function showAccounts(id: string) {
+  async function showAccounts(id: string, disclosure: HTMLDetailsElement | null) {
     setBusy(true);
     setError("");
     try {
       const result = await request(undefined, "?accounts=" + id);
-      setAccounts((current) => ({ ...current, [id]: result.accounts }));
+      if (disclosure?.isConnected && disclosure.open)
+        setAccounts((current) => ({ ...current, [id]: result.accounts }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -346,6 +347,12 @@ export default function Bookings({
       (o) => !["Paid", "Cancelled", "Artist absent"].includes(o.member.status),
     )
     .reduce((sum, o) => sum + o.member.amount, missingCost);
+  const readyCost = obligations
+    .filter(({ member }) => member.status === "Ready to pay")
+    .reduce((sum, { member }) => sum + member.amount, 0);
+  const showUnregistered =
+    ["Pending", "Needs attention", "Overdue"].includes(filter) &&
+    unregistered.length > 0;
   const filtered = obligations.filter(({ booking, member }) =>
     filter === "Paid"
       ? member.status === "Paid"
@@ -1735,187 +1742,234 @@ export default function Bookings({
         </>
       ) : (
         <>
-          <h2>
-            {focusBooking && scopedBookings[0]
-              ? "Payment queue · " + scopedBookings[0].act
-              : "Payment queue"}
-          </h2>
-          <div className="row booking-filters">
-            {[
-              "Pending",
-              "Ready to pay",
-              "Needs attention",
-              "Overdue",
-              "Paid",
-            ].map((item) => (
+          {focusBooking && scopedBookings[0] && (
+            <h2>{scopedBookings[0].act}</h2>
+          )}
+          {loaded && (
+            <div className="payment-summary">
               <button
-                key={item}
-                className={filter === item ? "" : "secondary"}
-                onClick={() => setFilter(item)}
+                type="button"
+                className="payment-ready-filter"
+                aria-pressed={filter === "Ready to pay"}
+                onClick={() => {
+                  setFilter("Ready to pay");
+                  setAccounts({});
+                }}
               >
-                {item}
+                <span>Ready to pay</span>
+                <strong>
+                  {money(readyCost)} <WorkspaceIcon name="arrow" />
+                </strong>
               </button>
+              <p>{money(pendingCost)} in known pending fees</p>
+            </div>
+          )}
+          <div className="payment-list-toolbar">
+            <h2>Bookings</h2>
+            <label>
+              <span className="sr-only">Payment status</span>
+              <select
+                aria-label="Payment status"
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setAccounts({});
+                }}
+              >
+                <option>Pending</option>
+                <option>Ready to pay</option>
+                <option>Needs attention</option>
+                <option>Overdue</option>
+                <option value="Paid">Paid bookings</option>
+              </select>
+            </label>
+          </div>
+          <div className="payment-groups">
+            {groups.map(({ booking, rows }) => (
+              <details
+                className="payment-booking"
+                key={booking.id + ":" + filter}
+                open={
+                  focusBooking === booking.id ||
+                  rows.some(({ key }) => selected.includes(key)) ||
+                  undefined
+                }
+                onToggle={(event) => {
+                  if (!event.currentTarget.open && accounts[booking.id])
+                    setAccounts(({ [booking.id]: _, ...rest }) => rest);
+                }}
+              >
+                <summary className="payment-booking-summary">
+                  <span className="payment-booking-label">
+                    <strong>{booking.act}</strong>
+                    <small>
+                      {rows.length === 1
+                        ? "1 musician"
+                        : `${rows.length} musicians`}
+                      {" · "}Due{" "}
+                      <time dateTime={booking.dueOn}>
+                        {queueDateLabel(booking.dueOn)}
+                      </time>
+                    </small>
+                  </span>
+                  <strong className="payment-booking-amount">
+                    {money(
+                      rows.reduce((sum, row) => sum + row.member.amount, 0),
+                    )}
+                  </strong>
+                  <span className="card-chevron" aria-hidden="true" />
+                </summary>
+                <div className="payment-booking-content">
+                  <div className="row">
+                    <button
+                      className="link"
+                      disabled={busy}
+                      onClick={(event) => {
+                        if (accounts[booking.id])
+                          setAccounts(({ [booking.id]: _, ...rest }) => rest);
+                        else
+                          void showAccounts(
+                            booking.id,
+                            event.currentTarget.closest("details"),
+                          );
+                      }}
+                    >
+                      {accounts[booking.id]
+                        ? "Hide payment details"
+                        : "Show payment details"}
+                    </button>
+                    {rows.some(
+                      (row) => row.member.status === "Ready to pay",
+                    ) && (
+                      <button
+                        className="link"
+                        disabled={busy}
+                        onClick={() =>
+                          setSelected((current) => [
+                            ...new Set([
+                              ...current,
+                              ...rows
+                                .filter(
+                                  (row) => row.member.status === "Ready to pay",
+                                )
+                                .map((row) => row.key),
+                            ]),
+                          ])
+                        }
+                      >
+                        Select ready musicians
+                      </button>
+                    )}
+                  </div>
+                  {rows.map(({ member, key }) => (
+                    <article className="payment-person" key={key}>
+                      <div className="section-title">
+                        {member.status === "Ready to pay" ? (
+                          <label className="check">
+                            <input
+                              type="checkbox"
+                              disabled={busy}
+                              checked={selected.includes(key)}
+                              onChange={(e) =>
+                                setSelected((current) =>
+                                  e.target.checked
+                                    ? [...current, key]
+                                    : current.filter((v) => v !== key),
+                                )
+                              }
+                            />
+                            <strong>{member.name}</strong>
+                          </label>
+                        ) : (
+                          <strong>{member.name}</strong>
+                        )}
+                        <strong>
+                          {member.amount
+                            ? money(member.amount)
+                            : "Fee to confirm"}
+                        </strong>
+                      </div>
+                      <p className="payment-person-meta">
+                        {member.status}
+                        {member.paymentType ? " · " + member.paymentType : ""}
+                        {booking.dueOn < today() &&
+                          ![
+                            "Paid",
+                            "Cancelled",
+                            "Artist absent",
+                            "Exception resolved",
+                          ].includes(member.status) &&
+                          " · Overdue"}
+                      </p>
+                      {accounts[booking.id]
+                        ?.filter((a) => a.memberId === member.id)
+                        .map((account) => (
+                          <div
+                            className="booking-account"
+                            key={account.memberId}
+                          >
+                            <PaymentDetails
+                              method={member.paymentType}
+                              account={account}
+                              bookingId={booking.id}
+                            />
+                          </div>
+                        ))}
+                    </article>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
-          <p className="fine">
-            Pay the musician outside Stagebook first, then record the actual
-            date here. This screen does not transfer money.
-          </p>
-          <div className="stats">
-            <div className="stat">
-              <span>Known pending fees</span>
-              <strong>{money(pendingCost)}</strong>
-            </div>
-            <div className="stat">
-              <span>Ready</span>
-              <strong>
-                {money(
-                  obligations
-                    .filter((o) => o.member.status === "Ready to pay")
-                    .reduce((sum, o) => sum + o.member.amount, 0),
-                )}
-              </strong>
-            </div>
-          </div>
-          {unconfirmedLineups > 0 && filter === "Pending" && (
-            <p className="fine">
-              {unconfirmedLineups}{" "}
-              {unconfirmedLineups === 1
-                ? "booking still needs"
-                : "bookings still need"}{" "}
-              a confirmed lineup before the full cost can be calculated.
+          {loaded && !filtered.length && !showUnregistered && (
+            <p className="payment-empty">
+              {filter === "Ready to pay"
+                ? "No bookings are ready to pay."
+                : "No bookings in this view."}
             </p>
           )}
-          {["Pending", "Needs attention", "Overdue"].includes(filter) &&
-            unregistered.length > 0 && (
-              <details className="panel">
-                <summary>
-                  Waiting for{" "}
-                  {unregistered.reduce((sum, entry) => sum + entry.missing, 0)}{" "}
-                  registrations · {money(missingCost)} in known fees
-                </summary>
-                <ul className="booking-checklist">
-                  {unregistered.map(({ booking, missing }) => (
-                    <li key={booking.id}>
-                      <strong>
-                        {booking.act} · {bookingDate(booking.date)}
-                      </strong>
-                      <span>
-                        {missing} missing ·{" "}
-                        {booking.fee
-                          ? money(booking.fee * missing)
-                          : "Fee to confirm"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          {groups.map(({ booking, rows }) => (
-            <section className="panel payment-booking" key={booking.id}>
-              <div className="section-title">
-                <div>
-                  <h3>{booking.act}</h3>
-                  <p className="fine">
-                    {bookingDate(booking.date)} · Due{" "}
-                    {bookingDate(booking.dueOn)}
-                  </p>
-                </div>
-                <strong>
-                  {money(rows.reduce((sum, row) => sum + row.member.amount, 0))}
-                </strong>
-              </div>
-              <div className="row">
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => {
-                    if (accounts[booking.id])
-                      setAccounts(({ [booking.id]: _, ...rest }) => rest);
-                    else void showAccounts(booking.id);
-                  }}
-                >
-                  {accounts[booking.id]
-                    ? "Hide payment details"
-                    : "Show payment details"}
-                </button>
-                {rows.some((row) => row.member.status === "Ready to pay") && (
-                  <button
-                    className="link"
-                    disabled={busy}
-                    onClick={() =>
-                      setSelected((current) => [
-                        ...new Set([
-                          ...current,
-                          ...rows
-                            .filter(
-                              (row) => row.member.status === "Ready to pay",
-                            )
-                            .map((row) => row.key),
-                        ]),
-                      ])
-                    }
-                  >
-                    Select ready musicians
-                  </button>
-                )}
-              </div>
-              {rows.map(({ member, key }) => (
-                <article className="payment-person" key={key}>
-                  <div className="section-title">
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        disabled={busy || member.status !== "Ready to pay"}
-                        checked={selected.includes(key)}
-                        onChange={(e) =>
-                          setSelected((current) =>
-                            e.target.checked
-                              ? [...current, key]
-                              : current.filter((v) => v !== key),
-                          )
-                        }
-                      />
-                      <strong>{member.name}</strong>
-                    </label>
+          {unconfirmedLineups > 0 && filter === "Pending" && (
+            <p className="payment-lineup-note">
+              Fees aren’t final for {unconfirmedLineups}{" "}
+              {unconfirmedLineups === 1 ? "booking" : "bookings"} awaiting a
+              lineup.
+            </p>
+          )}
+          {showUnregistered && (
+            <details className="payment-missing">
+              <summary>
+                Waiting for{" "}
+                {unregistered.reduce((sum, entry) => sum + entry.missing, 0)}{" "}
+                registrations · {money(missingCost)} in known fees
+              </summary>
+              <ul className="booking-checklist">
+                {unregistered.map(({ booking, missing }) => (
+                  <li key={booking.id}>
                     <strong>
-                      {member.amount ? money(member.amount) : "Fee to confirm"}
+                      {booking.act} · {bookingDate(booking.date)}
                     </strong>
-                  </div>
-                  <p>{member.paymentType}</p>
-                  <p>
-                    {member.status} · Due {bookingDate(booking.dueOn)}
-                    {booking.dueOn < today() &&
-                      ![
-                        "Paid",
-                        "Cancelled",
-                        "Artist absent",
-                        "Exception resolved",
-                      ].includes(member.status) &&
-                      " · Overdue"}
-                  </p>
-                  {accounts[booking.id]
-                    ?.filter((a) => a.memberId === member.id)
-                    .map((account) => (
-                      <div className="booking-account" key={account.memberId}>
-                        <PaymentDetails
-                          method={member.paymentType}
-                          account={account}
-                          bookingId={booking.id}
-                        />
-                      </div>
-                    ))}
-                </article>
-              ))}
-            </section>
-          ))}
-          {loaded &&
-            !filtered.length &&
-            (filter === "Paid" || !unregistered.length) && (
-              <p className="panel">No payments in this view.</p>
-            )}
+                    <span>
+                      {missing} missing ·{" "}
+                      {booking.fee
+                        ? money(booking.fee * missing)
+                        : "Fee to confirm"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {selected.length > 0 && (
+            <a
+              className="button payment-review-link"
+              href="#selected-payment-review"
+            >
+              Review {selected.length} selected
+            </a>
+          )}
           {selected.length > 0 && (
             <form
+              id="selected-payment-review"
               className="panel payment-confirm"
               onSubmit={(e) => {
                 const fields = values(e);
@@ -1930,7 +1984,11 @@ export default function Bookings({
                 });
               }}
             >
-              <h2>Confirm {selected.length} processed payments</h2>
+              <h2>
+                Review {selected.length} processed{" "}
+                {selected.length === 1 ? "payment" : "payments"}
+              </h2>
+              <p>Pay outside Stagebook first. This only records the payment.</p>
               <ul className="booking-checklist">
                 {obligations
                   .filter((row) => selected.includes(row.key))
@@ -2117,6 +2175,15 @@ function BookingsWorkbench({
   );
 }
 
+function bookingIssueLabel(sourceError: string | undefined, detail: string) {
+  if (sourceError?.startsWith("The booking row is missing"))
+    return "Missing from the booking sheet";
+  if (detail === "A signing link has expired or been revoked.")
+    return "Signing link unavailable";
+  if (detail.length > 64 || sourceError) return "Booking needs review";
+  return detail;
+}
+
 function BookingQueueRows({
   items,
 }: {
@@ -2126,7 +2193,11 @@ function BookingQueueRows({
     <ul className="booking-queue-list">
       {items.map(({ booking, title, detail, href, cta, group }) => {
         const note =
-          group === "blockers" ? detail : group === "waiting" ? title : null;
+          group === "blockers"
+            ? bookingIssueLabel(booking.sourceError, detail)
+            : group === "waiting"
+              ? title
+              : null;
         const payment = booking.workflow.action === "pay";
         const sameDate = payment && booking.date === booking.dueOn;
         return (
