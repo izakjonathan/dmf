@@ -24,7 +24,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
-import { Brand, PressArtwork, ProgrammeHeader, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, DeskHeading, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -623,9 +623,10 @@ export default function Dashboard() {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              <ProgrammeHeader title="Payments" label="02 / Musician fees" tone="payments" />
-              {!focusBooking && (
-                <div
+              <header className="payment-desk-command">
+                <DeskHeading title="Payments" />
+                {!focusBooking && (
+                  <div
                   className="booking-segments booking-workbench-controls payment-tabs"
                   role="group"
                   aria-label="Payment sections"
@@ -646,6 +647,7 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
+              </header>
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
                   payments

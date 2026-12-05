@@ -770,63 +770,6 @@ h2 {
   border-radius: 0;
   border-bottom: 1px solid var(--rule);
 }
-.programme-header {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  align-content: end;
-  min-height: clamp(130px, 17vw, 220px);
-  padding: clamp(18px, 3.6vw, 46px);
-  background: var(--poster);
-  color: var(--poster-type);
-}
-.programme-header::before {
-  content: "";
-  position: absolute;
-  inset: -20% -11% -20% 47%;
-  z-index: -1;
-  background: url("/signal-print.svg") center / contain no-repeat;
-  opacity: .8;
-  pointer-events: none;
-}
-.programme-header[data-tone="payments"] {
-  background: #45208f;
-}
-.programme-header[data-tone="payments"]::before {
-  transform: scaleX(-1);
-  opacity: .55;
-}
-.programme-header .press-label {
-  width: fit-content;
-  margin-block-end: 10px;
-  color: var(--accent);
-}
-.programme-header .booking-page-title {
-  color: inherit;
-  font-size: clamp(49px, 8.6vw, 116px);
-  letter-spacing: -.043em;
-}
-.booking-command-bar > .programme-header { grid-column: 1 / -1; }
-.booking-command-bar:not(:has(.booking-create[open])) .booking-actions {
-  grid-column: 2;
-  grid-row: 2;
-}
-.booking-command-bar:not(:has(.booking-create[open])) .booking-workbench-controls {
-  grid-column: 1;
-  grid-row: 2;
-  align-self: stretch;
-  border-bottom: 0;
-}
-@media (max-width: 539px) {
-  .workspace-shell .main { padding-top: 0; }
-  .workspace-shell .main > .app-masthead { padding-top: 27px; }
-  .bookings-screen > .booking-page-title { padding-top: 22px; }
-  .programme-header { margin-inline: calc(-1 * var(--app-gutter)); }
-  .programme-header::before { inset-inline-start: 51%; opacity: .55; }
-  .booking-command-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .booking-command-bar .booking-workbench-controls { gap: 10px; }
-}
 .booking-command-bar:has(.booking-workbench-controls) { border-bottom: 0; }
 .workspace-shell .booking-workbench-controls > button[aria-pressed="true"] { color: var(--accent); }
 .booking-queue,
@@ -868,9 +811,6 @@ h2 {
   border-top: 1px solid var(--rule);
 }
 
-.payments-page > .programme-header {
-  margin-bottom: clamp(14px, 3vw, 28px);
-}
 .payments-page .payment-tabs {
   margin-block: 0 15px;
 }
@@ -964,16 +904,6 @@ h2 {
   cursor: pointer;
   font-size: 13px;
   color: var(--accent);
-}
-.workspace-shell .payment-groups .payment-booking {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.workspace-shell .payment-groups .payment-booking + .payment-booking {
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
 }
 .payment-booking-summary {
   display: grid;
