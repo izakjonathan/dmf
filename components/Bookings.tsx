@@ -15,7 +15,7 @@ import {
 import { AttendanceEditor } from "./AttendanceEditor";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
-import { DeskHeading, WorkspaceIcon } from "./WorkspaceChrome";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -70,6 +70,7 @@ export default function Bookings({
   payments = false,
   contracts = false,
   focusBooking: linkedBooking = "",
+  venueName,
   snapshot,
   accept,
   refresh,
@@ -77,6 +78,7 @@ export default function Bookings({
   payments?: boolean;
   contracts?: boolean;
   focusBooking?: string;
+  venueName?: string;
   snapshot: WorkspaceView & { checkedAt: number };
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
@@ -183,11 +185,7 @@ export default function Bookings({
     if (savedEmployee) setEmployee(savedEmployee);
   }, []);
   const bookingDesk = !payments && !contracts && !linkedBooking && bookingView === "workbench";
-  const bookingQueue = bookingDesk ? workbenchGroups(bookings) : [];
-  const firstBooking = bookingQueue.find((row) => row.group === "blockers")
-    ?? bookingQueue.find((row) => row.group === "venue")
-    ?? bookingQueue[0];
-  const focusBooking = linkedBooking || (bookingDesk ? bookingSelection || firstBooking?.booking.id || "" : "");
+  const focusBooking = linkedBooking || (bookingDesk ? bookingSelection : "");
   const focusedDate = bookings.find((booking) => booking.id === focusBooking)?.date;
   const viewDate = focusBooking ? focusedDate || "" : selectedDate;
   const calendarVisible = Boolean(focusBooking) || bookingView === "calendar";
@@ -632,8 +630,11 @@ export default function Bookings({
       ) : !payments ? (
         <>
           {!linkedBooking && (
-            <div className="booking-command-bar desk-command">
-              <DeskHeading title="Bookings" />
+            <div className="booking-command-bar desk-command running-command">
+              <header className="running-masthead">
+                <p>{venueName}</p>
+                <h1>Bookings</h1>
+              </header>
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button action-primary">
@@ -783,7 +784,7 @@ export default function Bookings({
                 </div>
               </div>
               <div
-                className="booking-segments booking-workbench-controls"
+                className="booking-segments booking-workbench-controls running-tabs"
                 role="group"
                 aria-label="Bookings sections"
               >
@@ -804,7 +805,7 @@ export default function Bookings({
               </div>
             </div>
           )}
-          <div className={bookingDesk ? "desk-layout" : undefined} data-split-desk={bookingDesk || undefined}>
+          <div className={bookingDesk ? "desk-layout running-index" : undefined} data-split-desk={bookingDesk || undefined}>
             {bookingDesk && (
               <div className="desk-index">
                 <BookingsWorkbench bookings={bookings} current={focusBooking} onOpen={openBooking} />
@@ -816,12 +817,8 @@ export default function Bookings({
                   <span aria-hidden="true">←</span> Bookings
                 </button>
               )}
-              {bookingDesk && !focusedDate && (
-                <div className="desk-placeholder">
-                  <p className="press-label">Booking workspace</p>
-                  <h2>{focusBooking ? "Booking unavailable" : "No booking selected"}</h2>
-                  <p>Choose an act to see the schedule and what needs doing.</p>
-                </div>
+              {bookingDesk && focusBooking && !focusedDate && (
+                <p className="panel" role="status">This booking is unavailable.</p>
               )}
           {calendarVisible && !focusBooking && (
             <div className="booking-toolbar">
@@ -1130,12 +1127,6 @@ export default function Bookings({
                             id={
                               focusBooking === booking.id
                                 ? "booking-details"
-                                : undefined
-                            }
-                            open={
-                              linkedBooking === booking.id &&
-                              booking.workflow.action === "details"
-                                ? true
                                 : undefined
                             }
                           >
@@ -2142,6 +2133,7 @@ export default function Bookings({
     </section>
   );
 }
+const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
 const queueDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -2167,6 +2159,7 @@ function BookingsWorkbench({
 }) {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [showAllWaiting, setShowAllWaiting] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const items = workbenchGroups(bookings);
@@ -2196,7 +2189,7 @@ function BookingsWorkbench({
     <section className="booking-queue" aria-labelledby="queue-heading">
       <div className="booking-queue-head">
         <h2 id="queue-heading">
-          {search ? "Search results" : "Needs your attention"}
+          {search ? "Search results" : "To review"}
           <span>{search ? matches.length : prioritized.length}</span>
         </h2>
         {(searchOpen || items.length > 0) && (
@@ -2251,13 +2244,19 @@ function BookingsWorkbench({
             </p>
           )}
           {waiting.length > 0 && (
-            <details className="booking-queue-waiting">
-              <summary>
-                Waiting <span>{waiting.length}</span>
-                <span className="card-chevron" aria-hidden="true" />
-              </summary>
-              <BookingQueueRows items={waiting} current={current} onOpen={onOpen} />
-            </details>
+            <section className="running-waiting" aria-labelledby="waiting-heading">
+              <h2 id="waiting-heading">Waiting <span>{waiting.length}</span></h2>
+              <div id="waiting-bookings">
+                <BookingQueueRows items={showAllWaiting ? waiting : waiting.slice(0, 3)} current={current} onOpen={onOpen} />
+              </div>
+              {waiting.length > 3 && (
+                <button type="button" className="action-quiet"
+                  aria-expanded={showAllWaiting} aria-controls="waiting-bookings"
+                  onClick={() => setShowAllWaiting(!showAllWaiting)}>
+                  {showAllWaiting ? "Show fewer" : `Show all ${waiting.length} waiting`}
+                </button>
+              )}
+            </section>
           )}
         </>
       )}
@@ -2290,10 +2289,12 @@ function BookingQueueRows({
           group === "blockers"
             ? bookingIssueLabel(booking.sourceError, detail)
             : group === "waiting"
-              ? title
+              ? (title === "Check booking progress" ? booking.workflow.label : title)
               : null;
         const payment = booking.workflow.action === "pay";
-        const sameDate = payment && booking.date === booking.dueOn;
+        const docketDate = payment ? booking.dueOn : booking.date;
+        const day = new Date(docketDate + "T00:00:00Z");
+        const valid = !Number.isNaN(day.getTime());
         return (
           <li key={booking.id}>
             <a
@@ -2307,18 +2308,19 @@ function BookingQueueRows({
                 onOpen(booking.id, event.currentTarget);
               }}
             >
-              <time className="booking-date-stub" dateTime={sameDate ? booking.dueOn : booking.date}>
-                {sameDate && <span>Due</span>}
-                {queueDateLabel(sameDate ? booking.dueOn : booking.date)}
+              <time className="booking-date-stub" dateTime={docketDate}
+                aria-label={`${payment ? "Due " : ""}${queueDateLabel(docketDate)}`}>
+                {valid ? <>
+                  <b aria-hidden="true">{day.getUTCDate()}</b>
+                  <span aria-hidden="true">{payment ? "Due " : ""}{shortMonth.format(day)}</span>
+                </> : <span aria-hidden="true">TBD</span>}
               </time>
               <div className="booking-queue-act">
                 <h3>{booking.act}</h3>
-                {payment && !sameDate && (
-                  <p className="booking-queue-date">
-                    Due <time dateTime={booking.dueOn}>{queueDateLabel(booking.dueOn)}</time>
-                  </p>
-                )}
-                {(note || cta) && <p className="booking-queue-note">{note || cta}</p>}
+                {(note || cta) && <p className="booking-queue-note">
+                  {group === "blockers" && <span className="running-issue-dot" aria-hidden="true" />}
+                  <span>{note || cta}</span>
+                </p>}
               </div>
               <WorkspaceIcon name="arrow" />
             </a>

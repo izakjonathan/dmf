@@ -22,7 +22,10 @@ type RecordSummary = {
 };
 
 const dateHeading = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+});
+const monthYear = new Intl.DateTimeFormat("en-GB", {
+  month: "short", year: "numeric", timeZone: "UTC",
 });
 
 export function PerformanceOverview({
@@ -51,6 +54,9 @@ export function PerformanceOverview({
   const Heading = linked ? "h1" : "h2";
   const { performance, workflow } = booking;
   const ready = workflow.action === "confirm";
+  const paymentNext = workflow.action === "pay";
+  const date = new Date(booking.date + "T00:00:00Z");
+  const validDate = !Number.isNaN(date.getTime());
   const recorded = Boolean(booking.confirmedAt) && !booking.cancelled;
   const contractStatus = booking.contractStatus === "Waiting for performance confirmation"
     ? "Musician signatures received"
@@ -61,7 +67,7 @@ export function PerformanceOverview({
       ? "Performance recorded"
       : ready
         ? "Awaiting confirmation"
-        : workflow.label;
+        : "Not recorded";
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = String(new FormData(event.currentTarget).get("by") || "").trim();
@@ -70,27 +76,31 @@ export function PerformanceOverview({
   return (
     <div className="performance-overview">
       <header className="performance-heading">
-        <time dateTime={booking.date}>
-          {dateHeading.format(new Date(booking.date + "T00:00:00Z"))}
-        </time>
+        {validDate ? (
+          <time dateTime={booking.date} aria-label={dateHeading.format(date)}>
+            <b aria-hidden="true">{date.getUTCDate()}</b>
+            <span aria-hidden="true">{monthYear.format(date)}</span>
+          </time>
+        ) : <p className="running-kicker">Date pending</p>}
         <Heading data-booking-heading tabIndex={-1}>{booking.act}</Heading>
+        <div className="performance-schedule">
+          {performance ? (
+            <strong>
+              {performance.start}<span aria-hidden="true"> → </span><span className="performance-sr"> to </span>{performance.end}
+            </strong>
+          ) : <strong>Set time pending</strong>}
+          <p>
+            {performance && <>
+              {performance.sets} × {performance.minutesPerSet} min <span aria-hidden="true">·</span>{" "}
+            </>}
+            {booking.members.length}/{booking.expectedMembers} registered
+            {performance && performance.end < performance.start && <> <span aria-hidden="true">·</span> Ends next day</>}
+          </p>
+        </div>
       </header>
-      <div className="performance-schedule">
-        {performance ? (
-          <strong>
-            {performance.start}<span aria-hidden="true"> → </span><span className="performance-sr"> to </span>{performance.end}
-          </strong>
-        ) : <strong>Set time pending</strong>}
-        <p>
-          {performance && <>
-            {performance.sets} × {performance.minutesPerSet} min <span aria-hidden="true">·</span>{" "}
-          </>}
-          {booking.members.length}/{booking.expectedMembers} registered
-          {performance && performance.end < performance.start && <> <span aria-hidden="true">·</span> Ends next day</>}
-        </p>
-      </div>
       <div className="performance-work">
         <div className="performance-statuses">
+          <p className="running-kicker">Performance</p>
           <div
             className="performance-attendance-status"
             data-attendance-recorded={recorded || undefined}
@@ -108,8 +118,6 @@ export function PerformanceOverview({
             <p className="performance-attribution">Confirmed by {booking.confirmedBy}</p>
           )}
           {recorded && booking.attendanceNote && <p className="performance-attribution">{booking.attendanceNote}</p>}
-          {!booking.cancelled && <p className="performance-contract-status">Contracts <span aria-hidden="true">·</span> {contractStatus}</p>}
-          {!ready && workflow.reason && <p className="performance-attribution">{workflow.reason}</p>}
         </div>
         {ready && (
           <div className="performance-confirm" id="confirm-performance">
@@ -133,8 +141,21 @@ export function PerformanceOverview({
             </button>
           </div>
         )}
+        {!booking.cancelled && (
+          <section className="running-contracts" aria-label="Contracts">
+            <p className="running-kicker">Contracts</p>
+            <p className="performance-contract-status">{contractStatus}</p>
+            {!ready && workflow.reason && <p className="performance-attribution">{workflow.reason}</p>}
+            {!ready && !paymentNext && action}
+          </section>
+        )}
+        {paymentNext && action && (
+          <section className="running-next" aria-label="Next step">
+            <p className="running-kicker">Next step</p>
+            {action}
+          </section>
+        )}
         {handoff}
-        {!ready && action}
       </div>
     </div>
   );

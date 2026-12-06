@@ -525,19 +525,19 @@ export default function Dashboard() {
     <div className="shell workspace-shell">
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      <header className="workspace-header">
+      <header className="workspace-header running-navigation">
         <Brand />
-        <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
         <nav className="workspace-nav" aria-label="Workspace">
           {pages.map(navButton)}
           <button type="button" className="workspace-nav-button workspace-more-toggle"
-            popoverTarget="workspace-more" aria-haspopup="true"
+            popoverTarget="workspace-more" aria-haspopup="true" aria-label="More"
             data-active={adminPages.includes(page) || undefined}>
             <WorkspaceIcon name="more" /> <span>More</span>
           </button>
         </nav>
       </header>
       <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
+        <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
         <nav aria-label="Administration">
           {adminPages.map(navButton)}
           {signOut}
@@ -564,7 +564,7 @@ export default function Dashboard() {
               </button>
             </div>
           )}
-          {page === "Bookings" && <Bookings {...bookingProps} focusBooking={focusBooking} />}
+          {page === "Bookings" && <Bookings {...bookingProps} focusBooking={focusBooking} venueName={data.venue?.name || "Your venue"} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>
