@@ -337,7 +337,8 @@ export const money = (øre: number) =>
 export const net = (p: Payment) =>
   p.voidReason ? 0 : p.kind === "Refund" ? -p.amount : p.amount;
 export function isoWeek(date: string) {
-  const day = new Date(date + "T12:00:00Z");
+  // ISO weeks use date-only UTC arithmetic; the day count must be integral.
+  const day = new Date(date + "T00:00:00Z");
   day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
   const year = day.getUTCFullYear();
   const week = Math.ceil(

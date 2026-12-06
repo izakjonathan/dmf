@@ -245,7 +245,8 @@ function paymentNet(payment) {
   return payment.voidReason ? 0 : payment.kind === "Refund" ? -payment.amount : payment.amount;
 }
 function weekKey(date) {
-  const day = new Date(date + "T12:00:00Z");
+  // ISO weeks use date-only UTC arithmetic; the day count must be integral.
+  const day = new Date(date + "T00:00:00Z");
   day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
   const year = day.getUTCFullYear();
   const week = Math.ceil(((day.getTime() - Date.UTC(year,0,1)) / 86400000 + 1) / 7);
