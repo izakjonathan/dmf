@@ -740,6 +740,24 @@ test("booking API completes registration, signatures, attendance and payment wit
     );
   }
   assert.equal((await sheetApproval.POST(sheetPost("review"))).status, 409);
+  const unsignedWorkspace = await (await owner.GET(new Request("https://example.com/api/bookings"))).json();
+  assert.equal(unsignedWorkspace.bookings[0].workflow.action, "confirm");
+  assert.equal(unsignedWorkspace.bookings[0].workflow.reason, "Musician signatures pending (0/2)");
+  const unsignedProjection = google.project(state);
+  assert.match(String(unsignedProjection.workflow), /Ready to confirm.*Musician signatures pending/);
+  assert.deepEqual(JSON.parse(JSON.stringify(unsignedProjection.action)), {
+    text: "Confirm performance",
+    url: "https://dmf-eta.vercel.app/?booking=" + bookingId + "#confirm-performance",
+  });
+  assert.equal(unsignedProjection.allMusiciansPaid, false);
+  const reviewUnsignedAttendance = await (await sheetApproval.POST(sheetPost("attendanceReview"))).json();
+  const beforeUnsignedAttendance = structuredClone(state);
+  assert.equal((await sheetApproval.POST(sheetPost("attendance", {
+    review: reviewUnsignedAttendance.review, signer: "Night Employee", accepted: true,
+  }))).status, 200);
+  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
+  assert.match(String(google.project(state).workflow), /Waiting for signatures/);
+  state = beforeUnsignedAttendance;
   const receiptTokens = new Map<string, string>();
   for (const invite of state.invites) {
     assert.equal(invite.offer!.organizerSignedAt, undefined);

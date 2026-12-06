@@ -892,7 +892,12 @@ function syncAndQueueBookingMail(book,state,props) {
     const audit = (state.bookings || []).filter(b=>!known.has(b.id))
       .map(b=>auditRow("Booking created","admin",b.id));
     writeBookingState(book,state,audit);
-  } else maybeRefreshStagebookDashboard(book,state,props);
+  } else {
+    // Attendance can become available on a new Copenhagen date without a booking edit.
+    try { refreshStagebookDailyBookingActions(book,state,props); }
+    catch (error) { console.warn("Stagebook next actions will be retried."); }
+    maybeRefreshStagebookDashboard(book,state,props);
+  }
 }
 function bookingDate(value,zone) {
   if (value instanceof Date && !isNaN(value.getTime())) return Utilities.formatDate(value,zone,"yyyy-MM-dd");
@@ -1234,14 +1239,7 @@ function refreshBookingProjection(book,state) {
     const booking=(state.bookings || []).find(b=>b.id===String(row[22]));
     if (!booking) return;
     if (actions) {
-      const stage = bookingStage(state,booking);
-      const next = stagebookBookingAction(booking,stage);
-      const label = stage.label+(stage.reason ? " · "+stage.reason : "");
-      sheet.getRange(index+2,44).setValue(label);
-      const cell = sheet.getRange(index+2,45);
-      if (stage.action!=="none" && next.url)
-        cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next.label).setLinkUrl(next.url).build());
-      else cell.clearContent();
+      writeBookingActionCells(sheet,index+2,state,booking);
     }
     if (scheduleColumns) {
       const p = booking.performance;
@@ -1343,7 +1341,39 @@ const STAGEBOOK_BOOKING_ACTIONS = {
 function stagebookBookingAction(booking,stage) {
   if (!/^[a-f0-9-]{36}$/i.test(booking.id)) return {label:"",url:""};
   const [label,page] = STAGEBOOK_BOOKING_ACTIONS[stage.action] || ["Open booking","booking"];
-  return {label,url:"https://dmf-eta.vercel.app/?"+page+"="+booking.id};
+  return {label,url:"https://dmf-eta.vercel.app/?"+page+"="+booking.id+(stage.action==="confirm" ? "#confirm-performance" : "")};
+}
+
+function stagebookStageReason(stage) {
+  return [stage.reason, stage.attendanceMailIssue].filter(Boolean).join(" · ");
+}
+
+function writeBookingActionCells(sheet,row,state,booking) {
+  const stage = bookingStage(state,booking);
+  const next = stagebookBookingAction(booking,stage);
+  const reason = stagebookStageReason(stage);
+  sheet.getRange(row,44).setValue(stage.label+(reason ? " · "+reason : ""));
+  const cell = sheet.getRange(row,45);
+  if (stage.action!=="none" && next.url)
+    cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(next.label).setLinkUrl(next.url).build());
+  else cell.clearContent();
+}
+
+function refreshStagebookDailyBookingActions(book,state,props) {
+  const key = "STAGEBOOK_ACTIONS_DAY_ATTENDANCE_V1";
+  const day = today();
+  if (props.getProperty(key)===day) return;
+  const sheet = book.getSheetByName("Bookings");
+  if (!sheet || !modernBookingSheet(sheet) || sheet.getMaxColumns()<45 ||
+      !bookingWorkflowEnabled(sheet) || sheet.getRange("AR1").getValue()!=="Workflow status" ||
+      sheet.getRange("AS1").getValue()!=="Next action") return;
+  const bookings = new Map((state.bookings || []).map(booking=>[booking.id,booking]));
+  const length = sheet.getLastRow();
+  if (length>1) sheet.getRange(2,23,length-1,1).getValues().forEach(([id],index)=>{
+    const booking = bookings.get(String(id));
+    if (booking) writeBookingActionCells(sheet,index+2,state,booking);
+  });
+  props.setProperty(key,day);
 }
 
 function requireStagebookBookingSheet(book,props) {
@@ -1618,7 +1648,7 @@ function refreshStagebookDashboard(book,state,props) {
         stage.label==="Needs attention" ? "#fff0cf" : stage.action==="none" ? "#eff2f4" : "#deebf7";
       const displayDate = date => date ? date.split("-").reverse().join(".") : "";
       add([displayDate(booking.date),String(booking.act || ""),String(booking.operations?.booker || ""),
-        stage.label,stage.reason || "",displayDate(lastPayment),action],undefined,color);
+        stage.label,stagebookStageReason(stage),displayDate(lastPayment),action],undefined,color);
     });
   });
   const oldRows = dashboard.getLastRow(), maxRows = dashboard.getMaxRows();
@@ -2122,6 +2152,20 @@ function deriveBookingStage(f) {
         };
     if (f.legacyApproval)
         return { label: "Ready to sign", action: "sign" };
+    // Attendance and artist signatures are independent until countersigning.
+    if (!f.confirmed && f.canConfirm) {
+        const reason = !f.issued
+            ? "Signing requests not yet issued"
+            : f.signed < f.signatureTarget
+                ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
+                : undefined;
+        return {
+            label: "Ready to confirm",
+            action: "confirm",
+            reason,
+            attendanceMailIssue: f.mailIssue,
+        };
+    }
     if (!f.issued)
         return {
             label: "Needs attention",
@@ -2139,11 +2183,9 @@ function deriveBookingStage(f) {
     }
     if (!f.confirmed)
         return {
-            label: f.canConfirm ? "Ready to confirm" : "Booked",
-            action: f.canConfirm ? "confirm" : "none",
-            reason: f.canConfirm
-                ? undefined
-                : "Performance is confirmed on or after the booking date.",
+            label: "Booked",
+            action: "none",
+            reason: "Performance is confirmed on or after the booking date.",
         };
     if (!f.venueSigned && f.signatureTarget > 0)
         return { label: "Ready to sign", action: "sign" };

@@ -30,7 +30,7 @@ The **Payment complete** checkbox in column B is an output; ticking it does not 
 | --- | --- | --- |
 | Add a booking | Use **Stagebook → New booking** on desktop, or fill A, C, D, J, L, S and AD. Optional contact phone goes in AE. | **Bookings → New booking** saves to the same sheet. |
 | Check registration and emails | Columns X–AB and AI show registration and email progress and the two event links. | **Manage bookings** shows the schedule, registration count, promotion details and email history. |
-| Confirm performance | Select the row and choose **Stagebook → Confirm performance**. For exceptions, choose **Open selected booking**. | Open the date in **Bookings** or use a date-scoped staff link. |
+| Confirm performance | Select the row and choose **Stagebook → Confirm performance**. For exceptions, choose **Open selected booking**. | Follow **Confirm performance** under Next action to open the form, or use a date-scoped staff link. Attendance does not wait for artist signatures; signing and payment still follow their own checks. |
 | Countersign after the show | Select the row and choose **Stagebook → Review and sign contracts**. | Open **Contracts → Booking contracts → Review and countersign**. |
 | View and record payments | Read **Booking payments**, or select the booking and choose **Stagebook → Open payment queue** or **Record processed payment**. | **Payments** shows why each payment is pending and lets an admin record money already paid. |
 | Add tickets sold | Enter the count in AF after the show. | Open **Manage bookings**, select the act, then save ticket sales. |

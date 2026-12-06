@@ -216,3 +216,47 @@ test("projection writes rich text and excludes source-only contact and payout fi
   assert.match(rendered, /bookingPayments=/);
   assert.doesNotMatch(rendered,/private-contact|PRIVATE_PAYOUT/);
 });
+
+test("the overnight projection refresh changes only next-action columns without a booking edit", () => {
+  const values = new Map<string, unknown>();
+  let day = "2026-03-01";
+  let calls = 0;
+  let storedDay = "";
+  const headings: Record<string,string> = {A1:"Dato",AD1:"Contact name",AR1:"Workflow status",AS1:"Next action"};
+  const sheet = {
+    getMaxColumns: () => 53,
+    getLastRow: () => 3,
+    getRange: (r: string | number, c?: number) => ({
+      getValue: () => headings[String(r)] || "",
+      getValues: () => [[id], [""]],
+      setValue: (v: string) => { calls++; values.set(r + ":" + c, v); },
+      setRichTextValue: (v: object) => { calls++; values.set(r + ":" + c, v); },
+      clearContent: () => { calls++; values.delete(r + ":" + c); },
+    }),
+  };
+  const shared = {today: () => day};
+  const refresh = runInNewContext(code + "\ntoday=shared.today;refreshStagebookDailyBookingActions;", {
+    shared,
+    SpreadsheetApp: {newRichTextValue: () => {
+      const entry = { text:"", url:"" };
+      return { setText(t: string) { entry.text=t; return this; }, setLinkUrl(l: string) { entry.url=l; return this; }, build: () => entry };
+    }},
+  });
+  const state = { bookings:[{
+    id, date:"2026-03-02", act:"Synthetic act", artistFirst:true, fee:10000, performance:{},
+    expectedMembers:1, members:[{id:id2}], version:1, contractsVersion:1,
+  }], payments:[], invites:[], contracts:[], bookingMail:[] };
+  const book = {getSheetByName: () => sheet};
+  const props = {getProperty:() => storedDay, setProperty: (_: string, value: string) => { storedDay=value; }};
+  refresh(book,state,props);
+  assert.equal(values.get("2:44"), "Waiting for signatures");
+  assert.equal(values.has("2:45"), false);
+  refresh(book,state,props);
+  assert.equal(calls, 2);
+  day = "2026-03-02";
+  refresh(book,state,props);
+  assert.match(String(values.get("2:44")), /Ready to confirm.*Musician signatures pending/);
+  assert.deepEqual(values.get("2:45"), { text:"Confirm performance", url:"https://dmf-eta.vercel.app/?booking="+id+"#confirm-performance" });
+  assert.equal(calls, 4);
+  assert.deepEqual([...values.keys()], ["2:44", "2:45"]);
+});

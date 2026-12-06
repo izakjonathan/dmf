@@ -52,6 +52,20 @@ export function deriveBookingStage(f: StageFacts) {
     } as const;
   if (f.legacyApproval)
     return { label: "Ready to sign", action: "sign" } as const;
+  // Attendance and artist signatures are independent until countersigning.
+  if (!f.confirmed && f.canConfirm) {
+    const reason = !f.issued
+      ? "Signing requests not yet issued"
+      : f.signed < f.signatureTarget
+        ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
+        : undefined;
+    return {
+      label: "Ready to confirm",
+      action: "confirm",
+      reason,
+      attendanceMailIssue: f.mailIssue,
+    } as const;
+  }
   if (!f.issued)
     return {
       label: "Needs attention",
@@ -69,11 +83,9 @@ export function deriveBookingStage(f: StageFacts) {
   }
   if (!f.confirmed)
     return {
-      label: f.canConfirm ? "Ready to confirm" : "Booked",
-      action: f.canConfirm ? "confirm" : "none",
-      reason: f.canConfirm
-        ? undefined
-        : "Performance is confirmed on or after the booking date.",
+      label: "Booked",
+      action: "none",
+      reason: "Performance is confirmed on or after the booking date.",
     } as const;
   if (!f.venueSigned && f.signatureTarget > 0)
     return { label: "Ready to sign", action: "sign" } as const;

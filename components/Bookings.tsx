@@ -21,6 +21,7 @@ import {
   bookingActionLabels,
   bookingDestination,
   bookingMailStatus,
+  mailIssueText,
   bookingInvitationProgress,
   venueNextStep,
   workbenchGroups,
@@ -212,8 +213,13 @@ export default function Bookings({
   const calendarVisible = Boolean(focusBooking) || bookingView === "calendar";
   useEffect(() => {
     if (!linkedBooking || !focusedDate || payments || contracts) return;
-    if (location.hash !== "#booking-details") return;
-    const details = document.getElementById("booking-details");
+    const target = location.hash === "#confirm-performance"
+      ? "confirm-performance"
+      : location.hash === "#booking-details"
+        ? "booking-details"
+        : "";
+    if (!target) return;
+    const details = document.getElementById(target);
     if (!(details instanceof HTMLDetailsElement)) return;
     details.open = true;
     const summary = details.querySelector("summary");
@@ -425,6 +431,14 @@ export default function Bookings({
     : groups[0];
   const reviewOpen = reviewingPayments && selected.length > 0;
 
+  function openBookingDetails(trigger: HTMLElement) {
+    const details = trigger.closest("article")?.querySelector<HTMLDetailsElement>("details.booking-details");
+    if (details) {
+      details.open = true;
+      details.querySelector("summary")?.focus();
+    }
+  }
+
   function nextAction(booking: View) {
     const { action } = booking.workflow;
     if (action === "sign")
@@ -452,6 +466,7 @@ export default function Bookings({
       return (
         <details
           className="booking-confirm-step"
+          id={focusBooking === booking.id ? "confirm-performance" : undefined}
           open={focusBooking === booking.id || undefined}
         >
           <summary className="secondary">{bookingActionLabels[action]}</summary>
@@ -499,15 +514,7 @@ export default function Bookings({
       return (
         <button
           className="secondary"
-          onClick={(event) => {
-            const box = event.currentTarget
-              .closest("article")
-              ?.querySelector("details.booking-details");
-            if (box instanceof HTMLDetailsElement) {
-              box.open = true;
-              box.querySelector("summary")?.focus();
-            }
-          }}
+          onClick={(event) => openBookingDetails(event.currentTarget)}
         >
           {bookingActionLabels[action]}
         </button>
@@ -1045,6 +1052,25 @@ export default function Bookings({
                               {(!showBookingHandoff(booking) ||
                                 booking.workflow.action !== "none") && (
                                 <BookingNextStep booking={booking} />
+                              )}
+                              {booking.workflow.action === "confirm" && (
+                                <>
+                                  {booking.workflow.reason && (
+                                    <p className="fine">{booking.workflow.reason}. Attendance can be recorded now.</p>
+                                  )}
+                                  {booking.workflow.attendanceMailIssue && (
+                                    <div className="fine">
+                                      <p>{mailIssueText(booking.workflow.attendanceMailIssue)}</p>
+                                      <button
+                                        type="button"
+                                        onClick={(event) => openBookingDetails(event.currentTarget)}
+                                        className="link"
+                                      >
+                                        Review signing or email issue
+                                      </button>
+                                    </div>
+                                  )}
+                                </>
                               )}
                               {nextAction(booking)}
                             </div>

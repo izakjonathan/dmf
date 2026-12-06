@@ -249,7 +249,7 @@ export function bookingDestination(
       : action === "pay"
         ? "bookingPayments"
         : "booking";
-  return "/?" + view + "=" + encodeURIComponent(id);
+  return "/?" + view + "=" + encodeURIComponent(id) + (action === "confirm" ? "#confirm-performance" : "");
 }
 
 export function workbenchGroups<T extends WorkbenchBooking>(

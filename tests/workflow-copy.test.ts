@@ -121,7 +121,7 @@ test("workbench routes each action to the exact booking, payment queue or contra
   };
   const expected = {
     details: ["blockers", "/?booking=booking-1"],
-    confirm: ["venue", "/?booking=booking-1"],
+    confirm: ["venue", "/?booking=booking-1#confirm-performance"],
     issue: ["venue", "/?booking=booking-1"],
     sign: ["venue", "/?review=booking-1"],
     pay: ["venue", "/?bookingPayments=booking-1"],
