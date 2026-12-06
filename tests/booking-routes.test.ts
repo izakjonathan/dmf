@@ -24,6 +24,9 @@ test("booking API completes registration, signatures, attendance and payment wit
   let sheetReady = true;
   let legacyAdapter = false;
   let syncs = 0;
+  let connected = true;
+  let workspaceReads = 0;
+  let metadataReads = 0;
   state.bookings = [
     {
       id: bookingId,
@@ -53,6 +56,11 @@ test("booking API completes registration, signatures, attendance and payment wit
   const receiptTokenFor = (id: string) =>
     google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
   const server = {
+    configured: () => connected,
+    metadata: async () => {
+      metadataReads++;
+      return { initialized: Boolean(state.auth) };
+    },
     admin: async () => {
       if (!administrator) throw new RequestError("Sign in", 401);
     },
@@ -78,7 +86,10 @@ test("booking API completes registration, signatures, attendance and payment wit
     hash,
     equals: (a: string, b: string) => a === b,
     RequestError,
-    readState: async () => structuredClone(state),
+    readState: async () => {
+      workspaceReads++;
+      return structuredClone(state);
+    },
     sheets: async (
       action: string,
       options?: {
@@ -172,7 +183,10 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
         if (name === "@/lib/privacy") return privacy;
-        if (name === "@/lib/bookings") return bookingModel;
+        if (name === "@/lib/bookings" || name === "./bookings") return bookingModel;
+        if (name === "./model") return model;
+        if (name === "./server") return server;
+        if (name === "@/lib/workspace-view") return route("../lib/workspace-view.ts");
         if (name === "zod")
           return { z: (model.venueSchema as any)._def ? requireZod : null };
         throw Error(name);
@@ -189,6 +203,29 @@ test("booking API completes registration, signatures, attendance and payment wit
   const { z: requireZod } = await import("zod");
   const artist = route("../app/api/bookings/[token]/route.ts");
   const owner = route("../app/api/bookings/route.ts");
+  const workspace = route("../app/api/workspace/route.ts");
+  const desk = () => workspace.GET(new Request("https://example.com/api/workspace?desk=1"));
+  connected = false;
+  assert.deepEqual(await (await desk()).json(), { mode: "connect" });
+  assert.equal(workspaceReads + metadataReads, 0);
+  connected = true;
+  administrator = false;
+  assert.deepEqual(await (await desk()).json(), { mode: "setup" });
+  state.auth = { email: "private-admin@example.test", passwordHash: "internal-auth-secret" };
+  assert.deepEqual(await (await desk()).json(), { mode: "login" });
+  assert.equal(workspaceReads, 0);
+  assert.equal(metadataReads, 2);
+  administrator = true;
+  const start = await desk();
+  const projection = await start.json();
+  assert.equal(projection.mode, "app");
+  assert.equal(projection.workspace.revision, state.revision);
+  assert.equal(projection.bookings[0].id, bookingId);
+  assert.equal(projection.bookings[0].link, "/b/" + bookingToken);
+  assert.ok(!JSON.stringify(projection).includes(state.auth.passwordHash));
+  assert.equal(workspaceReads, 1);
+  assert.equal(metadataReads, 2);
+  delete state.auth;
   const sheetApproval = route("../app/api/sheet-approval/route.ts");
   const sheetPost = (action: string, extra = {}, valid = true) => {
     const body = JSON.stringify({
@@ -604,9 +641,12 @@ test("booking API completes registration, signatures, attendance and payment wit
         paidOn: model.today(),
         reference: "Bank batch 19",
       },
-    }),
+    }, "https://example.com/api/bookings?desk=1"),
   );
   assert.equal(paid.status, 200);
+  const paidDesk = await paid.json();
+  assert.equal(paidDesk.workspace.payments.length, historyCount + 2);
+  assert.ok(paidDesk.bookings[0].members.every((member: { status: string }) => member.status === "Paid"));
   assert.equal(state.payments.length, historyCount + 2);
   assert.ok(state.bookings![0].members.every((m) => m.paymentId));
   assert.equal(

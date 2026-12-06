@@ -1,14 +1,12 @@
 "use client";
 import { RevealSensitive } from "./RevealSensitive";
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
   type FormEvent,
 } from "react";
 import {
-  bookingOverview,
   bookingRegistrationClosed,
   signingDeadline,
   type Booking,
@@ -28,6 +26,7 @@ import {
   workbenchGroups,
 } from "@/lib/workflow-copy";
 import { money, tariffWarning, today } from "@/lib/model";
+import type { WorkspaceView } from "@/lib/workspace-view";
 const dateHeading = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
@@ -40,10 +39,7 @@ function bookingDate(date: string) {
   const [year, month, day] = date.split("-");
   return `${day}/${month}/${year}`;
 }
-type View = ReturnType<typeof bookingOverview>[number] & {
-  link: string;
-  contactLink: string;
-};
+type View = WorkspaceView["bookings"][number];
 type Account = {
   memberId: string;
   name: string;
@@ -57,7 +53,7 @@ type Account = {
 };
 async function request(body?: object, query = "") {
   const response = await fetch(
-    "/api/bookings" + query,
+    "/api/bookings" + (body ? "?desk=1" : query),
     body
       ? {
           method: "POST",
@@ -74,15 +70,18 @@ export default function Bookings({
   payments = false,
   contracts = false,
   focusBooking: linkedBooking = "",
-  onPaid,
+  snapshot,
+  accept,
+  refresh,
 }: {
   payments?: boolean;
   contracts?: boolean;
   focusBooking?: string;
-  onPaid?: () => void;
+  snapshot: WorkspaceView & { checkedAt: number };
+  accept: (view: WorkspaceView) => void;
+  refresh: (force?: boolean) => Promise<void>;
 }) {
-  const [bookings, setBookings] = useState<View[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
   const [bookingView, setBookingView] = useState<"workbench" | "calendar">(
     "workbench",
@@ -93,7 +92,6 @@ export default function Bookings({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState("");
   const [accounts, setAccounts] = useState<Record<string, Account[]>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [filter, setFilter] = useState(
@@ -136,10 +134,12 @@ export default function Bookings({
     setReviewingPayments(false);
     setFilter(next);
   }
-  const requestGeneration = useRef(0);
   const saving = useRef(false);
   const bookingRequest = useRef("");
-  const [updated, setUpdated] = useState("");
+  const updated = new Date(checkedAt).toLocaleTimeString("en-DK", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const [refreshingInvitation, setRefreshingInvitation] = useState("");
   async function refreshInvitation(id: string) {
     if (refreshingInvitation || saving.current) return;
@@ -153,37 +153,26 @@ export default function Bookings({
   }
   const [feeDraft, setFeeDraft] = useState({ date: "", fee: 0 });
   const feeWarning = tariffWarning(feeDraft.date, feeDraft.fee);
-  const load = useCallback(async () => {
+  async function load() {
     if (saving.current) return;
-    const generation = ++requestGeneration.current;
+    setError("");
     try {
-      const result = await request();
-      if (generation !== requestGeneration.current) return;
-      setBookings(result.bookings);
-      paymentAccess.current++;
-      setAccounts({});
-      const ready = new Set<string>(
-        result.bookings.flatMap((b: View) =>
-          b.members
-            .filter((m) => m.status === "Ready to pay")
-            .map((m) => b.id + ":" + m.id),
-        ),
-      );
-      setSelected((current) => current.filter((key) => ready.has(key)));
-      setUpdated(
-        new Date().toLocaleTimeString("en-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      );
-      setSheet(result.sheet || "");
+      await refresh(true);
     } catch (e) {
-      if (generation === requestGeneration.current)
-        setError((e as Error).message);
-    } finally {
-      setLoaded(true);
+      setError((e as Error).message);
     }
-  }, []);
+  }
+  useEffect(() => {
+    if (!payments) return;
+    paymentAccess.current++;
+    setAccounts({});
+    const ready = new Set(
+      bookings.flatMap((b) =>
+        b.members.filter((m) => m.status === "Ready to pay").map((m) => b.id + ":" + m.id),
+      ),
+    );
+    setSelected((current) => current.filter((key) => ready.has(key)));
+  }, [bookings, payments]);
   useEffect(() => {
     const savedDate = sessionStorage.getItem("stagebook-booking-date");
     const savedEmployee = sessionStorage.getItem("stagebook-employee");
@@ -192,17 +181,7 @@ export default function Bookings({
       setPast(savedDate < today());
     }
     if (savedEmployee) setEmployee(savedEmployee);
-    void load();
-    const refresh = () => {
-      if (!document.hidden) void load();
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [load]);
+  }, []);
   const bookingDesk = !payments && !contracts && !linkedBooking && bookingView === "workbench";
   const bookingQueue = bookingDesk ? workbenchGroups(bookings) : [];
   const firstBooking = bookingQueue.find((row) => row.group === "blockers")
@@ -248,7 +227,6 @@ export default function Bookings({
   async function act(action: string, id?: string, data?: unknown) {
     if (saving.current) return;
     saving.current = true;
-    requestGeneration.current++;
     setBusy(true);
     setError("");
     setNotice("");
@@ -268,15 +246,7 @@ export default function Bookings({
         setBookingView("calendar");
         setManagement(true);
       }
-      if (result.bookings) {
-        setBookings(result.bookings);
-        setUpdated(
-          new Date().toLocaleTimeString("en-DK", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        );
-      }
+      if (result.workspace && result.bookings) accept(result);
       if (result.link) {
         const url = location.origin + result.link;
         try {
@@ -328,7 +298,6 @@ export default function Bookings({
         setPaymentSelection("");
         hideAccounts();
         focusDesk("[data-payment-return]", paymentReturn.current);
-        onPaid?.();
       }
       return true;
     } catch (e) {
@@ -373,10 +342,9 @@ export default function Bookings({
         b.performance?.start || "99:99",
       ),
     );
-  const scopedBookings =
-    payments && focusBooking
-      ? bookings.filter((booking) => booking.id === focusBooking)
-      : bookings;
+  const scopedBookings = !payments ? [] : focusBooking
+    ? bookings.filter((booking) => booking.id === focusBooking)
+    : bookings;
   const obligations = scopedBookings.flatMap((booking) =>
     booking.members.map((member) => ({
       booking,
@@ -423,12 +391,14 @@ export default function Bookings({
             ? !["Ready to pay", "Paid", "Cancelled"].includes(member.status)
             : !["Paid", "Cancelled"].includes(member.status),
   );
-  const groups = bookings
-    .map((booking) => ({
-      booking,
-      rows: filtered.filter((row) => row.booking.id === booking.id),
-    }))
-    .filter((group) => group.rows.length)
+  const byBooking = new Map<string, typeof filtered>();
+  for (const row of filtered) {
+    const existing = byBooking.get(row.booking.id);
+    if (existing) existing.push(row);
+    else byBooking.set(row.booking.id, [row]);
+  }
+  const groups = [...byBooking.values()]
+    .map((rows) => ({ booking: rows[0].booking, rows }))
     .sort(
       (a, b) =>
         a.booking.dueOn.localeCompare(b.booking.dueOn) ||
@@ -469,19 +439,20 @@ export default function Bookings({
     const { action } = booking.workflow;
     if (action === "sign")
       return (
-        <a className="secondary" href={bookingDestination(booking.id, action)}>
+        <a className="button action-primary" href={bookingDestination(booking.id, action)}>
           {bookingActionLabels[action]}
         </a>
       );
     if (action === "pay")
       return (
-        <a className="secondary" href={bookingDestination(booking.id, action)}>
+        <a className="button action-primary" href={bookingDestination(booking.id, action)}>
           {bookingActionLabels[action]}
         </a>
       );
     if (action === "issue")
       return (
         <button
+          className="action-primary"
           disabled={busy}
           onClick={() => void act("issueContracts", booking.id)}
         >
@@ -521,7 +492,7 @@ export default function Bookings({
     if (action === "details")
       return (
         <button
-          className="secondary"
+          className="action-quiet"
           onClick={(event) => openBookingDetails(event.currentTarget)}
         >
           {bookingActionLabels[action]}
@@ -605,9 +576,6 @@ export default function Bookings({
           {notice}
         </p>
       )}
-      {!loaded && (payments || contracts || (calendarVisible && !bookingDesk)) && (
-        <p role="status">Loading bookings…</p>
-      )}
       {linkedBooking && !singleBookingLink && (
         <p className="booking-focus-links">
           {payments && focusedDate && (
@@ -618,7 +586,7 @@ export default function Bookings({
           </a>
         </p>
       )}
-      {loaded && linkedBooking && !focusedDate && (
+      {linkedBooking && !focusedDate && (
         <p className="panel">This booking is unavailable.</p>
       )}
       {contracts ? (
@@ -668,8 +636,9 @@ export default function Bookings({
               <DeskHeading title="Bookings" />
               <div className="booking-actions">
                 <details className="booking-create">
-                  <summary className="button">
-                    <span aria-hidden="true">+</span> New booking
+                  <summary className="button action-primary">
+                    <span className="create-open"><span aria-hidden="true">+</span> New booking</span>
+                    <span className="create-close">Close new booking</span>
                   </summary>
                   <form
                     onSubmit={(event) => {
@@ -769,15 +738,15 @@ export default function Bookings({
                         {feeWarning}
                       </p>
                     )}
-                    <button disabled={busy}>Save booking</button>
+                    <button disabled={busy}>{busy ? "Saving…" : "Save booking"}</button>
                   </form>
                 </details>
                 <button
                   type="button"
-                  className="secondary booking-options-toggle"
+                  className="action-icon booking-options-toggle"
                   popoverTarget="booking-options"
                   aria-haspopup="true"
-                  aria-label="Options"
+                  aria-label="Booking options"
                   title="Booking options"
                 >
                   <WorkspaceIcon name="more" />
@@ -838,7 +807,7 @@ export default function Bookings({
           <div className={bookingDesk ? "desk-layout" : undefined} data-split-desk={bookingDesk || undefined}>
             {bookingDesk && (
               <div className="desk-index">
-                <BookingsWorkbench bookings={bookings} loaded={loaded} current={focusBooking} onOpen={openBooking} />
+                <BookingsWorkbench bookings={bookings} current={focusBooking} onOpen={openBooking} />
               </div>
             )}
             <div className={bookingDesk ? "desk-detail" : undefined}>
@@ -847,10 +816,10 @@ export default function Bookings({
                   <span aria-hidden="true">←</span> Bookings
                 </button>
               )}
-              {bookingDesk && (!focusBooking || (loaded && !focusedDate)) && (
+              {bookingDesk && !focusedDate && (
                 <div className="desk-placeholder">
                   <p className="press-label">Booking workspace</p>
-                  <h2>{focusBooking ? "Booking unavailable" : loaded ? "No booking selected" : "Loading bookings…"}</h2>
+                  <h2>{focusBooking ? "Booking unavailable" : "No booking selected"}</h2>
                   <p>Choose an act to see the schedule and what needs doing.</p>
                 </div>
               )}
@@ -914,7 +883,7 @@ export default function Bookings({
                 )}
             </div>
           )}
-          {calendarVisible && loaded && !bookings.length && (
+          {calendarVisible && !bookings.length && (
             <p className="panel">
               Add dates, act names, contact emails and musician counts to the
               Bookings tab in your Google Sheet, then update bookings.
@@ -923,7 +892,6 @@ export default function Bookings({
             </p>
           )}
           {calendarVisible &&
-            loaded &&
             bookings.length > 0 &&
             !viewDate &&
             !days.length && (
@@ -1653,7 +1621,7 @@ export default function Bookings({
                               <button disabled={busy}>Copy staff link</button>
                               <button
                                 type="button"
-                                className="secondary"
+                                className="action-danger-quiet"
                                 disabled={busy}
                                 onClick={() =>
                                   void act("revokeStaff", undefined, {
@@ -1861,22 +1829,20 @@ export default function Bookings({
           data-linked={Boolean(linkedBooking)}
         >
           <div className="desk-index">
-          {loaded && (
-            <div className="payment-summary">
-              <button
-                type="button"
-                className="payment-ready-filter"
-                aria-pressed={filter === "Ready to pay"}
-                onClick={() => changePaymentFilter("Ready to pay")}
-              >
-                <span>Ready to pay</span>
-                <strong>
+          <div className="payment-summary">
+            <button
+              type="button"
+              className="payment-ready-filter"
+              aria-pressed={filter === "Ready to pay"}
+              onClick={() => changePaymentFilter("Ready to pay")}
+            >
+              <span>Ready to pay</span>
+              <strong>
                   {money(readyCost)} <WorkspaceIcon name="arrow" />
-                </strong>
-              </button>
-              <p>{money(pendingCost)} in known pending fees</p>
-            </div>
-          )}
+              </strong>
+            </button>
+            <p>{money(pendingCost)} in known pending fees</p>
+          </div>
           <div className="payment-list-toolbar">
             <h2>Bookings</h2>
             <label>
@@ -1919,7 +1885,7 @@ export default function Bookings({
               </button>
             ))}
           </div>
-          {loaded && !filtered.length && !showUnregistered && (
+          {!filtered.length && !showUnregistered && (
             <p className="payment-empty">
               {filter === "Ready to pay"
                 ? "No bookings are ready to pay."
@@ -1979,7 +1945,7 @@ export default function Bookings({
                 <div className="payment-booking-content">
                   <div className="row">
                     <button
-                      className="link"
+                      className="action-quiet"
                       disabled={busy}
                       onClick={(event) => {
                         if (accounts[booking.id]) hideAccounts();
@@ -1994,7 +1960,7 @@ export default function Bookings({
                       (row) => row.member.status === "Ready to pay",
                     ) && (
                       <button
-                        className="link"
+                        className="action-quiet"
                         disabled={busy}
                         onClick={() =>
                           setSelected((current) => [
@@ -2143,10 +2109,10 @@ export default function Bookings({
                 musicians outside Stagebook.
               </label>
               <div className="row">
-                <button disabled={busy}>Record selected payments</button>
+                <button disabled={busy}>{busy ? "Recording…" : "Record selected payments"}</button>
                 <button
                   type="button"
-                  className="secondary"
+                  className="action-quiet"
                   onClick={() => {
                     setSelected([]);
                     setReviewingPayments(false);
@@ -2162,7 +2128,7 @@ export default function Bookings({
           </div>
           {!reviewOpen && selected.length > 0 && (
             <div className="payment-desk-footer">
-              <button type="button" className="payment-review-link" data-payment-review onClick={() => {
+              <button type="button" className="payment-review-link action-primary" data-payment-review onClick={() => {
                 hideAccounts();
                 setReviewingPayments(true);
                 focusDesk("[data-review-heading]");
@@ -2192,12 +2158,10 @@ function queueDateLabel(date: string) {
 
 function BookingsWorkbench({
   bookings,
-  loaded,
   current,
   onOpen,
 }: {
   bookings: View[];
-  loaded: boolean;
   current: string;
   onOpen: (id: string, trigger: HTMLElement) => void;
 }) {
@@ -2233,11 +2197,9 @@ function BookingsWorkbench({
       <div className="booking-queue-head">
         <h2 id="queue-heading">
           {search ? "Search results" : "Needs your attention"}
-          {loaded && (
-            <span>{search ? matches.length : prioritized.length}</span>
-          )}
+          <span>{search ? matches.length : prioritized.length}</span>
         </h2>
-        {(searchOpen || (loaded && items.length > 0)) && (
+        {(searchOpen || items.length > 0) && (
           <button
             type="button"
             className="booking-search-toggle"
@@ -2269,11 +2231,7 @@ function BookingsWorkbench({
           }}
         />
       )}
-      {!loaded ? (
-        <p className="booking-queue-empty" role="status">
-          Loading bookings…
-        </p>
-      ) : search ? (
+      {search ? (
         matches.length ? (
           <BookingQueueRows items={matches} current={current} onOpen={onOpen} />
         ) : (
@@ -2513,7 +2471,7 @@ function BookingHandoff({
       </p>
       {!scheduled && invitation.action === "refresh" && (
         <div className="booking-handoff-action">
-          <button type="button" className="secondary" disabled={busy} onClick={onRefresh}>
+          <button type="button" className="action-quiet" disabled={busy} onClick={onRefresh}>
             {refreshing ? "Checking…" : "Refresh status"}
           </button>
           {updated && <small className="fine">Checked at {updated}</small>}

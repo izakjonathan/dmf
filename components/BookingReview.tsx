@@ -29,7 +29,12 @@ type Review = {
   >;
 };
 
-export default function BookingReview({ id }: { id: string }) {
+export default function BookingReview({
+  id, onSigned,
+}: {
+  id: string;
+  onSigned?: () => void;
+}) {
   const [review, setReview] = useState<Review>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -90,6 +95,7 @@ export default function BookingReview({ id }: { id: string }) {
         throw Error(result.error);
       }
       setMessage(result.message);
+      onSigned?.();
       setReview(undefined);
     } catch (error) {
       setError((error as Error).message);

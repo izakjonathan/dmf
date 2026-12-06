@@ -13,7 +13,6 @@ import {
   readState,
   sameOrigin,
   sheets,
-  spreadsheet,
   writeState,
 } from "@/lib/server";
 import {
@@ -24,7 +23,6 @@ import {
   contactBookingId,
   reissueBookingContract,
   reopenBooking,
-  bookingOverview,
   bookingStage,
   isCurrentBookingMail,
   confirmBooking,
@@ -38,17 +36,8 @@ import {
   today,
   type Workspace,
 } from "@/lib/model";
+import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
-function response(state: Awaited<ReturnType<typeof readState>>) {
-  return {
-    bookings: bookingOverview(state).map((booking) => ({
-      ...booking,
-      link: "/b/" + bookingToken(booking.id),
-      contactLink: "/b/" + bookingToken(contactBookingId(booking)),
-    })),
-    sheet: spreadsheet(),
-  };
-}
 function nightAccess(state: Workspace, req: Request) {
   const raw = new URL(req.url).searchParams.get("night");
   if (!raw) throw new RequestError("Open your staff link again.", 403);
@@ -161,7 +150,7 @@ export async function GET(req: Request) {
         }),
       });
     }
-    return json(response(state));
+    return json(bookingView(state));
   } catch (error) {
     return fail(error);
   }
@@ -195,8 +184,10 @@ const actionSchema = z.object({
 export async function POST(req: Request) {
   try {
     sameOrigin(req);
-    const staff = new URL(req.url).searchParams.has("night");
+    const params = new URL(req.url).searchParams;
+    const staff = params.has("night");
     if (!staff) await admin();
+    const project = !staff && params.get("desk") === "1" ? workspaceView : bookingView;
     const input = actionSchema.parse(await req.json());
     if (staff) {
       if (input.action !== "attendance")
@@ -283,7 +274,7 @@ export async function POST(req: Request) {
         .parse(input.data);
       const result = await sheets("createBooking", { booking: data });
       return json({
-        ...response(result.state),
+        ...project(result.state),
         bookingDate: data.date,
         message: "Booking saved. The invitation is queued.",
       });
@@ -295,13 +286,13 @@ export async function POST(req: Request) {
       if (!input.id) throw new RequestError("Choose a booking.");
       const result = await sheets("ticketSales", { id: input.id, sold });
       return json({
-        ...response(result.state),
+        ...project(result.state),
         message: "Ticket sales saved.",
       });
     }
     if (input.action === "sync") {
       const result = await sheets("syncBookings");
-      return json({ ...response(result.state), delivery: result.delivery });
+      return json({ ...project(result.state), delivery: result.delivery });
     }
     const state = await readState();
     if (input.action === "staffLink" || input.action === "revokeStaff") {
@@ -416,10 +407,10 @@ export async function POST(req: Request) {
       });
       try {
         const result = await dispatchBookingMail();
-        return json({ ...response(result.state), delivery: result.delivery });
+        return json({ ...project(result.state), delivery: result.delivery });
       } catch {
         return json({
-          ...response(saved),
+          ...project(saved),
           warning: "Contracts queued. Check email status for delivery.",
         });
       }
@@ -589,16 +580,16 @@ export async function POST(req: Request) {
     if (["approve", "retry", "reissue"].includes(input.action)) {
       try {
         const result = await dispatchBookingMail();
-        return json({ ...response(result.state), delivery: result.delivery });
+        return json({ ...project(result.state), delivery: result.delivery });
       } catch {
         return json({
-          ...response(saved),
+          ...project(saved),
           warning:
             "Saved. Email delivery is unconfirmed. Check the email status or copy the link.",
         });
       }
     }
-    return json(response(saved));
+    return json(project(saved));
   } catch (error) {
     if (error instanceof Error && !("status" in error) && !("issues" in error))
       return json({ error: error.message }, 400);

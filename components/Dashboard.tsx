@@ -2,6 +2,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useRef,
   type FormEvent,
@@ -9,8 +10,6 @@ import {
 } from "react";
 import {
   bandKey,
-  clientWorkspace,
-  empty,
   isoWeek,
   money,
   net,
@@ -24,6 +23,7 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
+import { deskUrl, useWorkspace } from "./useWorkspace";
 import { Brand, DeskHeading, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
@@ -126,11 +126,8 @@ export default function Dashboard() {
   const [page, setPage] = useState<Page>("Bookings");
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [mode, setMode] = useState<
-    "loading" | "connect" | "setup" | "login" | "app"
+    "loading" | "offline" | "connect" | "setup" | "login"
   >("loading");
-  const [data, setWorkspace] = useState<ClientWorkspace>(() =>
-    clientWorkspace(empty()),
-  );
   const [sheetUpdating, setSheetUpdating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -150,49 +147,63 @@ export default function Dashboard() {
   const [emailChecking, setEmailChecking] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
-  const loadWorkspace = useCallback(async () => {
-    const result = await request("/api/workspace");
-    setWorkspace(result.workspace);
+  const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
+    setModal(null);
+    setSigningUrl("");
+    setEmailCheck(undefined);
+    setNotice("");
+    setSearch("");
+    setError("");
+    setMode(gate);
   }, []);
+  const { snapshot, accept, refresh, clear } = useWorkspace(enterGate);
+  const data = snapshot?.workspace;
+  const [refreshError, setRefreshError] = useState("");
+  const refreshQuietly = useCallback((force = false) => {
+    void refresh(force)
+      .then(() => setRefreshError(""))
+      .catch(() => setRefreshError("Could not refresh from Google Sheets. Showing the last loaded data."));
+  }, [refresh]);
 
   async function updateGoogleSheet() {
     setSheetUpdating(true);
-    setBusy(true);
     setError("");
     try {
-      await loadWorkspace();
-      setNotice("Updated from Google Sheets.");
+      await refresh(true);
+      setRefreshError("");
+      setNotice("Refreshed from Google Sheets.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSheetUpdating(false);
-      setBusy(false);
     }
   }
 
   const start = useCallback(async () => {
     setError("");
+    setRefreshError("");
+    setMode("loading");
     try {
-      const status = await request("/api/session");
-      if (!status.connected) {
-        setMode("connect");
-        return;
-      }
-      if (!status.initialized) {
-        setMode("setup");
-        return;
-      }
-      if (!status.signedIn) {
-        setMode("login");
-        return;
-      }
-      await loadWorkspace();
-      setMode("app");
+      await refresh(true);
     } catch (e) {
-      setMode("connect");
+      setMode("offline");
       setError((e as Error).message);
     }
-  }, [loadWorkspace]);
+  }, [refresh]);
+
+  const signedIn = Boolean(data);
+  useEffect(() => {
+    if (!signedIn) return;
+    const refocus = () => {
+      if (!document.hidden) refreshQuietly();
+    };
+    window.addEventListener("focus", refocus);
+    document.addEventListener("visibilitychange", refocus);
+    return () => {
+      window.removeEventListener("focus", refocus);
+      document.removeEventListener("visibilitychange", refocus);
+    };
+  }, [signedIn, refreshQuietly]);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     setReviewId(params.get("review") || "");
@@ -218,6 +229,7 @@ export default function Dashboard() {
     }
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     setPage(next);
+    if (next !== page) refreshQuietly();
     if (next === "Payments") setPaymentView("queue");
     window.scrollTo(0, 0);
     document.getElementById("workspace-content")?.focus({ preventScroll: true });
@@ -228,8 +240,8 @@ export default function Dashboard() {
     setBusy(true);
     setError("");
     try {
-      const result = await request("/api/workspace", { action, data: values });
-      setWorkspace(result.workspace);
+      const result = await request(deskUrl, { action, data: values });
+      accept(result);
       dialog.current?.close();
       setModal(null);
       if (result.delivery) {
@@ -342,7 +354,12 @@ export default function Dashboard() {
       setBusy(false);
     }
   }
-  if (mode !== "app")
+  const sortedPayments = useMemo(() =>
+    [...(data?.payments ?? [])].reverse().sort(
+      (a, b) => b.paidOn.localeCompare(a.paidOn) || b.recordedAt.localeCompare(a.recordedAt),
+    ), [data?.payments]);
+
+  if (!snapshot || !data)
     return (
       <main className="gate sign-in">
         <ViewportTheme />
@@ -359,6 +376,8 @@ export default function Dashboard() {
           )}
           {mode === "loading" ? (
             <p className="workspace-loading">Opening workspace…</p>
+          ) : mode === "offline" ? (
+            <button type="button" onClick={() => void start()}>Try again</button>
           ) : mode === "connect" ? (
             <section className="panel guide">
               <h2>Connect your Google Sheet</h2>
@@ -445,40 +464,24 @@ export default function Dashboard() {
         </div>
       </main>
     );
-  const matching = (
-    showDeletedMusicians ? data.deletedMusicians : data.musicians
-  ).filter((m) =>
-    [m.name, m.band, m.email]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
-  const sortedPayments = [...data.payments]
-    .reverse()
-    .sort(
-      (a, b) =>
-        b.paidOn.localeCompare(a.paidOn) ||
-        b.recordedAt.localeCompare(a.recordedAt),
-    );
-  const history = sortedPayments.filter((payment) =>
-    [
-      payment.name,
-      payment.band,
-      payment.paidOn,
-      payment.reference,
-      payment.kind,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
+  const matching = page === "Musicians"
+    ? (showDeletedMusicians ? data.deletedMusicians : data.musicians).filter((m) =>
+        [m.name, m.band, m.email].join(" ").toLowerCase().includes(search.toLowerCase()),
+      )
+    : [];
+  const history = page === "Payments" && paymentView === "history"
+    ? sortedPayments.filter((payment) =>
+        [payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
+          .join(" ").toLowerCase().includes(search.trim().toLowerCase()),
+      )
+    : [];
   const paidByMusician = new Map<string, number>();
-  for (const payment of data.payments) {
-    paidByMusician.set(
-      payment.musicianId,
-      (paidByMusician.get(payment.musicianId) ?? 0) + net(payment),
-    );
+  if (page === "Musicians") {
+    for (const payment of data.payments) {
+      paidByMusician.set(payment.musicianId, (paidByMusician.get(payment.musicianId) ?? 0) + net(payment));
+    }
   }
+  const bookingProps = { snapshot, accept, refresh };
   const paid = (prefix: string) =>
     data.payments
       .filter((p) => p.paidOn.startsWith(prefix))
@@ -489,11 +492,18 @@ export default function Dashboard() {
       disabled={busy}
       onClick={async () => {
         if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-        setSigningUrl("");
-        setEmailCheck(undefined);
-        go("Overview");
-        await request("/api/session", { action: "logout" });
-        await start();
+        setBusy(true);
+        setError("");
+        try {
+          await request("/api/session", { action: "logout" });
+          clear();
+          enterGate("login");
+          setRefreshError("");
+        } catch (e) {
+          setError((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
       }}
     >
       <WorkspaceIcon name="logout" /> <span>Sign out</span>
@@ -546,8 +556,16 @@ export default function Dashboard() {
               {error}
             </p>
           )}
-          {page === "Bookings" && <Bookings focusBooking={focusBooking} />}
-          {page === "Contracts" && reviewId && <BookingReview id={reviewId} />}
+          {refreshError && (
+            <div className="workspace-refresh-note" role="status">
+              {refreshError}
+              <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
+                {sheetUpdating ? "Refreshing…" : "Try again"}
+              </button>
+            </div>
+          )}
+          {page === "Bookings" && <Bookings {...bookingProps} focusBooking={focusBooking} />}
+          {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>
               <div className="stats">
@@ -650,9 +668,9 @@ export default function Dashboard() {
               </header>
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
+                  {...bookingProps}
                   payments
                   focusBooking={focusBooking}
-                  onPaid={() => void loadWorkspace()}
                 />
               ) : (
                 <section
@@ -690,7 +708,6 @@ export default function Dashboard() {
           {page === "Reports" && <Reports workspace={data} />}
           {page === "Venue" && (
             <VenueForm
-              key={data.revision}
               venue={data.venue}
               busy={busy}
               save={(v) => void mutate("venue", v)}
@@ -698,7 +715,7 @@ export default function Dashboard() {
           )}
           {page === "Contracts" && !reviewId && (
             <section className="panel guide">
-              <Bookings contracts />
+              <Bookings {...bookingProps} contracts />
               <h2>Contract copies</h2>
               {data.contracts.length ? (
                 data.contracts.map((contract) => (
@@ -708,7 +725,7 @@ export default function Dashboard() {
                       {contract.finalized ? "Both signed" : "Musician signed"}
                     </span>
                     <button
-                      className="secondary"
+                      className="action-quiet"
                       disabled={busy}
                       onClick={() => void viewContract(contract.id)}
                     >
@@ -720,35 +737,46 @@ export default function Dashboard() {
                 <p>No contracts signed yet.</p>
               )}
               <h2>Signing requests</h2>
-              <button
-                className="secondary"
-                disabled={emailChecking}
-                onClick={() => void checkEmailConnection()}
-              >
-                {emailChecking ? "Checking email…" : "Check email setup"}
-              </button>
-              {emailCheck && (
-                <p role="status" className="fine">
-                  {emailChecks[emailCheck.mail] || emailChecks.unavailable}
-                  {emailCheck.version && (
-                    <>
-                      {" "}
-                      Adapter {emailCheck.version}. Scheduled sync{" "}
-                      {emailCheck.scheduled ? "on" : "off"}. Sheet-edit trigger{" "}
-                      {emailCheck.onEdit ? "on" : "off"}.
-                      {emailCheck.quota != null &&
-                        ` Remaining email recipients today: ${emailCheck.quota}.`}
-                    </>
-                  )}
-                  {emailCheck.deployment && (
-                    <>
-                      {" "}
-                      Deployment ID ends in <code>{emailCheck.deployment}</code>
-                      .
-                    </>
-                  )}
-                </p>
-              )}
+              <details className="workspace-utilities">
+                <summary>Delivery and sync tools</summary>
+                <button
+                  className="action-quiet"
+                  disabled={emailChecking}
+                  onClick={() => void checkEmailConnection()}
+                >
+                  {emailChecking ? "Checking email…" : "Check email setup"}
+                </button>
+                {emailCheck && (
+                  <p role="status" className="fine">
+                    {emailChecks[emailCheck.mail] || emailChecks.unavailable}
+                    {emailCheck.version && (
+                      <>
+                        {" "}
+                        Adapter {emailCheck.version}. Scheduled sync{" "}
+                        {emailCheck.scheduled ? "on" : "off"}. Sheet-edit trigger{" "}
+                        {emailCheck.onEdit ? "on" : "off"}.
+                        {emailCheck.quota != null &&
+                          ` Remaining email recipients today: ${emailCheck.quota}.`}
+                      </>
+                    )}
+                    {emailCheck.deployment && (
+                      <>
+                        {" "}
+                        Deployment ID ends in <code>{emailCheck.deployment}</code>
+                        .
+                      </>
+                    )}
+                  </p>
+                )}
+
+                <button
+                  className="action-quiet"
+                  disabled={sheetUpdating}
+                  onClick={() => void updateGoogleSheet()}
+                >
+                  {sheetUpdating ? "Refreshing…" : "Refresh from Google Sheet"}
+                </button>
+              </details>
 
               {signingUrl && (
                 <label>
@@ -785,7 +813,7 @@ export default function Dashboard() {
                         <div className="row">
                           {!invite.emailSentAt && (
                             <button
-                              className="secondary"
+                              className="action-quiet"
                               disabled={busy}
                               onClick={() =>
                                 void mutate("sendContract", { id: invite.id })
@@ -795,14 +823,14 @@ export default function Dashboard() {
                             </button>
                           )}
                           <button
-                            className="secondary"
+                            className="action-quiet"
                             disabled={busy}
                             onClick={() => void copySigningLink(invite.id)}
                           >
                             Copy signing link
                           </button>
                           <button
-                            className="secondary"
+                            className="action-danger-quiet"
                             disabled={busy}
                             onClick={() =>
                               void mutate("revoke", { id: invite.id })
@@ -843,7 +871,7 @@ export default function Dashboard() {
                       </span>
                       {!invite.revoked && !invite.signedAt && (
                         <button
-                          className="secondary"
+                          className="action-danger-quiet"
                           disabled={busy}
                           onClick={() =>
                             void mutate("revoke", { id: invite.id })
@@ -857,15 +885,6 @@ export default function Dashboard() {
               ) : (
                 <p>No links created yet.</p>
               )}
-              <footer className="contracts-footer">
-                <button
-                  className="secondary sheet-update"
-                  disabled={busy}
-                  onClick={() => void updateGoogleSheet()}
-                >
-                  {sheetUpdating ? "Updating…" : "Update Google Sheet"}
-                </button>
-              </footer>
             </section>
           )}
         </section>
@@ -890,7 +909,7 @@ export default function Dashboard() {
         >
           <div className="dialog-inner">
             <button
-              className="close secondary"
+              className="close action-icon"
               aria-label="Close"
               disabled={busy}
               onClick={closeModal}
@@ -1013,7 +1032,7 @@ export default function Dashboard() {
                 <Field label="Reason">
                   <textarea name="reason" required minLength={5} />
                 </Field>
-                <button disabled={busy}>Void payment</button>
+                <button className="action-danger" disabled={busy}>Void payment</button>
               </form>
             )}
           </div>
@@ -1061,7 +1080,7 @@ function Payments({
             </time>
             {onVoid && !payment.voidReason && (
               <button
-                className="link"
+                className="action-danger-quiet"
                 onClick={() => onVoid(payment)}
                 aria-label={"Void payment for " + payment.name}
               >
@@ -1445,7 +1464,7 @@ function MusicianEditor({
               restore the musician under Show deleted musicians.
             </p>
             <div className="row">
-              <button type="button" disabled={busy} onClick={remove}>
+              <button type="button" className="action-danger" disabled={busy} onClick={remove}>
                 Confirm delete
               </button>
               <button
@@ -1461,7 +1480,7 @@ function MusicianEditor({
         ) : (
           <button
             type="button"
-            className="link"
+            className="action-danger-quiet"
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
           >

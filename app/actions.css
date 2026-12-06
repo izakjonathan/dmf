@@ -1,0 +1,117 @@
+/* Actions in the venue workspace. Tabs and record rows keep their own styles.
+   Green is for the next step, outlined for alternatives, quiet for utilities. */
+.workspace-shell {
+  --action-radius: 999px;
+}
+.workspace-shell :is(.action-primary, .secondary, .action-danger),
+.workspace-shell form button:is([type="submit"], :not([type])):not([class]),
+.workspace-shell .booking-command-bar .booking-create > summary {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: var(--action-radius);
+  font-weight: 625;
+  line-height: 1.2;
+}
+.workspace-shell :is(.action-primary, .action-danger),
+.workspace-shell form button:is([type="submit"], :not([type])):not([class]) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--signal-ink);
+}
+.workspace-shell .secondary {
+  border-color: var(--field-edge);
+  background: transparent;
+}
+.workspace-shell :is(.action-quiet, .action-danger-quiet, .action-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.workspace-shell .action-icon {
+  width: 44px;
+  padding: 0;
+  color: var(--muted);
+}
+.workspace-shell :is(.action-danger, .action-danger-quiet) {
+  color: var(--danger);
+}
+.workspace-shell .action-danger {
+  border-color: var(--danger);
+  background: transparent;
+}
+.workspace-shell button:disabled {
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .workspace-shell :is(.action-primary, form button:is([type="submit"], :not([type])):not([class])):not(:disabled):hover {
+    color: var(--signal-ink);
+    background: var(--signal-hover);
+  }
+  .workspace-shell :is(.action-quiet, .action-icon, .secondary, .action-danger-quiet, .action-danger):not(:disabled):hover {
+    background: var(--surface);
+  }
+  .workspace-shell .action-quiet:not(:disabled):hover {
+    color: var(--accent);
+  }
+}
+.workspace-shell .booking-create .create-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+}
+.workspace-shell .booking-create .create-open > span {
+  font-size: 1.22em;
+  line-height: .8;
+}
+.workspace-shell .booking-create .create-close {
+  font: inherit;
+}
+.workspace-shell .booking-create[open] .create-open,
+.workspace-shell .booking-create:not([open]) .create-close {
+  display: none;
+}
+.workspace-shell .booking-command-bar .booking-create[open] > summary {
+  border-color: var(--field-edge);
+  background: transparent;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .workspace-shell .booking-command-bar .booking-create[open] > summary.action-primary:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+.workspace-utilities {
+  margin-block: 4px 12px;
+}
+.workspace-utilities > summary {
+  width: fit-content;
+  min-height: 44px;
+  align-content: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+.workspace-refresh-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding-inline: 10px;
+  border-inline-start: 2px solid var(--warning);
+  color: var(--muted);
+}
+@media (max-width: 420px) {
+  .workspace-shell .booking-command-bar .booking-create > summary {
+    padding-inline: 11px;
+  }
+}

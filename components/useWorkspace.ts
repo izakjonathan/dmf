@@ -1,0 +1,71 @@
+"use client";
+import { useCallback, useRef, useState } from "react";
+import type { WorkspaceView } from "@/lib/workspace-view";
+
+export const deskUrl = "/api/workspace?desk=1";
+type Gate = "connect" | "setup" | "login";
+type DeskResponse = ({ mode: "app" } & WorkspaceView) | { mode: Gate };
+type Snapshot = WorkspaceView & { checkedAt: number };
+const refreshAfterMs = 30_000;
+
+export function useWorkspace(onGate: (gate: Gate) => void) {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const latest = useRef<Snapshot | null>(null);
+  const pending = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
+  const session = useRef(0);
+
+  const accept = useCallback((view: WorkspaceView) => {
+    if (latest.current && view.workspace.revision < latest.current.workspace.revision) return;
+    generation.current++;
+    pending.current = null;
+    // Keep only the redacted projection, not mutation messages or copied links.
+    const { workspace, bookings, sheet } = view;
+    latest.current = { workspace, bookings, sheet, checkedAt: Date.now() };
+    setSnapshot(latest.current);
+  }, []);
+
+  const clear = useCallback(() => {
+    session.current++;
+    generation.current++;
+    pending.current = null;
+    latest.current = null;
+    setSnapshot(null);
+  }, []);
+
+  const refresh = useCallback((force = false) => {
+    if (pending.current) return pending.current;
+    if (!force && latest.current && Date.now() - latest.current.checkedAt < refreshAfterMs)
+      return Promise.resolve();
+    const version = ++generation.current;
+    const run = async () => {
+      try {
+        const response = await fetch(deskUrl, { cache: "no-store" });
+        const result = await response.json() as DeskResponse & { error?: string };
+        if (version !== generation.current) return;
+        if (!response.ok) throw Error(result.error || "Could not open Stagebook. Try again.");
+        if (result.mode === "app") accept(result);
+        else if (result.mode === "connect" || result.mode === "login" || result.mode === "setup") {
+          clear();
+          onGate(result.mode);
+        } else throw Error("Could not open Stagebook. Try again.");
+      } catch (error) {
+        if (version === generation.current) throw error;
+      } finally {
+        if (version === generation.current) pending.current = null;
+      }
+    };
+    pending.current = run();
+    return pending.current;
+  }, [accept, clear, onGate]);
+
+  // A mutation begun under a previous session can't restore its data after logout.
+  const scope = session.current;
+  const acceptMutation = useCallback(
+    (view: WorkspaceView) => {
+      if (scope === session.current && latest.current) accept(view);
+    },
+    [accept, scope],
+  );
+  return { snapshot, accept: acceptMutation, refresh, clear };
+}

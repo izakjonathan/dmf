@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   dispatchBookingMail,
   admin,
+  configured,
+  metadata,
   fail,
   hash,
   json,
@@ -36,11 +38,29 @@ import {
   type Invite,
   type Workspace,
 } from "@/lib/model";
+import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
-export async function GET(req: Request) {
+
+// An authenticated visit needs one trip to Apps Script, not metadata followed
+// by independent reads for the dashboard and the booking desk.
+async function deskResponse() {
+  if (!configured()) return json({ mode: "connect" });
   try {
     await admin();
+  } catch (error) {
+    if (!(error instanceof RequestError) || error.status !== 401) throw error;
+    const { initialized } = await metadata();
+    return json({ mode: initialized ? "login" : "setup" });
+  }
+  const state = await readState();
+  if (!state.auth) return json({ mode: "setup" });
+  return json({ mode: "app", ...workspaceView(state) });
+}
+export async function GET(req: Request) {
+  try {
     const params = new URL(req.url).searchParams;
+    if (params.get("desk") === "1" && params.size === 1) return await deskResponse();
+    await admin();
     if (params.get("emailCheck") === "1")
       return json(await probeContractEmail());
     const state = await readState();
@@ -130,11 +150,15 @@ function activePaymentInvite(state: Workspace, id: string) {
   return invite;
 }
 
-async function deliver(state: Workspace, invites: Invite[]) {
+async function deliver(
+  state: Workspace,
+  invites: Invite[],
+  project: typeof workspaceResponse,
+) {
   try {
     const result = await sendContractEmails(invites);
     return json({
-      ...workspaceResponse(result.state),
+      ...project(result.state),
       delivery: result.delivery,
     });
   } catch (error) {
@@ -143,7 +167,7 @@ async function deliver(state: Workspace, invites: Invite[]) {
         ? error.message
         : "Google did not confirm the send. Check the existing signing request or copy its link.";
     return json({
-      ...workspaceResponse(state),
+      ...project(state),
       delivery: { sent: 0, failed: invites.length, message },
     });
   }
@@ -195,6 +219,11 @@ export async function POST(req: Request) {
   try {
     sameOrigin(req);
     await admin();
+    const withDesk = new URL(req.url).searchParams.get("desk") === "1";
+    const project = (state: Workspace) => ({
+      ...workspaceResponse(state),
+      ...(withDesk ? bookingView(state) : {}),
+    });
     const input = request.parse(await req.json());
     const state = await readState();
     switch (input.action) {
@@ -275,7 +304,7 @@ export async function POST(req: Request) {
         });
         state.payments.push(...payments);
         state.invites.push(...invites);
-        return deliver(await writeState(state), invites);
+        return deliver(await writeState(state), invites, project);
       }
       case "sendContract": {
         const invite = activePaymentInvite(state, input.data.id);
@@ -290,11 +319,11 @@ export async function POST(req: Request) {
           }
           const result = await dispatchBookingMail();
           return json({
-            ...workspaceResponse(result.state),
+            ...project(result.state),
             delivery: result.delivery,
           });
         }
-        return deliver(state, [invite]);
+        return deliver(state, [invite], project);
       }
       case "deleteMusician":
       case "restoreMusician": {
@@ -321,7 +350,7 @@ export async function POST(req: Request) {
           throw new RequestError(
             "Save your venue details before getting a registration link.",
           );
-        const current = workspaceResponse(state);
+        const current = project(state);
         if (current.registrationLink) return json(current);
         const id = crypto.randomUUID();
         state.invites.push({
@@ -331,11 +360,11 @@ export async function POST(req: Request) {
           expiresAt: new Date(Date.now() + 90 * 86400000).toISOString(),
         });
         try {
-          return json(workspaceResponse(await writeState(state)));
+          return json(project(await writeState(state)));
         } catch (error) {
           if (!(error instanceof RequestError) || error.status !== 409)
             throw error;
-          const latest = workspaceResponse(await readState());
+          const latest = project(await readState());
           if (!latest.registrationLink) throw error;
           return json(latest);
         }
@@ -374,7 +403,7 @@ export async function POST(req: Request) {
         break;
       }
     }
-    return json(workspaceResponse(await writeState(state)));
+    return json(project(await writeState(state)));
   } catch (error) {
     return fail(error);
   }

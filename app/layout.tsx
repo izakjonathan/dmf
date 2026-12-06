@@ -4,6 +4,7 @@ import "./style.css";
 import "./interface.css";
 import "./desk.css";
 import "./performance.css";
+import "./actions.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:
