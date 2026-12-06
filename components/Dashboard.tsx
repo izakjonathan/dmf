@@ -24,7 +24,7 @@ import {
 
 import Bookings from "./Bookings";
 import { deskUrl, useWorkspace } from "./useWorkspace";
-import { Brand, DeskHeading, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
 import { BankFields } from "./BankFields";
@@ -124,6 +124,7 @@ export default function Dashboard() {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>("Bookings");
+  const [deskView, setDeskView] = useState(0);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [mode, setMode] = useState<
     "loading" | "offline" | "connect" | "setup" | "login"
@@ -230,6 +231,10 @@ export default function Dashboard() {
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     setPage(next);
     if (next !== page) refreshQuietly();
+    else if (
+      (next === "Bookings" || next === "Payments") &&
+      document.querySelector(".bookings-screen[data-desk-open='true'], .payment-desk[data-desk-open='true']")
+    ) setDeskView((view) => view + 1);
     if (next === "Payments") setPaymentView("queue");
     window.scrollTo(0, 0);
     document.getElementById("workspace-content")?.focus({ preventScroll: true });
@@ -525,17 +530,14 @@ export default function Dashboard() {
     <div className="shell workspace-shell">
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      <header className="workspace-header running-navigation">
-        <Brand />
-        <nav className="workspace-nav" aria-label="Workspace">
-          {pages.map(navButton)}
-          <button type="button" className="workspace-nav-button workspace-more-toggle"
-            popoverTarget="workspace-more" aria-haspopup="true" aria-label="More"
-            data-active={adminPages.includes(page) || undefined}>
-            <WorkspaceIcon name="more" /> <span>More</span>
-          </button>
-        </nav>
-      </header>
+      <nav className="workspace-nav workspace-dock" aria-label="Workspace">
+        {pages.map(navButton)}
+        <button type="button" className="workspace-nav-button workspace-more-toggle"
+          popoverTarget="workspace-more" aria-haspopup="true"
+          data-active={adminPages.includes(page) || undefined}>
+          <WorkspaceIcon name="more" /> <span>More</span>
+        </button>
+      </nav>
       <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
         <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
         <nav aria-label="Administration">
@@ -545,10 +547,10 @@ export default function Dashboard() {
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
         {page !== "Bookings" && page !== "Payments" && (
-          <header className="app-masthead press-heading">
-            <h1>{page === "Overview" ? "Musician payments" : page}</h1>
-            <p>{pageDescriptions[page]}</p>
-          </header>
+          <DeskHeader
+            title={page === "Overview" ? "Musician payments" : page}
+            description={pageDescriptions[page]}
+          />
         )}
         <section className="content">
           {error && !modal && (
@@ -564,7 +566,7 @@ export default function Dashboard() {
               </button>
             </div>
           )}
-          {page === "Bookings" && <Bookings {...bookingProps} focusBooking={focusBooking} venueName={data.venue?.name || "Your venue"} />}
+          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>
@@ -641,11 +643,10 @@ export default function Dashboard() {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              <header className="payment-desk-command">
-                <DeskHeading title="Payments" />
+              <DeskHeader title="Payments" className="payment-desk-command">
                 {!focusBooking && (
                   <div
-                  className="booking-segments booking-workbench-controls payment-tabs"
+                  className="booking-segments booking-workbench-controls desk-heading-tabs"
                   role="group"
                   aria-label="Payment sections"
                 >
@@ -665,9 +666,10 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
-              </header>
+              </DeskHeader>
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
+                  key={deskView}
                   {...bookingProps}
                   payments
                   focusBooking={focusBooking}

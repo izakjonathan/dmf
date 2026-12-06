@@ -11,15 +11,17 @@
 
 | Reference | What carries across | What doesn't |
 | --- | --- | --- |
-| [Studio Size: Simple](https://studio-size.com/work/simple/) and [Studio Feixen](https://www.studiofeixen.ch/) | Graphic simplicity comes from committing to one large typographic/color gesture, then letting the content do the work. Use a single lavender title plane. | No agency reel, scroll effects, or imagery as decoration. |
+| [Studio Size: Simple](https://studio-size.com/work/simple/) and [Studio Feixen](https://www.studiofeixen.ch/) | Graphic simplicity comes from committing to one large typographic/color gesture, then letting the content do the work. Use a single lavender title plane on the performance record. | No agency reel, scroll effects, or imagery as decoration. |
 | [Order's work index](https://order.design/index) and [DIA](https://www.dia.studio/) | Treat words, sequencing, and labels as an index, not as a pile of cards. Let each booking row be the target. | No unexplained abbreviations or hover-only access. |
 | [Resident Advisor's Copenhagen listings](https://ra.co/events/dk/copenhagen) | In a music product, the date and artist are useful visual anchors. The date leads the row; the artist earns the biggest type in the record. | No promotional photography, popularity signals, or ticket-store patterns. |
 | [Linear's 2026 interface refresh](https://linear.app/now/behind-the-latest-design-refresh) and [Are.na](https://www.are.na/home) | Make navigation lighter than the content, separate views from actions, keep visible tool labels, and make search available without forcing it to occupy a whole permanent row. | No desktop sidebar imposed on mobile, glass effects, or imitation of either product. |
 
 ## Result
 
-One top navigation, a title plane, and a compact command row. The index leads
-with To review; the first three waiting bookings are visible without a tap.
+The signed-in workspace uses one bottom dock and the same compact heading as
+Payments across all workspace pages. Bookings has a separate command row.
+The index leads with To review; the first three waiting bookings are visible
+without a tap.
 Desktop puts the two lanes side by side. Opening a booking replaces the whole
 index on both screen sizes. The record's colored header ties date, artist and
 set time together; the body treats performance, contracts and payment actions

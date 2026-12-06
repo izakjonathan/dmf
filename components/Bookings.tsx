@@ -15,7 +15,7 @@ import {
 import { AttendanceEditor } from "./AttendanceEditor";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
-import { WorkspaceIcon } from "./WorkspaceChrome";
+import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -70,7 +70,6 @@ export default function Bookings({
   payments = false,
   contracts = false,
   focusBooking: linkedBooking = "",
-  venueName,
   snapshot,
   accept,
   refresh,
@@ -78,7 +77,6 @@ export default function Bookings({
   payments?: boolean;
   contracts?: boolean;
   focusBooking?: string;
-  venueName?: string;
   snapshot: WorkspaceView & { checkedAt: number };
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
@@ -631,10 +629,28 @@ export default function Bookings({
         <>
           {!linkedBooking && (
             <div className="booking-command-bar desk-command running-command">
-              <header className="running-masthead">
-                <p>{venueName}</p>
-                <h1>Bookings</h1>
-              </header>
+              <DeskHeader title="Bookings">
+                <div
+                  className="booking-segments booking-workbench-controls desk-heading-tabs"
+                  role="group"
+                  aria-label="Bookings sections"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={bookingView === "workbench"}
+                    onClick={() => { setManagement(true); setBookingView("workbench"); }}
+                  >
+                    To do
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={bookingView === "calendar"}
+                    onClick={() => setBookingView("calendar")}
+                  >
+                    Calendar
+                  </button>
+                </div>
+              </DeskHeader>
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button action-primary">
@@ -782,26 +798,6 @@ export default function Bookings({
                   </button>
                   {updated && <small>Updated {updated}</small>}
                 </div>
-              </div>
-              <div
-                className="booking-segments booking-workbench-controls running-tabs"
-                role="group"
-                aria-label="Bookings sections"
-              >
-                <button
-                  type="button"
-                  aria-pressed={bookingView === "workbench"}
-                  onClick={() => { setManagement(true); setBookingView("workbench"); }}
-                >
-                  To do
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={bookingView === "calendar"}
-                  onClick={() => setBookingView("calendar")}
-                >
-                  Calendar
-                </button>
               </div>
             </div>
           )}

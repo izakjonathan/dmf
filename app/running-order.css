@@ -14,115 +14,109 @@ html:has(.workspace-shell),
   --signal-hover: #ffd2be;
   --danger: #ffafbd;
   --success: #c8dfb5;
-  --nav-inset: 0px;
+  --dock-width: min(390px, calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  --dock-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --nav-inset: calc(var(--dock-bottom) + 60px);
   --action-radius: 6px;
   --control-radius: 5px;
   --running-stock: #dbc1ed;
   --running-print: #3e2852;
   --running-gutter: max(16px, var(--app-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
-html:has(.workspace-shell) { scroll-padding-bottom: 0; }
+html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px); }
 
-.workspace-shell .running-navigation {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 57px;
-  padding-inline: var(--running-gutter);
+/* One fixed, safe-area-aware dock for the signed-in workspace. */
+.workspace-shell .workspace-dock {
+  position: fixed;
+  inset: auto 0 var(--dock-bottom);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: var(--dock-width);
+  min-height: 0;
+  margin-inline: auto;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 4px 16px #120d1a42;
+}
+.workspace-dock > .workspace-nav-button {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 46px;
+  padding: 3px 1px;
   border: 0;
-  gap: clamp(6px, 2vw, 22px);
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 11px;
 }
-.running-navigation .brand {
-  flex: none;
-  color: var(--ink);
-  font-size: clamp(19px, 3vw, 24px);
-}
-.running-navigation .stage-mark {
-  width: 18px;
-  height: 18px;
+.workspace-shell .workspace-dock > .workspace-nav-button > svg { display: block; }
+.workspace-dock > :is([aria-current="page"], [data-active="true"]) {
+  border: 0;
+  background: var(--accent-tint);
   color: var(--accent);
 }
-.running-navigation .workspace-nav {
-  position: static;
-  inset: auto;
-  display: flex;
-  align-items: stretch;
-  min-height: 0;
-  padding: 0;
-  gap: clamp(4px, 1.6vw, 26px);
-  border: 0;
-}
-.running-navigation .workspace-nav > .workspace-nav-button {
-  flex-direction: row;
-  align-items: center;
-  flex: none;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-  white-space: nowrap;
-  font-size: clamp(12px, 2.7vw, 14px);
-}
-.running-navigation .workspace-nav > .workspace-nav-button:not(.workspace-more-toggle) > svg {
-  display: none;
-}
-.running-navigation .workspace-nav > .workspace-nav-button[aria-current="page"] > span {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: .45em;
-}
-.running-navigation .workspace-nav > .workspace-more-toggle {
-  justify-content: center;
-  min-width: 44px;
-}
-.running-navigation .workspace-more-toggle > span { display: none; }
+.workspace-dock > :focus-visible { outline-offset: -2px; }
 .workspace-shell .workspace-more {
-  inset: max(53px, env(safe-area-inset-top, 0px)) var(--running-gutter) auto auto;
+  inset: auto calc((100% - var(--dock-width)) / 2) var(--nav-inset) auto;
+  max-height: calc(100dvh - var(--nav-inset) - 12px);
+  margin: 0;
+  overflow: auto;
+  border-radius: 12px;
 }
 .workspace-more .workspace-venue { margin: 8px 10px 4px; text-align: start; }
 
-.workspace-shell .main {
-  padding-inline: var(--running-gutter);
-  padding-block-end: max(32px, env(safe-area-inset-bottom, 0px));
-}
-.workspace-shell:has(.running-command) .main {
+/* Payments' compact header is shared across the workspace pages. */
+.workspace-shell .main,
+.workspace-shell:has(.desk-layout) .main {
   width: min(100%, 1170px);
-  padding-top: 0;
+  padding: clamp(18px, 3vw, 36px) var(--running-gutter) calc(var(--nav-inset) + 22px);
 }
-
-.workspace-shell .running-command {
+.workspace-shell .desk-page-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(44px, auto);
   align-items: center;
   column-gap: 12px;
-  row-gap: 0;
+  row-gap: 5px;
+  min-height: 44px;
+  margin: 0 0 12px;
+}
+.workspace-shell .desk-heading { overflow-wrap: anywhere; }
+.desk-page-description {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.workspace-shell .desk-page-heading .desk-heading-tabs {
+  grid-column: 2;
+  justify-self: end;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  border: 0;
+  gap: clamp(11px, 4vw, 25px);
+  overflow: visible;
+}
+.workspace-shell .desk-heading-tabs > button {
+  min-height: 44px;
+  padding: 0 2px 3px;
+  font-size: clamp(12px, 3vw, 14px);
+}
+.workspace-shell .desk-heading-tabs > button[aria-pressed="true"]::after {
+  inset: auto 0 0;
+}
+.workspace-shell .running-command {
+  display: block;
   margin-bottom: 4px;
   border: 0;
 }
-.running-masthead {
-  grid-column: 1 / -1;
-  background: var(--running-stock);
-  color: var(--running-print);
-  margin-inline: calc(-1 * var(--running-gutter));
-  padding: clamp(17px, 3vw, 29px) var(--running-gutter) clamp(17px, 3.2vw, 32px);
-  margin-block-end: 10px;
-}
-.running-masthead > p {
-  margin: 0 0 5px;
-  color: var(--running-print);
-  font: 520 11px/1.35 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .045em;
-  overflow-wrap: anywhere;
-}
-.running-masthead h1 {
-  margin: 0;
-  font: 690 clamp(50px, 9.5vw, 104px)/.95 var(--display);
-  letter-spacing: -.07em;
-}
 .workspace-shell .running-command .booking-actions {
-  grid-column: 2;
-  grid-row: 2;
+  margin: 0 0 0 auto;
+  width: fit-content;
   padding-inline-end: 44px;
-  z-index: 1;
 }
 .workspace-shell .running-command .booking-options-toggle { width: 44px; }
 .workspace-shell .running-command .booking-create > summary {
@@ -131,29 +125,13 @@ html:has(.workspace-shell) { scroll-padding-bottom: 0; }
 }
 .workspace-shell .running-command .booking-options {
   position: fixed;
-  inset: 200px var(--running-gutter) auto auto;
+  inset: 126px max(var(--running-gutter), calc((100% - 1026px) / 2)) auto auto;
   position-anchor: --booking-options-toggle;
-  top: anchor(bottom, 200px);
+  top: anchor(bottom, 126px);
   right: anchor(right, var(--running-gutter));
 }
-.workspace-shell .running-command .running-tabs {
-  grid-column: 1;
-  grid-row: 2;
-  border: 0;
-  gap: clamp(8px, 3vw, 25px);
-  overflow: visible;
-}
-.workspace-shell .running-command .running-tabs > button {
-  padding: 0;
-  min-height: 44px;
-  font-size: clamp(12px, 3vw, 14px);
-}
-.workspace-shell .running-command .running-tabs > button[aria-pressed="true"]::after {
-  inset: auto 0 5px;
-}
 .workspace-shell .running-command:has(.booking-create[open]) .booking-actions {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  width: 100%;
 }
 .workspace-shell .running-command:has(.booking-create[open]) .booking-create > form {
   margin-inline-end: -44px;
@@ -170,7 +148,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: 0; }
   overflow: visible;
   max-height: none;
 }
-.workspace-shell:has(.bookings-screen[data-desk-open="true"]) > .workspace-header,
 .bookings-screen[data-desk-open="true"] > .running-command,
 .bookings-screen[data-desk-open="true"] .running-index[data-split-desk] > .desk-index { display: none; }
 .bookings-screen[data-desk-open="true"] .running-index[data-split-desk] > .desk-detail {
@@ -182,6 +159,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: 0; }
 .workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .main {
   width: min(100%, 1010px);
   padding-top: 0;
+  padding-bottom: calc(var(--nav-inset) + 22px);
   background: transparent;
 }
 .bookings-screen .running-index .booking-day-card { padding: 0; }
@@ -361,7 +339,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: 0; }
 .bookings-screen .performance-record > .booking-details > summary { min-height: 44px; }
 
 @media (min-width: 760px) {
-  .running-masthead, .bookings-screen .performance-heading {
+  .bookings-screen .performance-heading {
     margin-inline: 0;
     padding-inline: clamp(22px, 4vw, 46px);
   }
@@ -406,21 +384,9 @@ html:has(.workspace-shell) { scroll-padding-bottom: 0; }
   }
   .running-index .running-waiting h2 { min-height: 44px; align-items: center; margin: 0; }
 }
-@media (max-width: 480px) {
-  .running-navigation .brand > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .running-navigation .brand {
-    width: 44px;
-    min-height: 44px;
-    justify-content: flex-start;
-  }
-  .running-navigation .stage-mark { width: 22px; height: 22px; }
+@media print {
+  .workspace-shell .workspace-dock { display: none; }
+  .workspace-shell .main { padding-bottom: 0; }
 }
 @media (max-width: 350px) {
   .workspace-shell .running-command .booking-create > summary { padding-inline: 7px; font-size: 12px; }

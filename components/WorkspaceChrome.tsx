@@ -102,8 +102,24 @@ function StageMark() {
   );
 }
 
-export function DeskHeading({ title }: { title: string }) {
-  return <h1 className="desk-heading">{title}</h1>;
+export function DeskHeader({
+  title,
+  description,
+  className,
+  children,
+}: {
+  title: string;
+  description?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <header className={className ? `desk-page-heading ${className}` : "desk-page-heading"}>
+      <h1 className="desk-heading">{title}</h1>
+      {children}
+      {description && <p className="desk-page-description">{description}</p>}
+    </header>
+  );
 }
 
 export function PressArtwork() {
