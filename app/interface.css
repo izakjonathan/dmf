@@ -1,27 +1,27 @@
 /* Stagebook / After Hours: violet stock, lilac type, acid-green signals. */
 :root {
-  --background: #21113e;
-  --paper: #2d1951;
+  --background: var(--sb-canvas, #21113e);
+  --paper: var(--sb-panel, #2d1951);
   --canvas: var(--background);
-  --ink: #f1ddff;
-  --muted: #c6aedc;
-  --rule: #674f86;
-  --field-edge: #a48aba;
-  --surface: #38235e;
-  --accent: #c7fc58;
-  --accent-tint: #362051;
-  --danger: #ffafca;
-  --success: #a8edbd;
-  --warning: #ffd593;
+  --ink: var(--sb-text, #f1ddff);
+  --muted: var(--sb-muted, #c6aedc);
+  --rule: var(--sb-line, #674f86);
+  --field-edge: var(--sb-field, #a48aba);
+  --surface: var(--sb-raised, #38235e);
+  --accent: var(--sb-accent, #c7fc58);
+  --accent-tint: var(--sb-selected, #362051);
+  --danger: var(--sb-danger, #ffafca);
+  --success: var(--sb-success, #a8edbd);
+  --warning: var(--sb-warning, #ffd593);
   --sans: var(--font-geist-sans), system-ui, sans-serif;
   --display: "Bricolage Grotesque", var(--sans);
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --app-gutter: clamp(16px, 5vw, 72px);
   --nav-inset: calc(60px + env(safe-area-inset-bottom, 0px));
-  --poster: #5222c6;
-  --poster-type: #f5dcff;
-  --signal-ink: #35144e;
-  --signal-hover: #dbff96;
+  --poster: var(--sb-poster, #5222c6);
+  --poster-type: var(--sb-poster-text, #f5dcff);
+  --signal-ink: var(--sb-action-text, #35144e);
+  --signal-hover: var(--sb-action-hover, #dbff96);
   --control-radius: 2px;
   --control-height: 44px;
 }
@@ -267,7 +267,7 @@ h2 {
   border-radius: var(--control-radius);
 }
 .workspace-shell .dialog::backdrop {
-  background: #140423aa;
+  background: color-mix(in srgb, var(--sb-overlay, #140423) 66.667%, transparent);
 }
 
 @media (min-width: 760px) {
@@ -611,21 +611,21 @@ h2 {
   background: var(--accent-tint);
 }
 :is(.error, .sign-in .error) {
-  border-color: #b46591;
+  border-color: var(--sb-error-line, #b46591);
   border-radius: var(--control-radius);
-  background: #4a214e;
+  background: var(--sb-error-panel, #4a214e);
   color: var(--danger);
 }
 .banner {
-  border-color: #589b81;
+  border-color: var(--sb-success-line, #589b81);
   border-radius: var(--control-radius);
-  background: #243a48;
+  background: var(--sb-success-panel, #243a48);
   color: var(--success);
 }
 
 /* Private links use the same type and rules, without admin navigation. */
 .sign-in {
-  --background: var(--paper);
+  --background: var(--sb-canvas, var(--paper));
   display: grid;
   grid-template-columns: 1fr;
   align-content: start;
@@ -657,8 +657,15 @@ h2 {
   min-height: 126px;
   height: clamp(126px, 34vw, 185px);
   overflow: hidden;
-  background: var(--poster) url("/signal-print.svg") center / min(110%, 720px) auto no-repeat;
-  color: var(--accent);
+  background: var(--poster);
+  color: var(--sb-poster-art, var(--accent));
+}
+.press-artwork::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  mask: url("/signal-print.svg") center / min(110%, 720px) auto no-repeat;
 }
 .press-artwork-index {
   position: absolute;

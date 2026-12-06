@@ -27,6 +27,7 @@ import { deskUrl, useWorkspace } from "./useWorkspace";
 import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
+import { ThemeStudio } from "./ThemeStudio";
 import { BankFields } from "./BankFields";
 import { RevealSensitive, type SensitiveDetails } from "./RevealSensitive";
 import { ContractReceipt, PaymentContractFields } from "./Contract";
@@ -130,6 +131,7 @@ export default function Dashboard() {
     "loading" | "offline" | "connect" | "setup" | "login"
   >("loading");
   const [sheetUpdating, setSheetUpdating] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,6 +152,7 @@ export default function Dashboard() {
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
     setModal(null);
+    setStudioOpen(false);
     setSigningUrl("");
     setEmailCheck(undefined);
     setNotice("");
@@ -542,6 +545,13 @@ export default function Dashboard() {
         <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
         <nav aria-label="Administration">
           {adminPages.map(navButton)}
+          <button type="button" className="workspace-nav-button"
+            onClick={() => {
+              navigation.current?.hidePopover();
+              setStudioOpen(true);
+            }}>
+            <WorkspaceIcon name="palette" /> <span>UI Studio</span>
+          </button>
           {signOut}
         </nav>
       </div>
@@ -896,6 +906,10 @@ export default function Dashboard() {
           {notice}
         </div>
       )}
+      {studioOpen && <ThemeStudio onClose={() => {
+        setStudioOpen(false);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(".workspace-more-toggle")?.focus({ preventScroll: true }));
+      }} />}
       {modal && (
         <dialog
           ref={dialog}

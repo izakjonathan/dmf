@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
+import { ThemeRuntime } from "@/components/ThemeRuntime";
 import "./style.css";
 import "./interface.css";
 import "./desk.css";
 import "./performance.css";
 import "./actions.css";
 import "./running-order.css";
+import "./theme-studio.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:
@@ -16,7 +18,8 @@ export const viewport: Viewport = { colorScheme: "dark" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={GeistSans.variable}>
-      <body>{children}</body>
+      <head><link id="stagebook-theme-css" rel="stylesheet" href="/theme.css" /></head>
+      <body><ThemeRuntime />{children}</body>
     </html>
   );
 }

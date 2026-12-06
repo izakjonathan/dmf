@@ -447,7 +447,7 @@ label small {
 
 .error {
   border-color: currentColor;
-  color: #ffc5b2;
+  color: var(--sb-danger, #ffc5b2);
 }
 
 .contracts-footer {
@@ -501,7 +501,7 @@ label small {
 }
 
 .dialog::backdrop {
-  background: #000b;
+  background: color-mix(in srgb, var(--sb-overlay, #000000) 73.333%, transparent);
 }
 
 .dialog-inner {
@@ -1194,7 +1194,7 @@ input[type="time"]::-webkit-date-and-time-value {
   border-radius: 14px;
   background: var(--booking-card);
   color: var(--ink);
-  box-shadow: 0 10px 32px #0002;
+  box-shadow: 0 10px 32px color-mix(in srgb, var(--sb-shadow, #000000) 13.333%, transparent);
 }
 
 .booking-options > :is(button, a) {
@@ -1484,8 +1484,8 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .bookings-screen .error {
   color: var(--danger);
-  background: #4a214e;
-  border-color: #b46591;
+  background: var(--sb-error-panel, #4a214e);
+  border-color: var(--sb-error-line, #b46591);
 }
 
 .workflow-hint {

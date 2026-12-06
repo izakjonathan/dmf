@@ -1,0 +1,119 @@
+/* Keep the editor recoverable even during an unreadable draft. The swatch
+   preview and pages behind it still use the real, editable palette. */
+.workspace-shell .studio-dialog {
+  --background: #251e2f;
+  --paper: #302638;
+  --surface: #3a2f46;
+  --ink: #f0def6;
+  --muted: #cbbbbf;
+  --rule: #675370;
+  --field-edge: #a58bab;
+  --accent: #ffbaaa;
+  --signal-ink: #382135;
+  --signal-hover: #ffd2be;
+  --danger: #ffafbd;
+  --success: #c8dfb5;
+  --warning: #ffd593;
+  color: var(--ink);
+  width: min(590px, calc(100% - 24px));
+  max-height: min(760px, calc(100dvh - 26px));
+  overscroll-behavior: contain;
+}
+.studio-dialog .error { background: var(--paper); border-color: var(--danger); }
+.studio-dialog .banner { background: var(--paper); border-color: var(--success); }
+.studio-form { padding: clamp(14px, 4vw, 23px); }
+.studio-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 6px;
+  margin-bottom: 5px;
+}
+.studio-heading h2 {
+  margin: 0 0 3px;
+  font: 675 1.65rem/.98 var(--display);
+  letter-spacing: -.04em;
+}
+.studio-heading p { margin: 0; color: var(--muted); }
+.studio-view-switch { display: flex; gap: 8px; align-items: center; }
+.workspace-shell .studio-view-switch [aria-pressed="true"] { color: var(--accent); text-decoration: underline; }
+.studio-sample { background: var(--preview-canvas); padding: 8px; border: 1px solid var(--preview-line); }
+.studio-sample-chrome { height: 5px; background: var(--preview-chrome); border: 1px solid var(--preview-line); }
+.studio-sample > strong {
+  display: block;
+  padding: 7px 8px;
+  color: var(--preview-detail-text);
+  background: var(--preview-detail);
+}
+.studio-form:has(.studio-view-switch button:last-child[aria-pressed="true"]) .studio-sample > strong {
+  color: var(--preview-poster-text);
+  background: var(--preview-poster);
+}
+.studio-sample-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 7px 8px;
+  gap: 6px;
+  color: var(--preview-text);
+  background: var(--preview-panel);
+}
+.studio-sample-main p { color: var(--preview-text); margin: 0; }
+.studio-sample-button {
+  background: var(--preview-accent);
+  color: var(--preview-action-text);
+  border-radius: var(--action-radius);
+  padding: 4px 8px;
+  font-size: .75rem;
+}
+.studio-group { margin: 0; border-top: 1px solid var(--rule); }
+.studio-group:first-of-type { margin-top: 9px; }
+.studio-group > summary,
+.studio-contrast > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 630;
+}
+.studio-contrast { color: var(--warning); }
+.studio-contrast ul { margin-block: 0 9px; }
+.studio-group fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.studio-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(78px, .75fr) 49px;
+  gap: 4px;
+  align-items: center;
+  min-height: 49px;
+}
+.studio-color label { min-width: 0; line-height: 1.15; margin: 0; }
+.studio-color input[type="color"] {
+  width: 44px;
+  min-height: 44px;
+  padding: 3px;
+  margin: 0;
+  cursor: pointer;
+}
+.studio-color input.studio-hex {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 5px;
+  font: 500 1rem/1 var(--mono);
+}
+.studio-color input[aria-invalid="true"] { outline: 1px solid var(--danger); }
+.studio-color .action-quiet { padding-inline: 3px; font-size: .6875rem; }
+.studio-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  padding-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}

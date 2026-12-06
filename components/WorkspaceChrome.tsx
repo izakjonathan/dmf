@@ -41,6 +41,12 @@ const icons = {
       <circle cx="19" cy="8" r="2" />
     </>
   ),
+  palette: (
+    <>
+      <path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.5-3.3c-.9-1-.2-2.7 1.2-2.7H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z" />
+      <path strokeWidth="2.4" d="M7.5 11h0m3-4h0m4.5.5h0m2.5 4h0" />
+    </>
+  ),
   more: (
     <>
       <circle cx="5" cy="12" r="1" />
