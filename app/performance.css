@@ -1,0 +1,174 @@
+/* A booking is a reading surface, not a nested dashboard card. */
+.workspace-shell:has(.bookings-screen[data-record-link]) > .workspace-header {
+  display: none;
+}
+.workspace-shell:has(.bookings-screen[data-record-link]) .main {
+  width: min(100%, 950px);
+  padding-block: max(12px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
+}
+.bookings-screen[data-record-link] { gap: 0; }
+.bookings-screen .performance-back {
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: 9px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  color: var(--muted);
+  font: 600 .875rem/1.35 var(--sans);
+  text-decoration: none;
+}
+.bookings-screen .performance-back:not(.desk-back) { display: inline-flex; }
+.bookings-screen .performance-back:hover { color: var(--accent); }
+.bookings-screen .performance-back span { font-size: 1.15em; }
+
+.bookings-screen article.performance-record {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.performance-overview {
+  display: grid;
+  min-width: 0;
+  gap: clamp(17px, 3.4vw, 29px);
+  padding-block-start: clamp(10px, 3vw, 23px);
+}
+.performance-heading { display: grid; gap: 8px; }
+.performance-heading > time {
+  color: var(--muted);
+  font: 500 .75rem/1.3 var(--mono);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.performance-heading :is(h1,h2) {
+  margin: 0;
+  max-width: 22ch;
+  color: var(--ink);
+  font: 675 clamp(1.95rem, 7vw, 3.45rem)/1.01 var(--display);
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.performance-heading :is(h1,h2):focus,
+.performance-attendance-status:focus { outline: none; }
+.performance-schedule {
+  display: grid;
+  gap: 5px;
+  padding-block-end: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.performance-schedule > strong {
+  color: var(--accent);
+  font: 650 clamp(1.2rem, 5vw, 1.9rem)/1.15 var(--display);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.performance-schedule > strong > span[aria-hidden] {
+  margin-inline: .12em;
+  color: var(--muted);
+  font-weight: 400;
+}
+.performance-overview p { margin: 0; }
+.performance-schedule p,
+.performance-contract-status,
+.performance-attribution,
+.performance-delivery {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.43;
+}
+.performance-work { display: grid; gap: 16px; }
+.performance-statuses { display: grid; gap: 4px; }
+.performance-attendance-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 630 1.05rem/1.3 var(--sans);
+}
+.performance-attendance-status[data-attendance-recorded] { color: var(--accent); }
+.performance-attendance-status svg { flex: 0 0 18px; }
+.performance-attribution { overflow-wrap: anywhere; }
+.performance-confirm { display: grid; justify-items: start; gap: 1px; }
+.performance-confirm > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 29rem);
+  gap: 10px;
+}
+.performance-confirm label { display: grid; gap: 5px; margin: 0; }
+.performance-confirm input {
+  min-height: 46px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-size: 16px; /* Prevent Safari zooming when entering a name. */
+}
+.performance-confirm button[type="submit"] {
+  min-height: 46px;
+  min-width: 0;
+  border-radius: 999px;
+  font-size: .925rem;
+}
+.performance-record .performance-text-action {
+  min-height: 44px;
+  width: fit-content;
+  margin: 0;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .21em;
+}
+.performance-record .performance-text-action:hover { color: var(--accent); }
+.performance-exceptions:not(:has(details[open], :focus-visible)) { display: none; }
+.performance-exceptions:not(:has(details)) { display: none; }
+.performance-exceptions .booking-attendance-details { margin-inline: 0; }
+.bookings-screen .performance-record > .booking-details {
+  border: 0;
+  margin-top: 12px;
+}
+.bookings-screen .performance-record > .booking-details > summary {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: .875rem;
+}
+.bookings-screen .performance-record > .booking-details > .act-card-body {
+  padding-inline: 0;
+}
+.performance-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .bookings-screen[data-record-link] .performance-overview {
+    grid-template-columns: minmax(0, 1.13fr) minmax(260px, .87fr);
+    gap: 26px clamp(36px, 6vw, 72px);
+    align-items: start;
+  }
+  .bookings-screen[data-record-link] .performance-heading { grid-column: 1 / -1; }
+  .bookings-screen[data-record-link] .performance-work {
+    border-left: 1px solid var(--rule);
+    padding-inline-start: clamp(22px, 4vw, 41px);
+  }
+  .bookings-screen[data-record-link] .performance-schedule { border: 0; }
+}
+@media (max-width: 899px) {
+  .workspace-shell:has(.bookings-screen[data-desk-open="true"]) > .workspace-header {
+    display: none;
+  }
+  .workspace-shell:has(.bookings-screen[data-desk-open="true"]) .main {
+    padding-block: max(12px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
+  }
+  .bookings-screen[data-desk-open="true"] .desk-detail .booking-day-card { padding: 0; }
+}

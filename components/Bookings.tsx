@@ -15,6 +15,7 @@ import {
   type BookingMail,
 } from "@/lib/bookings";
 import { AttendanceEditor } from "./AttendanceEditor";
+import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
 import { DeskHeading, WorkspaceIcon } from "./WorkspaceChrome";
 import {
@@ -213,13 +214,16 @@ export default function Bookings({
   const calendarVisible = Boolean(focusBooking) || bookingView === "calendar";
   useEffect(() => {
     if (!linkedBooking || !focusedDate || payments || contracts) return;
-    const target = location.hash === "#confirm-performance"
-      ? "confirm-performance"
-      : location.hash === "#booking-details"
-        ? "booking-details"
-        : "";
-    if (!target) return;
-    const details = document.getElementById(target);
+    if (location.hash === "#confirm-performance") {
+      // The focused screen already shows the form. Start at its heading, not halfway down it.
+      const frame = requestAnimationFrame(() => {
+        desk.current?.querySelector<HTMLElement>("[data-booking-heading]")?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    if (location.hash !== "#booking-details") return;
+    const details = document.getElementById("booking-details");
     if (!(details instanceof HTMLDetailsElement)) return;
     details.open = true;
     const summary = details.querySelector("summary");
@@ -316,6 +320,8 @@ export default function Bookings({
                     "Email retry completed. Check email status for delivery.",
                 }[action] || "Saved."),
         );
+      if (action === "attendance" && id === focusBooking)
+        focusDesk("[data-attendance-recorded]");
       if (action === "paid") {
         setSelected([]);
         setReviewingPayments(false);
@@ -327,6 +333,8 @@ export default function Bookings({
       return true;
     } catch (e) {
       setError((e as Error).message);
+      if (action === "attendance" && id === focusBooking)
+        focusDesk("[data-booking-error]");
       return false;
     } finally {
       saving.current = false;
@@ -439,6 +447,24 @@ export default function Bookings({
     }
   }
 
+  function openPerformanceExceptions(trigger: HTMLElement) {
+    const exceptions = trigger.closest("article")?.querySelector<HTMLDetailsElement>(".booking-attendance-details");
+    if (!exceptions) return;
+    const outer = exceptions.closest<HTMLDetailsElement>(".booking-details");
+    if (outer) outer.open = true;
+    exceptions.open = true;
+    const summary = exceptions.querySelector("summary");
+    summary?.focus();
+    summary?.scrollIntoView({ block: "nearest" });
+  }
+
+  function confirmFullLineup(booking: View, by: string) {
+    void act("attendance", booking.id, {
+      by,
+      members: booking.members.map(({ id }) => ({ id, status: "played" })),
+    });
+  }
+
   function nextAction(booking: View) {
     const { action } = booking.workflow;
     if (action === "sign")
@@ -474,13 +500,7 @@ export default function Bookings({
             className="booking-confirm-form"
             onSubmit={(event) => {
               const fields = values(event);
-              void act("attendance", booking.id, {
-                by: fields.by,
-                members: booking.members.map((member) => ({
-                  id: member.id,
-                  status: "played",
-                })),
-              });
+              confirmFullLineup(booking, String(fields.by || "").trim());
             }}
           >
             <label>
@@ -492,19 +512,7 @@ export default function Bookings({
           <button
             type="button"
             className="link"
-            onClick={(event) => {
-              const details = event.currentTarget
-                .closest("article")
-                ?.querySelector<HTMLDetailsElement>(".booking-details");
-              const exceptions = details?.querySelector<HTMLDetailsElement>(
-                ".booking-attendance-details",
-              );
-              if (details && exceptions) {
-                details.open = true;
-                exceptions.open = true;
-                exceptions.querySelector("summary")?.focus();
-              }
-            }}
+            onClick={(event) => openPerformanceExceptions(event.currentTarget)}
           >
             Record a different lineup or issue
           </button>
@@ -522,6 +530,50 @@ export default function Bookings({
     return null;
   }
 
+  const singleBookingLink = Boolean(linkedBooking && !payments && !contracts);
+  const showingFocusedBooking = Boolean(focusBooking && !payments && !contracts);
+  const attendanceRecordedInView =
+    showingFocusedBooking && notice === "Performance recorded.";
+
+  function attendanceExceptions(booking: View) {
+    if (booking.cancelled || booking.sourceError || booking.date > today() ||
+        booking.members.some((member) => member.paymentId)) return null;
+    return (
+      <details className="booking-form booking-attendance-details">
+        <summary>{booking.confirmedAt ? "Correct performance confirmation" : "Record performance exceptions"}</summary>
+        <form onSubmit={(event) => {
+          const fields = values(event);
+          void act("attendance", booking.id, {
+            by: fields.by,
+            note: fields.note,
+            members: booking.members.map(({ id }) => ({ id, status: fields[id] })),
+          });
+        }}>
+          {booking.members.map((member) => (
+            <label key={member.id}>
+              {member.name}
+              <select name={member.id} defaultValue={member.attendance || "played"}>
+                <option value="played">Played as agreed</option>
+                <option value="absent">Absent</option>
+                <option value="issue">Performance issue</option>
+              </select>
+            </label>
+          ))}
+          <label>
+            What changed?
+            <textarea name="note" rows={2} defaultValue={booking.attendanceNote} maxLength={2000}
+              required={booking.members.length !== booking.expectedMembers} />
+          </label>
+          <label>
+            Your name
+            <input name="by" autoComplete="name" required minLength={2} maxLength={300} defaultValue={employee} />
+          </label>
+          <button type="submit" disabled={busy}>Save performance confirmation</button>
+        </form>
+      </details>
+    );
+  }
+
   function values(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     return Object.fromEntries(new FormData(event.currentTarget));
@@ -535,25 +587,28 @@ export default function Bookings({
           : "booking-workspace bookings-screen"
       }
       data-desk-open={bookingDesk && bookingSelection ? "true" : undefined}
+      data-record-link={singleBookingLink || undefined}
       aria-label={payments ? "Pending payments" : "Bookings"}
     >
+      {singleBookingLink && (
+        <a className="performance-back" href="/">
+          <span aria-hidden="true">←</span> Bookings
+        </a>
+      )}
       {error && (
-        <p className="error" role="alert">
+        <p className="error" role="alert" data-booking-error tabIndex={-1}>
           {error}
         </p>
       )}
-      {notice && (
+      {notice && !attendanceRecordedInView && (
         <p className="banner" role="status">
           {notice}
         </p>
       )}
-      {linkedBooking && !payments && !contracts && (
-        <DeskHeading title="Booking" />
-      )}
       {!loaded && (payments || contracts || (calendarVisible && !bookingDesk)) && (
         <p role="status">Loading bookings…</p>
       )}
-      {linkedBooking && (
+      {linkedBooking && !singleBookingLink && (
         <p className="booking-focus-links">
           {payments && focusedDate && (
             <a href={bookingDestination(focusBooking)}>Back to this booking</a>
@@ -788,8 +843,8 @@ export default function Bookings({
             )}
             <div className={bookingDesk ? "desk-detail" : undefined}>
               {bookingDesk && (
-                <button type="button" className="link desk-back" onClick={closeBooking}>
-                  <span aria-hidden="true">←</span> All bookings
+                <button type="button" className="link desk-back performance-back" onClick={closeBooking}>
+                  <span aria-hidden="true">←</span> Bookings
                 </button>
               )}
               {bookingDesk && (!focusBooking || (loaded && !focusedDate)) && (
@@ -910,7 +965,7 @@ export default function Bookings({
           {calendarVisible && viewDate && (
             <>
               <section className="booking-day-card is-expanded">
-                <div className="booking-date-heading">
+                {!showingFocusedBooking && <div className="booking-date-heading">
                   {!focusBooking && (
                     <button
                       type="button"
@@ -930,7 +985,7 @@ export default function Bookings({
                     </h2>
                     {!focusBooking && <p>{dated.length} {dated.length === 1 ? "act" : "acts"}</p>}
                   </div>
-                </div>
+                </div>}
                 <div className="booking-day-body">
                   {management ? (
                     <>
@@ -990,16 +1045,43 @@ export default function Bookings({
                         )}
                       {dated.map((booking) => (
                         <article
-                          className="booking-act booking-act-card"
+                          className={showingFocusedBooking
+                            ? "booking-act booking-act-card performance-record"
+                            : "booking-act booking-act-card"}
                           key={booking.id}
                         >
-                          <div className="booking-act-overview">
-                            <div className="booking-act-heading">
-                              {focusBooking ? (
-                                <h2 className="desk-record-title" data-booking-heading tabIndex={-1}>{booking.act}</h2>
-                              ) : (
-                                <h3>{booking.act}</h3>
+                          {showingFocusedBooking ? (
+                            <>
+                              <PerformanceOverview
+                                booking={booking}
+                                linked={singleBookingLink}
+                                busy={busy}
+                                employee={employee}
+                                onConfirm={(name) => confirmFullLineup(booking, name)}
+                                onExceptions={openPerformanceExceptions}
+                                onMailIssue={openBookingDetails}
+                                mailIssue={booking.workflow.action === "confirm"
+                                  ? mailIssueText(booking.workflow.attendanceMailIssue)
+                                  : undefined}
+                                action={booking.workflow.action === "confirm" ? undefined : nextAction(booking)}
+                                handoff={showBookingHandoff(booking) && (
+                                  <BookingHandoff
+                                    booking={booking}
+                                    busy={busy || Boolean(refreshingInvitation)}
+                                    refreshing={refreshingInvitation === booking.id}
+                                    updated={updated}
+                                    onRefresh={() => void refreshInvitation(booking.id)}
+                                    onCopy={() => void act("contactLink", booking.id)}
+                                  />
+                                )}
+                              />
+                              {booking.workflow.action === "confirm" && (
+                                <div className="performance-exceptions">{attendanceExceptions(booking)}</div>
                               )}
+                            </>
+                          ) : <div className="booking-act-overview">
+                            <div className="booking-act-heading">
+                              <h3>{booking.act}</h3>
                               <span
                                 className="booking-status"
                                 data-action={booking.workflow.action}
@@ -1074,7 +1156,7 @@ export default function Bookings({
                               )}
                               {nextAction(booking)}
                             </div>
-                          </div>
+                          </div>}
                           <details
                             className="booking-details"
                             id={
@@ -1444,79 +1526,14 @@ export default function Bookings({
                                   {booking.approvedAt?.slice(0, 10)}
                                 </p>
                               )}
-                              {booking.confirmedAt && (
+                              {booking.confirmedAt && !showingFocusedBooking && (
                                 <p className="banner">
                                   Performance confirmed by {booking.confirmedBy}
                                   . {booking.attendanceNote}
                                 </p>
                               )}
-                              {!booking.cancelled &&
-                                !booking.sourceError &&
-                                booking.date <= today() &&
-                                !booking.members.some((m) => m.paymentId) && (
-                                  <details className="booking-form booking-attendance-details">
-                                    <summary>
-                                      {booking.confirmedAt
-                                        ? "Correct performance confirmation"
-                                        : "Record performance exceptions"}
-                                    </summary>
-                                    <form
-                                      onSubmit={(e) => {
-                                        const fields = values(e);
-                                        void act("attendance", booking.id, {
-                                          by: fields.by,
-                                          note: fields.note,
-                                          members: booking.members.map((m) => ({
-                                            id: m.id,
-                                            status: fields[m.id],
-                                          })),
-                                        });
-                                      }}
-                                    >
-                                      {booking.members.map((m) => (
-                                        <label key={m.id}>
-                                          {m.name}
-                                          <select
-                                            name={m.id}
-                                            defaultValue={
-                                              m.attendance || "played"
-                                            }
-                                          >
-                                            <option value="played">
-                                              Played as agreed
-                                            </option>
-                                            <option value="absent">
-                                              Absent
-                                            </option>
-                                            <option value="issue">
-                                              Performance issue
-                                            </option>
-                                          </select>
-                                        </label>
-                                      ))}
-                                      <label>
-                                        What changed?
-                                        <textarea
-                                          name="note"
-                                          rows={2}
-                                          defaultValue={booking.attendanceNote}
-                                          maxLength={2000}
-                                        />
-                                      </label>
-                                      <label>
-                                        Your full name
-                                        <input
-                                          name="by"
-                                          required
-                                          minLength={2}
-                                        />
-                                      </label>
-                                      <button disabled={busy}>
-                                        Save performance confirmation
-                                      </button>
-                                    </form>
-                                  </details>
-                                )}
+                              {(!showingFocusedBooking || booking.workflow.action !== "confirm") &&
+                                attendanceExceptions(booking)}
                               <details
                                 className="booking-form"
                                 open={
