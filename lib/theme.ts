@@ -1,39 +1,39 @@
 import { z } from "zod";
 
-// The public and venue designs stay as they are until a color is overridden.
+// One bento palette for workspace and private links; published overrides stay intact.
 // Every override uses the same token across every Stagebook route.
 export const themeGroups = [
   { title: "Surfaces and text", colors: [
-    ["canvas", "Page background", "#251e2f", "#21113e"],
-    ["panel", "Panels, dock and fields", "#302638", "#2d1951"],
-    ["raised", "Raised and hover surfaces", "#3a2f46", "#38235e"],
-    ["text", "Main text", "#f0def6", "#f1ddff"],
-    ["muted", "Secondary text", "#cbbbbf", "#c6aedc"],
-    ["line", "Dividers", "#675370"],
-    ["field", "Field and control outlines", "#a58bab", "#a48aba"],
+    ["canvas", "Page background", "#000000"],
+    ["panel", "Panels, dock and fields", "#161619"],
+    ["raised", "Raised and hover surfaces", "#202025"],
+    ["text", "Main text", "#f6efe6"],
+    ["muted", "Secondary text", "#bab5bf"],
+    ["line", "Dividers", "#424147"],
+    ["field", "Field and control outlines", "#787582"],
   ]},
   { title: "Actions and status", colors: [
-    ["accent", "Primary action and focus", "#ffbaaa", "#c7fc58"],
-    ["action-text", "Text on primary actions", "#382135", "#35144e"],
-    ["action-hover", "Primary action hover", "#ffd2be", "#dbff96"],
-    ["selected", "Selected tabs and hints", "#44303f", "#362051"],
-    ["danger", "Error and destructive text", "#ffafbd", "#ffafca"],
-    ["error-panel", "Error background", "#4a214e"],
-    ["error-line", "Error outline", "#b46591"],
-    ["success", "Success text", "#c8dfb5", "#a8edbd"],
-    ["success-panel", "Success background", "#243a48"],
-    ["success-line", "Success outline", "#589b81"],
+    ["accent", "Primary action and focus", "#d7f795"],
+    ["action-text", "Text on primary actions", "#151a0e"],
+    ["action-hover", "Primary action hover", "#e7ffbd"],
+    ["selected", "Selected tabs and hints", "#262e1f"],
+    ["danger", "Error and destructive text", "#ffb3bc"],
+    ["error-panel", "Error background", "#301b22"],
+    ["error-line", "Error outline", "#926272"],
+    ["success", "Success text", "#bde6b5"],
+    ["success-panel", "Success background", "#19291d"],
+    ["success-line", "Success outline", "#557c58"],
     ["warning", "Warning text and marker", "#ffd593"],
   ]},
   { title: "Artwork and chrome", colors: [
-    ["detail", "Performance header background", "#dbc1ed"],
-    ["detail-text", "Performance header text", "#3e2852"],
-    ["poster", "Sign-in and registration header", "#5222c6"],
-    ["poster-text", "Registration header text", "#f5dcff"],
-    ["poster-art", "Sign-in artwork and label", "#c7fc58"],
+    ["detail", "Performance header background", "#e8caff"],
+    ["detail-text", "Performance header text", "#291732"],
+    ["poster", "Sign-in and registration header", "#1c1824"],
+    ["poster-text", "Registration header text", "#f3dbff"],
+    ["poster-art", "Sign-in artwork and label", "#dfbbff"],
     ["chrome", "Browser bar", null],
-    ["overlay", "Modal dimming color", "#140423", "#000000"],
-    ["shadow", "Shadow color", "#120d1a", "#000000"],
+    ["overlay", "Modal dimming color", "#000000"],
+    ["shadow", "Shadow color", "#000000"],
   ]},
 ] as const;
 
@@ -58,10 +58,9 @@ export function paletteCss(palette: Palette) {
   ).join("")}}\n`;
 }
 
-export function colorFor(palette: Palette, key: ThemeColor, scope: "public" | "venue"): string {
+export function colorFor(palette: Palette, key: ThemeColor, _scope: "public" | "venue"): string {
   const definition = themeColors.find(([id]) => id === key)!;
-  return palette[key] ?? (scope === "public" ? definition[3] ?? definition[2] : definition[2])
-    ?? colorFor(palette, "canvas", scope);
+  return palette[key] ?? definition[2] ?? colorFor(palette, "canvas", _scope);
 }
 
 function luminance(value: string) {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   changedContrastWarnings,
   colorFor,
+  contrast,
   criticalContrastWarnings,
   paletteCss,
   paletteSchema,
@@ -20,17 +21,23 @@ test("the published palette accepts only known tokens and hex values", () => {
   assert.equal(paletteCss({}), ":root{}\n");
 });
 
-test("defaults preserve the two designs and every color has an actual use", () => {
-  const css = ["style", "interface", "running-order", "theme-studio"]
+test("bento defaults are black in both scopes and every color has an actual use", () => {
+  const css = ["style", "interface", "running-order", "theme-studio", "bento"]
     .map((file) => readFileSync(new URL(`../app/${file}.css`, import.meta.url), "utf8"))
     .join("\n");
   const browser = readFileSync(new URL("../components/ViewportTheme.tsx", import.meta.url), "utf8");
   for (const [key] of themeColors) assert.match(css + browser, new RegExp(`--sb-${key}\\b`));
-  assert.equal(colorFor({}, "canvas", "venue"), "#251e2f");
-  assert.equal(colorFor({}, "canvas", "public"), "#21113e");
+  assert.equal(colorFor({}, "canvas", "venue"), "#000000");
+  assert.equal(colorFor({}, "canvas", "public"), "#000000");
   for (const scope of ["venue", "public"] as const) {
     assert.equal(colorFor({ canvas: "#123456" }, "chrome", scope), "#123456");
     assert.equal(colorFor({ canvas: "#123456" }, "canvas", scope), "#123456");
+    for (const [ink, background] of [
+      ["text", "canvas"], ["text", "panel"], ["muted", "panel"],
+      ["accent", "selected"], ["action-text", "accent"], ["poster-art", "poster"],
+    ] as const) {
+      assert.ok(contrast(colorFor({}, ink, scope), colorFor({}, background, scope)) >= 4.5);
+    }
   }
 });
 

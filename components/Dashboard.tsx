@@ -558,6 +558,10 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
+        <div className="bento-masthead">
+          <Brand />
+          <span className="bento-venue">{data.venue?.name || "Venue workspace"}</span>
+        </div>
         {page !== "Calendar" && page !== "Bookings" && page !== "Payments" && (
           <DeskHeader
             title={page === "Overview" ? "Musician payments" : page}

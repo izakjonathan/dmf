@@ -104,7 +104,7 @@ export default function BookingCalendar({
             {section.days.map((day) => {
               const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
               return (
-                <details key={day.date} className="calendar-day">
+                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}>
                   <summary className="calendar-day-title">
                     {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
                       <b>{showDate.getUTCDate()}</b><span>{dayMonth.format(showDate)}</span>

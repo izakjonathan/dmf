@@ -1889,7 +1889,7 @@ function BookingsWorkbench({
           {groups.map((group) => {
             const waiting = group.id === "waiting";
             return (
-              <section key={group.id} className="editorial-queue-lane" aria-labelledby={"bookings-lane-" + group.id}>
+              <section key={group.id} className="editorial-queue-lane" data-lane={group.id} aria-labelledby={"bookings-lane-" + group.id}>
                 <h2 className="editorial-queue-heading" id={"bookings-lane-" + group.id}>
                   {group.label} <span>{group.items.length}</span>
                 </h2>

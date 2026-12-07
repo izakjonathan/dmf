@@ -131,7 +131,9 @@ export function DeskHeader({
 export function PressArtwork() {
   return (
     <div className="press-artwork" aria-hidden="true">
-      <span className="press-artwork-index">STAGEBOOK / LIVE MUSIC</span>
+      <div className="bento-poster-main"><span>STAGEBOOK / LIVE MUSIC</span>From booking<br />to encore.</div>
+      <div className="bento-poster-cell"><span>01</span>Plan the night</div>
+      <div className="bento-poster-cell"><span>02</span>Close the show</div>
     </div>
   );
 }
