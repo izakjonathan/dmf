@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarAttendance, calendarClock, calendarDays, calendarNextSet, type CalendarBooking } from "../lib/calendar-view.ts";
+import { calendarAttendance, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, type CalendarBooking } from "../lib/calendar-view.ts";
 import { deriveBookingStage } from "../lib/booking-stage.ts";
 
 const day = "2026-12-07";
@@ -70,4 +70,18 @@ test("Next set skips elapsed, cancelled, archived and untimed entries but keeps 
   assert.deepEqual(calendarNextSet(days, day, "20:45"), { id: "Next", act: "Next", date: day, start: "20:45" });
   assert.deepEqual(calendarNextSet(days, day, "20:46"), { id: "Tomorrow", act: "Tomorrow", date: future, start: "19:00" });
   assert.equal(calendarNextSet(days, future, "20:00"), null);
+});
+
+test("Call sheet highlights a running or upcoming set without treating a cancelled set as live", () => {
+  const [window] = calendarDays([
+    act("First", "19:00", "20:30"),
+    act("Cancelled", "20:45", "21:45", { cancelled: true }),
+    act("Second", "21:00", "00:30"),
+    act("Untimed"),
+  ], day);
+  assert.deepEqual(calendarSpotlight(window.acts, "18:10"), { id: "First", label: "Starts in 50 min" });
+  assert.deepEqual(calendarSpotlight(window.acts, "20:15"), { id: "First", label: "Scheduled now" });
+  assert.deepEqual(calendarSpotlight(window.acts, "20:30"), { id: "Second", label: "Starts in 30 min" });
+  assert.deepEqual(calendarSpotlight(window.acts, "23:59"), { id: "Second", label: "Scheduled now" });
+  assert.deepEqual(calendarSpotlight([window.acts[3]], "21:59"), { id: "Untimed", label: "Today’s running order" });
 });

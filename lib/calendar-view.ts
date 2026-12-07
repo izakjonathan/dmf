@@ -85,6 +85,30 @@ export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: str
   return null;
 }
 
+export function calendarSpotlight(acts: readonly CalendarBooking[], time: string) {
+  const active = acts.filter((act) => !act.cancelled);
+  const now = toMinutes(time) ?? 0;
+  let running: CalendarBooking | undefined;
+  let latest: CalendarBooking | undefined;
+  for (const act of active) {
+    const start = toMinutes(act.performance?.start);
+    const end = toMinutes(act.performance?.end);
+    if (start === null) continue;
+    if (start <= now) latest = act;
+    if (start <= now && end !== null && now < (end < start ? end + 1440 : end)) running = act;
+    if (start > now) {
+      if (running) break;
+      const minutes = start - now;
+      const duration = minutes < 60 ? `${minutes} min`
+        : `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`;
+      return { id: act.id, label: `Starts in ${duration}` };
+    }
+  }
+  if (running) return { id: running.id, label: "Scheduled now" };
+  const act = latest || active[0];
+  return act ? { id: act.id, label: "Today’s running order" } : null;
+}
+
 export function calendarAttendance(booking: CalendarBooking, today: string) {
   const reason = booking.cancelled
     ? "This act was cancelled."
