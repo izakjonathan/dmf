@@ -500,8 +500,41 @@ label small {
   color: var(--ink);
 }
 
-.dialog::backdrop {
-  background: color-mix(in srgb, var(--sb-overlay, #000000) 73.333%, transparent);
+/* Top-layer backdrops soften only the page, not the dialog or menu. */
+.dialog::backdrop,
+.workspace-more::backdrop,
+.booking-options::backdrop {
+  background: color-mix(in srgb, var(--sb-overlay, #000000) 67%, transparent);
+}
+
+.workspace-more::backdrop,
+.booking-options::backdrop {
+  pointer-events: none; /* Keep native popover light dismissal. */
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* Separate the panel edge even when a bright card sits right behind it. */
+  .dialog:modal {
+    box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+  }
+
+  .dialog::backdrop,
+  .workspace-more::backdrop,
+  .booking-options::backdrop {
+    background: transparent;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .dialog::backdrop,
+    .workspace-more::backdrop,
+    .booking-options::backdrop {
+      background: color-mix(in srgb, var(--sb-overlay, #000000) 67%, transparent);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
 }
 
 .dialog-inner {
@@ -723,7 +756,9 @@ input[type="time"]::-webkit-date-and-time-value {
   .registration .banner,
   .dialog .close,
   .print-contract,
-  .dialog::backdrop {
+  .dialog::backdrop,
+  .workspace-more::backdrop,
+  .booking-options::backdrop {
     display: none !important;
   }
 

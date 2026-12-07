@@ -266,9 +266,6 @@ h2 {
   background: var(--paper);
   border-radius: var(--control-radius);
 }
-.workspace-shell .dialog::backdrop {
-  background: color-mix(in srgb, var(--sb-overlay, #140423) 66.667%, transparent);
-}
 
 @media (min-width: 760px) {
   :root { --nav-inset: 0px; }

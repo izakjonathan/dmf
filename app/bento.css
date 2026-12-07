@@ -139,9 +139,6 @@
   .workspace-shell .workspace-more { border-radius: 24px; }
   .workspace-shell .workspace-more .workspace-nav-button { border-radius: 14px; }
   .workspace-shell :is(.dialog, .calendar-dialog) { border-radius: var(--tile-radius); }
-  .workspace-shell .dialog::backdrop {
-    background: color-mix(in srgb, var(--sb-overlay, #000000) 67%, transparent);
-  }
   :is(.workspace-shell, .gate, .night-shift) :is(.secondary, .action-primary, input[type="submit"]) {
     border-radius: var(--action-radius);
   }

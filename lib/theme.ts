@@ -34,7 +34,7 @@ export const themeGroups = [
     ["poster-text", "Registration header text", "#171717"],
     ["poster-art", "Sign-in artwork and label", "#303030"],
     ["chrome", "Browser bar", null],
-    ["overlay", "Modal dimming color", "#000000"],
+    ["overlay", "Backdrop tint when blur is off", "#000000"],
     ["shadow", "Shadow color", "#000000"],
   ]},
 ] as const;
