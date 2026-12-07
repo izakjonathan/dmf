@@ -165,11 +165,11 @@ function CalendarAct({ booking, date, onOpen }: {
     <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
       <header className="calendar-act-title">
+        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
         <div className="calendar-act-meta">
           <span className="calendar-genre">{schedule?.genre || "Performance"}</span>
           <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
         </div>
-        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
       </header>
 
       <section className="calendar-schedule" aria-label="Schedule">
@@ -202,7 +202,7 @@ function CalendarAct({ booking, date, onOpen }: {
       </div>
       {notes.length ? <dl className="calendar-notes">
         {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl> : <p className="calendar-no-notes">No special requests</p>}
+      </dl> : null}
 
       {!reason && <footer className="calendar-act-action">
         {recorded && <p className="calendar-confirmed">
