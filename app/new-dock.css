@@ -1,0 +1,93 @@
+/* Edge-to-edge workspace navigation. Insets account for the hardware and keep
+   a deliberate breathing gap even on rectangular displays. */
+@media screen {
+  :root {
+    --stage-safe-top: env(safe-area-inset-top, 0px);
+    --stage-safe-right: env(safe-area-inset-right, 0px);
+    --stage-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --stage-safe-left: env(safe-area-inset-left, 0px);
+    --stage-safe-sides: max(var(--stage-safe-left), var(--stage-safe-right));
+  }
+
+  html:has(.workspace-shell),
+  .workspace-shell {
+    --stage-dock-edge: max(14px, calc(var(--stage-safe-sides) + 10px));
+    --stage-dock-target: 52px;
+    --stage-dock-py: 5px;
+    --stage-dock-height: calc(var(--stage-dock-target) + 2 * var(--stage-dock-py) + 2px);
+    --dock-width: min(480px, calc(100% - 2 * var(--stage-dock-edge)));
+    --dock-bottom: max(12px, calc(var(--stage-safe-bottom) + 8px));
+    --nav-inset: calc(var(--dock-bottom) + var(--stage-dock-height) + 10px);
+    --running-gutter: max(16px, var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
+  }
+
+  html:has(.workspace-shell) {
+    scroll-padding-block: calc(var(--stage-safe-top) + 6px) var(--nav-inset);
+  }
+
+  .workspace-shell .main,
+  .workspace-shell:has(.desk-layout) .main {
+    padding-top: max(clamp(18px, 3vw, 36px), calc(var(--stage-safe-top) + 10px));
+  }
+
+  .workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .main {
+    padding-top: var(--stage-safe-top);
+  }
+
+  .workspace-shell .workspace-skip {
+    top: calc(var(--stage-safe-top) + 10px);
+    left: calc(var(--stage-safe-left) + 10px);
+    transform: translateY(calc(-100% - var(--stage-safe-top) - 12px));
+  }
+  .workspace-shell .workspace-skip:focus { transform: none; }
+
+  .workspace-shell .workspace-dock {
+    inset: auto 0 var(--dock-bottom);
+    gap: 2px;
+    padding: var(--stage-dock-py) 7px;
+    border-radius: 999px;
+  }
+
+  .workspace-shell .workspace-dock > .workspace-nav-button {
+    min-block-size: var(--stage-dock-target);
+    padding: 3px 1px;
+    border-radius: 999px;
+    font-size: clamp(10px, 4vw, 12px);
+  }
+
+  .workspace-shell .workspace-dock > :is([aria-current="page"], [data-active="true"]) {
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+
+  .workspace-shell .workspace-dock > :focus-visible { outline-offset: -2px; }
+
+  .workspace-shell .workspace-more {
+    position-anchor: auto;
+    inset: auto calc((100% - var(--dock-width)) / 2) var(--nav-inset) auto;
+    width: min(250px, var(--dock-width));
+    max-height: max(0px, calc(100dvh - var(--nav-inset) - var(--stage-safe-top) - 10px));
+    overscroll-behavior: contain;
+    border-radius: 18px;
+  }
+
+  /* viewport-fit applies to private links and sign-in too; keep their existing
+     design and inset only the content that could meet the cutout. */
+  .sign-in-masthead {
+    padding-top: var(--stage-safe-top);
+    padding-inline: max(var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
+  }
+  .sign-in .gate-inner {
+    padding-inline: max(var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
+    padding-bottom: max(40px, calc(var(--stage-safe-bottom) + 12px));
+  }
+  .press-artwork-index { left: max(var(--app-gutter), calc(var(--stage-safe-left) + 8px)); }
+  .registration .gate-inner,
+  .night-shift.gate-inner {
+    padding-inline: max(var(--public-gutter), calc(var(--stage-safe-sides) + 8px));
+  }
+  .registration .registration-intro { padding-top: var(--stage-safe-top); }
+  .night-shift.gate-inner { padding-top: max(24px, calc(var(--stage-safe-top) + 8px)); }
+  .registration .registration-content,
+  .night-shift.gate-inner { padding-bottom: max(50px, calc(var(--stage-safe-bottom) + 12px)); }
+}

@@ -83,6 +83,7 @@ export default function Bookings({
   const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
   const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
+  const [bookingQuery, setBookingQuery] = useState("");
   const [past, setPast] = useState(false);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");
@@ -527,17 +528,8 @@ export default function Bookings({
       ) : !payments ? (
         <>
           {!linkedBooking && (
-            <div className="booking-command-bar desk-command running-command">
-              <DeskHeader title="Bookings">
-                {workbenchView === "dates" && (
-                  <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
-                    chooseDate("");
-                    setWorkbenchView("queue");
-                  }}>
-                    <span aria-hidden="true">←</span> Work queue
-                  </button>
-                )}
-              </DeskHeader>
+            <div className="booking-command-bar desk-command running-command booking-masthead">
+              <DeskHeader title="Bookings" />
               <div className="booking-actions">
                 <details className="booking-create">
                   <summary className="button action-primary">
@@ -645,15 +637,39 @@ export default function Bookings({
                     <button disabled={busy}>{busy ? "Saving…" : "Save booking"}</button>
                   </form>
                 </details>
+              </div>
+              <div className="booking-masthead-tools">
+                {workbenchView === "dates" ? (
+                  <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
+                    chooseDate("");
+                    setWorkbenchView("queue");
+                  }}>
+                    <span aria-hidden="true">←</span> Work queue
+                  </button>
+                ) : (
+                  <label className="booking-masthead-search">
+                    <WorkspaceIcon name="search" />
+                    <input type="search" aria-label="Find an active booking"
+                      placeholder="Find an artist or band" value={bookingQuery}
+                      onChange={(event) => setBookingQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape" && bookingQuery) {
+                          event.preventDefault();
+                          setBookingQuery("");
+                        }
+                      }} />
+                  </label>
+                )}
                 <button
                   type="button"
-                  className="action-icon booking-options-toggle"
+                  className="action-quiet booking-options-toggle"
                   popoverTarget="booking-options"
                   aria-haspopup="true"
                   aria-label="Booking options"
                   title="Booking options"
                 >
-                  <WorkspaceIcon name="more" />
+                  <WorkspaceIcon name="settings" />
+                  <span>Manage</span>
                 </button>
                 <div
                   id="booking-options"
@@ -698,7 +714,7 @@ export default function Bookings({
           <div className={bookingDesk ? "desk-layout running-index" : undefined} data-split-desk={bookingDesk || undefined}>
             {bookingDesk && (
               <div className="desk-index">
-                <BookingsWorkbench bookings={bookings} current={focusBooking} onOpen={openBooking} />
+                <BookingsWorkbench bookings={bookings} current={focusBooking} query={bookingQuery} onOpen={openBooking} />
               </div>
             )}
             <div className={bookingDesk ? "desk-detail" : undefined}>
@@ -1836,122 +1852,62 @@ function queueDateLabel(date: string) {
 function BookingsWorkbench({
   bookings,
   current,
+  query,
   onOpen,
 }: {
   bookings: View[];
   current: string;
+  query: string;
   onOpen: (id: string, trigger: HTMLElement) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [showAllWaiting, setShowAllWaiting] = useState(false);
-  const searchTrigger = useRef<HTMLButtonElement>(null);
-  const searchField = useRef<HTMLInputElement>(null);
   const items = workbenchGroups(bookings);
   const search = query.trim().toLocaleLowerCase();
-  const issues = items.filter((item) => item.group === "blockers");
-  const review = items.filter((item) => item.group === "venue");
-  const prioritized = [...issues, ...review];
-  const waiting = items.filter((item) => item.group === "waiting");
   const matches = search
-    ? [...prioritized, ...waiting].filter((item) =>
-        item.booking.act.toLocaleLowerCase().includes(search),
-      )
+    ? items.filter((item) => item.booking.act.toLocaleLowerCase().includes(search))
     : [];
-
-  useEffect(() => {
-    if (searchOpen) searchField.current?.focus();
-  }, [searchOpen]);
-
-  function closeSearch() {
-    setSearchOpen(false);
-    setQuery("");
-    searchTrigger.current?.focus();
-  }
+  const groups = [
+    { id: "blockers", label: "Needs attention", items: items.filter((item) => item.group === "blockers") },
+    { id: "venue", label: "To review", items: items.filter((item) => item.group === "venue") },
+    { id: "waiting", label: "Waiting", items: items.filter((item) => item.group === "waiting") },
+  ].filter((group) => group.items.length > 0);
 
   return (
-    <section className="booking-queue booking-queue-cards" aria-labelledby="queue-heading">
-      <div className="booking-queue-head">
-        <h2 id="queue-heading">
-          {search ? "Search results" : "To do"}
-          <span>{search ? matches.length : prioritized.length}</span>
-        </h2>
-        {(searchOpen || items.length > 0) && (
-          <button
-            type="button"
-            className="booking-search-toggle"
-            ref={searchTrigger}
-            aria-label={searchOpen ? "Close booking search" : "Find a booking"}
-            aria-expanded={searchOpen}
-            aria-controls={searchOpen ? "queue-search" : undefined}
-            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-          >
-            <WorkspaceIcon name={searchOpen ? "close" : "search"} />
-          </button>
-        )}
-      </div>
-      {searchOpen && (
-        <input
-          id="queue-search"
-          className="booking-queue-search"
-          ref={searchField}
-          type="search"
-          aria-label="Find an active booking"
-          placeholder="Search by artist or band"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeSearch();
-            }
-          }}
-        />
-      )}
+    <section className="booking-queue booking-queue-cards editorial-queue" aria-label="Work queue">
       {search ? (
-        matches.length ? (
-          <BookingQueueRows items={matches} current={current} onOpen={onOpen} />
-        ) : (
-          <p className="booking-queue-empty" role="status">
-            No active bookings match that name.
-          </p>
-        )
+        <div className="editorial-queue-results">
+          <h2 className="editorial-queue-heading">Search results <span>{matches.length}</span></h2>
+          {matches.length
+            ? <BookingQueueRows items={matches} current={current} onOpen={onOpen} />
+            : <p className="booking-queue-empty" role="status">No active bookings match that name.</p>}
+        </div>
+      ) : groups.length ? (
+        <div className="editorial-queue-grid">
+          {groups.map((group) => {
+            const waiting = group.id === "waiting";
+            return (
+              <section key={group.id} className="editorial-queue-lane" aria-labelledby={"bookings-lane-" + group.id}>
+                <h2 className="editorial-queue-heading" id={"bookings-lane-" + group.id}>
+                  {group.label} <span>{group.items.length}</span>
+                </h2>
+                <div id={waiting ? "waiting-bookings" : undefined}>
+                  <BookingQueueRows items={waiting && !showAllWaiting ? group.items.slice(0, 3) : group.items}
+                    current={current} onOpen={onOpen} />
+                </div>
+                {waiting && group.items.length > 3 && (
+                  <button type="button" className="action-quiet" aria-expanded={showAllWaiting}
+                    aria-controls="waiting-bookings" onClick={() => setShowAllWaiting(!showAllWaiting)}>
+                    {showAllWaiting ? "Show fewer" : `Show all ${group.items.length} waiting`}
+                  </button>
+                )}
+              </section>
+            );
+          })}
+        </div>
       ) : (
-        <>
-          {prioritized.length ? (
-            <div>
-              {issues.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-issues-heading">
-                <h3 id="bookings-issues-heading">Needs attention <span>{issues.length}</span></h3>
-                <BookingQueueRows items={issues} current={current} onOpen={onOpen} />
-              </section>}
-              {review.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-review-heading">
-                <h3 id="bookings-review-heading">To review <span>{review.length}</span></h3>
-                <BookingQueueRows items={review} current={current} onOpen={onOpen} />
-              </section>}
-            </div>
-          ) : (
-            <p className="booking-queue-empty">
-              {bookings.length
-                ? "No bookings need action right now."
-                : "No bookings yet. Add one to get started."}
-            </p>
-          )}
-          {waiting.length > 0 && (
-            <section className="running-waiting" aria-labelledby="waiting-heading">
-              <h2 id="waiting-heading">Waiting <span>{waiting.length}</span></h2>
-              <div id="waiting-bookings">
-                <BookingQueueRows items={showAllWaiting ? waiting : waiting.slice(0, 3)} current={current} onOpen={onOpen} />
-              </div>
-              {waiting.length > 3 && (
-                <button type="button" className="action-quiet"
-                  aria-expanded={showAllWaiting} aria-controls="waiting-bookings"
-                  onClick={() => setShowAllWaiting(!showAllWaiting)}>
-                  {showAllWaiting ? "Show fewer" : `Show all ${waiting.length} waiting`}
-                </button>
-              )}
-            </section>
-          )}
-        </>
+        <p className="booking-queue-empty">
+          {bookings.length ? "No bookings need action right now." : "No bookings yet. Add one to get started."}
+        </p>
       )}
     </section>
   );

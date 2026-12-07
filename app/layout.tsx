@@ -10,12 +10,13 @@ import "./running-order.css";
 import "./theme-studio.css";
 import "./calendar.css";
 import "./typography.css";
+import "./new-dock.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:
     "Venue bookings, musician registration, contracts and payment records.",
 };
-export const viewport: Viewport = { colorScheme: "dark" };
+export const viewport: Viewport = { colorScheme: "dark", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

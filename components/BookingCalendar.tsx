@@ -165,28 +165,32 @@ function CalendarAct({ booking, date, onOpen }: {
     <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
       <header className="calendar-act-title">
-        <div>
-          <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-          {schedule?.genre && <p className="calendar-genre">{schedule.genre}</p>}
+        <div className="calendar-act-meta">
+          <span className="calendar-genre">{schedule?.genre || "Performance"}</span>
+          <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
         </div>
-        <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
+        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
       </header>
 
-      <dl className="calendar-schedule" aria-label="Schedule">
-        <div><dt>On stage</dt><dd>{schedule?.start && schedule?.end ? <>
-          {schedule.start}–{schedule.end}{overnight && <small>Next day</small>}
-        </> : <>
-          {schedule?.start ? <>From {schedule.start}</> : schedule?.end ? <>Until {schedule.end}</> : pending}
-          {(schedule?.start || schedule?.end) && <small>{schedule.start ? "End" : "Start"} time pending</small>}
-        </>}</dd></div>
-        <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
-        <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
-          ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
-      </dl>
+      <section className="calendar-schedule" aria-label="Schedule">
+        <dl className="calendar-stage-time">
+          <div><dt>On stage</dt><dd>{schedule?.start && schedule?.end ? <>
+            <span>{schedule.start}</span>–<span>{schedule.end}</span>{overnight && <small>Ends next day</small>}
+          </> : <>
+            {schedule?.start ? <>From {schedule.start}</> : schedule?.end ? <>Until {schedule.end}</> : pending}
+            {(schedule?.start || schedule?.end) && <small>{schedule.start ? "End" : "Start"} time pending</small>}
+          </>}</dd></div>
+        </dl>
+        <dl className="calendar-setup">
+          <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
+          <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
+            ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
+        </dl>
+      </section>
 
       <div className="calendar-act-information">
         <div className="calendar-lineup">
-          <h4>Lineup <span>{booking.expectedMembers || "Count pending"}</span></h4>
+          <h4>Lineup <span>· {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}</span></h4>
           {musicians.length ? <ul>
             {musicians.map((name, index) => <li key={index}>{name}</li>)}
           </ul> : <p>No names registered yet.</p>}
