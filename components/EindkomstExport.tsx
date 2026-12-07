@@ -19,7 +19,7 @@ export default function EindkomstExport({
   const [selected, setSelected] = useState<Record<string, Recipient>>({});
   const [payer, setPayer] = useState("");
   const [reporter, setReporter] = useState("");
-  const [mode, setMode] = useState<FilingMode>("T");
+  const [mode, setMode] = useState<FilingMode>("P");
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -143,7 +143,7 @@ export default function EindkomstExport({
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {result && <p role="status">{result}</p>}
-      <p className="honorarium-fine">Upload to <strong>TastSelv Erhverv → eIndkomst → Indberet lønoplysninger - filupload</strong>. Start with Test, check Skat’s receipt, and don’t resubmit accepted or partly accepted files as new batches.</p>
+      <p className="honorarium-fine">Upload to <strong>TastSelv Erhverv → eIndkomst → Indberet lønoplysninger - filupload</strong>. Production is selected by default. Choose Test to validate without filing. Check Skat’s receipt before retrying any upload.</p>
       <a target="_blank" rel="noreferrer" href="https://info.skat.dk/data.aspx?oid=2286767">Skattestyrelsen’s CSV specification</a>
     </form>
   );
