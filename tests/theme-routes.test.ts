@@ -75,14 +75,14 @@ test("admin publishing is isolated, validates requests, and updates the same sty
       headers: { "Content-Type": "application/json", Origin: origin },
     },
   ));
-  const palette = { canvas: "#201830", accent: "#fcaa99" };
+  const palette = { canvas: "#201830", accent: "#432034" };
   assert.equal((await owner.GET()).status, 401);
   assert.equal((await put({ palette, revision: null })).status, 401);
   assert.equal(await (await visitor.GET()).text(), ":root{}\n");
   signedIn = true;
   assert.equal((await put({ palette, revision: null }, "https://other.test")).status, 403);
   assert.equal((await put({ palette: { canvas: "#222;evil" }, revision: null })).status, 400);
-  assert.equal((await put({ palette: { text: "#251e2f" }, revision: null })).status, 400);
+  assert.equal((await put({ palette: { "canvas-text": "#251e2f" }, revision: null })).status, 400);
   assert.equal((await put({ palette: { canvas: "a".repeat(4200) }, revision: null })).status, 413);
   assert.equal(writes, 0);
 
@@ -93,7 +93,7 @@ test("admin publishing is isolated, validates requests, and updates the same sty
   signedIn = false;
   const css = await visitor.GET();
   assert.match(css.headers.get("content-type")!, /text\/css/);
-  assert.equal(await css.text(), ":root{--sb-canvas:#201830;--sb-accent:#fcaa99;}\n");
+  assert.equal(await css.text(), ":root{--sb-canvas:#201830;--sb-accent:#432034;}\n");
 
   signedIn = true;
   assert.equal((await put({ palette: {}, revision: null })).status, 409);

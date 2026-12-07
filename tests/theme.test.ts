@@ -21,7 +21,7 @@ test("the published palette accepts only known tokens and hex values", () => {
   assert.equal(paletteCss({}), ":root{}\n");
 });
 
-test("bento defaults are black in both scopes and every color has an actual use", () => {
+test("bento uses black canvas and white cards with readable type", () => {
   const css = ["style", "interface", "running-order", "theme-studio", "bento"]
     .map((file) => readFileSync(new URL(`../app/${file}.css`, import.meta.url), "utf8"))
     .join("\n");
@@ -32,8 +32,9 @@ test("bento defaults are black in both scopes and every color has an actual use"
   for (const scope of ["venue", "public"] as const) {
     assert.equal(colorFor({ canvas: "#123456" }, "chrome", scope), "#123456");
     assert.equal(colorFor({ canvas: "#123456" }, "canvas", scope), "#123456");
+    assert.equal(colorFor({}, "panel", scope), "#ffffff");
     for (const [ink, background] of [
-      ["text", "canvas"], ["text", "panel"], ["muted", "panel"],
+      ["canvas-text", "canvas"], ["text", "panel"], ["muted", "panel"],
       ["accent", "selected"], ["action-text", "accent"], ["poster-art", "poster"],
     ] as const) {
       assert.ok(contrast(colorFor({}, ink, scope), colorFor({}, background, scope)) >= 4.5);
@@ -44,7 +45,7 @@ test("bento defaults are black in both scopes and every color has an actual use"
 test("the contrast checks catch disappearing labels without changing defaults", () => {
   assert.deepEqual(changedContrastWarnings({}), []);
   assert.deepEqual(criticalContrastWarnings({}), []);
-  assert.ok(changedContrastWarnings({ detail: "#3e2852" }).includes("Performance header"));
-  assert.ok(criticalContrastWarnings({ accent: "#382135" }).includes("Primary button label"));
-  assert.ok(criticalContrastWarnings({ text: "#251e2f" }).includes("Main text on page"));
+  assert.ok(changedContrastWarnings({ detail: "#171717" }).includes("Performance header"));
+  assert.ok(criticalContrastWarnings({ accent: "#ffffff" }).includes("Primary button label"));
+  assert.ok(criticalContrastWarnings({ "canvas-text": "#251e2f" }).includes("Main text on page"));
 });
