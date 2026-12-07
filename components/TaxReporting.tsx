@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { money, today, type Payment } from "@/lib/model";
 import { buildHonorariumReport, honorariumReviewCsv } from "@/lib/tax-report";
+import EindkomstExport from "./EindkomstExport";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
@@ -16,6 +17,7 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
   const [month, setMonth] = useState("");
   const [venue, setVenue] = useState("");
   const [limit, setLimit] = useState(chunk);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const years = [...new Set([currentYear, ...payments.map((p) => p.paidOn.slice(0, 4))])]
     .filter((value) => /^\d{4}$/.test(value)).sort().reverse();
   const venues = [...new Set(payments.filter((p) => p.paidOn.startsWith(year + "-")).map((p) => p.venue))]
@@ -55,6 +57,20 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
         <div><dt>Payment entries</dt><dd>{report.rows.filter((row) => row.kind === "Payment").length}</dd></div>
       </dl>
 
+      <section className="honorarium-guide eindkomst-panel" aria-labelledby="eindkomst-heading">
+        <div className="honorarium-report-heading">
+          <h2 id="eindkomst-heading">eIndkomst upload file</h2>
+          <button type="button" className="secondary" aria-expanded={uploadOpen}
+            aria-controls="eindkomst-options" onClick={() => setUploadOpen((value) => !value)}>
+            {uploadOpen ? "Close and clear CPR" : "Prepare upload file"}
+          </button>
+        </div>
+        <p>Use a month or the whole year. Each entry keeps its original payment date and period; a year’s file is not an annual lump-sum filing.</p>
+        <div id="eindkomst-options">{uploadOpen && <EindkomstExport key={JSON.stringify([year, month, scopedVenue, report.rows.map(({ id, musicianId, name, paidOn, performedOn, amount }) => [id, musicianId, name, paidOn, performedOn, amount])])}
+          rows={report.rows} period={year + (month ? "-" + month : "")}
+          venueCount={new Set(report.rows.map((row) => row.venue)).size} />}</div>
+      </section>
+
       <div className="honorarium-guide">
         <h2>Before reporting</h2>
         <p>Reconcile each month with the company’s bank or cash records and check what’s already filed. Confirm the paying entity, recipient and tax treatment with payroll or your accountant. Stagebook doesn’t classify payments from a CPR or CVR number.</p>
@@ -86,7 +102,7 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
           <button type="button" className="secondary" disabled={!report.rows.length}
             onClick={download}>Download review CSV</button>
         </div>
-        <p className="honorarium-fine">For bookkeeping, not a TastSelv upload file. No CPR, bank details or emails. Stagebook does not file or track submissions.</p>
+        <p className="honorarium-fine">This separate review file is for bookkeeping, not TastSelv upload. No CPR, bank details or emails. Stagebook does not file or track submissions.</p>
         {(report.voided > 0 || report.tests > 0 || report.needsReview > 0) && <p className="honorarium-fine">
           Excluded: {report.voided} voided, {report.tests} tagged test and {report.needsReview} invalid or duplicate records.
         </p>}
