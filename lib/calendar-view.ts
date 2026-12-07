@@ -17,10 +17,10 @@ const validDate = (date: string) => {
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
 };
 
-export function calendarDays(bookings: readonly CalendarBooking[], today: string) {
+export function calendarDays(bookings: readonly CalendarBooking[], today: string, { includeArchived = false } = {}) {
   const dates = new Map<string, CalendarBooking[]>();
   for (const booking of bookings) {
-    if (booking.retentionArchived) continue;
+    if (booking.retentionArchived && !includeArchived) continue;
     const date = validDate(booking.date) ? booking.date : "";
     const acts = dates.get(date);
     if (acts) acts.push(booking);

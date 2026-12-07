@@ -85,3 +85,10 @@ test("Call sheet highlights a running or upcoming set without treating a cancell
   assert.deepEqual(calendarSpotlight(window.acts, "23:59"), { id: "Second", label: "Scheduled now" });
   assert.deepEqual(calendarSpotlight([window.acts[3]], "21:59"), { id: "Untimed", label: "Today’s running order" });
 });
+
+
+test("Manage by date can include archived bookings without restoring them to Calendar", () => {
+  const archived = act("Archived", "20:42", "21:45", { retentionArchived: true });
+  assert.equal(calendarDays([archived], day).length, 0);
+  assert.equal(calendarDays([archived], day, { includeArchived: true })[0].acts[0].act, "Archived");
+});

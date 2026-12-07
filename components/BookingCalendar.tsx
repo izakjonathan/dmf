@@ -6,11 +6,9 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
+import { ScheduledDayContent } from "./DayCard";
 
 const employeeKey = "stagebook-employee";
-const dayMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
-
 export default function BookingCalendar({
   snapshot,
   accept,
@@ -121,34 +119,10 @@ export default function BookingCalendar({
           </header>
           <div className="calendar-days" id={"calendar-days-" + section.id}>
             {section.days.map((day, index) => {
-              const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
-              const scheduled = Boolean(day.start && day.end);
-              const window = day.activeCount > 0 && day.start
-                ? scheduled ? day.start + "–" + day.end + (day.overnight ? " (next day)" : "") : "From " + day.start
-                : "";
               return (
-                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
+                <details key={day.date} className="calendar-day" data-dated={Boolean(day.date)}
                   hidden={section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date}>
-                  <summary className="calendar-day-title">
-                    {showDate && <time className="calendar-date-stamp" dateTime={day.date}
-                      aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate) + " " + showDate.getUTCFullYear()}>
-                      <b>{String(showDate.getUTCDate()).padStart(2, "0")}</b>
-                      <span>{dayMonth.format(showDate)}</span>
-                    </time>}
-                    <span className="calendar-day-copy">
-                      <span className="calendar-day-name">
-                        {showDate ? weekday.format(showDate) : "Unscheduled"}
-                        {showDate && showDate.getUTCFullYear() !== Number(date.slice(0, 4)) && <> {showDate.getUTCFullYear()}</>}
-                        {" · "}{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
-                      </span>
-                      {(window || day.cancelledCount > 0) && <span className="calendar-day-meta">
-                        {window}
-                        {day.cancelledCount > 0 && <>{window && " · "}{day.cancelledCount} cancelled</>}
-                      </span>}
-                    </span>
-                    {day.partlyScheduled && <span className="calendar-date-pending">Times pending</span>}
-                    <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
-                  </summary>
+                  <summary className="calendar-day-title"><ScheduledDayContent day={day} today={date} /></summary>
                   <div className="calendar-acts">
                     {day.acts.map((booking) => (
                       <CalendarAct booking={booking} key={booking.id} date={date} time={time} onOpen={(button) => {

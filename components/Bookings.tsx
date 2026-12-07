@@ -15,7 +15,9 @@ import {
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
-import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
+import { WorkspaceIcon } from "./WorkspaceChrome";
+import { DayCardContent, ScheduledDayContent } from "./DayCard";
+import { calendarDays } from "@/lib/calendar-view";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -27,14 +29,7 @@ import {
 } from "@/lib/workflow-copy";
 import { money, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
-const dateHeading = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
+import { workspacePath } from "@/lib/workspace-location";
 function bookingDate(date: string) {
   const [year, month, day] = date.split("-");
   return `${day}/${month}/${year}`;
@@ -85,6 +80,7 @@ export default function Bookings({
   const [selectedDate, setSelectedDate] = useState("");
   const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
   const [bookingQuery, setBookingQuery] = useState("");
+  const [newBookingOpen, setNewBookingOpen] = useState(false);
   const [past, setPast] = useState(false);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");
@@ -303,14 +299,12 @@ export default function Bookings({
       setBusy(false);
     }
   }
-  const days = Array.from(
-    new Set(
-      bookings
-        .filter((b) => (past ? b.date < today() : b.date >= today()))
-        .map((b) => b.date),
-    ),
-  ).sort();
-  if (past) days.reverse();
+  const venueToday = today();
+  const dayCards = workbenchView === "dates"
+    ? calendarDays(bookings, venueToday, { includeArchived: true })
+      .filter(({ date }) => date && (past ? date < venueToday : date >= venueToday))
+    : [];
+  const selectedDay = dayCards.find((day) => day.date === viewDate);
   const dated = bookings
     .filter(
       (b) =>
@@ -460,7 +454,7 @@ export default function Bookings({
       aria-label={payments ? "Pending payments" : "Bookings"}
     >
       {singleBookingLink && (
-        <a className="performance-back" href="/">
+        <a className="performance-back" href={workspacePath("Bookings")}>
           <span aria-hidden="true">←</span> Bookings
         </a>
       )}
@@ -529,149 +523,40 @@ export default function Bookings({
         </>
       ) : !payments ? (
         <>
-          {!linkedBooking && (
-            <div className="booking-command-bar desk-command running-command booking-masthead">
-              <DeskHeader title="Bookings" />
-              <div className="booking-actions">
-                <details className="booking-create">
-                  <summary className="button action-primary">
-                    <span className="create-open"><span aria-hidden="true">+</span> New booking</span>
-                    <span className="create-close">Close new booking</span>
-                  </summary>
-                  <form
-                    onSubmit={(event) => {
-                      const form = event.currentTarget;
-                      const fields = values(event);
-                      bookingRequest.current ||= crypto.randomUUID();
-                      void act("createBooking", undefined, {
-                        ...fields,
-                        requestId: bookingRequest.current,
-                        fee: Math.round(Number(fields.fee) * 100),
-                        ticketPrice: Math.round(
-                          Number(fields.ticketPrice) * 100,
-                        ),
-                      }).then((saved) => {
-                        if (saved) {
-                          form.reset();
-                          const disclosure = form.closest("details");
-                          if (disclosure) disclosure.open = false;
-                          setFeeDraft({ date: "", fee: 0 });
-                        }
-                      });
+          {!linkedBooking && <>
+            <h1 className="sr-only">Bookings</h1>
+            <div className="booking-controls" hidden={Boolean(bookingSelection)}>
+              <div className="booking-strip" role="group" aria-label="Booking controls">
+                <label className="booking-masthead-search">
+                  <WorkspaceIcon name="search" />
+                  <input type="search" aria-label="Find an active booking"
+                    placeholder="Search" value={bookingQuery}
+                    onChange={(event) => {
+                      setBookingQuery(event.target.value);
+                      if (workbenchView === "dates") {
+                        chooseDate("");
+                        setWorkbenchView("queue");
+                      }
                     }}
-                  >
-                    <p className="show-create-heading">New booking</p>
-                    <div className="grid">
-                      <label>
-                        Performance date
-                        <input
-                          name="date"
-                          type="date"
-                          required
-                          onChange={(event) =>
-                            setFeeDraft({
-                              ...feeDraft,
-                              date: event.currentTarget.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <label>
-                        Artist or band
-                        <input name="act" required maxLength={300} />
-                      </label>
-                      <label>
-                        Contact name
-                        <input name="contactName" required maxLength={300} />
-                      </label>
-                      <label>
-                        Contact email
-                        <input
-                          name="contactEmail"
-                          type="email"
-                          required
-                          maxLength={254}
-                        />
-                      </label>
-                      <label>
-                        Contact phone (optional)
-                        <input name="contactPhone" type="tel" maxLength={50} />
-                      </label>
-                      <label>
-                        Responsible booker
-                        <input name="booker" required maxLength={300} />
-                      </label>
-                      <label>
-                        Fee per musician (DKK)
-                        <input
-                          name="fee"
-                          onChange={(event) =>
-                            setFeeDraft({
-                              ...feeDraft,
-                              fee: Math.round(
-                                event.currentTarget.valueAsNumber * 100,
-                              ),
-                            })
-                          }
-                          type="number"
-                          min="0.01"
-                          max={1000000}
-                          step="0.01"
-                          required
-                        />
-                      </label>
-                      <label>
-                        Ticket price (DKK)
-                        <input
-                          name="ticketPrice"
-                          type="number"
-                          min="0"
-                          max={1000000}
-                          step="0.01"
-                          required
-                        />
-                      </label>
-                    </div>
-                    {feeWarning && (
-                      <p role="status" className="fine">
-                        {feeWarning}
-                      </p>
-                    )}
-                    <button disabled={busy}>{busy ? "Saving…" : "Save booking"}</button>
-                  </form>
-                </details>
-              </div>
-              <div className="booking-masthead-tools">
-                {workbenchView === "dates" ? (
-                  <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
-                    chooseDate("");
-                    setWorkbenchView("queue");
-                  }}>
-                    <span aria-hidden="true">←</span> Work queue
-                  </button>
-                ) : (
-                  <label className="booking-masthead-search">
-                    <WorkspaceIcon name="search" />
-                    <input type="search" aria-label="Find an active booking"
-                      placeholder="Find an artist or band" value={bookingQuery}
-                      onChange={(event) => setBookingQuery(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape" && bookingQuery) {
-                          event.preventDefault();
-                          setBookingQuery("");
-                        }
-                      }} />
-                  </label>
-                )}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && bookingQuery) {
+                        event.preventDefault();
+                        setBookingQuery("");
+                      }
+                    }} />
+                </label>
+                <button type="button" className="action-primary booking-strip-new" aria-expanded={newBookingOpen}
+                  aria-controls="new-booking-form" onClick={() => setNewBookingOpen(!newBookingOpen)}>
+                  New booking
+                </button>
                 <button
                   type="button"
                   className="action-quiet booking-options-toggle"
                   popoverTarget="booking-options"
                   aria-haspopup="true"
-                  aria-label="Booking options"
-                  title="Booking options"
+                  aria-label="Manage bookings"
+                  title="Manage bookings"
                 >
-                  <WorkspaceIcon name="settings" />
                   <span>Manage</span>
                 </button>
                 <div
@@ -681,7 +566,8 @@ export default function Bookings({
                 >
                   <button type="button" popoverTarget="booking-options" popoverTargetAction="hide"
                     onClick={() => {
-                      if (workbenchView === "dates") chooseDate("");
+                      chooseDate("");
+                      setBookingQuery("");
                       setWorkbenchView(workbenchView === "dates" ? "queue" : "dates");
                     }}>
                     {workbenchView === "dates" ? "Open work queue" : "Manage by date"}
@@ -712,8 +598,111 @@ export default function Bookings({
                   {updated && <small>Updated {updated}</small>}
                 </div>
               </div>
+              <div className="booking-create" id="new-booking-form" hidden={!newBookingOpen}>
+                <form
+                  onSubmit={(event) => {
+                    const form = event.currentTarget;
+                    const fields = values(event);
+                    bookingRequest.current ||= crypto.randomUUID();
+                    void act("createBooking", undefined, {
+                      ...fields,
+                      requestId: bookingRequest.current,
+                      fee: Math.round(Number(fields.fee) * 100),
+                      ticketPrice: Math.round(
+                        Number(fields.ticketPrice) * 100,
+                      ),
+                    }).then((saved) => {
+                      if (saved) {
+                        form.reset();
+                        setNewBookingOpen(false);
+                        focusDesk(".booking-strip-new");
+                        setFeeDraft({ date: "", fee: 0 });
+                      }
+                    });
+                  }}
+                >
+                  <p className="show-create-heading">New booking</p>
+                  <div className="grid">
+                    <label>
+                      Performance date
+                      <input
+                        name="date"
+                        type="date"
+                        required
+                        onChange={(event) =>
+                          setFeeDraft({
+                            ...feeDraft,
+                            date: event.currentTarget.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Artist or band
+                      <input name="act" required maxLength={300} />
+                    </label>
+                    <label>
+                      Contact name
+                      <input name="contactName" required maxLength={300} />
+                    </label>
+                    <label>
+                      Contact email
+                      <input
+                        name="contactEmail"
+                        type="email"
+                        required
+                        maxLength={254}
+                      />
+                    </label>
+                    <label>
+                      Contact phone (optional)
+                      <input name="contactPhone" type="tel" maxLength={50} />
+                    </label>
+                    <label>
+                      Responsible booker
+                      <input name="booker" required maxLength={300} />
+                    </label>
+                    <label>
+                      Fee per musician (DKK)
+                      <input
+                        name="fee"
+                        onChange={(event) =>
+                          setFeeDraft({
+                            ...feeDraft,
+                            fee: Math.round(
+                              event.currentTarget.valueAsNumber * 100,
+                            ),
+                          })
+                        }
+                        type="number"
+                        min="0.01"
+                        max={1000000}
+                        step="0.01"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Ticket price (DKK)
+                      <input
+                        name="ticketPrice"
+                        type="number"
+                        min="0"
+                        max={1000000}
+                        step="0.01"
+                        required
+                      />
+                    </label>
+                  </div>
+                  {feeWarning && (
+                    <p role="status" className="fine">
+                      {feeWarning}
+                    </p>
+                  )}
+                  <button disabled={busy}>{busy ? "Saving…" : "Save booking"}</button>
+                </form>
+              </div>
             </div>
-          )}
+          </>}
           <div className={bookingDesk ? "desk-layout running-index" : undefined} data-split-desk={bookingDesk || undefined}>
             {bookingDesk && (
               <div className="desk-index">
@@ -731,6 +720,12 @@ export default function Bookings({
               )}
           {datesVisible && !focusBooking && (
             <div className="booking-toolbar">
+              <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
+                chooseDate("");
+                setWorkbenchView("queue");
+              }}>
+                <span aria-hidden="true">←</span> Work queue
+              </button>
               {!viewDate && (
                 <div
                   className="booking-segments"
@@ -779,72 +774,37 @@ export default function Bookings({
           {datesVisible &&
             bookings.length > 0 &&
             !viewDate &&
-            !days.length && (
+            !dayCards.length && (
               <p className="panel">
                 {past ? "No past bookings." : "No upcoming bookings."}
               </p>
             )}
           {datesVisible && !focusBooking && !viewDate && (
-            <ul className="booking-day-list">
-              {days.map((date) => {
-                const parsed = new Date(date + "T00:00:00Z");
-                const valid = Number.isFinite(parsed.getTime());
-                const label = valid ? dateHeading.format(parsed) : "Date not set";
-                const acts = bookings.filter((b) => b.date === date);
-                return (
-                  <li key={date}>
-                    <button
-                      className="booking-day-summary"
-                      aria-expanded={false}
-                      onClick={() => chooseDate(date)}
-                    >
-                      {valid ? <time className="booking-date-stub" dateTime={date} aria-label={label}>
-                        <b aria-hidden="true">{date.slice(8, 10)}</b>
-                        <span aria-hidden="true">{shortMonth.format(parsed)}</span>
-                      </time> : <span className="booking-date-stub"><span>TBD</span></span>}
-                      <span>
-                        <strong>{label}</strong>
-                        <span className="booking-day-acts">
-                          {acts.map((b) => (
-                            <span key={b.id}>{b.act}</span>
-                          ))}
-                        </span>
-                      </span>
-                      <span className="booking-day-meta">
-                        <small>
-                          {acts.length} {acts.length === 1 ? "act" : "acts"}
-                        </small>
-                        <span className="card-chevron" aria-hidden="true" />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="calendar-days booking-scheduled-days">
+              {dayCards.map((day) => (
+                <div key={day.date} className="calendar-day">
+                  <button type="button" className="calendar-day-title" aria-expanded={false} data-booking-day={day.date}
+                    onClick={() => {
+                      chooseDate(day.date);
+                      focusDesk("[data-booking-day][aria-expanded=true]");
+                    }}>
+                    <ScheduledDayContent day={day} today={venueToday} />
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
           {datesVisible && viewDate && (
             <>
               <section className="booking-day-card is-expanded">
-                {!showingFocusedBooking && <div className="booking-date-heading">
-                  {!focusBooking && (
-                    <button
-                      type="button"
-                      className="secondary booking-date-back"
-                      onClick={() => chooseDate("")}
-                    >
-                      <span aria-hidden="true">←</span> All dates
-                    </button>
-                  )}
-                  <div>
-                    <h2>
-                      <time dateTime={viewDate}>
-                        {dateHeading.format(
-                          new Date(viewDate + "T00:00:00Z"),
-                        )}
-                      </time>
-                    </h2>
-                    {!focusBooking && <p>{dated.length} {dated.length === 1 ? "act" : "acts"}</p>}
-                  </div>
+                {!showingFocusedBooking && selectedDay && <div className="calendar-day">
+                  <button type="button" className="calendar-day-title" aria-expanded={true} data-booking-day={selectedDay.date}
+                    onClick={() => {
+                      chooseDate("");
+                      focusDesk(`[data-booking-day="${selectedDay.date}"]`);
+                    }}>
+                    <ScheduledDayContent day={selectedDay} today={venueToday} />
+                  </button>
                 </div>}
                 <div className="booking-day-body">
                       {!focusBooking &&
@@ -1815,7 +1775,6 @@ export default function Bookings({
     </section>
   );
 }
-const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
 const queueDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -1854,37 +1813,37 @@ function BookingsWorkbench({
   ].filter((group) => group.items.length > 0);
 
   return (
-    <section className="booking-queue booking-queue-cards editorial-queue" aria-label="Work queue">
+    <section className="booking-queue booking-work-list" aria-label="Work queue">
       {search ? (
-        <div className="editorial-queue-results">
-          <h2 className="editorial-queue-heading">Search results <span>{matches.length}</span></h2>
+        <div className="calendar-period">
+          <header className="calendar-period-head"><h2 className="calendar-period-title">Search results · {matches.length}</h2></header>
           {matches.length
             ? <BookingQueueRows items={matches} current={current} onOpen={onOpen} />
             : <p className="booking-queue-empty" role="status">No active bookings match that name.</p>}
         </div>
       ) : groups.length ? (
-        <div className="editorial-queue-grid">
+        <>
           {groups.map((group) => {
             const waiting = group.id === "waiting";
             return (
-              <section key={group.id} className="editorial-queue-lane" data-lane={group.id} aria-labelledby={"bookings-lane-" + group.id}>
-                <h2 className="editorial-queue-heading" id={"bookings-lane-" + group.id}>
-                  {group.label} <span>{group.items.length}</span>
-                </h2>
+              <section key={group.id} className="calendar-period" data-lane={group.id} aria-labelledby={"bookings-lane-" + group.id}>
+                <header className="calendar-period-head">
+                  <h2 className="calendar-period-title" id={"bookings-lane-" + group.id}>{group.label} · {group.items.length}</h2>
+                  {waiting && group.items.length > 3 && (
+                    <button type="button" className="calendar-past-toggle" aria-expanded={showAllWaiting}
+                      aria-controls="waiting-bookings" onClick={() => setShowAllWaiting(!showAllWaiting)}>
+                      {showAllWaiting ? "Show fewer" : "See all"} <span aria-hidden="true">→</span>
+                    </button>
+                  )}
+                </header>
                 <div id={waiting ? "waiting-bookings" : undefined}>
                   <BookingQueueRows items={waiting && !showAllWaiting ? group.items.slice(0, 3) : group.items}
                     current={current} onOpen={onOpen} />
                 </div>
-                {waiting && group.items.length > 3 && (
-                  <button type="button" className="action-quiet" aria-expanded={showAllWaiting}
-                    aria-controls="waiting-bookings" onClick={() => setShowAllWaiting(!showAllWaiting)}>
-                    {showAllWaiting ? "Show fewer" : `Show all ${group.items.length} waiting`}
-                  </button>
-                )}
               </section>
             );
           })}
-        </div>
+        </>
       ) : (
         <p className="booking-queue-empty">
           {bookings.length ? "No bookings need action right now." : "No bookings yet. Add one to get started."}
@@ -1913,7 +1872,7 @@ function BookingQueueRows({
   onOpen: (id: string, trigger: HTMLElement) => void;
 }) {
   return (
-    <ul className="booking-queue-list">
+    <ul className="calendar-days booking-work-rows">
       {items.map(({ booking, title, detail, cta, group }) => {
         const note =
           group === "blockers"
@@ -1924,11 +1883,11 @@ function BookingQueueRows({
         const payment = booking.workflow.action === "pay";
         const docketDate = payment ? booking.dueOn : booking.date;
         const day = new Date(docketDate + "T00:00:00Z");
-        const valid = !Number.isNaN(day.getTime());
+        const valid = Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === docketDate;
         return (
-          <li key={booking.id}>
+          <li key={booking.id} className="calendar-day" data-dated={valid}>
             <a
-              className="booking-queue-row"
+              className="calendar-day-title booking-queue-link"
               href={bookingDestination(booking.id)}
               data-group={group}
               aria-current={current === booking.id ? "true" : undefined}
@@ -1938,21 +1897,8 @@ function BookingQueueRows({
                 onOpen(booking.id, event.currentTarget);
               }}
             >
-              <time className="booking-date-stub" dateTime={docketDate}
-                aria-label={`${payment ? "Due " : ""}${queueDateLabel(docketDate)}`}>
-                {valid ? <>
-                  <b aria-hidden="true">{day.getUTCDate()}</b>
-                  <span aria-hidden="true">{payment ? "Due " : ""}{shortMonth.format(day)}</span>
-                </> : <span aria-hidden="true">TBD</span>}
-              </time>
-              <div className="booking-queue-act">
-                <strong className="booking-queue-title">{booking.act}</strong>
-                {(note || cta) && <p className="booking-queue-note">
-                  {group === "blockers" && <span className="running-issue-dot" aria-hidden="true" />}
-                  <span>{note || cta}</span>
-                </p>}
-              </div>
-              <WorkspaceIcon name="arrow" />
+              <DayCardContent date={docketDate} title={booking.act} due={payment} link
+                meta={note || cta || (valid ? undefined : "Date pending")} />
             </a>
           </li>
         );
