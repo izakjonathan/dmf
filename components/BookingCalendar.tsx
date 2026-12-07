@@ -104,7 +104,8 @@ export default function BookingCalendar({
             {section.days.map((day) => {
               const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
               return (
-                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}>
+                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
+                  open={section.id === "today" && !focusBooking}>
                   <summary className="calendar-day-title">
                     {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
                       <b>{showDate.getUTCDate()}</b><span>{dayMonth.format(showDate)}</span>
@@ -153,6 +154,8 @@ function CalendarAct({ booking, date, onOpen }: {
 }) {
   const schedule = booking.performance;
   const { reason } = calendarAttendance(booking, date);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const onShowDay = booking.date === date;
   const overnight = schedule?.start && schedule?.end && schedule.end < schedule.start;
   const musicians = booking.members.map(({ name }) => name).filter(Boolean);
   const notes = [
@@ -164,26 +167,38 @@ function CalendarAct({ booking, date, onOpen }: {
   return (
     <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
+      <p className="calendar-stage-time" aria-label="On-stage times">
+        {schedule?.start && schedule?.end ? <>
+          <span>{schedule.start}</span><small>to {schedule.end}</small>{overnight && <small>next day</small>}
+        </> : schedule?.start ? <><span>{schedule.start}</span><small>end pending</small></>
+          : schedule?.end ? <><span>{schedule.end}</span><small>start pending</small></>
+            : <small>Times pending</small>}
+      </p>
       <header className="calendar-act-title">
         <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-        <div className="calendar-act-meta">
-          <p className="calendar-stage-time" aria-label="On-stage times">
-            {schedule?.start && schedule?.end ? <>
-              <span>{schedule.start}–{schedule.end}</span>{overnight && <small>next day</small>}
-            </> : schedule?.start ? <>From {schedule.start} <small>end pending</small></>
-              : schedule?.end ? <>Until {schedule.end} <small>start pending</small></>
-                : "Set times pending"}
-          </p>
-          <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
-        </div>
+        <span className={!reason && !recorded && booking.workflow.action === "confirm" ? "sr-only" : "booking-status"}
+          data-action={booking.workflow.action}>{booking.workflow.label}</span>
       </header>
-
-      <details className="calendar-act-details">
-        <summary>Details <span className="calendar-chevron" aria-hidden="true" /></summary>
+      {onShowDay && <p className="calendar-act-call">
+        <span>Get-in <strong>{schedule?.getIn || pending}</strong></span>
+        <span>Soundcheck <strong>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
+          || (schedule?.soundcheck === "Yes" ? "Time pending" : pending)}</strong></span>
+      </p>}
+      <div className="calendar-act-controls">
+        <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
+          aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
+          Lineup &amp; notes <span className="calendar-chevron" aria-hidden="true" />
+        </button>
+        {!reason && <button type="button" className={recorded ? "secondary" : "action-primary"}
+          onClick={(event) => onOpen(event.currentTarget)}>{title}</button>}
+      </div>
+      <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
         <dl className="calendar-act-facts">
+          {!onShowDay && <>
           <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
           <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
             ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
+          </>}
           <div><dt>Lineup</dt><dd>
             {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}
             <span className="calendar-lineup-names">{musicians.length ? musicians.join(", ") : "No names registered yet."}</span>
@@ -195,12 +210,7 @@ function CalendarAct({ booking, date, onOpen }: {
             Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
           </dd></div>}
         </dl>
-      </details>
-
-      {!reason && <footer className="calendar-act-action">
-        <button type="button" className={recorded ? "secondary" : "action-primary"}
-          onClick={(event) => onOpen(event.currentTarget)}>{title}</button>
-      </footer>}
+      </div>
     </article>
   );
 }
