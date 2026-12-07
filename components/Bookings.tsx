@@ -12,7 +12,7 @@ import {
   type Booking,
   type BookingMail,
 } from "@/lib/bookings";
-import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
+import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -92,6 +92,9 @@ export default function Bookings({
     linkedBooking && payments ? "Ready to pay" : "Pending",
   );
   const [bookingSelection, setBookingSelection] = useState("");
+  const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool } | null>(null);
+  const handledToolLink = useRef("");
+  const toolReturn = useRef<HTMLElement | null>(null);
   const [paymentSelection, setPaymentSelection] = useState("");
   const [reviewingPayments, setReviewingPayments] = useState(false);
   const paymentAccess = useRef(0);
@@ -183,14 +186,42 @@ export default function Bookings({
   const datesVisible = Boolean(focusBooking) || workbenchView === "dates";
   useEffect(() => {
     if (!linkedBooking || !focusedDate || payments || contracts) return;
-    if (location.hash !== "#booking-details") return;
-    const details = document.getElementById("booking-details");
-    if (!(details instanceof HTMLDetailsElement)) return;
-    details.open = true;
-    const summary = details.querySelector("summary");
-    summary?.focus();
-    summary?.scrollIntoView({ block: "nearest" });
+    const openFromLink = () => {
+      if (location.hash !== "#booking-details") {
+        handledToolLink.current = "";
+        return;
+      }
+      if (new URLSearchParams(location.search).get("booking") !== linkedBooking ||
+        handledToolLink.current === linkedBooking) return;
+      handledToolLink.current = linkedBooking;
+      toolReturn.current = null;
+      setError("");
+      setNotice("");
+      setBookingTool({ id: linkedBooking, tool: "details" });
+    };
+    openFromLink();
+    window.addEventListener("hashchange", openFromLink);
+    return () => window.removeEventListener("hashchange", openFromLink);
   }, [linkedBooking, focusedDate, payments, contracts]);
+
+  function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement) {
+    toolReturn.current = trigger;
+    setError("");
+    setNotice("");
+    setBookingTool({ id, tool });
+  }
+  function closeBookingTool() {
+    const trigger = toolReturn.current ?? document.getElementById("booking-details");
+    toolReturn.current = null;
+    setBookingTool(null);
+    setError("");
+    setNotice("");
+    if (trigger?.isConnected) {
+      requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+    } else {
+      focusDesk("[data-booking-heading]");
+    }
+  }
 
   function openBooking(id: string, trigger: HTMLElement) {
     bookingReturn.current = trigger;
@@ -249,7 +280,7 @@ export default function Bookings({
           result.message ||
             result.warning ||
             (result.delivery?.failed
-              ? "Saved. Some emails need attention below."
+              ? "Saved. Check Email status for deliveries that need attention."
               : {
                   correctBooking:
                     "Booking reopened. Review the corrected terms before issuing new contracts.",
@@ -315,6 +346,7 @@ export default function Bookings({
         b.performance?.start || "99:99",
       ),
     );
+  const activeBookingTool = bookingTool && dated.some((booking) => booking.id === bookingTool.id) ? bookingTool : null;
   const scopedBookings = !payments ? [] : focusBooking
     ? bookings.filter((booking) => booking.id === focusBooking)
     : bookings;
@@ -383,14 +415,6 @@ export default function Bookings({
     : groups[0];
   const reviewOpen = reviewingPayments && selected.length > 0;
 
-  function openBookingDetails(trigger: HTMLElement) {
-    const details = trigger.closest("article")?.querySelector<HTMLDetailsElement>("details.booking-details");
-    if (details) {
-      details.open = true;
-      details.querySelector("summary")?.focus();
-    }
-  }
-
   function nextAction(booking: View) {
     const { action } = booking.workflow;
     if (action === "sign")
@@ -421,15 +445,6 @@ export default function Bookings({
           Open in Calendar
         </a>
       );
-    if (action === "details")
-      return (
-        <button
-          className="action-quiet"
-          onClick={(event) => openBookingDetails(event.currentTarget)}
-        >
-          {bookingActionLabels[action]}
-        </button>
-      );
     return null;
   }
 
@@ -458,12 +473,12 @@ export default function Bookings({
           <span aria-hidden="true">←</span> Bookings
         </a>
       )}
-      {error && (
+      {error && !activeBookingTool && (
         <p className="error" role="alert" data-booking-error tabIndex={-1}>
           {error}
         </p>
       )}
-      {notice && (
+      {notice && !activeBookingTool && (
         <p className="banner" role="status">
           {notice}
         </p>
@@ -861,100 +876,37 @@ export default function Bookings({
                             )}
                           </form>
                         )}
-                      {dated.map((booking) => (
-                        <article
-                          className={showingFocusedBooking
-                            ? "booking-act booking-act-card performance-record"
-                            : "booking-act booking-act-card"}
-                          key={booking.id}
-                        >
-                          {showingFocusedBooking ? (
-                            <>
-                              <PerformanceOverview
-                                booking={booking}
-                                linked={singleBookingLink}
-                                confirmHref={bookingDestination(booking.id, "confirm")}
-                                onMailIssue={openBookingDetails}
-                                mailIssue={booking.workflow.action === "confirm"
-                                  ? mailIssueText(booking.workflow.attendanceMailIssue)
-                                  : undefined}
-                                action={booking.workflow.action === "confirm" ? undefined : nextAction(booking)}
-                                handoff={showBookingHandoff(booking) && (
-                                  <BookingHandoff
-                                    booking={booking}
-                                    busy={busy || Boolean(refreshingInvitation)}
-                                    refreshing={refreshingInvitation === booking.id}
-                                    updated={updated}
-                                    onRefresh={() => void refreshInvitation(booking.id)}
-                                    onCopy={() => void act("contactLink", booking.id)}
-                                  />
-                                )}
-                              />
-
-                            </>
-                          ) : <div className="booking-act-overview">
-                            <div className="booking-show-summary show-poster">
-                              <p className="running-kicker">{bookingDate(booking.date)}</p>
-                              <h3 data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
-                              <ShowTiming show={booking.performance} />
-                              <ShowFacts booking={booking} />
-                              <div className="booking-show-status">
-                                <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
-                              </div>
+                      {dated.map((booking) => {
+                        const canCorrect = !booking.cancelled && !booking.members.some((m) => m.paymentId);
+                        const emailIssue = booking.mail.some((mail) => ["failed", "uncertain"].includes(mail.status) ||
+                          (mail.status === "pending" && mail.error));
+                        const tool = activeBookingTool?.id === booking.id ? activeBookingTool.tool : null;
+                        return (
+                          <article className="booking-act booking-act-card performance-record" key={booking.id}>
+                            <PerformanceOverview booking={booking} titleAs={singleBookingLink ? "h1" : showingFocusedBooking ? "h2" : "h3"} />
+                            <div className="booking-act-tools" role="group" aria-label={"Booking tools for " + booking.act}>
+                              {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== "correction" || canCorrect).map((key) => (
+                                <button key={key} type="button" className="booking-tool-button" aria-haspopup="dialog"
+                                  id={key === "details" && focusBooking === booking.id ? "booking-details" : undefined}
+                                  onClick={(event) => openBookingTool(booking.id, key, event.currentTarget)}>
+                                  {bookingToolLabels[key]}
+                                  {key === "email" && emailIssue && <>
+                                    <span className="booking-mail-marker" aria-hidden="true" />
+                                    <span className="sr-only"> (needs attention)</span>
+                                  </>}
+                                </button>
+                              ))}
                             </div>
-                            {showBookingHandoff(booking) && (
-                              <BookingHandoff
-                                booking={booking}
-                                busy={busy || Boolean(refreshingInvitation)}
-                                refreshing={refreshingInvitation === booking.id}
-                                updated={updated}
-                                onRefresh={() => void refreshInvitation(booking.id)}
-                                onCopy={() => void act("contactLink", booking.id)}
-                              />
-                            )}
-                            <div className="booking-act-next">
-                              {(!showBookingHandoff(booking) ||
-                                booking.workflow.action !== "none") && (
-                                <BookingNextStep booking={booking} />
-                              )}
-                              {booking.workflow.action === "confirm" && (
-                                <>
-                                  {booking.workflow.reason && (
-                                    <p className="fine">{booking.workflow.reason}. Attendance can be recorded now.</p>
-                                  )}
-                                  {booking.workflow.attendanceMailIssue && (
-                                    <div className="fine">
-                                      <p>{mailIssueText(booking.workflow.attendanceMailIssue)}</p>
-                                      <button
-                                        type="button"
-                                        onClick={(event) => openBookingDetails(event.currentTarget)}
-                                        className="link"
-                                      >
-                                        Review signing or email issue
-                                      </button>
-                                    </div>
-                                  )}
-                                </>
-                              )}
-                              {nextAction(booking)}
-                            </div>
-                          </div>}
-                          <details
-                            className="booking-details"
-                            id={
-                              focusBooking === booking.id
-                                ? "booking-details"
-                                : undefined
-                            }
-                          >
-                            <summary className="act-card-summary">
-                              Booking details
-                              <span
-                                className="card-chevron"
-                                aria-hidden="true"
-                              />
-                            </summary>
-                            <div className="act-card-body">
+                            {tool && <BookingToolDialog key={tool} tool={tool} act={booking.act}
+                              busy={busy || refreshingInvitation === booking.id} onClose={closeBookingTool}>
+                              {error && <p className="error" role="alert">{error}</p>}
+                              {notice && <p className="banner" role="status">{notice}</p>}
+                              {tool === "details" && <>
+                                {booking.cancelled && <p className="fine">Booking cancelled.</p>}
+                                {booking.workflow.action !== "none" && <div className="booking-tool-next">
+                                  {booking.workflow.action !== "confirm" && <BookingNextStep booking={booking} />}
+                                  {nextAction(booking)}
+                                </div>}
                               <div className="section-title">
                                 <button
                                   className="link"
@@ -973,11 +925,13 @@ export default function Bookings({
                                   Copy private band contact link
                                 </button>
                               </div>
-                              <p className="fine">{booking.contractStatus}</p>
                               {booking.sourceError && (
                                 <p className="error">{booking.sourceError}</p>
                               )}
-                              <Schedule booking={booking} />
+                              {booking.performance && <details className="booking-form">
+                                <summary>Performance schedule</summary>
+                                <Schedule booking={booking} />
+                              </details>}
                               {tariffWarning(booking.date, booking.fee) && (
                                 <p className="fine">
                                   {tariffWarning(booking.date, booking.fee)}
@@ -1086,7 +1040,10 @@ export default function Bookings({
                                     )}
                                   </details>
                                 )}
-                              <BookingChecklist booking={booking} />
+                              <details className="booking-form">
+                                <summary>Booking progress</summary>
+                                <BookingChecklist booking={booking} />
+                              </details>
                               <p>
                                 {booking.fee ? (
                                   <>
@@ -1239,11 +1196,27 @@ export default function Bookings({
                                   </li>
                                 ))}
                               </ul>
-                              {!booking.cancelled &&
-                                !booking.members.some((m) => m.paymentId) && (
-                                  <details className="booking-form">
-                                    <summary>Correct terms or roster</summary>
-                                    <form
+                              {booking.approvedBy && (
+                                <p className="fine">
+                                  Company signed by {booking.approvedBy} ·{" "}
+                                  {booking.approvedAt?.slice(0, 10)}
+                                </p>
+                              )}
+                              {booking.confirmedAt && (
+                                <p className="banner">
+                                  Performance confirmed by {booking.confirmedBy}
+                                  . {booking.attendanceNote}
+                                </p>
+                              )}
+                              {!booking.cancelled && !booking.sourceError && booking.date <= today() &&
+                                !booking.members.some((member) => member.paymentId) && booking.workflow.action !== "confirm" &&
+                                <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
+                                  {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
+                                </a>}
+                              </>}
+                              {tool === "correction" && <>
+                                {booking.correction && <p className="fine">Last correction · {booking.correction.reason}</p>}
+                                {canCorrect ? <form className="booking-form booking-correction-form"
                                       onSubmit={(event) => {
                                         const fields = values(event);
                                         void act("correctBooking", booking.id, {
@@ -1290,50 +1263,16 @@ export default function Bookings({
                                       >
                                         Reopen booking
                                       </button>
-                                    </form>
-                                  </details>
+                                    </form> : <p>These terms cannot be reopened after cancellation or payment.</p>}
+                              </>}
+                              {tool === "email" && <>
+                                {booking.workflow.attendanceMailIssue && <p className="fine">{mailIssueText(booking.workflow.attendanceMailIssue)}</p>}
+                                {showBookingHandoff(booking) && (
+                                  <BookingHandoff booking={booking} busy={busy || Boolean(refreshingInvitation)}
+                                    refreshing={refreshingInvitation === booking.id} updated={updated}
+                                    onRefresh={() => void refreshInvitation(booking.id)}
+                                    onCopy={() => void act("contactLink", booking.id)} />
                                 )}
-                              {booking.correction && (
-                                <p className="fine">
-                                  Last correction · {booking.correction.reason}
-                                </p>
-                              )}
-                              {booking.approvedBy && (
-                                <p className="fine">
-                                  Company signed by {booking.approvedBy} ·{" "}
-                                  {booking.approvedAt?.slice(0, 10)}
-                                </p>
-                              )}
-                              {booking.confirmedAt && !showingFocusedBooking && (
-                                <p className="banner">
-                                  Performance confirmed by {booking.confirmedBy}
-                                  . {booking.attendanceNote}
-                                </p>
-                              )}
-                              {!booking.cancelled && !booking.sourceError && booking.date <= today() &&
-                                !booking.members.some((member) => member.paymentId) && booking.workflow.action !== "confirm" &&
-                                <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
-                                  {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
-                                </a>}
-                              <details
-                                className="booking-form"
-                                open={
-                                  focusBooking === booking.id &&
-                                  Boolean(
-                                    booking.mail.find(
-                                      (mail) =>
-                                        ["failed", "uncertain"].includes(
-                                          mail.status,
-                                        ) ||
-                                        (mail.status === "pending" &&
-                                          mail.error),
-                                    ),
-                                  )
-                                    ? true
-                                    : undefined
-                                }
-                              >
-                                <summary>Email status</summary>
                                 {!booking.cancelled &&
                                   !booking.sourceError &&
                                   !bookingRegistrationClosed(booking) &&
@@ -1397,11 +1336,11 @@ export default function Bookings({
                                 ) : (
                                   <p>No emails queued yet.</p>
                                 )}
-                              </details>
-                            </div>
-                          </details>
-                        </article>
-                      ))}
+                              </>}
+                            </BookingToolDialog>}
+                          </article>
+                        );
+                      })}
                       {!focusBooking && dated.some((b) => !b.cancelled) && (
                         <details className="booking-staff-access">
                           <summary>Staff access</summary>
