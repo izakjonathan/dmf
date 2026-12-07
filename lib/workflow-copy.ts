@@ -6,6 +6,7 @@ type VenueBooking = {
   members: readonly unknown[];
   expectedMembers: number;
   artistFirst?: boolean;
+  companyFirst?: boolean;
 };
 
 export function venueNextStep(booking: VenueBooking) {
@@ -29,7 +30,9 @@ export function venueNextStep(booking: VenueBooking) {
         "Confirm only if everyone played. If the lineup changed, record who played and what changed.",
     };
   if (action === "sign")
-    return booking.artistFirst
+    return booking.companyFirst
+      ? { title: "Venue: sign first", detail: "Review and sign the terms. Stagebook sends requests after staff confirm who performed." }
+      : booking.artistFirst
       ? {
           title: "Venue: countersign",
           detail: "Review the agreements for the musicians who played.",

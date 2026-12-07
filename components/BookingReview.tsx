@@ -21,6 +21,7 @@ type Review = {
   template: { url: string };
   review: string;
   countersign?: boolean;
+  companyFirst?: boolean;
   terms?: Array<
     Pick<
       SignedContract,
@@ -193,6 +194,7 @@ export default function BookingReview({
               maxLength={300}
             />
           </label>
+          {review.companyFirst && <p>Signing requests go only to musicians recorded as having played, after the performance is confirmed.</p>}
           <label className="check">
             <input type="checkbox" name="accepted" required />I confirm these
             terms and sign on behalf of the venue.
@@ -202,7 +204,7 @@ export default function BookingReview({
               ? "Saving signature…"
               : review.countersign
                 ? "Countersign and send signed copies"
-                : "Confirm, sign and email artists"}
+                : review.companyFirst ? "Sign for the company" : "Confirm, sign and email artists"}
           </button>
         </form>
       )}

@@ -66,10 +66,10 @@ export function calendarAttendance(booking: CalendarBooking, today: string) {
         ? "Available on the performance date."
         : booking.members.some((member) => member.paymentId)
           ? "Attendance is locked after payment."
-          : booking.artistFirst && booking.approvedVersion === booking.version
+          : booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version
             ? "Attendance is locked after the venue signs."
             : booking.members.length > 0 && booking.members.every((member) => member.exceptionResolution)
               ? "Attendance is locked after the performance exceptions are resolved."
               : "";
-  return { reason, canConfirmAsAgreed: !reason && !booking.confirmedAt && booking.workflow.action === "confirm" };
+  return { reason, canConfirmAsAgreed: !reason && !booking.confirmedAt && (booking.workflow.action === "confirm" || Boolean(booking.companyFirst && booking.workflow.action === "sign")) };
 }

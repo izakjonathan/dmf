@@ -53,6 +53,7 @@ export type Booking = {
   contactPhone?: string;
   contactPrivacyAcknowledgement?: PrivacyAcknowledgement;
   artistFirst?: boolean;
+  companyFirst?: boolean;
   retentionArchived?: boolean;
   contractsVersion?: number;
   promotion?: { bio: string; photoUrl: string; website: string };
@@ -140,9 +141,9 @@ export function bookingRegistrationExpired(
     Number.isNaN(cutoff.getTime()) || now > cutoff.toISOString().slice(0, 10)
   );
 }
-export function signingDeadline(performanceDate: string) {
-  if (performanceDate > today()) return performanceDate;
-  const next = new Date(today() + "T12:00:00Z");
+export function signingDeadline(performanceDate: string, deferred = false) {
+  if (performanceDate > today() && !deferred) return performanceDate;
+  const next = new Date([performanceDate, today()].sort().at(-1) + "T12:00:00Z");
   next.setUTCDate(next.getUTCDate() + 7);
   return next.toISOString().slice(0, 10);
 }
@@ -162,6 +163,11 @@ export function pendingReason(
   if (member.exceptionResolution) return "Exception resolved";
   if (booking.confirmedAt && member.attendance === "absent")
     return "Artist absent";
+  if (booking.companyFirst) {
+    if (booking.approvedVersion !== booking.version) return "Company approval needed";
+    if (!booking.confirmedAt) return "Performance confirmation needed";
+    if (member.attendance !== "played") return "Performance issue";
+  }
   if (booking.artistFirst && booking.contractsVersion !== booking.version)
     return "Registration or contract details needed";
   if (!booking.artistFirst && booking.approvedVersion !== booking.version)
@@ -170,7 +176,7 @@ export function pendingReason(
     (item) =>
       item.id === member.contractId && item.bookingVersion === booking.version,
   );
-  if (!contract) return "Artist signature needed";
+  if (!contract) return booking.companyFirst ? "Awaiting signature" : "Artist signature needed";
   if (!booking.confirmedAt) return "Performance confirmation needed";
   if (!member.attendance) return "Attendance not recorded";
   if (member.attendance !== "played") return "Performance issue";
@@ -203,7 +209,7 @@ export function approveBooking(
   signing: (id: string) => { hash: string; url: string },
 ) {
   const booking = activeBooking(state, id);
-  if (booking.artistFirst)
+  if (booking.artistFirst && !booking.companyFirst)
     throw new Error(
       "Musicians sign first. Use the venue countersign review after the show.",
     );
@@ -218,7 +224,10 @@ export function issueBookingContracts(
   signing: (id: string) => { hash: string; url: string },
   organizerSigner = "",
 ) {
+
   const { id } = booking;
+  if (booking.companyFirst && !organizerSigner)
+    throw Error("The company must sign before contracts are released.");
   if (booking.members.some((m) => m.paymentId))
     throw Error("A paid booking cannot be approved again.");
   if (booking.approvedVersion === booking.version)
@@ -239,7 +248,7 @@ export function issueBookingContracts(
       returnBy: date.optional(),
     })
     .parse(input);
-  const returnBy = inputValues.returnBy || signingDeadline(booking.date);
+  const returnBy = inputValues.returnBy || signingDeadline(booking.date, booking.companyFirst);
   if (returnBy < today())
     throw Error("Choose a signing deadline of today or later.");
   const organizer = venueSchema.parse(state.venue);
@@ -297,36 +306,7 @@ export function issueBookingContracts(
       },
     };
     member.contractId = inviteId;
-    state.bookingMail ??= [];
-    state.bookingMail.push({
-      id: "contract:" + inviteId,
-      bookingId: id,
-      memberId: member.id,
-      to: member.email,
-      subject: "Contract to sign · " + booking.act + " · " + booking.date,
-      body:
-        "Please review and sign your contract for " +
-        organizer.name +
-        ".\n\n" +
-        booking.act +
-        " · " +
-        booking.date +
-        " · " +
-        performance.start +
-        "–" +
-        performance.end +
-        "\nFee: " +
-        money(inputValues.fee) +
-        "\nPayment due: " +
-        inputValues.dueOn +
-        "\n\n" +
-        credentials.url +
-        "\n\nSigning deadline: " +
-        returnBy,
-      kind: "contract",
-      status: "pending",
-      createdAt: at,
-    });
+    if (!booking.companyFirst) queueContractRequest(state, booking, invite, credentials.url);
     invites.push(invite);
   }
   state.invites.push(...invites);
@@ -340,8 +320,52 @@ export function issueBookingContracts(
       approvedAt: at,
     }),
   });
+  if (booking.companyFirst) releaseCompanyContracts(state, booking, signing);
   return booking;
 }
+
+function queueContractRequest(state: Workspace, booking: Booking, invite: Invite, url: string) {
+  const offer = invite.offer!;
+  const id = "contract:" + invite.id;
+  const mail = (state.bookingMail ??= []);
+  if (mail.some((item) => item.id === id)) return;
+  mail.push({
+    id,
+    bookingId: booking.id,
+    memberId: invite.memberId,
+    to: offer.performerEmail,
+    subject: "Contract to sign · " + booking.act + " · " + booking.date,
+    body: "Please review and sign your contract for " + offer.organizer.name +
+      ".\n\n" + booking.act + " · " + booking.date + " · " + offer.start + "–" + offer.end +
+      "\nFee: " + money(offer.fee) + "\nPayment due: " + offer.payOn +
+      "\n\n" + url + "\n\nSigning deadline: " + offer.returnBy,
+    kind: "contract",
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export function bookingSigningEligible(booking: Booking, memberId: string | undefined) {
+  return !booking.companyFirst || (
+    booking.approvedVersion === booking.version && Boolean(booking.confirmedAt) &&
+    booking.members.some((member) => member.id === memberId && member.attendance === "played" && !member.exceptionResolution)
+  );
+}
+
+export function releaseCompanyContracts(
+  state: Workspace,
+  booking: Booking,
+  signing: (id: string) => { hash: string; url: string },
+) {
+  if (!booking.companyFirst || !booking.confirmedAt || booking.approvedVersion !== booking.version) return;
+  for (const member of booking.members) {
+    if (!bookingSigningEligible(booking, member.id)) continue;
+    const invite = state.invites.find((i) => i.id === member.contractId && i.bookingVersion === booking.version);
+    if (!invite?.offer?.organizerSignedAt || invite.revoked || invite.signedAt || invite.offer.returnBy < today()) continue;
+    queueContractRequest(state, booking, invite, signing(invite.id).url);
+  }
+}
+
 export function reissueBookingContract(
   state: Workspace,
   bookingId: string,
@@ -356,7 +380,8 @@ export function reissueBookingContract(
   const previous = state.invites.find(
     (i) => i.id === member?.contractId && i.bookingVersion === booking.version,
   );
-  if (!member || !previous?.offer || previous.signedAt || member.paymentId)
+  if (!member || !previous?.offer || previous.signedAt || member.paymentId ||
+      !bookingSigningEligible(booking, member.id))
     throw Error("Only unsigned contracts can be reissued.");
   if (date.parse(returnBy) < today())
     throw Error("Choose a signing deadline of today or later.");
@@ -486,14 +511,16 @@ export function confirmBooking(state: Workspace, id: string, input: unknown) {
     booking.members.some(
       (member) =>
         (member.exceptionResolution ||
+          (booking.companyFirst && state.contracts?.some((contract) =>
+            contract.id === member.contractId && contract.bookingVersion === booking.version)) ||
           (booking.artistFirst &&
-            booking.approvedVersion === booking.version)) &&
+            !booking.companyFirst && booking.approvedVersion === booking.version)) &&
         value.members.find((m) => m.id === member.id)?.status !==
           member.attendance,
     )
   )
     throw Error(
-      "Attendance is locked after exception resolution or venue signature.",
+      "Attendance is locked after exception resolution or when a contract is fully signed.",
     );
   for (const member of booking.members)
     member.attendance = value.members.find((m) => m.id === member.id)!.status;
@@ -571,6 +598,17 @@ export function isCurrentBookingMail(mail: BookingMail, booking: Booking) {
 export function bookingContractStatus(state: Workspace, booking: Booking) {
   if (booking.cancelled) return "Cancelled";
   if (booking.sourceError) return "Booking sheet needs attention";
+  if (booking.companyFirst) {
+    if (booking.approvedVersion !== booking.version)
+      return booking.performance && booking.members.length === booking.expectedMembers && booking.fee
+        ? "Ready for company signature" : "Waiting for booking details";
+    if (!booking.confirmedAt) return "Company signed · Waiting for performance confirmation";
+    const played = booking.members.filter((member) => member.attendance === "played");
+    const signed = played.filter((member) => state.contracts?.some((c) =>
+      c.id === member.contractId && c.bookingVersion === booking.version)).length;
+    return !played.length ? "Performance exception needs review" :
+      signed === played.length ? "All performing musicians signed" : `Company signed · ${signed}/${played.length} musicians signed`;
+  }
   if (booking.artistFirst) {
     if (booking.approvedVersion === booking.version)
       return "All contracts signed";
@@ -649,7 +687,11 @@ export function bookingOverview(state: Workspace) {
         );
         const signatureStatus = contract
           ? "Signed"
-          : !invite
+          : booking.companyFirst && !bookingSigningEligible(booking, member.id)
+            ? booking.approvedVersion !== booking.version
+              ? "Awaiting company signature"
+              : booking.confirmedAt ? "Signing request not released" : "Held until performance is confirmed"
+            : !invite
             ? booking.artistFirst
               ? "Awaiting contract"
               : "Awaiting company signature"
@@ -832,7 +874,8 @@ export function bookingStage(state: Workspace, booking: Booking) {
     ).length,
     signatureTarget: targets.length,
     legacyApproval:
-      !booking.artistFirst && booking.approvedVersion !== booking.version,
+      (!booking.artistFirst || Boolean(booking.companyFirst)) && booking.approvedVersion !== booking.version,
+    companyFirst: booking.companyFirst,
     venueSigned:
       booking.approvedVersion === booking.version ||
       (Boolean(booking.confirmedAt) && targets.length === 0),

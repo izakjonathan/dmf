@@ -9,6 +9,7 @@ import {
   contractsForCountersign,
   countersignBooking,
   signingDeadline,
+  releaseCompanyContracts,
 } from "@/lib/bookings";
 import {
   date,
@@ -76,7 +77,8 @@ function reviewBooking(state: Workspace, id: string) {
   if (booking.approvedVersion === booking.version)
     return { booking, data: null, review: "" };
   let contracts;
-  if (booking.artistFirst) {
+  const countersign = Boolean(booking.artistFirst && !booking.companyFirst);
+  if (countersign) {
     try {
       contracts = contractsForCountersign(state, booking);
     } catch (error) {
@@ -105,11 +107,11 @@ function reviewBooking(state: Workspace, id: string) {
     performance: booking.performance,
     fee: booking.fee,
     dueOn: booking.dueOn,
-    returnBy: signingDeadline(booking.date),
+    returnBy: signingDeadline(booking.date, booking.companyFirst),
     organizer: venueSchema.parse(state.venue),
     members: booking.members
       .filter(
-        (member) => !booking.artistFirst || member.attendance === "played",
+        (member) => !countersign || member.attendance === "played",
       )
       .map((member) => ({
         id: member.id,
@@ -118,7 +120,8 @@ function reviewBooking(state: Workspace, id: string) {
         method: member.paymentType || booking.paymentType,
       })),
     template: contracts?.[0]?.offer.template ?? dmfTemplate,
-    countersign: Boolean(booking.artistFirst),
+    countersign,
+    companyFirst: Boolean(booking.companyFirst),
     terms: contracts?.map((contract) => ({
       offer: contract.offer,
       performer: contract.performer,
@@ -287,8 +290,10 @@ export async function POST(req: Request) {
         note: "",
         members: roster.map(({ id }) => ({ id, status: "played" })),
       });
+      releaseCompanyContracts(state, booking, bookingSigningCredentials);
       await writeState(state, { sheetBookingId: booking.id });
-      return json({ message: "Performance confirmed." });
+      return json({ message: booking.companyFirst && booking.approvedVersion === booking.version
+        ? "Performance confirmed. Eligible signing requests are queued." : "Performance confirmed." });
     }
     const { booking, data, review } = reviewBooking(state, input.id);
     if (!data) {
@@ -308,7 +313,7 @@ export async function POST(req: Request) {
         "The booking changed while you were reviewing it. Open the review again.",
         409,
       );
-    if (booking.artistFirst)
+    if (data.countersign)
       countersignBooking(state, booking, input.signer, bookingReceiptUrl);
     else
       approveBooking(
@@ -321,14 +326,16 @@ export async function POST(req: Request) {
       state,
       legacy ? undefined : { sheetBookingId: booking.id },
     );
+    if (booking.companyFirst && !booking.confirmedAt)
+      return json({ message: "Company signature saved. Signing requests will be released when staff confirm the performance." });
     const ids = new Set(
       booking.members
         .filter(
-          (member) => !booking.artistFirst || member.attendance === "played",
+          (member) => (!data.countersign && !booking.companyFirst) || member.attendance === "played",
         )
         .map(
           (member) =>
-            (booking.artistFirst ? "receipt:" : "contract:") +
+            (data.countersign ? "receipt:" : "contract:") +
             member.contractId,
         ),
     );
@@ -339,7 +346,7 @@ export async function POST(req: Request) {
           ids.has(mail.id) && mail.status === "sent",
       ).length;
       return json({
-        message: `Company signature saved. ${sent} of ${ids.size} ${booking.artistFirst ? "signed copies" : "requests"} sent by Google. Check Stagebook for individual email and signature status.`,
+        message: `Company signature saved. ${sent} of ${ids.size} ${data.countersign ? "signed copies" : "requests"} sent by Google. Check Stagebook for individual email and signature status.`,
       });
     } catch {
       return json({

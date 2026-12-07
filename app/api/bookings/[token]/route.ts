@@ -403,14 +403,14 @@ export async function POST(req: Request, context: Context) {
       booking.performance && booking.members.length === booking.expectedMembers;
     if (
       complete &&
-      booking.artistFirst &&
+      booking.artistFirst && !booking.companyFirst &&
       booking.fee &&
       venueSchema.safeParse(state.venue).success
     ) {
       issueBookingContracts(state, booking, booking, bookingSigningCredentials);
     } else if (
       complete &&
-      !booking.artistFirst &&
+      (!booking.artistFirst || booking.companyFirst) &&
       !state.bookingMail?.some(
         (m) =>
           m.id ===

@@ -11,6 +11,7 @@ type StageFacts = {
   signed: number;
   signatureTarget: number;
   legacyApproval: boolean;
+  companyFirst?: boolean;
   venueSigned: boolean;
   confirmed: boolean;
   canConfirm: boolean;
@@ -54,7 +55,9 @@ export function deriveBookingStage(f: StageFacts) {
     return { label: "Ready to sign", action: "sign" } as const;
   // Attendance and artist signatures are independent until countersigning.
   if (!f.confirmed && f.canConfirm) {
-    const reason = !f.issued
+    const reason = f.companyFirst
+      ? "Signing requests are released after confirmation"
+      : !f.issued
       ? "Signing requests not yet issued"
       : f.signed < f.signatureTarget
         ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
@@ -72,6 +75,10 @@ export function deriveBookingStage(f: StageFacts) {
       action: "issue",
       reason: "Signing requests need issuing.",
     } as const;
+  if (f.companyFirst && !f.confirmed)
+    return { label: "Booked", action: "none", reason: "Company signed. Signing requests are held until the performance is confirmed." } as const;
+  if (f.companyFirst && f.paymentStates.includes("Ready to pay"))
+    return { label: "Ready to pay", action: "pay" } as const;
   if (f.signed < f.signatureTarget) {
     if (f.mailIssue)
       return {

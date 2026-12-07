@@ -38,6 +38,7 @@ import {
   type Invite,
   type Workspace,
 } from "@/lib/model";
+import { bookingSigningEligible } from "@/lib/bookings";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
 
@@ -127,6 +128,7 @@ function activePaymentInvite(state: Workspace, id: string) {
       booking.cancelled ||
       booking.sourceError ||
       booking.approvedVersion !== booking.version ||
+      !bookingSigningEligible(booking, invite.memberId) ||
       invite.bookingVersion !== booking.version ||
       invite.signedAt ||
       !invite.offer ||

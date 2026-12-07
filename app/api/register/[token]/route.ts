@@ -24,7 +24,7 @@ import {
   type Invite,
   type SignedContract,
 } from "@/lib/model";
-import { bookingReceipt, bookingRegistrationClosed } from "@/lib/bookings";
+import { bookingReceipt, bookingRegistrationClosed, bookingSigningEligible } from "@/lib/bookings";
 type Context = { params: Promise<{ token: string }> };
 export const maxDuration = 60;
 function registrationOffer(invite: Invite) {
@@ -87,6 +87,8 @@ export async function GET(_req: Request, context: Context) {
           "This agreement was replaced or cancelled. Contact the venue for the current version.",
           409,
         );
+      if (!bookingSigningEligible(booking, invite.memberId))
+        throw new RequestError("This contract is not available until the venue confirms that you performed.", 409);
     }
     const offer = registrationOffer(invite);
     const { performerEmail, ...publicOffer } = offer ?? {};
@@ -142,6 +144,8 @@ export async function POST(req: Request, context: Context) {
           "This agreement was replaced or cancelled. Contact the venue for the current version.",
           409,
         );
+      if (!bookingSigningEligible(booking, invite.memberId))
+        throw new RequestError("This contract is not available until the venue confirms that you performed.", 409);
     }
     const offer = registrationOffer(invite);
     const body = await req.json();

@@ -235,7 +235,8 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   const members = booking.members.map((member) => ({
     ...member,
     attendanceLocked: Boolean(member.exceptionResolution ||
-      (booking.artistFirst && booking.approvedVersion === booking.version)),
+      (booking.companyFirst && member.signed) ||
+      (booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version)),
   }));
   useEffect(() => {
     dialog.current?.showModal();

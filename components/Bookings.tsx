@@ -324,14 +324,15 @@ export default function Bookings({
     ? bookings.filter((booking) => booking.id === focusBooking)
     : bookings;
   const obligations = scopedBookings.flatMap((booking) =>
-    booking.members.map((member) => ({
+    booking.companyFirst && (!booking.confirmedAt || booking.approvedVersion !== booking.version) ? [] :
+    booking.members.filter((member) => !booking.companyFirst || member.attendance === "played").map((member) => ({
       booking,
       member,
       key: booking.id + ":" + member.id,
     })),
   );
   const unregistered = scopedBookings
-    .filter((b) => !b.cancelled)
+    .filter((b) => !b.cancelled && !b.companyFirst)
     .map((b) => ({
       booking: b,
       missing: b.performance
@@ -501,7 +502,7 @@ export default function Bookings({
                   {booking.contractStatus}
                 </span>
                 {!booking.sourceError &&
-                  booking.artistFirst &&
+                  booking.artistFirst && !booking.companyFirst &&
                   booking.performance &&
                   booking.members.length === booking.expectedMembers &&
                   booking.fee > 0 &&
@@ -1239,7 +1240,8 @@ export default function Bookings({
                                             </form>
                                           </details>
                                         )}
-                                      {member.signingDeadline &&
+                                      {(!booking.companyFirst || (booking.confirmedAt && member.attendance === "played" && !member.exceptionResolution)) &&
+                                        member.signingDeadline &&
                                         ["Expired", "Revoked"].includes(
                                           member.signatureStatus,
                                         ) && (
@@ -1272,7 +1274,8 @@ export default function Bookings({
                                             </button>
                                           </form>
                                         )}
-                                      {member.signingDeadline &&
+                                      {(!booking.companyFirst || (booking.confirmedAt && member.attendance === "played" && !member.exceptionResolution)) &&
+                                        member.signingDeadline &&
                                         member.signingDeadline >= today() &&
                                         member.contractId &&
                                         !member.signed &&

@@ -24,6 +24,8 @@ import {
   reissueBookingContract,
   reopenBooking,
   bookingStage,
+  bookingSigningEligible,
+  releaseCompanyContracts,
   isCurrentBookingMail,
   confirmBooking,
   markBookingsPaid,
@@ -241,6 +243,7 @@ export async function POST(req: Request) {
           status: fact.result === "performed" ? "played" : "issue",
         })),
       });
+      releaseCompanyContracts(state, booking, bookingSigningCredentials);
       const saved = await writeState(state, {
         actor: "staff",
         sheetBookingId: booking.artistFirst ? booking.id : undefined,
@@ -384,13 +387,15 @@ export async function POST(req: Request) {
             !i.signedAt &&
             i.bookingVersion === booking?.version,
         );
+      if (booking && !bookingSigningEligible(booking, memberId))
+        throw new RequestError("The signing request is held until the company signs and the musician’s performance is confirmed.", 409);
       if (!invite || (invite.offer && invite.offer.returnBy < today()))
         throw Error("Reissue the contract to create an active signing link.");
       return json({ link: paymentSigningPath(invite) });
     }
     if (input.action === "issueContracts") {
       const booking = activeBooking(state, input.id || "");
-      if (!booking.artistFirst)
+      if (!booking.artistFirst || booking.companyFirst)
         throw new RequestError(
           "This booking uses the existing venue-first approval.",
         );
@@ -417,6 +422,8 @@ export async function POST(req: Request) {
     }
     if (input.action === "approve") {
       if (!input.id) throw Error("Choose a booking.");
+      if (activeBooking(state, input.id).companyFirst)
+        throw new RequestError("Review and sign the current terms from the booking’s signing page.", 409);
       approveBooking(state, input.id, input.data, bookingSigningCredentials);
     }
     const rowChecks = new Set<string>();
@@ -490,6 +497,7 @@ export async function POST(req: Request) {
           note: "",
           members: booking.members.map((m) => ({ id: m.id, status: "played" })),
         });
+        releaseCompanyContracts(state, booking, bookingSigningCredentials);
       }
     }
     if (input.action === "attendance") {
@@ -497,6 +505,7 @@ export async function POST(req: Request) {
       const booking = activeBooking(state, input.id);
       if (booking.artistFirst) rowChecks.add(booking.id);
       confirmBooking(state, input.id, input.data);
+      releaseCompanyContracts(state, booking, bookingSigningCredentials);
     }
     if (input.action === "paid") {
       const data = paidSchema.parse(input.data);
@@ -565,6 +574,7 @@ export async function POST(req: Request) {
         mail.status !== "failed" ||
         !booking ||
         mail.kind === "verification" ||
+        (mail.kind === "contract" && !bookingSigningEligible(booking, mail.memberId)) ||
         !isCurrentBookingMail(mail, booking)
       )
         throw Error(

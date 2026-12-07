@@ -12,6 +12,10 @@ const payments = bookings.slice(
   bookings.indexOf("export function pendingReason("),
   bookings.indexOf("export const approvalSchema"),
 );
+const eligibility = bookings.slice(
+  bookings.indexOf("export function bookingSigningEligible("),
+  bookings.indexOf("export function releaseCompanyContracts("),
+);
 const model = source("../lib/model.ts");
 const tariffs = model.slice(
   model.indexOf("export function tariff("),
@@ -21,6 +25,7 @@ const shared =
   tariffs +
   source("../lib/booking-stage.ts") +
   payments +
+  eligibility +
   stage.replaceAll("isCurrentBookingMail", "currentBookingMail");
 const compiled = ts.transpile(
   shared.replaceAll("export function", "function"),

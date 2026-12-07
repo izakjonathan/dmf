@@ -760,6 +760,62 @@ test("booking API completes registration, signatures, attendance and payment wit
     privacy.privacyNoticeVersion,
   );
   assert.equal(state.invites.length, 0);
+  assert.equal(booking.companyFirst, true);
+  const existingArtistFirstState = structuredClone(state);
+  for (const person of [contact, musician]) {
+    const registered = await artist.POST(post({
+      action: "register", privacyAcknowledged: "on",
+      profile: { ...person, preferredPaymentType: "Bank transfer" },
+    }), sharedContext);
+    assert.equal(registered.status, 200);
+  }
+  assert.equal(state.invites.length, 0);
+  assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
+  const unsignedCompanyBooking = structuredClone(state);
+  const reviewEarlyAttendance = await (await sheetApproval.POST(sheetPost("attendanceReview"))).json();
+  assert.equal((await sheetApproval.POST(sheetPost("attendance", {
+    review: reviewEarlyAttendance.review, signer: "Night Employee", accepted: true,
+  }))).status, 200);
+  assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
+  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
+  state = unsignedCompanyBooking;
+  const companyReview = await (await sheetApproval.POST(sheetPost("review"))).json();
+  assert.equal(companyReview.companyFirst, true);
+  assert.equal(companyReview.countersign, false);
+  assert.equal((await sheetApproval.POST(sheetPost("sign", {
+    review: companyReview.review, signer: "Venue Owner", accepted: true,
+  }))).status, 200);
+  assert.equal(state.invites.length, 2);
+  assert.ok(state.invites.every((i) => i.offer?.organizerSignedAt));
+  assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
+  assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
+  const held = state.invites.map((i) => ({ params: Promise.resolve({ token: hash("sign:" + i.id) }) }));
+  assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[0])).status, 409);
+  const [presentMember, absentMember] = state.bookings![0].members;
+  const confirmCompanyShow = () => owner.POST(post({
+    action: "attendance", id: bookingId,
+    data: { by: "Night Employee", note: "One musician did not play",
+      members: [{ id: presentMember.id, status: "played" }, { id: absentMember.id, status: "absent" }] },
+  }));
+  assert.equal((await confirmCompanyShow()).status, 200);
+  assert.equal((await confirmCompanyShow()).status, 200);
+  const companyRequests = state.bookingMail!.filter((mail) => mail.kind === "contract");
+  assert.equal(companyRequests.length, 1);
+  assert.equal(companyRequests[0].memberId, presentMember.id);
+  assert.equal(bookingModel.bookingOverview(state)[0].members[0].status, "Awaiting signature");
+  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
+  assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
+  assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 409);
+  assert.equal((await signing.POST(post({
+    email: contact.email, signature: { name: contact.name, accepted: "on", version: model.dmfTemplate.version },
+  }), held[0])).status, 200);
+  assert.deepEqual(bookingModel.bookingOverview(state)[0].members.map(m => m.status), ["Ready to pay", "Artist absent"]);
+  assert.equal(state.payments.length, historyCount);
+
+  // The unmarked, pre-change booking must still use musician-first signing.
+  state = existingArtistFirstState;
+  delete state.bookings![0].companyFirst;
+  google.emails.splice(1);
   for (const [index, person] of [contact, musician].entries()) {
     const registered = await artist.POST(
       post({

@@ -301,10 +301,10 @@ function rowsFor(state) {
     const contract = (state.contracts || []).find(c=>c.id===m.contractId && c.bookingVersion===b.version);
     const payment = (state.payments || []).find(p=>p.id===m.paymentId && !p.voidReason);
     const status = pendingReason(state,b,m);
-    bookingPayments.push([b.id,b.date,b.act,m.name,m.email,(payment?.amount ?? contract?.offer.fee ?? b.fee)/100,
+    if (!b.companyFirst || bookingSigningEligible(b,m.id)) bookingPayments.push([b.id,b.date,b.act,m.name,m.email,(payment?.amount ?? contract?.offer.fee ?? b.fee)/100,
       payment?.paymentType || contract?.offer.paymentType || m.paymentType || b.paymentType,b.dueOn,status,payment?.id || ""]);
   }
-  for (const b of state.bookings || []) if (!b.cancelled && b.performance) {
+  for (const b of state.bookings || []) if (!b.cancelled && b.performance && !b.companyFirst) {
     for (let i=b.members.length; i<b.expectedMembers; i++)
       bookingPayments.push([b.id,b.date,b.act,"Unregistered musician","",b.fee ? b.fee/100 : "","",b.dueOn,
         b.sourceError ? "Booking sheet needs attention" : "Registration needed",""]);
@@ -556,8 +556,10 @@ function reviewAndSendBookingContracts() {
       "\n\n"+musicians+"\n\nDMF contract: "+details.template.url+
       (details.countersign
         ? "\n\nEnter your full name and choose OK to countersign these terms for the venue and email each musician a signed copy."
-        : "\n\nEnter your full name and choose OK to sign for the venue and email each artist a signing request.");
-    const answer = ui.prompt("Confirm, sign and send contracts",terms,ui.ButtonSet.OK_CANCEL);
+        : details.companyFirst
+          ? "\n\nEnter your full name to sign for the venue. Stagebook sends requests only after the performance is confirmed."
+          : "\n\nEnter your full name and choose OK to sign for the venue and email each artist a signing request.");
+    const answer = ui.prompt(details.companyFirst ? "Sign for the company" : "Confirm, sign and send contracts",terms,ui.ButtonSet.OK_CANCEL);
     if (answer.getSelectedButton() !== ui.Button.OK) return;
     const signer = answer.getResponseText().trim();
     if (signer.length < 2 || signer.length > 300) throw Error("Enter the venue signer’s full name.");
@@ -979,7 +981,10 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
     }
     if (!booking) {
       booking = {...input,paymentType:"Bank transfer",id,version:1,members:[],sourceSignature,sourceVersion:1};
-      if (workflow || requireCurrentLayout) booking.artistFirst = true;
+      if (workflow || requireCurrentLayout) {
+        booking.artistFirst = true;
+        booking.companyFirst = true;
+      }
       state.bookings.push(booking);
     } else if (bookingSourceSignature(booking.sourceSignature,modern) !== sourceSignature) {
       if (booking.members.some(member => member.paymentId)) {
@@ -1026,7 +1031,8 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
           "Complete the act details, schedule, lineup and promotion information using your private band contact link:\n"+contactUrl+
           "\n\nForward this musician registration link to EVERY performing musician, and submit your own details too if you are playing:\n"+url+
           "\n\nEach musician can register directly before playing. "+
-          (booking.artistFirst ? "When registration is complete, each musician will receive a contract to sign." :
+          (booking.companyFirst ? "After the company signs and staff confirm the performance, each musician who played will receive a contract to sign." :
+            booking.artistFirst ? "When registration is complete, each musician will receive a contract to sign." :
             "The venue will approve the agreement and send individual contracts.")+"\n\nQuestions: "+state.venue.email});
     }
     if (feeChanged) queueBookerTariffWarning(state,booking,props);
@@ -1056,6 +1062,15 @@ function writeBookingState(book,state,audit) {
 function sheetBookingContractStatus(state,b) {
   if (b.cancelled) return "Cancelled";
   if (b.sourceError) return "Booking sheet needs attention";
+  if (b.companyFirst) {
+    if (b.approvedVersion!==b.version)
+      return b.performance && b.members.length===b.expectedMembers && b.fee ? "Ready for company signature" : "Waiting for booking details";
+    if (!b.confirmedAt) return "Company signed · Waiting for performance confirmation";
+    const played=b.members.filter(member=>member.attendance==="played");
+    const signed=played.filter(member=>(state.contracts || []).some(c=>c.id===member.contractId && c.bookingVersion===b.version)).length;
+    return !played.length ? "Performance exception needs review" :
+      signed===played.length ? "All performing musicians signed" : "Company signed · "+signed+"/"+played.length+" musicians signed";
+  }
   if (b.artistFirst) {
     if (b.approvedVersion===b.version) return "All contracts signed";
     if (b.contractsVersion!==b.version) {
@@ -1106,6 +1121,7 @@ function queueBookingReminders(state,props) {
         body:"Every performing musician must register before playing. "+booking.members.length+" of "+booking.expectedMembers+" are registered. Share the musician link:\nhttps://dmf-eta.vercel.app/b/"+bookingHmac("stagebook-booking:"+booking.id,props)+"\n\nComplete the schedule using your private link:\n"+bookingContactUrl(booking,props)});
     } else {
       for (const member of booking.members) {
+        if (!bookingSigningEligible(booking, member.id)) continue;
         const invite = state.invites.find(i=>i.id===member.contractId && !i.revoked && !i.signedAt);
         if (!invite || invite.offer.returnBy < day) continue;
         const previous = state.bookingMail.filter(m=>m.bookingId===booking.id && m.memberId===member.id && ["contract","reminder"].includes(m.kind)).pop();
@@ -1152,11 +1168,13 @@ function processBookingMail(book,state,props) {
       mail.status="superseded"; mail.error="Booking changed. Approval reminder is no longer needed."; continue;
     }
     if (mail.kind==="reminder" && mail.memberId) {
+      if (!bookingSigningEligible(booking, mail.memberId)) continue;
       const member = booking.members.find(m=>m.id===mail.memberId);
       const invite = member && state.invites.find(i=>i.id===member.contractId && !i.revoked && !i.signedAt && i.bookingVersion===booking.version);
       if (!invite || (invite.offer && invite.offer.returnBy < day)) { mail.status="superseded"; mail.error="Signature no longer needed."; continue; }
     }
     if (mail.kind==="contract") {
+      if (!bookingSigningEligible(booking, mail.memberId)) continue;
       const invite = state.invites.find(i=>i.id===mail.id.slice(9));
       if (!invite || invite.revoked || invite.signedAt || invite.bookingVersion!==booking.version || (invite.offer && invite.offer.returnBy < day)) { mail.status="superseded"; mail.error="Agreement is no longer awaiting signature."; continue; }
     }
@@ -2155,11 +2173,13 @@ function deriveBookingStage(f) {
         return { label: "Ready to sign", action: "sign" };
     // Attendance and artist signatures are independent until countersigning.
     if (!f.confirmed && f.canConfirm) {
-        const reason = !f.issued
-            ? "Signing requests not yet issued"
-            : f.signed < f.signatureTarget
-                ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
-                : undefined;
+        const reason = f.companyFirst
+            ? "Signing requests are released after confirmation"
+            : !f.issued
+                ? "Signing requests not yet issued"
+                : f.signed < f.signatureTarget
+                    ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
+                    : undefined;
         return {
             label: "Ready to confirm",
             action: "confirm",
@@ -2173,6 +2193,10 @@ function deriveBookingStage(f) {
             action: "issue",
             reason: "Signing requests need issuing.",
         };
+    if (f.companyFirst && !f.confirmed)
+        return { label: "Booked", action: "none", reason: "Company signed. Signing requests are held until the performance is confirmed." };
+    if (f.companyFirst && f.paymentStates.includes("Ready to pay"))
+        return { label: "Ready to pay", action: "pay" };
     if (f.signed < f.signatureTarget) {
         if (f.mailIssue)
             return {
@@ -2217,13 +2241,21 @@ function pendingReason(state, booking, member) {
         return "Exception resolved";
     if (booking.confirmedAt && member.attendance === "absent")
         return "Artist absent";
+    if (booking.companyFirst) {
+        if (booking.approvedVersion !== booking.version)
+            return "Company approval needed";
+        if (!booking.confirmedAt)
+            return "Performance confirmation needed";
+        if (member.attendance !== "played")
+            return "Performance issue";
+    }
     if (booking.artistFirst && booking.contractsVersion !== booking.version)
         return "Registration or contract details needed";
     if (!booking.artistFirst && booking.approvedVersion !== booking.version)
         return "Company approval needed";
     const contract = state.contracts?.find((item) => item.id === member.contractId && item.bookingVersion === booking.version);
     if (!contract)
-        return "Artist signature needed";
+        return booking.companyFirst ? "Awaiting signature" : "Artist signature needed";
     if (!booking.confirmedAt)
         return "Performance confirmation needed";
     if (!member.attendance)
@@ -2239,6 +2271,10 @@ function pendingReason(state, booking, member) {
     }, false))
         return "Manual payment needs reconciliation";
     return "Ready to pay";
+}
+function bookingSigningEligible(booking, memberId) {
+    return !booking.companyFirst || (booking.approvedVersion === booking.version && Boolean(booking.confirmedAt) &&
+        booking.members.some((member) => member.id === memberId && member.attendance === "played" && !member.exceptionResolution));
 }
 function bookingStage(state, booking) {
     const mail = (state.bookingMail || []).filter((m) => m.bookingId === booking.id && currentBookingMail(m, booking));
@@ -2273,7 +2309,8 @@ function bookingStage(state, booking) {
         issued: bookingRegistrationClosed(booking),
         signed: targets.filter((member) => state.contracts?.some((c) => c.id === member.contractId && c.bookingVersion === booking.version)).length,
         signatureTarget: targets.length,
-        legacyApproval: !booking.artistFirst && booking.approvedVersion !== booking.version,
+        legacyApproval: (!booking.artistFirst || Boolean(booking.companyFirst)) && booking.approvedVersion !== booking.version,
+        companyFirst: booking.companyFirst,
         venueSigned: booking.approvedVersion === booking.version ||
             (Boolean(booking.confirmedAt) && targets.length === 0),
         confirmed: Boolean(booking.confirmedAt),
