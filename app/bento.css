@@ -200,69 +200,9 @@
     }
   }
 
-  /* One shared surface per act. Rules and ink colors replace detached tiles. */
-  .calendar-acts { gap: 10px; padding-block-start: 8px; }
-  .calendar-acts .calendar-act {
-    --calendar-inset: clamp(13px, 2.5vw, 23px);
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: var(--calendar-card-radius);
-    background: var(--paper);
-  }
-  .calendar-act .calendar-act-title {
-    gap: 6px;
-    padding: 13px var(--calendar-inset) 12px;
-    background: transparent;
-  }
-  .calendar-act-title h3 {
-    color: var(--ink);
-    font-size: clamp(24px, 4vw, 43px);
-    line-height: 1.05;
-    letter-spacing: -.045em;
-  }
-  .calendar-act-title h3:focus-visible { outline-offset: -1px; }
-  .calendar-act .calendar-schedule {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px 12px;
-    align-items: center;
-    margin: 0;
-    padding: 10px var(--calendar-inset);
-    border-block: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
-    background: color-mix(in srgb, var(--surface) 36%, var(--paper));
-  }
-  .calendar-act .calendar-stage-time dd {
-    margin-top: 3px;
-    color: var(--accent);
-    font-size: clamp(18px, 3.9vw, 30px);
-    line-height: 1.1;
-    letter-spacing: -.05em;
-  }
-  .calendar-act .calendar-setup {
-    gap: 5px 12px;
-    padding-inline-start: 10px;
-    border-inline-start: 1px solid var(--rule);
-  }
-  .calendar-setup dd { color: var(--ink); }
-  .calendar-act .calendar-act-information {
-    gap: 10px 20px;
-    padding: 11px var(--calendar-inset) 13px;
-  }
-  .calendar-lineup h4 { color: var(--ink); }
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
   .workspace-shell .running-index .booking-queue-row:hover { color: var(--card-ink); }
   .registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) { color: var(--poster-type); }
-  .calendar-act .calendar-notes {
-    margin: 0;
-    padding: 10px var(--calendar-inset) 12px;
-    border-radius: 0;
-    border-block-start: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
-    background: transparent;
-  }
-  .calendar-act .calendar-act-action {
-    margin: 0;
-    padding: 7px var(--calendar-inset);
-  }
-  .calendar-act .calendar-act-action > button { border-radius: 999px; }
 
   .running-index .editorial-queue-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tile-gap); }
   .editorial-queue :is(.editorial-queue-lane, .editorial-queue-results, .booking-queue-empty) {
@@ -383,9 +323,6 @@
 
   @media (min-width: 640px) {
     .calendar-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .calendar-act .calendar-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .calendar-act .calendar-setup > div { display: grid; }
-    .calendar-act .calendar-act-information:has(.calendar-bio) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
   }
   @media (min-width: 900px) {
     /* Keep a short desktop calendar two-up until a date is expanded. */
@@ -413,7 +350,6 @@
     .sign-in .press-artwork { min-height: min(450px, 70dvh); }
   }
   @media (max-width: 649px) {
-    .calendar-setup > div { display: grid; }
     .bento-masthead { margin-block-end: 28px; }
     .workspace-shell .desk-heading { font-size: clamp(40px, 10.5vw, 62px); }
   }

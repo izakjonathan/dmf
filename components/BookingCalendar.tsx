@@ -167,47 +167,37 @@ function CalendarAct({ booking, date, onOpen }: {
       <header className="calendar-act-title">
         <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
         <div className="calendar-act-meta">
-          <span className="calendar-genre">{schedule?.genre || "Performance"}</span>
+          <p className="calendar-stage-time" aria-label="On-stage times">
+            {schedule?.start && schedule?.end ? <>
+              <span>{schedule.start}–{schedule.end}</span>{overnight && <small>next day</small>}
+            </> : schedule?.start ? <>From {schedule.start} <small>end pending</small></>
+              : schedule?.end ? <>Until {schedule.end} <small>start pending</small></>
+                : "Set times pending"}
+          </p>
           <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
         </div>
       </header>
 
-      <section className="calendar-schedule" aria-label="Schedule">
-        <dl className="calendar-stage-time">
-          <div><dt>On stage</dt><dd>{schedule?.start && schedule?.end ? <>
-            <span>{schedule.start}</span>–<span>{schedule.end}</span>{overnight && <small>Ends next day</small>}
-          </> : <>
-            {schedule?.start ? <>From {schedule.start}</> : schedule?.end ? <>Until {schedule.end}</> : pending}
-            {(schedule?.start || schedule?.end) && <small>{schedule.start ? "End" : "Start"} time pending</small>}
-          </>}</dd></div>
-        </dl>
-        <dl className="calendar-setup">
+      <details className="calendar-act-details">
+        <summary>Details <span className="calendar-chevron" aria-hidden="true" /></summary>
+        <dl className="calendar-act-facts">
           <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
           <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
             ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
+          <div><dt>Lineup</dt><dd>
+            {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}
+            <span className="calendar-lineup-names">{musicians.length ? musicians.join(", ") : "No names registered yet."}</span>
+          </dd></div>
+          {schedule?.genre?.trim() && <div><dt>Genre</dt><dd>{schedule.genre}</dd></div>}
+          {booking.promotion?.bio?.trim() && <div><dt>About</dt><dd>{booking.promotion.bio}</dd></div>}
+          {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {recorded && !reason && <div><dt>Attendance</dt><dd className="calendar-confirmed">
+            Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
+          </dd></div>}
         </dl>
-      </section>
-
-      <div className="calendar-act-information">
-        <div className="calendar-lineup">
-          <h4>Lineup <span>· {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}</span></h4>
-          {musicians.length ? <ul>
-            {musicians.map((name, index) => <li key={index}>{name}</li>)}
-          </ul> : <p>No names registered yet.</p>}
-        </div>
-        {booking.promotion?.bio?.trim() && <div className="calendar-bio">
-          <h4>About the act</h4>
-          <p>{booking.promotion.bio}</p>
-        </div>}
-      </div>
-      {notes.length ? <dl className="calendar-notes">
-        {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl> : null}
+      </details>
 
       {!reason && <footer className="calendar-act-action">
-        {recorded && <p className="calendar-confirmed">
-          Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
-        </p>}
         <button type="button" className={recorded ? "secondary" : "action-primary"}
           onClick={(event) => onOpen(event.currentTarget)}>{title}</button>
       </footer>}
