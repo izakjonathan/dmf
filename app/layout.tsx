@@ -13,6 +13,7 @@ import "./typography.css";
 import "./new-dock.css";
 import "./honorarium-report.css";
 import "./bento.css";
+import "./show-workspace.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:

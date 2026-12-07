@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { calendarAttendance, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
+import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
 
 const employeeKey = "stagebook-employee";
@@ -178,8 +179,6 @@ function CalendarAct({ booking, date, time, onOpen }: {
   const schedule = booking.performance;
   const { reason } = calendarAttendance(booking, date);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const overnight = schedule?.start && schedule?.end && schedule.end < schedule.start;
-  const musicians = booking.members.map(({ name }) => name).filter(Boolean);
   const notes = [
     { label: "Special requests", value: schedule?.requests },
     { label: "Technical notes", value: schedule?.technicalNotes },
@@ -189,48 +188,38 @@ function CalendarAct({ booking, date, time, onOpen }: {
   const label = booking.cancelled ? "Cancelled" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
     : booking.date < date ? "Past set" : calendarSpotlight([booking], time)?.label || "Today’s running order";
   return (
-    <article id={"calendar-act-" + booking.id} className="calendar-act"
+    <article id={"calendar-act-" + booking.id} className="calendar-act show-poster"
       aria-labelledby={"calendar-title-" + booking.id}>
       <header className="calendar-act-title">
         <p>{label}</p>
         <h3 id={"calendar-title-" + booking.id} tabIndex={-1}
-          data-name-size={booking.act.length > 30 ? "long" : booking.act.length > 12 ? "medium" : undefined}>{booking.act}</h3>
+          data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
       </header>
-      <dl className="calendar-lead-timing">
-        <div><dt>Get-in</dt><dd>{schedule?.getIn || "Not set"}</dd></div>
-        <div><dt>On stage</dt><dd>{schedule?.start || "Not set"}</dd></div>
-        <div><dt>Curtain{overnight && <small> · next day</small>}</dt><dd>{schedule?.end || "Not set"}</dd></div>
-      </dl>
-      <div className="calendar-act-controls">
+      <ShowTiming show={schedule} />
+      <ShowFacts booking={booking} />
+      <div className="calendar-lead-footer">
+        <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
+          ? "Soundcheck " + schedule.soundcheckTime
+          : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
+        {notes.length > 0 && <>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
+            aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
+            Set notes <span className="calendar-chevron" aria-hidden="true" />
+          </button>
+        </>}
+      </div>
+      {notes.length > 0 && <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
+        <dl className="calendar-act-facts">
+          {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+      </div>}
+      <div className="calendar-act-controls show-action-row" data-has-action={!reason || undefined}>
         {!reason && <button type="button" className="action-primary"
           onClick={(event) => onOpen(event.currentTarget)}>{title}<WorkspaceIcon name="arrow" /></button>}
         {booking.workflow.action !== "confirm" || recorded
           ? <span className="calendar-lead-status booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
-          : !reason && <span className="sr-only">{booking.workflow.label}</span>}
-        <div className="calendar-lead-footer">
-          <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
-            ? "Soundcheck " + schedule.soundcheckTime
-            : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
-          <span aria-hidden="true">·</span>
-          <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
-            aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
-            Lineup &amp; notes <span className="calendar-chevron" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
-        <dl className="calendar-act-facts">
-          <div><dt>Lineup</dt><dd>
-            {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}
-            <span className="calendar-lineup-names">{musicians.length ? musicians.join(", ") : "No names registered yet."}</span>
-          </dd></div>
-          {schedule?.genre?.trim() && <div><dt>Genre</dt><dd>{schedule.genre}</dd></div>}
-          {booking.promotion?.bio?.trim() && <div><dt>About</dt><dd>{booking.promotion.bio}</dd></div>}
-          {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          {recorded && !reason && <div><dt>Attendance</dt><dd className="calendar-confirmed">
-            Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
-          </dd></div>}
-        </dl>
+          : null}
       </div>
     </article>
   );
@@ -293,12 +282,12 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
     void submit({ by, note: "", members: members.map(({ id }) => ({ id, status: "played" })) });
   }
   return (
-    <dialog ref={dialog} className="dialog calendar-dialog" aria-labelledby="calendar-confirm-title"
+    <dialog ref={dialog} className="dialog calendar-dialog show-dialog" aria-labelledby="calendar-confirm-title"
       onCancel={(event) => { event.preventDefault(); if (!submitting.current) onClose(); }}>
       <div className="dialog-inner">
         <button type="button" className="action-icon close" aria-label="Close confirmation"
           disabled={busy} onClick={onClose}><WorkspaceIcon name="close" /></button>
-        <header className="calendar-dialog-heading">
+        <header className="calendar-dialog-heading show-dialog-heading">
           <h2 ref={heading} tabIndex={-1} autoFocus id="calendar-confirm-title">{dialogTitle}</h2>
           <p className="calendar-dialog-act">{booking.act}</p>
         </header>

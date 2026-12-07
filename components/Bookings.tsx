@@ -12,6 +12,7 @@ import {
   type Booking,
   type BookingMail,
 } from "@/lib/bookings";
+import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
@@ -559,6 +560,7 @@ export default function Bookings({
                       });
                     }}
                   >
+                    <p className="show-create-heading">New booking</p>
                     <div className="grid">
                       <label>
                         Performance date
@@ -785,6 +787,9 @@ export default function Bookings({
           {datesVisible && !focusBooking && !viewDate && (
             <ul className="booking-day-list">
               {days.map((date) => {
+                const parsed = new Date(date + "T00:00:00Z");
+                const valid = Number.isFinite(parsed.getTime());
+                const label = valid ? dateHeading.format(parsed) : "Date not set";
                 const acts = bookings.filter((b) => b.date === date);
                 return (
                   <li key={date}>
@@ -793,8 +798,12 @@ export default function Bookings({
                       aria-expanded={false}
                       onClick={() => chooseDate(date)}
                     >
+                      {valid ? <time className="booking-date-stub" dateTime={date} aria-label={label}>
+                        <b aria-hidden="true">{date.slice(8, 10)}</b>
+                        <span aria-hidden="true">{shortMonth.format(parsed)}</span>
+                      </time> : <span className="booking-date-stub"><span>TBD</span></span>}
                       <span>
-                        <strong>{bookingDate(date)}</strong>
+                        <strong>{label}</strong>
                         <span className="booking-day-acts">
                           {acts.map((b) => (
                             <span key={b.id}>{b.act}</span>
@@ -924,46 +933,15 @@ export default function Bookings({
 
                             </>
                           ) : <div className="booking-act-overview">
-                            <div className="booking-act-heading">
-                              <h3>{booking.act}</h3>
-                              <span
-                                className="booking-status"
-                                data-action={booking.workflow.action}
-                              >
-                                {booking.workflow.label}
-                              </span>
+                            <div className="booking-show-summary show-poster">
+                              <p className="running-kicker">{bookingDate(booking.date)}</p>
+                              <h3 data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
+                              <ShowTiming show={booking.performance} />
+                              <ShowFacts booking={booking} />
+                              <div className="booking-show-status">
+                                <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
+                              </div>
                             </div>
-                            <dl className="booking-act-facts">
-                              <div>
-                                <dt>Set time</dt>
-                                <dd>
-                                  {booking.performance
-                                    ? `${booking.performance.start}–${booking.performance.end}`
-                                    : "Pending"}
-                                  {booking.performance &&
-                                    booking.performance.end <
-                                      booking.performance.start && (
-                                      <small>Ends next day</small>
-                                    )}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>Lineup</dt>
-                                <dd>
-                                  {booking.members.length}/
-                                  {booking.expectedMembers}{" "}
-                                  <small>registered</small>
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>Sets</dt>
-                                <dd>
-                                  {booking.performance
-                                    ? `${booking.performance.sets} × ${booking.performance.minutesPerSet} min`
-                                    : "Pending"}
-                                </dd>
-                              </div>
-                            </dl>
                             {showBookingHandoff(booking) && (
                               <BookingHandoff
                                 booking={booking}

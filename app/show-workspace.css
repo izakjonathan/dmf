@@ -1,0 +1,198 @@
+@media screen {
+  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) {
+    --show-lime: var(--sb-poster, #d6fd3e);
+    --show-ink: var(--sb-poster-text, #0c0b10);
+    --show-display: "Calendar Anton", Impact, "Arial Narrow", sans-serif;
+    --calendar-display: var(--show-display);
+    --show-dark: #18171c;
+    --show-dark-raised: #24232b;
+    --show-dark-ink: var(--sb-canvas-text, #f7f7f7);
+    --show-dark-muted: var(--sb-canvas-muted, #bcbcbc);
+  }
+  .workspace-shell .show-poster {
+    --ink: var(--show-ink);
+    --muted: color-mix(in srgb, var(--ink) 76%, transparent);
+    --rule: color-mix(in srgb, var(--ink) 25%, transparent);
+    --accent: var(--ink);
+    --surface: transparent;
+    --signal-ink: #fff;
+    --signal-hover: color-mix(in srgb, var(--ink) 84%, var(--show-lime));
+    background: var(--show-lime);
+    color: var(--ink);
+  }
+  .show-poster .booking-status[data-action] { color: var(--ink); background: transparent; }
+  .show-poster .booking-status[data-action="details"] { color: #55131e; }
+
+  .show-facts {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px clamp(13px, 4vw, 29px);
+    min-width: 0; margin: 0; padding-block-start: 13px;
+    border-block-start: 1px solid var(--rule);
+  }
+  .show-facts > div { min-width: 0; }
+  .show-facts dt { margin-block-end: 4px; font-size: 11px; font-weight: 650; color: var(--muted); }
+  .show-facts dd { margin: 0; font: 400 clamp(15px, 4vw, 20px)/1.15 var(--show-display); overflow-wrap: anywhere; }
+  .show-facts dd small { display: block; margin-top: 3px; font: 500 12px/1.35 var(--sans); color: var(--muted); }
+  .show-facts .show-about { font: 500 13px/1.4 var(--sans); white-space: pre-wrap; }
+
+  .calendar-act > :is(.show-facts, .calendar-lead-footer, .calendar-act-details, .show-action-row) { grid-column: 1 / -1; }
+  .workspace-shell .calendar-act .show-action-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px; margin-block: 4px 2px; min-width: 0;
+  }
+  .workspace-shell .show-action-row[data-has-action]:has(.calendar-lead-status) {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  }
+  .workspace-shell .show-action-row[data-has-action]:has(.calendar-lead-status) > * {
+    min-width: 0; width: 100%; min-height: 44px; margin: 0; padding: 6px 8px;
+    justify-content: center; gap: 4px; text-align: center;
+    font: 700 clamp(11px, 2.95vw, 13px)/1.18 var(--sans); overflow-wrap: anywhere;
+  }
+  .show-action-row .calendar-lead-status { display: flex; align-items: center; }
+  .show-action-row[data-has-action]:has(.calendar-lead-status) .action-primary svg { display: none; }
+  .calendar-act .calendar-lead-footer { min-height: 37px; padding-block: 2px; }
+  @media (min-width: 900px) {
+    .workspace-shell .calendar-act .show-timing { grid-column: 1 / -1; }
+    .workspace-shell .calendar-act .show-action-row { grid-row: auto; margin-block-start: 4px; }
+    .workspace-shell .calendar-act .show-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  /* Same dark shells/date type as Calendar, but use lime for the selected record, not every queue row. */
+  .workspace-shell .bookings-screen .booking-masthead-search input[type="search"] {
+    background: var(--show-dark-raised); color: var(--show-dark-ink); color-scheme: dark;
+    border-color: #37353f; border-radius: 999px;
+  }
+  .workspace-shell .bookings-screen .booking-masthead-search svg,
+  .workspace-shell .bookings-screen .booking-masthead-search input::placeholder { color: var(--show-dark-muted); }
+  .workspace-shell .bookings-screen .booking-masthead .desk-heading {
+    font: 400 clamp(36px, 7vw, 72px)/1 var(--show-display);
+    letter-spacing: -.025em; text-transform: uppercase;
+  }
+  .workspace-shell .bookings-screen .booking-create > form { border-radius: 22px; }
+  .workspace-shell .bookings-screen .show-create-heading {
+    margin: 0 0 15px; padding-block-end: 10px; border-bottom: 1px solid var(--rule);
+    font: 400 25px/1.05 var(--show-display); text-transform: uppercase; color: var(--show-lime);
+  }
+  .workspace-shell .bookings-screen .booking-create > summary {
+    background: var(--show-lime); color: var(--show-ink); border: 0; font-weight: 700;
+  }
+  .workspace-shell .bookings-screen .editorial-queue :is(.editorial-queue-lane,.editorial-queue-results),
+  .workspace-shell .bookings-screen :is(.booking-options, .booking-create > form, .booking-day-list > li, .booking-act-card, .performance-work, .booking-details, .booking-staff-access),
+  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-more {
+    --ink: var(--show-dark-ink); --muted: var(--show-dark-muted);
+    --card-ink: var(--show-dark-ink); --card-muted: var(--show-dark-muted);
+    --surface: var(--show-dark-raised); --paper: var(--show-dark);
+    --background: var(--show-dark); --rule: #37353f; --field-edge: #74727b;
+    --accent: var(--show-lime); --accent-tint: #303725;
+    --signal-ink: var(--show-ink); --signal-hover: color-mix(in srgb, var(--show-lime) 85%, white);
+    --success: #cbe4ab; --warning: #efb775; --danger: #ffb1ba;
+    background: var(--show-dark); color: var(--ink); border-color: var(--rule); color-scheme: dark;
+  }
+  .workspace-shell .bookings-screen .editorial-queue :is(.editorial-queue-lane, .editorial-queue-results) {
+    padding: clamp(13px, 2.7vw, 22px); border-radius: 24px;
+  }
+  .workspace-shell .bookings-screen .running-index .editorial-queue .editorial-queue-heading {
+    color: var(--ink); font: 400 clamp(21px, 3.8vw, 35px)/1 var(--show-display);
+    text-transform: uppercase; letter-spacing: .005em; align-items: center; gap: 12px;
+  }
+  .bookings-screen .editorial-queue-heading > span {
+    display: grid; place-items: center; min-width: 23px; min-height: 23px; border-radius: 99px;
+    padding: 2px 6px; background: var(--show-dark-raised); color: var(--show-lime);
+    font: 700 11px/1 var(--sans); letter-spacing: 0;
+  }
+  .workspace-shell .bookings-screen .editorial-queue .booking-queue-row {
+    background: var(--show-dark-raised); color: var(--ink); border: 1px solid transparent; border-radius: 15px;
+  }
+  .workspace-shell .bookings-screen .editorial-queue .booking-queue-row:hover,
+  .workspace-shell .bookings-screen .editorial-queue .booking-queue-row[aria-current] {
+    background: #303725; border-color: var(--show-lime); color: var(--ink);
+  }
+  .bookings-screen .booking-date-stub {
+    display: grid; align-content: center; justify-items: center;
+    gap: 4px; min-width: 42px; background: transparent;
+  }
+  .workspace-shell .bookings-screen .booking-date-stub b { font: 400 28px/.95 var(--show-display); color: var(--show-lime); letter-spacing: -.015em; }
+  .workspace-shell .bookings-screen .booking-date-stub span { color: var(--muted); font: 650 10px/1.1 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+  .bookings-screen .booking-day-summary { display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .bookings-screen .booking-day-summary .booking-day-acts { color: var(--muted); }
+  .workspace-shell .bookings-screen .desk-detail { border: 0; background: transparent; color: var(--show-dark-ink); }
+  .workspace-shell .bookings-screen .booking-act-overview { padding: 0; }
+  .bookings-screen .booking-act-overview > :is(.booking-handoff, .booking-act-next) { margin: 0 15px 12px; }
+  .workspace-shell .bookings-screen .booking-act-card.performance-record { background: transparent; }
+  .workspace-shell .bookings-screen .performance-overview {
+    grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-start: 0;
+  }
+  .workspace-shell .bookings-screen .performance-back { color: var(--show-dark-muted); }
+  .workspace-shell .bookings-screen .performance-back:hover { color: var(--show-lime); }
+  .workspace-shell .bookings-screen .performance-heading.show-poster { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
+  .workspace-shell .bookings-screen .show-poster {
+    border-radius: clamp(24px, 7.3vw, 36px);
+    padding: clamp(17px, 4.5vw, 29px); gap: 0; min-width: 0;
+  }
+  .workspace-shell .bookings-screen .show-poster :is(h1,h2,h3) {
+    max-width: none; margin: 6px 0 0;
+    font: 400 clamp(35px, 10vw, 72px)/1.02 var(--show-display);
+    color: var(--ink); letter-spacing: -.022em; text-transform: uppercase; overflow-wrap: anywhere;
+  }
+  .workspace-shell .bookings-screen .show-poster :is(h1,h2,h3)[data-name-size="long"] { font-size: clamp(29px, 8vw, 58px); }
+  .bookings-screen .show-poster > :is(time, .running-kicker) {
+    margin: 0; color: var(--ink); font: 750 11px/1.3 var(--sans);
+    letter-spacing: .09em; text-transform: uppercase;
+  }
+  .bookings-screen .show-poster .show-facts { margin-block-start: 0; }
+  .bookings-screen .booking-show-status { margin-block-start: 15px; }
+  .bookings-screen .booking-show-status .booking-status { display: inline-flex; border: 1px solid currentColor; border-radius: 999px; }
+  .workspace-shell .bookings-screen .performance-work { padding: 16px; border: 0; border-radius: 22px; }
+  .workspace-shell .bookings-screen .performance-work > .button { width: fit-content; }
+  .workspace-shell .bookings-screen .performance-record > .booking-details { border-radius: 22px; overflow: clip; }
+  .workspace-shell .bookings-screen .performance-record > .booking-details > summary { padding-inline: 16px; border: 0; }
+  .workspace-shell .bookings-screen .performance-record > .booking-details > .act-card-body { padding-inline: 16px; }
+
+  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-dock {
+    --muted: #c4c4c4; --ink: #f7f7f7;
+  }
+  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-dock > [aria-current="page"] {
+    background: var(--show-lime); color: var(--show-ink);
+  }
+  @media (max-width: 599px) {
+    .workspace-shell:has(.bookings-screen) .workspace-dock {
+      --paper: #1d1d25; --rule: #272731; padding: 5px; min-height: 59px; gap: 1px;
+    }
+    .workspace-shell:has(.bookings-screen) .workspace-dock > .workspace-nav-button {
+      font-size: clamp(10px, 2.85vw, 12px); font-weight: 650; min-height: 46px; padding: 0 2px;
+    }
+    .workspace-shell:has(.bookings-screen) .workspace-dock svg { display: none; }
+  }
+
+  /* Bright dialog masthead, dark form body. Browser modal/focus behavior stays native. */
+  .workspace-shell .dialog.show-dialog {
+    --ink: var(--show-dark-ink); --muted: var(--show-dark-muted);
+    --card-ink: var(--show-dark-ink); --card-muted: var(--show-dark-muted);
+    --paper: var(--show-dark); --background: var(--show-dark);
+    --surface: var(--show-dark-raised); --rule: #37353f; --field-edge: #74727b;
+    --accent: var(--show-lime); --signal-ink: var(--show-ink);
+    --signal-hover: color-mix(in srgb, var(--show-lime) 85%, white);
+    --danger: #ffb1ba;
+    background: var(--show-dark); color: var(--ink); color-scheme: dark;
+    border: 1px solid var(--rule); border-radius: 26px;
+  }
+  .workspace-shell .show-dialog .dialog-inner { --dialog-pad: clamp(17px, 5vw, 27px); padding: var(--dialog-pad); }
+  .workspace-shell .show-dialog .show-dialog-heading {
+    margin: calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad)) 16px;
+    padding: var(--dialog-pad) calc(var(--dialog-pad) + 35px) var(--dialog-pad) var(--dialog-pad);
+    background: var(--show-lime); color: var(--show-ink);
+  }
+  .workspace-shell .show-dialog .show-dialog-heading h2 {
+    color: inherit; font: 400 clamp(25px, 7vw, 38px)/1.05 var(--show-display);
+    letter-spacing: -.01em; text-transform: uppercase; overflow-wrap: anywhere;
+  }
+  .workspace-shell .show-dialog .show-dialog-heading p { color: inherit; }
+  .workspace-shell .show-dialog .dialog-inner .close { background: var(--show-ink); color: #fff; top: 10px; right: 10px; }
+  .workspace-shell :is(.show-dialog, .bookings-screen) :is(
+    input:not([type="checkbox"], [type="radio"], [type="submit"]), textarea, select
+  ) { color-scheme: dark; }
+  .workspace-shell .show-dialog :is(input, select, textarea) { font-size: 16px; }
+  .workspace-shell .show-dialog .dialog-inner .close { border-radius: 50%; }
+  .workspace-shell .show-dialog :is(.calendar-dialog-actions, .calendar-exceptions) { margin-block-start: 13px; }
+  .workspace-shell .show-dialog .error { background: #3d2029; color: #ffced2; }
+}
