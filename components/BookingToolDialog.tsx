@@ -15,7 +15,7 @@ export function BookingToolDialog({ tool, act, busy, onClose, children }: {
   tool: BookingTool;
   act: string;
   busy: boolean;
-  onClose: () => void;
+  onClose: (pointer: boolean) => void;
   children: ReactNode;
 }) {
   const headingId = useId();
@@ -32,10 +32,10 @@ export function BookingToolDialog({ tool, act, busy, onClose, children }: {
     <dialog ref={dialog} className="dialog show-dialog booking-tool-dialog" aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
-        if (!busy) onClose();
+        if (!busy) onClose(false);
       }}>
       <div className="dialog-inner">
-        <button type="button" className="action-icon close" aria-label="Close pop-up" disabled={busy} onClick={onClose}>
+        <button type="button" className="action-icon close" aria-label="Close pop-up" disabled={busy} onClick={(event) => onClose(event.detail > 0)}>
           <WorkspaceIcon name="close" />
         </button>
         <header className="show-dialog-heading">

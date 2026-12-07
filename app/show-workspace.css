@@ -180,9 +180,27 @@
     font: 650 clamp(11px, 3.2vw, 14px)/1.16 var(--sans);
     text-wrap: balance; overflow-wrap: anywhere;
   }
-  .workspace-shell .bookings-screen .booking-tool-button:is(:hover, :focus-visible) {
-    background: var(--show-dark-raised); border-color: var(--show-lime);
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-shell .bookings-screen .booking-tool-button:hover {
+      background: var(--show-dark-raised); border-color: #565460;
+    }
   }
+  .workspace-shell .bookings-screen :is(.booking-tool-button, .booking-act-disclosure > summary):focus-visible {
+    outline: 2px solid #e3e1eb; outline-offset: -3px;
+  }
+  .workspace-shell .bookings-screen :is(.booking-tool-button, .booking-act-disclosure > summary)[data-pointer-return]:focus {
+    outline: none;
+  }
+  .booking-act-expanded { display: grid; padding: 8px 0 3px; }
+  .booking-act-disclosure:not([open]) > .booking-act-expanded { display: none; }
+  .workspace-shell .bookings-screen .booking-act-expanded .show-poster h3 {
+    font-size: clamp(29px, 8.2vw, 58px);
+  }
+  .workspace-shell .bookings-screen .booking-act-expanded .show-poster h3[data-name-size="long"] {
+    font-size: clamp(24px, 6.7vw, 48px);
+  }
+  .bookings-screen .booking-day-body > .booking-act-disclosure { margin-block-end: 2px; }
+
   .booking-mail-marker { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 99px; background: #efb775; }
 
   .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-dock {
@@ -245,6 +263,7 @@
     max-block-size: calc(var(--booking-tool-height) - 2px);
   }
   .workspace-shell .booking-tool-dialog .show-dialog-heading { margin: 0; flex: 0 0 auto; }
+  .workspace-shell .booking-tool-dialog .show-dialog-heading h2[tabindex="-1"]:focus { outline: none; }
   .booking-tool-dialog .show-dialog-heading p {
     margin: 6px 0 0; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -255,6 +274,31 @@
     overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
   }
   .booking-tool-content > :is(p, .booking-form, .booking-member-list, .booking-progress) { margin: 0; }
+  .booking-tool-summary { color: var(--muted); font-size: 13px; }
+  .booking-tool-secondary {
+    border-block-start: 1px solid var(--rule);
+  }
+  .booking-tool-secondary:not([open]) > :not(summary) { display: none; }
+  .booking-tool-secondary > summary {
+    cursor: pointer; min-height: 44px; padding-block: 12px;
+    color: var(--ink); font-size: 13px; font-weight: 650;
+  }
+  .booking-task-list { display: grid; gap: 8px; }
+  .booking-task {
+    display: grid; gap: 8px; min-width: 0;
+    padding: 12px; border-radius: 14px; background: var(--show-dark-raised);
+  }
+  .booking-task :is(p, form, details) { margin: 0; }
+  .booking-task > .booking-form { padding-top: 0; border-top: 0; }
+  .booking-task > form label { margin-bottom: 8px; }
+  .booking-tool-content > .invite-row {
+    align-items: start; gap: 10px;
+    padding: 12px; border: 0; border-radius: 14px; background: var(--show-dark-raised);
+  }
+  .booking-tool-content .invite-row > button { flex-shrink: 0; }
+  .booking-tool-content .booking-correction-form > .action-primary {
+    width: 100%; margin-top: 4px; background: var(--show-lime); color: var(--show-ink); border-color: var(--show-lime);
+  }
   .booking-tool-content > .booking-form { padding-block-start: 10px; }
   .booking-tool-content .booking-form > summary { margin: 0; padding: 11px 0; min-height: 44px; }
   .booking-tool-content .booking-correction-form { border: 0; padding: 0; }
