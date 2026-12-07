@@ -1,0 +1,108 @@
+/* Swiss type on the original Stagebook interface.
+   Screen only: the official contract and print layouts keep their original type. */
+@media screen {
+  :root {
+    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --display: var(--sans);
+    --mono: var(--sans);
+    --type-section: clamp(48px, 5vw, 64px);
+    --type-body: 16px;
+  }
+
+  body,
+  .desk-page-description,
+  .sign-in .auth-intro,
+  .registration-intro .lead,
+  .night-shift > header > p {
+    font-family: var(--sans);
+    font-size: var(--type-body);
+    font-weight: 400;
+    line-height: 1.32;
+    letter-spacing: -.015em;
+  }
+
+  h1,
+  h2,
+  .workspace-shell .desk-heading,
+  .sign-in .auth-title,
+  .registration-intro h1,
+  .night-shift > header h1,
+  .bookings-screen .performance-heading :is(h1, h2),
+  .running-index :is(.booking-queue-head h2, .running-waiting h2),
+  .desk-record-title,
+  .desk-placeholder h2,
+  .studio-heading h2 {
+    font-family: var(--sans);
+    font-size: var(--type-section);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+  }
+
+  .brand {
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.035em;
+  }
+
+  .running-index .booking-queue-row h3 {
+    font-family: var(--sans);
+    font-size: clamp(18px, 2.1vw, 27px);
+    font-weight: 400;
+    line-height: 1.13;
+    letter-spacing: -.025em;
+  }
+
+  :where(.workspace-shell, .gate, .night-shift) :is(button, .button, label, summary),
+  .workspace-shell :is(.action-primary, .secondary, .action-danger),
+  .workspace-shell .booking-command-bar .booking-create > summary,
+  .workspace-shell form button:is([type="submit"], :not([type])):not([class]) {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  :where(.workspace-shell, .gate, .night-shift) :is(
+    input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea
+  ),
+  .studio-color input.studio-hex {
+    font-family: var(--sans);
+    font-size: 16px;
+    letter-spacing: -.015em;
+  }
+
+  :where(.workspace-shell, .gate, .night-shift) :is(.fine, small, .eyebrow, .desk-kicker),
+  .workspace-shell .workspace-dock > .workspace-nav-button,
+  .workspace-shell .desk-heading-tabs > button,
+  .workspace-shell .payment-tabs > button,
+  .workspace-venue,
+  .press-label,
+  .press-artwork-index,
+  .bookings-screen .running-kicker,
+  .running-index :is(.booking-queue-head h2, .running-waiting h2) > span,
+  .running-index .booking-date-stub span,
+  .running-index .booking-queue-row .booking-queue-note,
+  .bookings-screen .performance-heading > time {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+
+  .running-index .booking-date-stub b,
+  .bookings-screen .performance-heading > time b {
+    font-weight: 400;
+  }
+}
+
+@media screen and (max-width: 759px) {
+  :root {
+    --type-section: clamp(36px, 7vw, 42px);
+    --type-body: 15px;
+  }
+}

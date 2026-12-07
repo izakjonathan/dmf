@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-variable.woff2") format("woff2");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --public-gutter: clamp(20px, 5vw, 78px);
 }
@@ -439,7 +447,7 @@ label small {
 
 .error {
   border-color: currentColor;
-  color: var(--sb-danger, var(--sw-danger));
+  color: var(--sb-danger, #ffc5b2);
 }
 
 .contracts-footer {
@@ -493,7 +501,7 @@ label small {
 }
 
 .dialog::backdrop {
-  background: color-mix(in srgb, var(--sb-overlay, var(--sw-overlay)) 73.333%, transparent);
+  background: color-mix(in srgb, var(--sb-overlay, #000000) 73.333%, transparent);
 }
 
 .dialog-inner {
@@ -1186,7 +1194,7 @@ input[type="time"]::-webkit-date-and-time-value {
   border-radius: 14px;
   background: var(--booking-card);
   color: var(--ink);
-  box-shadow: 0 10px 32px color-mix(in srgb, var(--sb-shadow, var(--sw-shadow)) 13.333%, transparent);
+  box-shadow: 0 10px 32px color-mix(in srgb, var(--sb-shadow, #000000) 13.333%, transparent);
 }
 
 .booking-options > :is(button, a) {
@@ -1476,8 +1484,8 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .bookings-screen .error {
   color: var(--danger);
-  background: var(--sb-error-panel, var(--sw-error-panel));
-  border-color: var(--sb-error-line, var(--sw-error-line));
+  background: var(--sb-error-panel, #4a214e);
+  border-color: var(--sb-error-line, #b46591);
 }
 
 .workflow-hint {

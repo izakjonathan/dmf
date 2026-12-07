@@ -1,5 +1,5 @@
 /* Actions in the venue workspace. Tabs and record rows keep their own styles.
-   A filled action is for the next step, outlined for alternatives, quiet for utilities. */
+   Green is for the next step, outlined for alternatives, quiet for utilities. */
 .workspace-shell {
   --action-radius: 999px;
 }

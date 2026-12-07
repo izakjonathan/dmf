@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { today } from "@/lib/model";
-import { ColorModeButton } from "./ColorModeButton";
 import { ViewportTheme } from "./ViewportTheme";
 import { WorkflowHint } from "./WorkflowHint";
 import { Brand } from "./WorkspaceChrome";
@@ -92,7 +91,7 @@ export default function NightShift({ token }: { token: string }) {
   return (
     <main className="gate-inner booking-workspace night-shift">
       <ViewportTheme />
-      <div className="night-brand"><Brand /><ColorModeButton /></div>
+      <div className="night-brand"><Brand /></div>
       <header className="press-heading">
         <h1>Night overview</h1>
         {night && <p>{night.day.split("-").reverse().join("/")}</p>}

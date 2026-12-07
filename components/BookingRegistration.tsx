@@ -7,7 +7,6 @@ import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";
 import { Brand } from "./WorkspaceChrome";
-import { ColorModeButton } from "./ColorModeButton";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { WorkflowHint } from "./WorkflowHint";
@@ -183,7 +182,6 @@ export default function BookingRegistration({ token }: { token: string }) {
         <div className="gate-inner">
           <header>
             <Brand />
-            <ColorModeButton />
           </header>
           <h1>
             {!details

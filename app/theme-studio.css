@@ -1,19 +1,19 @@
 /* Keep the editor recoverable even during an unreadable draft. The swatch
    preview and pages behind it still use the real, editable palette. */
 .workspace-shell .studio-dialog {
-  --background: var(--sw-canvas);
-  --paper: var(--sw-panel);
-  --surface: var(--sw-raised);
-  --ink: var(--sw-text);
-  --muted: var(--sw-muted);
-  --rule: var(--sw-line);
-  --field-edge: var(--sw-field);
-  --accent: var(--sw-accent);
-  --signal-ink: var(--sw-action-text);
-  --signal-hover: var(--sw-action-hover);
-  --danger: var(--sw-danger);
-  --success: var(--sw-success);
-  --warning: var(--sw-warning);
+  --background: #251e2f;
+  --paper: #302638;
+  --surface: #3a2f46;
+  --ink: #f0def6;
+  --muted: #cbbbbf;
+  --rule: #675370;
+  --field-edge: #a58bab;
+  --accent: #ffbaaa;
+  --signal-ink: #382135;
+  --signal-hover: #ffd2be;
+  --danger: #ffafbd;
+  --success: #c8dfb5;
+  --warning: #ffd593;
   color: var(--ink);
   width: min(590px, calc(100% - 24px));
   max-height: min(760px, calc(100dvh - 26px));

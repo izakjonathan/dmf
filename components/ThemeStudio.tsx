@@ -9,7 +9,6 @@ import {
   publishSchema,
   themeColors,
   themeGroups,
-  type ColorMode,
   type Palette,
   type ThemeColor,
   type ThemeSnapshot,
@@ -24,7 +23,6 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
   const [live, setLive] = useState<LivePalette>();
   const [draft, setDraft] = useState<Palette>({});
   const [hexText, setHexText] = useState<Palette>({});
-  const [previewMode, setPreviewMode] = useState<ColorMode>(() => typeof document !== "undefined" && (document.documentElement.dataset.colorMode ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark" ? "dark" : "light");
   const [preview, setPreview] = useState<"venue" | "public">("venue");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -118,7 +116,7 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
   }
 
   const previewStyle = Object.fromEntries(
-    themeColors.map(([key]) => [`--preview-${key}`, colorFor(draft, key, previewMode)]),
+    themeColors.map(([key]) => [`--preview-${key}`, colorFor(draft, key, preview)]),
   ) as CSSProperties;
   return (
     <dialog
@@ -155,10 +153,6 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
           <div className="studio-view-switch" aria-label="Preview surface" role="group">
             <button type="button" className="action-quiet" aria-pressed={preview === "venue"} onClick={() => setPreview("venue")}>Venue</button>
             <button type="button" className="action-quiet" aria-pressed={preview === "public"} onClick={() => setPreview("public")}>Guest links</button>
-            <label className="studio-mode">Preview mode <select value={previewMode} onChange={(event) => setPreviewMode(event.target.value === "dark" ? "dark" : "light")}>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select></label>
           </div>
           <div className="studio-sample" style={previewStyle} aria-hidden="true">
             <div className="studio-sample-chrome" />
@@ -183,11 +177,11 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
               <fieldset disabled={busy !== null}>
                 <legend className="sr-only">{title}</legend>
                 {colors.map(([key, label]) => {
-                  const value = hexText[key] ?? colorFor(draft, key, previewMode);
+                  const value = hexText[key] ?? colorFor(draft, key, preview);
                   return (
                     <div className="studio-color" key={key}>
                       <label htmlFor={`studio-${key}`}>{label}</label>
-                      <input id={`studio-${key}`} type="color" value={colorFor(draft, key, previewMode)}
+                      <input id={`studio-${key}`} type="color" value={colorFor(draft, key, preview)}
                         onChange={(event) => change(key, event.target.value)} />
                       <input className="studio-hex" type="text" maxLength={7} spellCheck={false} autoComplete="off"
                         aria-label={`${label} hex`} aria-invalid={!colorPattern.test(value) || undefined}

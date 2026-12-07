@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { paletteCss, paletteSchema, type Palette } from "@/lib/theme";
 
 export const paletteEvent = "stagebook:palette";
-const channelName = "stagebook-ui-studio-v2";
+const channelName = "stagebook-ui-studio";
 let epoch = 0;
 let publishedLocallyAt = 0;
 
@@ -52,7 +52,7 @@ export function ThemeRuntime() {
       pending = true;
       const version = epoch;
       try {
-        const response = await fetch("/theme.css?v=2", { cache: "no-cache", signal: controller.signal });
+        const response = await fetch("/theme.css", { cache: "no-cache", signal: controller.signal });
         if (!response.ok || !response.headers.get("content-type")?.startsWith("text/css")) return;
         const css = await response.text();
         if (!controller.signal.aborted && version === epoch) installCss(css);

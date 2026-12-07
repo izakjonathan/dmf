@@ -24,7 +24,6 @@ import {
 
 import Bookings from "./Bookings";
 import { deskUrl, useWorkspace } from "./useWorkspace";
-import { ColorModeButton } from "./ColorModeButton";
 import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ViewportTheme } from "./ViewportTheme";
@@ -372,7 +371,7 @@ export default function Dashboard() {
     return (
       <main className="gate sign-in">
         <ViewportTheme />
-        <div className="sign-in-masthead"><Brand /><ColorModeButton /></div>
+        <div className="sign-in-masthead"><Brand /></div>
         <PressArtwork />
         <div className="gate-inner">
           <p className="press-label">Venue workspace</p>
@@ -534,13 +533,6 @@ export default function Dashboard() {
     <div className="shell workspace-shell">
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      <header className="swiss-masthead">
-        <div className="swiss-masthead-inner">
-          <span className="swiss-identity">Stagebook<span aria-hidden="true"> / </span></span>
-          <span className="swiss-venue">{data.venue?.name || "Your venue"}</span>
-          <ColorModeButton />
-        </div>
-      </header>
       <nav className="workspace-nav workspace-dock" aria-label="Workspace">
         {pages.map(navButton)}
         <button type="button" className="workspace-nav-button workspace-more-toggle"
