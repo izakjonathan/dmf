@@ -7,6 +7,7 @@ type Gate = "connect" | "setup" | "login";
 type DeskResponse = ({ mode: "app" } & WorkspaceView) | { mode: Gate };
 type Snapshot = WorkspaceView & { checkedAt: number };
 const refreshAfterMs = 30_000;
+const busyRetryDelayMs = 1_500;
 
 export function useWorkspace(onGate: (gate: Gate) => void) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -40,15 +41,27 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     const version = ++generation.current;
     const run = async () => {
       try {
-        const response = await fetch(deskUrl, { cache: "no-store" });
-        const result = await response.json() as DeskResponse & { error?: string };
-        if (version !== generation.current) return;
-        if (!response.ok) throw Error(result.error || "Could not open Stagebook. Try again.");
-        if (result.mode === "app") accept(result);
-        else if (result.mode === "connect" || result.mode === "login" || result.mode === "setup") {
-          clear();
-          onGate(result.mode);
-        } else throw Error("Could not open Stagebook. Try again.");
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const response = await fetch(deskUrl, { cache: "no-store" });
+          const result = await response.json() as DeskResponse & { error?: string; code?: string };
+          if (version !== generation.current) return;
+          if (!response.ok) {
+            // Read only: a temporarily locked Sheet should not strand the user at the gate.
+            // Booking saves, mail sends and all other mutations are never retried here.
+            if (attempt === 0 && response.status === 409 && result.code === "WORKSPACE_BUSY") {
+              await new Promise<void>((resolve) => setTimeout(resolve, busyRetryDelayMs));
+              if (version !== generation.current) return;
+              continue;
+            }
+            throw Error(result.error || "Could not open Stagebook. Try again.");
+          }
+          if (result.mode === "app") accept(result);
+          else if (result.mode === "connect" || result.mode === "login" || result.mode === "setup") {
+            clear();
+            onGate(result.mode);
+          } else throw Error("Could not open Stagebook. Try again.");
+          return;
+        }
       } catch (error) {
         if (version === generation.current) throw error;
       } finally {

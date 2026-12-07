@@ -34,6 +34,7 @@ export class RequestError extends Error {
   constructor(
     message: string,
     readonly status = 400,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -54,7 +55,7 @@ export function fail(error: unknown) {
   if (error instanceof ZodError)
     return json({ error: error.issues[0]?.message }, 400);
   if (error instanceof RequestError)
-    return json({ error: error.message }, error.status);
+    return json({ error: error.message, ...(error.code && { code: error.code }) }, error.status);
   return json(
     {
       error:
@@ -101,6 +102,7 @@ export async function sheets(action: string, data: object = {}) {
     throw new RequestError(
       "Stagebook is syncing. Wait a moment, then try again.",
       409,
+      "WORKSPACE_BUSY",
     );
   if (result.error === "CONFLICT")
     throw new RequestError(
