@@ -82,7 +82,7 @@
   .workspace-shell .workspace-dock > :focus-visible { outline-color: var(--ink); }
   /* Card interiors have their own contrast context, including native fields
      and controls. The page and the gaps between cards remain true black. */
-  :where(.calendar-day-title, .calendar-day[open], .calendar-cue, .workspace-dock, .workspace-more, .dialog,
+  :where(.workspace-dock, .workspace-more, .dialog,
     .editorial-queue-lane, .editorial-queue-results, .editorial-queue > .booking-queue-empty,
     .desk-detail, .content > .panel, .stat, .payment-booking, .payment-history-tools, .payment-row,
     .booking-options, .booking-create > form, .booking-day-list > li, .booking-staff-access,
@@ -154,7 +154,6 @@
   .workspace-shell:has(.calendar-page) .bento-masthead { margin-block-end: 10px; }
   .workspace-shell .calendar-page .desk-page-heading { margin-block-end: clamp(14px, 2.5vw, 21px); }
   .workspace-shell .calendar-page .desk-heading { font-size: clamp(37px, 6vw, 62px); }
-  .calendar-page { --calendar-card-radius: 17px; }
   .workspace-shell:has(.calendar-page) .workspace-dock {
     --paper: #161616;
     --rule: #373737;
@@ -164,55 +163,7 @@
     --accent: #f7f7f7;
     --signal-ink: #161616;
   }
-  .calendar-period + .calendar-period { margin-block-start: clamp(20px, 3vw, 30px); }
-  .calendar-period-title { margin-block-end: 8px; color: var(--ink); font-size: 14px; }
-  .calendar-days { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .calendar-period[data-period="today"] .calendar-days { grid-template-columns: minmax(0, 1fr); }
-  .calendar-days > :is(:only-child, [open], [data-dated="false"]) { grid-column: 1 / -1; }
-  .calendar-period .calendar-day,
-  .calendar-period[data-period="today"] .calendar-day { border: 0; background: transparent; }
-  .calendar-period .calendar-day[open] {
-    background: var(--paper);
-    border-radius: var(--calendar-card-radius);
-  }
-  .calendar-day .calendar-day-title {
-    --tile-ink: var(--ink);
-    grid-template-columns: 39px minmax(0, 1fr) 26px;
-    min-height: 64px;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: var(--calendar-card-radius);
-    background: var(--paper);
-  }
-  .calendar-day:not([open]) .calendar-day-title { height: 100%; }
-  .calendar-day .calendar-day-title:not(:has(time)) { grid-template-columns: minmax(0, 1fr) 26px; }
-  .calendar-period[data-period="today"] .calendar-day-title { --tile-ink: var(--accent); }
-  .calendar-period[data-period="past"] .calendar-day-title { --tile-ink: var(--ink); }
-  .calendar-day .calendar-date-stamp,
-  .calendar-period[data-period="today"] .calendar-date-stamp {
-    width: auto;
-    min-height: 0;
-    padding: 0;
-    color: var(--tile-ink);
-    background: none;
-  }
-  .calendar-date-stamp b { font-size: 29px; letter-spacing: -.06em; }
-  .calendar-date-stamp span { margin-top: 1px; }
-  .calendar-day-copy { gap: 3px; }
-  .calendar-day-date { font-size: 15px; }
-  .calendar-day-meta { gap: 1px 9px; }
-  .calendar-disclosure {
-    inline-size: 26px; block-size: 26px;
-    border-radius: 50%; color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
-  }
-  .calendar-day[open] .calendar-disclosure { background: var(--tile-ink); color: var(--signal-ink); }
-  @media (hover: hover) {
-    .calendar-day:not([open]) .calendar-day-title:hover { background: var(--surface); }
-    .calendar-period[data-period="today"] .calendar-day:not([open]) .calendar-day-title:hover {
-      background: var(--surface);
-    }
-  }
+
 
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
   .workspace-shell .running-index .booking-queue-row:hover { color: var(--card-ink); }
@@ -335,9 +286,6 @@
   .registration .registration-content .panel { padding: var(--tile-pad); }
   .night-shift > header { padding: var(--tile-pad); background: var(--poster); border-radius: var(--tile-radius); }
 
-  @media (min-width: 640px) {
-    .calendar-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
   @media (min-width: 900px) {
     .running-index .editorial-queue-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
     .editorial-queue-grid .editorial-queue-lane { grid-column: span 2; }
@@ -364,7 +312,7 @@
     .workspace-shell .payment-desk-command .payment-tabs { grid-column: 1; justify-self: start; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .calendar-day-title, .workspace-dock > .workspace-nav-button {
+    .workspace-dock > .workspace-nav-button {
       transition: background-color 140ms ease, color 140ms ease;
     }
   }

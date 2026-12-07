@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { calendarAttendance, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, type CalendarBooking } from "@/lib/calendar-view";
+import { calendarAttendance, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
 
 const employeeKey = "stagebook-employee";
 const dayMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const cueDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const shortWeekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
-const pending = "Not set";
 
 export default function BookingCalendar({
   snapshot,
@@ -26,9 +23,6 @@ export default function BookingCalendar({
 }) {
   const [{ date, time }, setClock] = useState(() => calendarClock());
   const days = calendarDays(snapshot.bookings, date);
-  const todaysActs = days.find((day) => day.date === date)?.acts || [];
-  const spotlight = calendarSpotlight(todaysActs, time);
-  const next = spotlight ? null : calendarNextSet(days, date, time);
   const [allPast, setAllPast] = useState(false);
   const sections = [
     { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
@@ -59,6 +53,12 @@ export default function BookingCalendar({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", updateDate);
     };
+  }, []);
+  useEffect(() => {
+    const collapse = () => root.current?.querySelectorAll<HTMLDetailsElement>(".calendar-day[open]")
+      .forEach((card) => { card.open = false; });
+    window.addEventListener("pagehide", collapse);
+    return () => window.removeEventListener("pagehide", collapse);
   }, []);
   useEffect(() => {
     if (!focusBooking) {
@@ -102,114 +102,82 @@ export default function BookingCalendar({
   }
 
   return (
-    <section ref={root} className="calendar-page" data-show-poster={Boolean(spotlight) || undefined} aria-label="Calendar">
+    <section ref={root} className="calendar-page" data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
       <DeskHeader title="Calendar" />
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
-      <div className="calendar-layout calendar-call-sheet" data-cue={next ? (next.date === date ? "today" : "upcoming") : undefined}>
-        {next && <aside className="calendar-cue" aria-label="Next set">
-          <button type="button" className="calendar-cue-link" onClick={() => focusAct(next.id)}>
-            <span className="calendar-cue-label">Next set <span>{next.date === date ? "Today"
-              : cueDate.format(new Date(next.date + "T00:00:00Z"))}</span></span>
-            <time className="calendar-cue-time" dateTime={next.date + "T" + next.start}>{next.start}</time>
-            <span className="calendar-cue-name">{next.act}</span>
-            <span className="calendar-cue-arrow" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-                strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 4l8 8m-6 0h6V6" />
-              </svg>
-            </span>
-            <span className="sr-only">Jump to act</span>
-          </button>
-        </aside>}
-        <div className="calendar-schedule">
-          {sections.filter((section) => section.days.length).map((section) => (
-            <section key={section.id} className="calendar-period" data-period={section.id}
-              aria-labelledby={"calendar-period-" + section.id}>
-              <header className="calendar-period-head">
-                <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
-                {section.id === "past" && section.days.length > 3 &&
-                  <button type="button" className="calendar-past-toggle" aria-expanded={allPast}
-                    aria-controls="calendar-days-past" onClick={() => setAllPast(!allPast)}>
-                    {allPast ? "Show recent" : "See all"} <span aria-hidden="true">→</span>
-                  </button>}
-              </header>
-              <div className="calendar-days" id={"calendar-days-" + section.id}>
-                {section.days.map((day, index) => {
-                  const lead = section.id === "today" ? day.acts.find(({ id }) => id === spotlight?.id) : undefined;
-                  const orderedActs = lead ? [lead, ...day.acts.filter(({ id }) => id !== lead.id)] : day.acts;
-                  const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
-                  return (
-                    <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
-                      data-spotlight={Boolean(lead) || undefined}
-                      data-hidden-past={(section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date) || undefined}
-                      open={section.id === "today" && !focusBooking}>
-                      <summary className="calendar-day-title">
-                        {lead && <span className="calendar-lead-label">{spotlight?.label}</span>}
-                        {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
-                          <b>{String(showDate.getUTCDate()).padStart(2, "0")}</b><span>{dayMonth.format(showDate)}</span>
-                        </time>}
-                        <span className="calendar-day-copy">
-                          {showDate && <span className="calendar-day-date">
-                            {weekday.format(showDate)} {lead && <span className="calendar-lead-date">{showDate.getUTCDate()} {dayMonth.format(showDate)}</span>}
-                            {section.id === "upcoming" && <span className="calendar-next-count" aria-hidden="true"> · {day.activeCount} {day.activeCount === 1 ? "act" : "acts"}</span>}
-                            {" "}<span className="calendar-day-year" data-future-year={day.date.slice(0, 4) !== date.slice(0, 4) || undefined}>{showDate.getUTCFullYear()}</span>
-                          </span>}
-                          <span className="calendar-day-meta">
-                            <span>{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
-                              {day.cancelledCount > 0 && <> · {day.cancelledCount} cancelled</>}
-                            </span>
-                            {day.activeCount > 0 && <span>{day.start && day.end ? <>
-                              {day.start}–{day.end}{day.overnight && " (next day)"}
-                              {day.partlyScheduled && <span className="calendar-more-times"> · Some times pending</span>}
-                            </> : day.start ? <>From {day.start} · End time pending</> : "Set times pending"}</span>}
-                          </span>
-                        </span>
-                        {section.id === "upcoming" && day.partlyScheduled && <span className="calendar-date-pending" aria-hidden="true">Times pending</span>}
-                        {section.id === "past" && showDate && <span className="calendar-past-meta" aria-hidden="true">
-                          {shortWeekday.format(showDate)} · {day.start || "No times"}
-                        </span>}
-                        <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
-                      </summary>
-                      <div className="calendar-acts">
-                        {orderedActs.flatMap((booking, index) => {
-                          const item = <CalendarAct booking={booking} key={booking.id} date={date} next={booking.id === next?.id}
-                            spotlight={booking.id === lead?.id ? spotlight?.label : undefined} onOpen={(button) => {
-                              openingButton.current = button;
-                              setNotice("");
-                              setDialogId(booking.id);
-                            }} />;
-                          return lead && index === 1
-                            ? [<p className="calendar-other-acts" key="other-acts">Other acts · in set order</p>, item]
-                            : [item];
-                        })}
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-      </div>
+      {sections.filter((section) => section.days.length).map((section) => (
+        <section key={section.id} className="calendar-period" data-period={section.id}
+          aria-labelledby={"calendar-period-" + section.id}>
+          <header className="calendar-period-head">
+            <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
+            {section.id === "past" && section.days.length > 3 &&
+              <button type="button" className="calendar-past-toggle" aria-expanded={allPast}
+                aria-controls="calendar-days-past" onClick={() => setAllPast(!allPast)}>
+                {allPast ? "Show recent" : "See all"} <span aria-hidden="true">→</span>
+              </button>}
+          </header>
+          <div className="calendar-days" id={"calendar-days-" + section.id}>
+            {section.days.map((day, index) => {
+              const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
+              const scheduled = Boolean(day.start && day.end);
+              const window = day.activeCount > 0 && day.start
+                ? scheduled ? day.start + "–" + day.end + (day.overnight ? " (next day)" : "") : "From " + day.start
+                : "";
+              return (
+                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
+                  hidden={section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date}>
+                  <summary className="calendar-day-title">
+                    {showDate && <time className="calendar-date-stamp" dateTime={day.date}
+                      aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate) + " " + showDate.getUTCFullYear()}>
+                      <b>{String(showDate.getUTCDate()).padStart(2, "0")}</b>
+                      <span>{dayMonth.format(showDate)}</span>
+                    </time>}
+                    <span className="calendar-day-copy">
+                      <span className="calendar-day-name">
+                        {showDate ? weekday.format(showDate) : "Unscheduled"}
+                        {showDate && showDate.getUTCFullYear() !== Number(date.slice(0, 4)) && <> {showDate.getUTCFullYear()}</>}
+                        {" · "}{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
+                      </span>
+                      {(window || day.cancelledCount > 0) && <span className="calendar-day-meta">
+                        {window}
+                        {day.cancelledCount > 0 && <>{window && " · "}{day.cancelledCount} cancelled</>}
+                      </span>}
+                    </span>
+                    {day.partlyScheduled && <span className="calendar-date-pending">Times pending</span>}
+                    <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
+                  </summary>
+                  <div className="calendar-acts">
+                    {day.acts.map((booking) => (
+                      <CalendarAct booking={booking} key={booking.id} date={date} time={time} onOpen={(button) => {
+                        openingButton.current = button;
+                        setNotice("");
+                        setDialogId(booking.id);
+                      }} />
+                    ))}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+        </section>
+      ))}
       {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
         onClose={close} onSave={(data) => save(current, data)} />}
     </section>
   );
 }
 
-function CalendarAct({ booking, date, next, spotlight, onOpen }: {
+function CalendarAct({ booking, date, time, onOpen }: {
   booking: CalendarBooking;
   date: string;
-  next: boolean;
-  spotlight?: string;
+  time: string;
   onOpen: (button: HTMLButtonElement) => void;
 }) {
   const schedule = booking.performance;
   const { reason } = calendarAttendance(booking, date);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const onShowDay = booking.date === date;
   const overnight = schedule?.start && schedule?.end && schedule.end < schedule.start;
   const musicians = booking.members.map(({ name }) => name).filter(Boolean);
   const notes = [
@@ -218,66 +186,40 @@ function CalendarAct({ booking, date, next, spotlight, onOpen }: {
   ].filter((note) => note.value?.trim());
   const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
   const title = recorded ? "Update attendance" : "Confirm performance";
+  const label = booking.cancelled ? "Cancelled" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
+    : booking.date < date ? "Past set" : calendarSpotlight([booking], time)?.label || "Today’s running order";
   return (
-    <article id={"calendar-act-" + booking.id} className="calendar-act" data-spotlight={Boolean(spotlight) || undefined} data-next-set={next || undefined}
+    <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
-      {spotlight ? <>
-        <header className="calendar-act-title">
-          <h3 id={"calendar-title-" + booking.id} tabIndex={-1} data-name-size={booking.act.length > 30 ? "long" : booking.act.length > 12 ? "medium" : undefined}>{booking.act}</h3>
-        </header>
-        <dl className="calendar-lead-timing">
-          <div><dt>Get-in</dt><dd>{schedule?.getIn || "Not set"}</dd></div>
-          <div><dt>On stage</dt><dd>{schedule?.start || "Not set"}</dd></div>
-          <div><dt>Curtain{overnight && <small> · next day</small>}</dt><dd>{schedule?.end || "Not set"}</dd></div>
-        </dl>
-      </> : <>
-        <p className="calendar-stage-time" aria-label="On-stage times">
-          {schedule?.start && schedule?.end ? <>
-            <span>{schedule.start}</span><small>to {schedule.end}</small>{overnight && <small>next day</small>}
-          </> : schedule?.start ? <><span>{schedule.start}</span><small>end pending</small></>
-            : schedule?.end ? <><span>{schedule.end}</span><small>start pending</small></>
-              : <small>Times pending</small>}
-        </p>
-        <header className="calendar-act-title">
-          <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-          <span className={!reason && !recorded && booking.workflow.action === "confirm" ? "sr-only" : "booking-status"}
-            data-action={booking.workflow.action}>{booking.workflow.label}</span>
-        </header>
-        {onShowDay && <p className="calendar-act-call">
-          <span>Get-in <strong>{schedule?.getIn || pending}</strong></span>
-          <span>Soundcheck <strong>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
-            || (schedule?.soundcheck === "Yes" ? "Time pending" : pending)}</strong></span>
-        </p>}
-      </>}
+      <header className="calendar-act-title">
+        <p>{label}</p>
+        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}
+          data-name-size={booking.act.length > 30 ? "long" : booking.act.length > 12 ? "medium" : undefined}>{booking.act}</h3>
+      </header>
+      <dl className="calendar-lead-timing">
+        <div><dt>Get-in</dt><dd>{schedule?.getIn || "Not set"}</dd></div>
+        <div><dt>On stage</dt><dd>{schedule?.start || "Not set"}</dd></div>
+        <div><dt>Curtain{overnight && <small> · next day</small>}</dt><dd>{schedule?.end || "Not set"}</dd></div>
+      </dl>
       <div className="calendar-act-controls">
-        {!spotlight && <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
-          aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
-          Lineup &amp; notes <span className="calendar-chevron" aria-hidden="true" />
-        </button>}
-        {!reason && <button type="button" className={recorded && !spotlight ? "secondary" : "action-primary"}
-          onClick={(event) => onOpen(event.currentTarget)}>{title}{spotlight && <WorkspaceIcon name="arrow" />}</button>}
-        {spotlight && <>
-          <span className={!reason && !recorded && booking.workflow.action === "confirm" ? "sr-only" : "calendar-lead-status booking-status"}
-            data-action={booking.workflow.action}>{booking.workflow.label}</span>
-          <div className="calendar-lead-footer">
-            <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
-              ? "Soundcheck " + schedule.soundcheckTime
-              : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
-            <span className="calendar-lead-dot" aria-hidden="true">·</span>
-            <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
-              aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
-              Lineup &amp; notes <span className="calendar-chevron" aria-hidden="true" />
-            </button>
-          </div>
-        </>}
+        {!reason && <button type="button" className="action-primary"
+          onClick={(event) => onOpen(event.currentTarget)}>{title}<WorkspaceIcon name="arrow" /></button>}
+        {booking.workflow.action !== "confirm" || recorded
+          ? <span className="calendar-lead-status booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
+          : !reason && <span className="sr-only">{booking.workflow.label}</span>}
+        <div className="calendar-lead-footer">
+          <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
+            ? "Soundcheck " + schedule.soundcheckTime
+            : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
+            aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
+            Lineup &amp; notes <span className="calendar-chevron" aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
         <dl className="calendar-act-facts">
-          {!onShowDay && <>
-          <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
-          <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
-            ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
-          </>}
           <div><dt>Lineup</dt><dd>
             {booking.expectedMembers ? `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}` : "Count pending"}
             <span className="calendar-lineup-names">{musicians.length ? musicians.join(", ") : "No names registered yet."}</span>
