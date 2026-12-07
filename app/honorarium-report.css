@@ -1,0 +1,75 @@
+.honorarium-report {
+  display: grid;
+  gap: clamp(22px, 4vw, 36px);
+  max-width: 930px;
+  min-width: 0;
+  margin-block-start: 20px;
+}
+.honorarium-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.honorarium-filters label { flex: 0 1 158px; min-width: 0; display: grid; gap: 5px; }
+.honorarium-filters select { width: 100%; }
+.honorarium-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.honorarium-totals > div, .honorarium-guide {
+  padding: clamp(13px, 3vw, 24px);
+  border-radius: 12px;
+  background: var(--paper);
+  min-width: 0;
+}
+.honorarium-totals dt { color: var(--muted); font-size: 13px; }
+.honorarium-totals dd {
+  margin: 5px 0 0;
+  font-size: clamp(19px, 3vw, 27px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.honorarium-report h2 {
+  margin: 0 0 8px;
+  font: 400 clamp(18px, 2.4vw, 25px)/1.16 var(--display);
+  letter-spacing: -.025em;
+}
+.honorarium-guide p { max-width: 67ch; margin: 8px 0; }
+.honorarium-source-links { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-block-start: 14px; }
+.honorarium-source-links a { color: var(--accent); font-size: 13px; }
+.honorarium-report :is(.honorarium-entries, .honorarium-months) { list-style: none; padding: 0; margin: 12px 0 0; }
+.honorarium-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(172px, 100%), 1fr));
+  gap: 8px;
+}
+.workspace-shell .honorarium-months button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  justify-items: start;
+  gap: 4px 8px;
+  border-radius: 9px;
+  background: var(--paper);
+  padding: 10px 12px;
+  text-align: left;
+}
+.honorarium-months strong { grid-row: 2; grid-column: 1; }
+.honorarium-months svg { grid-column: 2; grid-row: 1 / span 2; }
+.honorarium-report-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; }
+.honorarium-fine { margin-block: 6px; font-size: 13px; color: var(--muted); }
+.honorarium-entries { display: grid; gap: 6px; }
+.honorarium-entries li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .83fr) minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.honorarium-entries li > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.honorarium-entries li span { color: var(--muted); font-size: 13px; }
+@media (max-width: 540px) {
+  .honorarium-entries li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .honorarium-entries li > div:nth-child(2) { grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .honorarium-entries li > div:last-child { text-align: end; }
+}

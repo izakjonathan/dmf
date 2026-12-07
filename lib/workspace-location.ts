@@ -6,6 +6,7 @@ export const workspaceSlugs = {
   Overview: "overview",
   Musicians: "musicians",
   Reports: "reports",
+  "Tax reporting": "tax-reporting",
   Venue: "venue",
 } as const;
 

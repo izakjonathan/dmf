@@ -28,6 +28,7 @@ import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
+import TaxReporting from "./TaxReporting";
 import { ViewportTheme } from "./ViewportTheme";
 import { ThemeStudio } from "./ThemeStudio";
 import { BankFields } from "./BankFields";
@@ -71,7 +72,7 @@ type Modal =
     }
   | { kind: "void"; payment: Payment };
 const pages: Page[] = ["Calendar", "Bookings", "Payments", "Contracts"];
-const adminPages: Page[] = ["Overview", "Musicians", "Reports", "Venue"];
+const adminPages: Page[] = ["Overview", "Musicians", "Reports", "Tax reporting", "Venue"];
 const pageIcons = {
   Calendar: "calendar",
   Bookings: "overview",
@@ -80,6 +81,7 @@ const pageIcons = {
   Overview: "overview",
   Musicians: "people",
   Reports: "chart",
+  "Tax reporting": "file",
   Venue: "settings",
 } as const;
 const pageDescriptions: Record<Exclude<Page, "Calendar" | "Bookings" | "Payments">, string> = {
@@ -87,6 +89,7 @@ const pageDescriptions: Record<Exclude<Page, "Calendar" | "Bookings" | "Payments
   Overview: "See recent payments and activity across your venue.",
   Musicians: "Find and manage your musician records.",
   Reports: "Review payment totals over time.",
+  "Tax reporting": "Review actual honoraria by payment month before reporting to Skattestyrelsen.",
   Venue: "Manage the venue details used on your contracts.",
 };
 function fields(event: FormEvent<HTMLFormElement>) {
@@ -717,7 +720,16 @@ export default function Dashboard() {
               )}
             </section>
           )}
-          {page === "Reports" && <Reports workspace={data} />}
+          {page === "Reports" && <>
+            <a className="button secondary" href={workspacePath("Tax reporting")}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                event.preventDefault();
+                go("Tax reporting");
+              }}>Tax reporting</a>
+            <Reports workspace={data} />
+          </>}
+          {page === "Tax reporting" && <TaxReporting payments={data.payments} />}
           {page === "Venue" && (
             <VenueForm
               venue={data.venue}

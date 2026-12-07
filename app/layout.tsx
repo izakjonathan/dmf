@@ -11,6 +11,7 @@ import "./theme-studio.css";
 import "./calendar.css";
 import "./typography.css";
 import "./new-dock.css";
+import "./honorarium-report.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:
