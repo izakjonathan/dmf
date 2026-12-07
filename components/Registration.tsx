@@ -19,6 +19,7 @@ import {
   ContractTerms,
 } from "./Contract";
 import { Brand } from "./WorkspaceChrome";
+import { ColorModeButton } from "./ColorModeButton";
 import { ViewportTheme } from "./ViewportTheme";
 import { WorkflowHint } from "./WorkflowHint";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -186,6 +187,7 @@ export default function Registration({ token }: { token: string }) {
         <div className="gate-inner">
           <header>
             <Brand />
+            <ColorModeButton />
             {demo && <span className="eyebrow">Demo</span>}
           </header>
           <h1>

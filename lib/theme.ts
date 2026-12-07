@@ -1,39 +1,38 @@
 import { z } from "zod";
 
-// The public and venue designs stay as they are until a color is overridden.
-// Every override uses the same token across every Stagebook route.
+// Defaults are shared across workspace and guest routes. Published overrides apply in both modes.
 export const themeGroups = [
   { title: "Surfaces and text", colors: [
-    ["canvas", "Page background", "#251e2f", "#21113e"],
-    ["panel", "Panels, dock and fields", "#302638", "#2d1951"],
-    ["raised", "Raised and hover surfaces", "#3a2f46", "#38235e"],
-    ["text", "Main text", "#f0def6", "#f1ddff"],
-    ["muted", "Secondary text", "#cbbbbf", "#c6aedc"],
-    ["line", "Dividers", "#675370"],
-    ["field", "Field and control outlines", "#a58bab", "#a48aba"],
+    ["canvas", "Page background", "#f4f4f4", "#111111"],
+    ["panel", "Panels, dock and fields", "#f4f4f4", "#111111"],
+    ["raised", "Raised and hover surfaces", "#e6e6e6", "#252525"],
+    ["text", "Main text", "#111111", "#f4f4f4"],
+    ["muted", "Secondary text", "#565656", "#b5b5b5"],
+    ["line", "Dividers", "#b8b8b8", "#515151"],
+    ["field", "Field and control outlines", "#777777", "#898989"],
   ]},
   { title: "Actions and status", colors: [
-    ["accent", "Primary action and focus", "#ffbaaa", "#c7fc58"],
-    ["action-text", "Text on primary actions", "#382135", "#35144e"],
-    ["action-hover", "Primary action hover", "#ffd2be", "#dbff96"],
-    ["selected", "Selected tabs and hints", "#44303f", "#362051"],
-    ["danger", "Error and destructive text", "#ffafbd", "#ffafca"],
-    ["error-panel", "Error background", "#4a214e"],
-    ["error-line", "Error outline", "#b46591"],
-    ["success", "Success text", "#c8dfb5", "#a8edbd"],
-    ["success-panel", "Success background", "#243a48"],
-    ["success-line", "Success outline", "#589b81"],
-    ["warning", "Warning text and marker", "#ffd593"],
+    ["accent", "Primary action and focus", "#111111", "#f4f4f4"],
+    ["action-text", "Text on primary actions", "#f4f4f4", "#111111"],
+    ["action-hover", "Primary action hover", "#363636", "#d2d2d2"],
+    ["selected", "Selected tabs and hints", "#dedede", "#333333"],
+    ["danger", "Error and destructive text", "#111111", "#f4f4f4"],
+    ["error-panel", "Error background", "#e6e6e6", "#252525"],
+    ["error-line", "Error outline", "#565656", "#b5b5b5"],
+    ["success", "Success text", "#111111", "#f4f4f4"],
+    ["success-panel", "Success background", "#e6e6e6", "#252525"],
+    ["success-line", "Success outline", "#777777", "#898989"],
+    ["warning", "Warning text and marker", "#111111", "#f4f4f4"],
   ]},
   { title: "Artwork and chrome", colors: [
-    ["detail", "Performance header background", "#dbc1ed"],
-    ["detail-text", "Performance header text", "#3e2852"],
-    ["poster", "Sign-in and registration header", "#5222c6"],
-    ["poster-text", "Registration header text", "#f5dcff"],
-    ["poster-art", "Sign-in artwork and label", "#c7fc58"],
-    ["chrome", "Browser bar", null],
-    ["overlay", "Modal dimming color", "#140423", "#000000"],
-    ["shadow", "Shadow color", "#120d1a", "#000000"],
+    ["detail", "Performance header background", "#f4f4f4", "#111111"],
+    ["detail-text", "Performance header text", "#111111", "#f4f4f4"],
+    ["poster", "Sign-in and registration header", "#111111", "#f4f4f4"],
+    ["poster-text", "Registration header text", "#f4f4f4", "#111111"],
+    ["poster-art", "Sign-in artwork and label", "#f4f4f4", "#111111"],
+    ["chrome", "Browser bar", null, null],
+    ["overlay", "Modal dimming color", "#111111", "#111111"],
+    ["shadow", "Shadow color", "#111111", "#111111"],
   ]},
 ] as const;
 
@@ -58,10 +57,20 @@ export function paletteCss(palette: Palette) {
   ).join("")}}\n`;
 }
 
-export function colorFor(palette: Palette, key: ThemeColor, scope: "public" | "venue"): string {
+export type ColorMode = "light" | "dark";
+
+export function colorFor(palette: Palette, key: ThemeColor, mode: ColorMode): string {
   const definition = themeColors.find(([id]) => id === key)!;
-  return palette[key] ?? (scope === "public" ? definition[3] ?? definition[2] : definition[2])
-    ?? colorFor(palette, "canvas", scope);
+  return palette[key] ?? definition[mode === "dark" ? 3 : 2]
+    ?? colorFor(palette, "canvas", mode);
+}
+
+export function defaultPaletteCss() {
+  const values = (mode: ColorMode) => themeColors.map(([key, , light, dark]) => {
+    const value = mode === "dark" ? dark : light;
+    return value ? `--sw-${key}:${value};` : "";
+  }).join("");
+  return `:root{${values("light")}}@media(prefers-color-scheme:dark){:root:not([data-color-mode="light"]){${values("dark")}}}:root[data-color-mode="dark"]{${values("dark")}}`;
 }
 
 function luminance(value: string) {
@@ -95,8 +104,8 @@ const pairs = [
 export function criticalContrastWarnings(palette: Palette) {
   const critical = [pairs[0], pairs[3], pairs[5], pairs[6]];
   return critical.filter(([ink, surface]) =>
-    (palette[ink] || palette[surface]) && (["venue", "public"] as const).some((scope) =>
-      contrast(colorFor(palette, ink, scope), colorFor(palette, surface, scope)) < 2,
+    (palette[ink] || palette[surface]) && (["light", "dark"] as const).some((mode) =>
+      contrast(colorFor(palette, ink, mode), colorFor(palette, surface, mode)) < 2,
     ),
   ).map(([, , label]) => label);
 }
@@ -105,8 +114,8 @@ export function changedContrastWarnings(palette: Palette) {
   const warnings = new Set<string>();
   for (const [ink, background, label] of pairs) {
     if (!palette[ink] && !palette[background]) continue;
-    for (const scope of ["venue", "public"] as const) {
-      if (contrast(colorFor(palette, ink, scope), colorFor(palette, background, scope)) < 4.5)
+    for (const mode of ["light", "dark"] as const) {
+      if (contrast(colorFor(palette, ink, mode), colorFor(palette, background, mode)) < 4.5)
         warnings.add(label);
     }
   }

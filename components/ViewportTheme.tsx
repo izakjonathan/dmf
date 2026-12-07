@@ -13,8 +13,13 @@ export function ViewportTheme() {
       setColor(/^#[0-9a-f]{6}$/i.test(override) ? override : style.backgroundColor);
     };
     update();
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    system.addEventListener("change", update);
     window.addEventListener(paletteEvent, update);
-    return () => window.removeEventListener(paletteEvent, update);
+    return () => {
+      system.removeEventListener("change", update);
+      window.removeEventListener(paletteEvent, update);
+    };
   }, []);
 
   return color ? <meta name="theme-color" content={color} /> : null;

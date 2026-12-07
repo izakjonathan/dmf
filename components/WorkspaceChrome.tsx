@@ -88,23 +88,8 @@ export function WorkspaceIcon({ name }: { name: keyof typeof icons }) {
 export function Brand() {
   return (
     <a className="brand" href="/">
-      <StageMark /> <span>Stagebook</span>
+      <span>Stagebook</span>
     </a>
-  );
-}
-
-function StageMark() {
-  return (
-    <svg
-      className="stage-mark"
-      aria-hidden="true"
-      width="34"
-      height="34"
-      viewBox="0 0 34 34"
-    >
-      <path d="M2 32V2h15a8.5 8.5 0 0 1 4.8 15.5A7.5 7.5 0 0 1 19 32H2Zm6-18h9a3 3 0 1 0 0-6H8v6Zm0 12h11a2.8 2.8 0 1 0 0-5.6H8V26Z" fill="currentColor" />
-      <path d="M28 0v34" stroke="currentColor" strokeWidth="2" />
-    </svg>
   );
 }
 
@@ -131,7 +116,8 @@ export function DeskHeader({
 export function PressArtwork() {
   return (
     <div className="press-artwork" aria-hidden="true">
-      <span className="press-artwork-index">STAGEBOOK / LIVE MUSIC</span>
+      <div className="press-artwork-index"><span>01 / Venue desk</span><span>Bookings · Contracts · Payments</span></div>
+      <span className="press-wordmark">Stagebook</span>
     </div>
   );
 }

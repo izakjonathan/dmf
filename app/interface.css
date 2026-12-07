@@ -1,27 +1,27 @@
-/* Stagebook / After Hours: violet stock, lilac type, acid-green signals. */
+/* Shared Stagebook primitives. */
 :root {
-  --background: var(--sb-canvas, #21113e);
-  --paper: var(--sb-panel, #2d1951);
+  --background: var(--sb-canvas, var(--sw-canvas));
+  --paper: var(--sb-panel, var(--sw-panel));
   --canvas: var(--background);
-  --ink: var(--sb-text, #f1ddff);
-  --muted: var(--sb-muted, #c6aedc);
-  --rule: var(--sb-line, #674f86);
-  --field-edge: var(--sb-field, #a48aba);
-  --surface: var(--sb-raised, #38235e);
-  --accent: var(--sb-accent, #c7fc58);
-  --accent-tint: var(--sb-selected, #362051);
-  --danger: var(--sb-danger, #ffafca);
-  --success: var(--sb-success, #a8edbd);
-  --warning: var(--sb-warning, #ffd593);
-  --sans: var(--font-geist-sans), system-ui, sans-serif;
-  --display: "Bricolage Grotesque", var(--sans);
-  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --ink: var(--sb-text, var(--sw-text));
+  --muted: var(--sb-muted, var(--sw-muted));
+  --rule: var(--sb-line, var(--sw-line));
+  --field-edge: var(--sb-field, var(--sw-field));
+  --surface: var(--sb-raised, var(--sw-raised));
+  --accent: var(--sb-accent, var(--sw-accent));
+  --accent-tint: var(--sb-selected, var(--sw-selected));
+  --danger: var(--sb-danger, var(--sw-danger));
+  --success: var(--sb-success, var(--sw-success));
+  --warning: var(--sb-warning, var(--sw-warning));
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: var(--sans);
+  --mono: var(--sans);
   --app-gutter: clamp(16px, 5vw, 72px);
   --nav-inset: calc(60px + env(safe-area-inset-bottom, 0px));
-  --poster: var(--sb-poster, #5222c6);
-  --poster-type: var(--sb-poster-text, #f5dcff);
-  --signal-ink: var(--sb-action-text, #35144e);
-  --signal-hover: var(--sb-action-hover, #dbff96);
+  --poster: var(--sb-poster, var(--sw-poster));
+  --poster-type: var(--sb-poster-text, var(--sw-poster-text));
+  --signal-ink: var(--sb-action-text, var(--sw-action-text));
+  --signal-hover: var(--sb-action-hover, var(--sw-action-hover));
   --control-radius: 2px;
   --control-height: 44px;
 }
@@ -33,7 +33,7 @@ body {
 html,
 .shell,
 .registration {
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 html:has(.workspace-shell) {
   scroll-padding-bottom: var(--nav-inset);
@@ -67,7 +67,7 @@ h2 {
   border-radius: var(--control-radius);
   border-color: var(--field-edge);
   background: var(--paper);
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 :where(.workspace-shell, .gate, .night-shift) label {
   color: var(--ink);
@@ -267,7 +267,7 @@ h2 {
   border-radius: var(--control-radius);
 }
 .workspace-shell .dialog::backdrop {
-  background: color-mix(in srgb, var(--sb-overlay, #140423) 66.667%, transparent);
+  background: color-mix(in srgb, var(--sb-overlay, var(--sw-overlay)) 66.667%, transparent);
 }
 
 @media (min-width: 760px) {
@@ -611,15 +611,15 @@ h2 {
   background: var(--accent-tint);
 }
 :is(.error, .sign-in .error) {
-  border-color: var(--sb-error-line, #b46591);
+  border-color: var(--sb-error-line, var(--sw-error-line));
   border-radius: var(--control-radius);
-  background: var(--sb-error-panel, #4a214e);
+  background: var(--sb-error-panel, var(--sw-error-panel));
   color: var(--danger);
 }
 .banner {
-  border-color: var(--sb-success-line, #589b81);
+  border-color: var(--sb-success-line, var(--sw-success-line));
   border-radius: var(--control-radius);
-  background: var(--sb-success-panel, #243a48);
+  background: var(--sb-success-panel, var(--sw-success-panel));
   color: var(--success);
 }
 
@@ -658,7 +658,7 @@ h2 {
   height: clamp(126px, 34vw, 185px);
   overflow: hidden;
   background: var(--poster);
-  color: var(--sb-poster-art, var(--accent));
+  color: var(--sb-poster-art, var(--sw-poster-art));
 }
 .press-artwork::before {
   content: "";

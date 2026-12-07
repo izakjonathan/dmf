@@ -22,13 +22,13 @@ test("admin publishing is isolated, validates requests, and updates the same sty
     "@vercel/blob": {
       BlobPreconditionFailedError,
       get: async (key: string, options: { access: string; useCache: boolean }) => {
-        assert.match(key, /^stagebook-site-colors/);
+        assert.equal(key, "stagebook-site-colors-v2.json");
         assert.equal(options.access, "private");
         assert.equal(options.useCache, false);
         return blob === null ? null : { statusCode: 200, stream: new Response(blob.data).body, blob: { etag: blob.tag } };
       },
       put: async (key: string, data: string, options: { access: string; ifMatch?: string; allowOverwrite?: boolean }) => {
-        assert.match(key, /^stagebook-site-colors/);
+        assert.equal(key, "stagebook-site-colors-v2.json");
         assert.equal(options.access, "private");
         if (competingWrite) {
           competingWrite = false;
@@ -75,7 +75,7 @@ test("admin publishing is isolated, validates requests, and updates the same sty
       headers: { "Content-Type": "application/json", Origin: origin },
     },
   ));
-  const palette = { canvas: "#201830", accent: "#fcaa99" };
+  const palette = { canvas: "#201830", panel: "#221a2f", text: "#fafafa", muted: "#dcdcdc", accent: "#fcaa99", "action-text": "#111111", selected: "#332134" };
   assert.equal((await owner.GET()).status, 401);
   assert.equal((await put({ palette, revision: null })).status, 401);
   assert.equal(await (await visitor.GET()).text(), ":root{}\n");
@@ -93,7 +93,7 @@ test("admin publishing is isolated, validates requests, and updates the same sty
   signedIn = false;
   const css = await visitor.GET();
   assert.match(css.headers.get("content-type")!, /text\/css/);
-  assert.equal(await css.text(), ":root{--sb-canvas:#201830;--sb-accent:#fcaa99;}\n");
+  assert.equal(await css.text(), ":root{--sb-canvas:#201830;--sb-panel:#221a2f;--sb-text:#fafafa;--sb-muted:#dcdcdc;--sb-accent:#fcaa99;--sb-action-text:#111111;--sb-selected:#332134;}\n");
 
   signedIn = true;
   assert.equal((await put({ palette: {}, revision: null })).status, 409);

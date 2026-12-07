@@ -1,26 +1,26 @@
 /* Running Order: an editorial index and an open, full-width booking record. */
 html:has(.workspace-shell),
 .workspace-shell {
-  --background: var(--sb-canvas, #251e2f);
-  --paper: var(--sb-panel, #302638);
-  --surface: var(--sb-raised, #3a2f46);
-  --ink: var(--sb-text, #f0def6);
-  --muted: var(--sb-muted, #cbbbbf);
-  --rule: var(--sb-line, #675370);
-  --field-edge: var(--sb-field, #a58bab);
-  --accent: var(--sb-accent, #ffbaaa);
-  --accent-tint: var(--sb-selected, #44303f);
-  --signal-ink: var(--sb-action-text, #382135);
-  --signal-hover: var(--sb-action-hover, #ffd2be);
-  --danger: var(--sb-danger, #ffafbd);
-  --success: var(--sb-success, #c8dfb5);
+  --background: var(--sb-canvas, var(--sw-canvas));
+  --paper: var(--sb-panel, var(--sw-panel));
+  --surface: var(--sb-raised, var(--sw-raised));
+  --ink: var(--sb-text, var(--sw-text));
+  --muted: var(--sb-muted, var(--sw-muted));
+  --rule: var(--sb-line, var(--sw-line));
+  --field-edge: var(--sb-field, var(--sw-field));
+  --accent: var(--sb-accent, var(--sw-accent));
+  --accent-tint: var(--sb-selected, var(--sw-selected));
+  --signal-ink: var(--sb-action-text, var(--sw-action-text));
+  --signal-hover: var(--sb-action-hover, var(--sw-action-hover));
+  --danger: var(--sb-danger, var(--sw-danger));
+  --success: var(--sb-success, var(--sw-success));
   --dock-width: min(390px, calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   --dock-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   --nav-inset: calc(var(--dock-bottom) + 60px);
-  --action-radius: 6px;
-  --control-radius: 5px;
-  --running-stock: var(--sb-detail, #dbc1ed);
-  --running-print: var(--sb-detail-text, #3e2852);
+  --action-radius: 0;
+  --control-radius: 0;
+  --running-stock: var(--sb-detail, var(--sw-detail));
+  --running-print: var(--sb-detail-text, var(--sw-detail-text));
   --running-gutter: max(16px, var(--app-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px); }
@@ -39,7 +39,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   border: 1px solid var(--rule);
   border-radius: 16px;
   background: var(--paper);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--sb-shadow, #120d1a) 25.88%, transparent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--sb-shadow, var(--sw-shadow)) 25.88%, transparent);
 }
 .workspace-dock > .workspace-nav-button {
   flex-direction: column;

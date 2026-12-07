@@ -2,8 +2,9 @@ import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
 import { paletteSchema, type Palette, type ThemeSnapshot } from "./theme";
 
-const key = "stagebook-site-colors-v1.json";
-export const themeTag = "stagebook-site-colors-v1";
+// This redesign has new defaults. Leave the prior palette file intact for rollback.
+const key = "stagebook-site-colors-v2.json";
+export const themeTag = "stagebook-site-colors-v2";
 
 export const themeConfigured = () =>
   Boolean(process.env.BLOB_READ_WRITE_TOKEN) &&
