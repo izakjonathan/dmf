@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 type RecordSummary = {
   act: string;
@@ -31,10 +31,7 @@ const monthYear = new Intl.DateTimeFormat("en-GB", {
 export function PerformanceOverview({
   booking,
   linked,
-  busy,
-  employee,
-  onConfirm,
-  onExceptions,
+  confirmHref,
   onMailIssue,
   mailIssue,
   action,
@@ -42,10 +39,7 @@ export function PerformanceOverview({
 }: {
   booking: RecordSummary;
   linked: boolean;
-  busy: boolean;
-  employee: string;
-  onConfirm: (name: string) => void;
-  onExceptions: (trigger: HTMLElement) => void;
+  confirmHref: string;
   onMailIssue: (trigger: HTMLElement) => void;
   mailIssue?: string;
   action: ReactNode;
@@ -68,11 +62,6 @@ export function PerformanceOverview({
       : ready
         ? "Awaiting confirmation"
         : "Not recorded";
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get("by") || "").trim();
-    if (!busy) onConfirm(name);
-  };
   return (
     <div className="performance-overview">
       <header className="performance-heading">
@@ -120,18 +109,9 @@ export function PerformanceOverview({
           {recorded && booking.attendanceNote && <p className="performance-attribution">{booking.attendanceNote}</p>}
         </div>
         {ready && (
-          <div className="performance-confirm" id="confirm-performance">
-            <form onSubmit={submit}>
-              <label>
-                Your name
-                <input name="by" autoComplete="name" minLength={2} maxLength={300} required defaultValue={employee} />
-              </label>
-              <button type="submit" disabled={busy}>{busy ? "Saving…" : "Confirm performance"}</button>
-            </form>
-            <button type="button" className="performance-text-action" onClick={(event) => onExceptions(event.currentTarget)}>
-              Report a change
-            </button>
-          </div>
+          <a className="button secondary" href={confirmHref}>
+            Confirm in Calendar
+          </a>
         )}
         {ready && mailIssue && (
           <div className="performance-delivery">

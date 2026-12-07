@@ -1,0 +1,75 @@
+import type { WorkspaceView } from "./workspace-view.ts";
+
+export type CalendarBooking = WorkspaceView["bookings"][number];
+
+const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
+const toMinutes = (time?: string) =>
+  time && clock.test(time)
+    ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+    : null;
+const displayTime = (minutes: number) =>
+  String(Math.floor((minutes % 1440) / 60)).padStart(2, "0") + ":" +
+  String(minutes % 60).padStart(2, "0");
+
+const validDate = (date: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(date + "T00:00:00Z");
+  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
+};
+
+export function calendarDays(bookings: readonly CalendarBooking[], today: string) {
+  const dates = new Map<string, CalendarBooking[]>();
+  for (const booking of bookings) {
+    if (booking.retentionArchived) continue;
+    const date = validDate(booking.date) ? booking.date : "";
+    const acts = dates.get(date);
+    if (acts) acts.push(booking);
+    else dates.set(date, [booking]);
+  }
+  return [...dates].map(([date, acts]) => {
+    acts.sort((a, b) =>
+      (toMinutes(a.performance?.start) ?? 1440) - (toMinutes(b.performance?.start) ?? 1440)
+      || a.act.localeCompare(b.act));
+    const scheduled = acts.filter((act) => !act.cancelled);
+    const starts: number[] = [];
+    const ends: number[] = [];
+    let partlyScheduled = false;
+    for (const act of scheduled) {
+      const start = toMinutes(act.performance?.start);
+      const end = toMinutes(act.performance?.end);
+      if (start !== null) starts.push(start);
+      if (end !== null && start !== null)
+        ends.push(end < start ? end + 1440 : end);
+      if (start === null || end === null) partlyScheduled = true;
+    }
+    const latestEnd = ends.length ? Math.max(...ends) : null;
+    return {
+      date, acts, activeCount: scheduled.length, cancelledCount: acts.length - scheduled.length,
+      start: starts.length ? displayTime(Math.min(...starts)) : "",
+      end: latestEnd === null ? "" : displayTime(latestEnd),
+      overnight: latestEnd !== null && latestEnd >= 1440,
+      partlyScheduled,
+    };
+  }).sort((a, b) => {
+    const group = (date: string) => !date ? 2 : date >= today ? 0 : 1;
+    return group(a.date) - group(b.date)
+      || (group(a.date) === 1 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+  });
+}
+
+export function calendarAttendance(booking: CalendarBooking, today: string) {
+  const reason = booking.cancelled
+    ? "This act was cancelled."
+    : booking.retentionArchived || booking.sourceError || !validDate(booking.date)
+      ? "Booking details need review before attendance can be recorded."
+      : booking.date > today
+        ? "Available on the performance date."
+        : booking.members.some((member) => member.paymentId)
+          ? "Attendance is locked after payment."
+          : booking.artistFirst && booking.approvedVersion === booking.version
+            ? "Attendance is locked after the venue signs."
+            : booking.members.length > 0 && booking.members.every((member) => member.exceptionResolution)
+              ? "Attendance is locked after the performance exceptions are resolved."
+              : "";
+  return { reason, canConfirmAsAgreed: !reason && !booking.confirmedAt && booking.workflow.action === "confirm" };
+}

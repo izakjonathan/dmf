@@ -14,7 +14,7 @@ html:has(.workspace-shell),
   --signal-hover: var(--sb-action-hover, #ffd2be);
   --danger: var(--sb-danger, #ffafbd);
   --success: var(--sb-success, #c8dfb5);
-  --dock-width: min(390px, calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+  --dock-width: min(480px, calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   --dock-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   --nav-inset: calc(var(--dock-bottom) + 60px);
   --action-radius: 6px;
@@ -31,7 +31,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   inset: auto 0 var(--dock-bottom);
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   width: var(--dock-width);
   min-height: 0;
   margin-inline: auto;
@@ -390,4 +390,19 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 @media (max-width: 350px) {
   .workspace-shell .running-command .booking-create > summary { padding-inline: 7px; font-size: 12px; }
+}
+
+/* Back-office queues remain distinct from the show-day calendar. */
+.running-index .workbench-queue-group > h3 {
+  margin: 0;
+  padding: 10px 0 7px;
+  color: var(--muted);
+  font: 500 12px/1.25 var(--sans);
+}
+.running-index .workbench-queue-group + .workbench-queue-group {
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.workspace-shell .workbench-dates-back {
+  justify-self: end;
 }

@@ -12,7 +12,6 @@ import {
   type Booking,
   type BookingMail,
 } from "@/lib/bookings";
-import { AttendanceEditor } from "./AttendanceEditor";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkflowHint } from "./WorkflowHint";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
@@ -83,11 +82,8 @@ export default function Bookings({
 }) {
   const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
-  const [bookingView, setBookingView] = useState<"workbench" | "calendar">(
-    "workbench",
-  );
+  const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
   const [past, setPast] = useState(false);
-  const [management, setManagement] = useState(true);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -182,21 +178,13 @@ export default function Bookings({
     }
     if (savedEmployee) setEmployee(savedEmployee);
   }, []);
-  const bookingDesk = !payments && !contracts && !linkedBooking && bookingView === "workbench";
+  const bookingDesk = !payments && !contracts && !linkedBooking && workbenchView === "queue";
   const focusBooking = linkedBooking || (bookingDesk ? bookingSelection : "");
   const focusedDate = bookings.find((booking) => booking.id === focusBooking)?.date;
   const viewDate = focusBooking ? focusedDate || "" : selectedDate;
-  const calendarVisible = Boolean(focusBooking) || bookingView === "calendar";
+  const datesVisible = Boolean(focusBooking) || workbenchView === "dates";
   useEffect(() => {
     if (!linkedBooking || !focusedDate || payments || contracts) return;
-    if (location.hash === "#confirm-performance") {
-      // The focused screen already shows the form. Start at its heading, not halfway down it.
-      const frame = requestAnimationFrame(() => {
-        desk.current?.querySelector<HTMLElement>("[data-booking-heading]")?.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
-      });
-      return () => cancelAnimationFrame(frame);
-    }
     if (location.hash !== "#booking-details") return;
     const details = document.getElementById("booking-details");
     if (!(details instanceof HTMLDetailsElement)) return;
@@ -208,7 +196,6 @@ export default function Bookings({
 
   function openBooking(id: string, trigger: HTMLElement) {
     bookingReturn.current = trigger;
-    setManagement(true);
     setBookingSelection(id);
     focusDesk("[data-booking-heading]");
   }
@@ -239,8 +226,7 @@ export default function Bookings({
       if (result.bookingDate) {
         setPast(result.bookingDate < today());
         chooseDate(result.bookingDate);
-        setBookingView("calendar");
-        setManagement(true);
+        setWorkbenchView("dates");
       }
       if (result.workspace && result.bookings) accept(result);
       if (result.link) {
@@ -277,7 +263,6 @@ export default function Bookings({
                     "Current invitation queued for the next email run.",
                   reissue:
                     "New signing link created. Check email status for delivery.",
-                  attendance: "Performance recorded.",
                   resolveException: "Performance exception closed.",
                   attendanceDate: "Night confirmed.",
                   paid: "Processed payments recorded.",
@@ -286,8 +271,6 @@ export default function Bookings({
                     "Email retry completed. Check email status for delivery.",
                 }[action] || "Saved."),
         );
-      if (action === "attendance" && id === focusBooking)
-        focusDesk("[data-attendance-recorded]");
       if (action === "paid") {
         setSelected([]);
         setReviewingPayments(false);
@@ -298,8 +281,6 @@ export default function Bookings({
       return true;
     } catch (e) {
       setError((e as Error).message);
-      if (action === "attendance" && id === focusBooking)
-        focusDesk("[data-booking-error]");
       return false;
     } finally {
       saving.current = false;
@@ -413,24 +394,6 @@ export default function Bookings({
     }
   }
 
-  function openPerformanceExceptions(trigger: HTMLElement) {
-    const exceptions = trigger.closest("article")?.querySelector<HTMLDetailsElement>(".booking-attendance-details");
-    if (!exceptions) return;
-    const outer = exceptions.closest<HTMLDetailsElement>(".booking-details");
-    if (outer) outer.open = true;
-    exceptions.open = true;
-    const summary = exceptions.querySelector("summary");
-    summary?.focus();
-    summary?.scrollIntoView({ block: "nearest" });
-  }
-
-  function confirmFullLineup(booking: View, by: string) {
-    void act("attendance", booking.id, {
-      by,
-      members: booking.members.map(({ id }) => ({ id, status: "played" })),
-    });
-  }
-
   function nextAction(booking: View) {
     const { action } = booking.workflow;
     if (action === "sign")
@@ -457,33 +420,9 @@ export default function Bookings({
       );
     if (action === "confirm")
       return (
-        <details
-          className="booking-confirm-step"
-          id={focusBooking === booking.id ? "confirm-performance" : undefined}
-          open={focusBooking === booking.id || undefined}
-        >
-          <summary className="secondary">{bookingActionLabels[action]}</summary>
-          <form
-            className="booking-confirm-form"
-            onSubmit={(event) => {
-              const fields = values(event);
-              confirmFullLineup(booking, String(fields.by || "").trim());
-            }}
-          >
-            <label>
-              Your name
-              <input name="by" required minLength={2} defaultValue={employee} />
-            </label>
-            <button disabled={busy}>Confirm everyone played</button>
-          </form>
-          <button
-            type="button"
-            className="link"
-            onClick={(event) => openPerformanceExceptions(event.currentTarget)}
-          >
-            Record a different lineup or issue
-          </button>
-        </details>
+        <a className="button secondary" href={bookingDestination(booking.id, "confirm")}>
+          Open in Calendar
+        </a>
       );
     if (action === "details")
       return (
@@ -499,47 +438,6 @@ export default function Bookings({
 
   const singleBookingLink = Boolean(linkedBooking && !payments && !contracts);
   const showingFocusedBooking = Boolean(focusBooking && !payments && !contracts);
-  const attendanceRecordedInView =
-    showingFocusedBooking && notice === "Performance recorded.";
-
-  function attendanceExceptions(booking: View) {
-    if (booking.cancelled || booking.sourceError || booking.date > today() ||
-        booking.members.some((member) => member.paymentId)) return null;
-    return (
-      <details className="booking-form booking-attendance-details">
-        <summary>{booking.confirmedAt ? "Correct performance confirmation" : "Record performance exceptions"}</summary>
-        <form onSubmit={(event) => {
-          const fields = values(event);
-          void act("attendance", booking.id, {
-            by: fields.by,
-            note: fields.note,
-            members: booking.members.map(({ id }) => ({ id, status: fields[id] })),
-          });
-        }}>
-          {booking.members.map((member) => (
-            <label key={member.id}>
-              {member.name}
-              <select name={member.id} defaultValue={member.attendance || "played"}>
-                <option value="played">Played as agreed</option>
-                <option value="absent">Absent</option>
-                <option value="issue">Performance issue</option>
-              </select>
-            </label>
-          ))}
-          <label>
-            What changed?
-            <textarea name="note" rows={2} defaultValue={booking.attendanceNote} maxLength={2000}
-              required={booking.members.length !== booking.expectedMembers} />
-          </label>
-          <label>
-            Your name
-            <input name="by" autoComplete="name" required minLength={2} maxLength={300} defaultValue={employee} />
-          </label>
-          <button type="submit" disabled={busy}>Save performance confirmation</button>
-        </form>
-      </details>
-    );
-  }
 
   function values(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -555,6 +453,7 @@ export default function Bookings({
       }
       data-desk-open={bookingDesk && bookingSelection ? "true" : undefined}
       data-record-link={singleBookingLink || undefined}
+      data-workbench-dates={workbenchView === "dates" || undefined}
       aria-label={payments ? "Pending payments" : "Bookings"}
     >
       {singleBookingLink && (
@@ -567,7 +466,7 @@ export default function Bookings({
           {error}
         </p>
       )}
-      {notice && !attendanceRecordedInView && (
+      {notice && (
         <p className="banner" role="status">
           {notice}
         </p>
@@ -630,26 +529,14 @@ export default function Bookings({
           {!linkedBooking && (
             <div className="booking-command-bar desk-command running-command">
               <DeskHeader title="Bookings">
-                <div
-                  className="booking-segments booking-workbench-controls desk-heading-tabs"
-                  role="group"
-                  aria-label="Bookings sections"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={bookingView === "workbench"}
-                    onClick={() => { setManagement(true); setBookingView("workbench"); }}
-                  >
-                    To do
+                {workbenchView === "dates" && (
+                  <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
+                    chooseDate("");
+                    setWorkbenchView("queue");
+                  }}>
+                    <span aria-hidden="true">←</span> Work queue
                   </button>
-                  <button
-                    type="button"
-                    aria-pressed={bookingView === "calendar"}
-                    onClick={() => setBookingView("calendar")}
-                  >
-                    Calendar
-                  </button>
-                </div>
+                )}
               </DeskHeader>
               <div className="booking-actions">
                 <details className="booking-create">
@@ -773,6 +660,13 @@ export default function Bookings({
                   className="booking-options"
                   popover="auto"
                 >
+                  <button type="button" popoverTarget="booking-options" popoverTargetAction="hide"
+                    onClick={() => {
+                      if (workbenchView === "dates") chooseDate("");
+                      setWorkbenchView(workbenchView === "dates" ? "queue" : "dates");
+                    }}>
+                    {workbenchView === "dates" ? "Open work queue" : "Manage by date"}
+                  </button>
                   <button
                     type="button"
                     popoverTarget="booking-options"
@@ -813,33 +707,12 @@ export default function Bookings({
                   <span aria-hidden="true">←</span> Bookings
                 </button>
               )}
-              {bookingDesk && focusBooking && !focusedDate && (
+              {focusBooking && !focusedDate && (
                 <p className="panel" role="status">This booking is unavailable.</p>
               )}
-          {calendarVisible && !focusBooking && (
+          {datesVisible && !focusBooking && (
             <div className="booking-toolbar">
-              {viewDate ? (
-                <div
-                  className="booking-segments"
-                  role="group"
-                  aria-label="Booking view"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={management}
-                    onClick={() => setManagement(true)}
-                  >
-                    Overview
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!management}
-                    onClick={() => setManagement(false)}
-                  >
-                    Night view
-                  </button>
-                </div>
-              ) : (
+              {!viewDate && (
                 <div
                   className="booking-segments"
                   role="group"
@@ -876,7 +749,7 @@ export default function Bookings({
                 )}
             </div>
           )}
-          {calendarVisible && !bookings.length && (
+          {datesVisible && !bookings.length && (
             <p className="panel">
               Add dates, act names, contact emails and musician counts to the
               Bookings tab in your Google Sheet, then update bookings.
@@ -884,7 +757,7 @@ export default function Bookings({
               automation is enabled.
             </p>
           )}
-          {calendarVisible &&
+          {datesVisible &&
             bookings.length > 0 &&
             !viewDate &&
             !days.length && (
@@ -892,7 +765,7 @@ export default function Bookings({
                 {past ? "No past bookings." : "No upcoming bookings."}
               </p>
             )}
-          {calendarVisible && !focusBooking && !viewDate && (
+          {datesVisible && !focusBooking && !viewDate && (
             <ul className="booking-day-list">
               {days.map((date) => {
                 const acts = bookings.filter((b) => b.date === date);
@@ -923,7 +796,7 @@ export default function Bookings({
               })}
             </ul>
           )}
-          {calendarVisible && viewDate && (
+          {datesVisible && viewDate && (
             <>
               <section className="booking-day-card is-expanded">
                 {!showingFocusedBooking && <div className="booking-date-heading">
@@ -948,8 +821,6 @@ export default function Bookings({
                   </div>
                 </div>}
                 <div className="booking-day-body">
-                  {management ? (
-                    <>
                       {!focusBooking &&
                         dated.length > 1 &&
                         dated.some((b) => !b.cancelled && !b.confirmedAt) &&
@@ -1016,10 +887,7 @@ export default function Bookings({
                               <PerformanceOverview
                                 booking={booking}
                                 linked={singleBookingLink}
-                                busy={busy}
-                                employee={employee}
-                                onConfirm={(name) => confirmFullLineup(booking, name)}
-                                onExceptions={openPerformanceExceptions}
+                                confirmHref={bookingDestination(booking.id, "confirm")}
                                 onMailIssue={openBookingDetails}
                                 mailIssue={booking.workflow.action === "confirm"
                                   ? mailIssueText(booking.workflow.attendanceMailIssue)
@@ -1036,9 +904,7 @@ export default function Bookings({
                                   />
                                 )}
                               />
-                              {booking.workflow.action === "confirm" && (
-                                <div className="performance-exceptions">{attendanceExceptions(booking)}</div>
-                              )}
+
                             </>
                           ) : <div className="booking-act-overview">
                             <div className="booking-act-heading">
@@ -1487,8 +1353,11 @@ export default function Bookings({
                                   . {booking.attendanceNote}
                                 </p>
                               )}
-                              {(!showingFocusedBooking || booking.workflow.action !== "confirm") &&
-                                attendanceExceptions(booking)}
+                              {!booking.cancelled && !booking.sourceError && booking.date <= today() &&
+                                !booking.members.some((member) => member.paymentId) && booking.workflow.action !== "confirm" &&
+                                <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
+                                  {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
+                                </a>}
                               <details
                                 className="booking-form"
                                 open={
@@ -1622,186 +1491,6 @@ export default function Bookings({
                           </form>
                         </details>
                       )}
-                    </>
-                  ) : (
-                    <div className="night-view">
-                      {viewDate <= today() &&
-                        dated.some((b) => !b.cancelled && !b.confirmedAt) && (
-                          <label className="night-employee">
-                            Confirmed by
-                            <input
-                              value={employee}
-                              onChange={(e) => {
-                                setEmployee(e.target.value);
-                                sessionStorage.setItem(
-                                  "stagebook-employee",
-                                  e.target.value,
-                                );
-                              }}
-                              autoComplete="name"
-                              placeholder="Your full name"
-                              minLength={2}
-                              maxLength={300}
-                            />
-                            <span className="fine">
-                              Enter your name, then check each act after they
-                              have played.
-                            </span>
-                          </label>
-                        )}
-                      {dated.map((booking) => {
-                        const missing = Math.max(
-                          0,
-                          booking.expectedMembers - booking.members.length,
-                        );
-                        const confirmed =
-                          Boolean(booking.confirmedAt) &&
-                          booking.members.every((m) => m.attendance);
-                        const allPlayed =
-                          confirmed &&
-                          booking.members.every(
-                            (m) => m.attendance === "played",
-                          );
-                        const canConfirm =
-                          !busy &&
-                          !confirmed &&
-                          !booking.cancelled &&
-                          !booking.sourceError &&
-                          viewDate <= today() &&
-                          employee.trim().length >= 2 &&
-                          !missing;
-                        return (
-                          <details
-                            className="night-act booking-act-card"
-                            key={booking.id}
-                          >
-                            <summary className="act-card-summary">
-                              <span className="act-card-title">
-                                <strong>{booking.act}</strong>
-                                <small>
-                                  {booking.cancelled
-                                    ? "Cancelled"
-                                    : missing
-                                      ? `${missing} ${missing === 1 ? "registration" : "registrations"} missing`
-                                      : "Registration complete"}
-                                </small>
-                              </span>
-                              <span className="act-card-meta">
-                                <time>
-                                  {booking.performance?.start || "Time pending"}
-                                </time>
-                                <span
-                                  className="card-chevron"
-                                  aria-hidden="true"
-                                />
-                              </span>
-                            </summary>
-                            <div className="act-card-body">
-                              {booking.cancelled ? (
-                                <p className="fine">Cancelled</p>
-                              ) : (
-                                <>
-                                  <p className="night-members-label">Members</p>
-                                  <ul className="night-members">
-                                    {booking.members.map((member) => (
-                                      <li key={member.id}>{member.name}</li>
-                                    ))}
-                                    {!booking.members.length && (
-                                      <li className="fine">
-                                        No musicians registered yet
-                                      </li>
-                                    )}
-                                  </ul>
-                                  {booking.performance ? (
-                                    <p className="night-set-info">
-                                      {booking.performance.sets}{" "}
-                                      {booking.performance.sets === 1
-                                        ? "set"
-                                        : "sets"}{" "}
-                                      of {booking.performance.minutesPerSet}{" "}
-                                      min.
-                                      <span className="fine">
-                                        Finishes {booking.performance.end}
-                                        {booking.performance.end <
-                                          booking.performance.start &&
-                                          " (next day)"}
-                                      </span>
-                                    </p>
-                                  ) : (
-                                    <p className="fine">Schedule pending</p>
-                                  )}
-                                  {booking.performance?.requests && (
-                                    <p className="fine">
-                                      Requests: {booking.performance.requests}
-                                    </p>
-                                  )}
-                                  {booking.sourceError && (
-                                    <p className="fine">
-                                      Booking details need attention. Contact
-                                      the manager.
-                                    </p>
-                                  )}
-                                  <label className="check night-confirm">
-                                    <input
-                                      type="checkbox"
-                                      checked={allPlayed}
-                                      disabled={!canConfirm}
-                                      onChange={(e) => {
-                                        if (e.target.checked)
-                                          void act("attendance", booking.id, {
-                                            by: employee.trim(),
-                                            note: "",
-                                            members: booking.members.map(
-                                              (m) => ({
-                                                id: m.id,
-                                                status: "played",
-                                              }),
-                                            ),
-                                          });
-                                      }}
-                                    />
-                                    Act performed as agreed
-                                  </label>
-                                  {confirmed ? (
-                                    <p className="fine">
-                                      {allPlayed
-                                        ? "Confirmed"
-                                        : "Exceptions recorded"}{" "}
-                                      by {booking.confirmedBy}
-                                      {booking.attendanceNote &&
-                                        ` · ${booking.attendanceNote}`}
-                                    </p>
-                                  ) : viewDate > today() ? (
-                                    <p className="fine">
-                                      Confirm on the performance date.
-                                    </p>
-                                  ) : null}
-                                  {booking.date <= today() &&
-                                    !booking.sourceError &&
-                                    !booking.members.some(
-                                      (m) => m.paymentId,
-                                    ) && (
-                                      <AttendanceEditor
-                                        booking={booking}
-                                        busy={busy}
-                                        by={employee}
-                                        onSave={(data) =>
-                                          void act(
-                                            "attendance",
-                                            booking.id,
-                                            data,
-                                          )
-                                        }
-                                      />
-                                    )}
-                                </>
-                              )}
-                            </div>
-                          </details>
-                        );
-                      })}
-                    </div>
-                  )}
                 </div>
               </section>
             </>
@@ -2160,10 +1849,9 @@ function BookingsWorkbench({
   const searchField = useRef<HTMLInputElement>(null);
   const items = workbenchGroups(bookings);
   const search = query.trim().toLocaleLowerCase();
-  const prioritized = [
-    ...items.filter((item) => item.group === "blockers"),
-    ...items.filter((item) => item.group === "venue"),
-  ];
+  const issues = items.filter((item) => item.group === "blockers");
+  const review = items.filter((item) => item.group === "venue");
+  const prioritized = [...issues, ...review];
   const waiting = items.filter((item) => item.group === "waiting");
   const matches = search
     ? [...prioritized, ...waiting].filter((item) =>
@@ -2185,7 +1873,7 @@ function BookingsWorkbench({
     <section className="booking-queue" aria-labelledby="queue-heading">
       <div className="booking-queue-head">
         <h2 id="queue-heading">
-          {search ? "Search results" : "To review"}
+          {search ? "Search results" : "To do"}
           <span>{search ? matches.length : prioritized.length}</span>
         </h2>
         {(searchOpen || items.length > 0) && (
@@ -2231,7 +1919,16 @@ function BookingsWorkbench({
       ) : (
         <>
           {prioritized.length ? (
-            <BookingQueueRows items={prioritized} current={current} onOpen={onOpen} />
+            <div>
+              {issues.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-issues-heading">
+                <h3 id="bookings-issues-heading">Needs attention · {issues.length}</h3>
+                <BookingQueueRows items={issues} current={current} onOpen={onOpen} />
+              </section>}
+              {review.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-review-heading">
+                <h3 id="bookings-review-heading">To review · {review.length}</h3>
+                <BookingQueueRows items={review} current={current} onOpen={onOpen} />
+              </section>}
+            </div>
           ) : (
             <p className="booking-queue-empty">
               {bookings.length

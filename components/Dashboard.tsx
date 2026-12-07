@@ -23,6 +23,8 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
+import BookingCalendar from "./BookingCalendar";
+import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
@@ -58,14 +60,6 @@ const deliveryMessages: Record<string, string> = {
     "Google didn’t confirm whether this email was sent. Copy the signing link to share it manually.",
 };
 
-type Page =
-  | "Bookings"
-  | "Overview"
-  | "Musicians"
-  | "Payments"
-  | "Reports"
-  | "Venue"
-  | "Contracts";
 type Modal =
   | { kind: "payment" }
   | { kind: "contract"; contract: SignedContract }
@@ -76,10 +70,11 @@ type Modal =
       collectCpr: boolean;
     }
   | { kind: "void"; payment: Payment };
-const pages: Page[] = ["Bookings", "Payments", "Contracts"];
+const pages: Page[] = ["Calendar", "Bookings", "Payments", "Contracts"];
 const adminPages: Page[] = ["Overview", "Musicians", "Reports", "Venue"];
 const pageIcons = {
-  Bookings: "calendar",
+  Calendar: "calendar",
+  Bookings: "overview",
   Payments: "wallet",
   Contracts: "file",
   Overview: "overview",
@@ -87,7 +82,7 @@ const pageIcons = {
   Reports: "chart",
   Venue: "settings",
 } as const;
-const pageDescriptions: Record<Exclude<Page, "Bookings" | "Payments">, string> = {
+const pageDescriptions: Record<Exclude<Page, "Calendar" | "Bookings" | "Payments">, string> = {
   Contracts: "Review agreements, signatures and signing emails.",
   Overview: "See recent payments and activity across your venue.",
   Musicians: "Find and manage your musician records.",
@@ -124,7 +119,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export default function Dashboard() {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
-  const [page, setPage] = useState<Page>("Bookings");
+  const [page, setPage] = useState<Page>("Calendar");
   const [deskView, setDeskView] = useState(0);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [mode, setMode] = useState<
@@ -209,13 +204,17 @@ export default function Dashboard() {
     };
   }, [signedIn, refreshQuietly]);
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    setReviewId(params.get("review") || "");
-    if (params.has("review")) setPage("Contracts");
-    const paymentBooking = params.get("bookingPayments");
-    setFocusBooking(paymentBooking || params.get("booking") || "");
-    if (paymentBooking) setPage("Payments");
+    const readLocation = () => {
+      const current = workspaceLocation(location.search, location.hash);
+      setPage(current.page);
+      setReviewId(current.review);
+      setFocusBooking(current.booking);
+      if (current.page === "Payments") setPaymentView("queue");
+    };
+    readLocation();
+    window.addEventListener("popstate", readLocation);
     void start();
+    return () => window.removeEventListener("popstate", readLocation);
   }, [start]);
   useEffect(() => {
     if (!notice) return;
@@ -226,8 +225,8 @@ export default function Dashboard() {
     if (modal && !dialog.current?.open) dialog.current?.showModal();
   }, [modal]);
   function go(next: Page) {
-    if (reviewId || focusBooking) {
-      window.history.replaceState(null, "", location.pathname);
+    if (next !== page || reviewId || focusBooking) {
+      window.history.pushState(null, "", workspacePath(next));
       setReviewId("");
       setFocusBooking("");
     }
@@ -236,7 +235,7 @@ export default function Dashboard() {
     if (next !== page) refreshQuietly();
     else if (
       (next === "Bookings" || next === "Payments") &&
-      document.querySelector(".bookings-screen[data-desk-open='true'], .payment-desk[data-desk-open='true']")
+      document.querySelector(".bookings-screen:is([data-desk-open='true'],[data-workbench-dates]), .payment-desk[data-desk-open='true']")
     ) setDeskView((view) => view + 1);
     if (next === "Payments") setPaymentView("queue");
     window.scrollTo(0, 0);
@@ -556,7 +555,7 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {page !== "Bookings" && page !== "Payments" && (
+        {page !== "Calendar" && page !== "Bookings" && page !== "Payments" && (
           <DeskHeader
             title={page === "Overview" ? "Musician payments" : page}
             description={pageDescriptions[page]}
@@ -571,11 +570,12 @@ export default function Dashboard() {
           {refreshError && (
             <div className="workspace-refresh-note" role="status">
               {refreshError}
-              <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
+              {page !== "Calendar" && <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
                 {sheetUpdating ? "Refreshing…" : "Try again"}
-              </button>
+              </button>}
             </div>
           )}
+          {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (

@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calendarAttendance, calendarDays, type CalendarBooking } from "../lib/calendar-view.ts";
+import { deriveBookingStage } from "../lib/booking-stage.ts";
+
+const day = "2026-12-07";
+const ready = deriveBookingStage({
+  cancelled: false, invited: true, registered: 1, expected: 1, scheduled: true, fee: 10000,
+  issued: true, signed: 0, signatureTarget: 1, legacyApproval: false, venueSigned: false,
+  confirmed: false, canConfirm: true, paymentStates: ["Artist signature needed"],
+});
+function act(name: string, start?: string, end?: string, extra?: Partial<CalendarBooking>) {
+  return {
+    id: name, act: name, date: day, version: 1, artistFirst: true, expectedMembers: 1,
+    performance: start && end ? { start, end, soundcheck: "No", sets: 1, minutesPerSet: 15, requests: "" } : undefined,
+    members: [{ id: "musician", name: "Test musician", status: "Artist signature needed" }],
+    workflow: ready, ...extra,
+  } as CalendarBooking;
+}
+
+test("Calendar keeps cancelled acts visible without letting them change the performance window", () => {
+  const [event] = calendarDays([
+    act("Last", "23:00", "01:25"),
+    act("First", "20:00", "22:30"),
+    act("Still no time"),
+    act("Cancelled", "15:00", "18:00", { cancelled: true }),
+    act("Archived", "10:00", "11:00", { retentionArchived: true }),
+  ], day);
+  assert.deepEqual(event.acts.map(({ act }) => act), ["Cancelled","First","Last","Still no time"]);
+  assert.deepEqual([event.activeCount, event.cancelledCount, event.start, event.end, event.overnight, event.partlyScheduled],
+    [3, 1, "20:00", "01:25", true, true]);
+});
+
+test("Calendar puts today and future dates before past dates, retaining incomplete dates", () => {
+  const dates = ["2026-12-15", "2026-12-06", "", day, "2026-12-05", "2026-02-30"];
+  const view = calendarDays(dates.map((date, index) => act(String(index), undefined, undefined, { date })), day);
+  assert.deepEqual(view.map(({ date }) => date), [day, "2026-12-15", "2026-12-06", "2026-12-05", ""]);
+  assert.equal(view.at(-1)?.acts.length, 2);
+});
+
+test("Calendar permits reports for incomplete lineups but observes attendance and payment locks", () => {
+  const booking = act("Ready", "21:00", "22:00");
+  assert.deepEqual(calendarAttendance(booking, day), { reason: "", canConfirmAsAgreed: true });
+  assert.match(calendarAttendance({ ...booking, date: "2026-12-09" }, day).reason, /performance date/);
+  assert.match(calendarAttendance({ ...booking, date: "2026-02-30" }, day).reason, /review/);
+  assert.match(calendarAttendance({ ...booking, cancelled: true }, day).reason, /cancelled/);
+  assert.match(calendarAttendance({ ...booking, approvedVersion: 1 }, day).reason, /venue signs/);
+  assert.match(calendarAttendance({ ...booking, members: booking.members.map(m => ({ ...m, paymentId: "synthetic" })) }, day).reason, /payment/);
+  const incomplete = { ...booking, members: [], workflow: { label: "Waiting for registrations", action: "none" } as const };
+  assert.deepEqual(calendarAttendance(incomplete, day), { reason: "", canConfirmAsAgreed: false });
+});
