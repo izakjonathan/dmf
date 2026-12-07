@@ -8,10 +8,9 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
 
 const employeeKey = "stagebook-employee";
-const calendarDate = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-});
-const pending = "Not provided";
+const dayMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const pending = "Not set";
 
 export default function BookingCalendar({
   snapshot,
@@ -26,6 +25,12 @@ export default function BookingCalendar({
 }) {
   const date = today();
   const days = calendarDays(snapshot.bookings, date);
+  const sections = [
+    { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
+    { id: "upcoming", title: "Upcoming", days: days.filter((day) => day.date > date) },
+    { id: "past", title: "Past shows", days: days.filter((day) => day.date && day.date < date) },
+    { id: "undated", title: "Date not set", days: days.filter((day) => !day.date) },
+  ];
   const targetDay = days.find((day) => day.acts.some((act) => act.id === focusBooking));
   const root = useRef<HTMLElement>(null);
   const handledFocus = useRef("");
@@ -48,7 +53,7 @@ export default function BookingCalendar({
     if (!act || !root.current?.contains(act)) return;
     const disclosure = act.closest("details");
     if (disclosure) disclosure.open = true;
-    const heading = act.querySelector<HTMLElement>("h2");
+    const heading = act.querySelector<HTMLElement>("h3");
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView?.({ block: "nearest" });
     handledFocus.current = focusBooking;
@@ -78,37 +83,53 @@ export default function BookingCalendar({
 
   return (
     <section ref={root} className="calendar-page" aria-label="Calendar">
-      <DeskHeader title="Calendar" description="Expand a show date to see its acts and confirm performances." />
+      <DeskHeader title="Calendar" />
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
-      {days.map((day) => (
-        <details key={day.date} className="calendar-day">
-          <summary className="calendar-day-title">
-            <span className="calendar-day-date">{day.date ? (
-              <time dateTime={day.date}>{calendarDate.format(new Date(day.date + "T00:00:00Z"))}</time>
-            ) : "Date not set"}</span>
-            <span className="calendar-day-meta">
-              <span>{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
-                {day.cancelledCount > 0 && <> · {day.cancelledCount} cancelled</>}
-              </span>
-              <span>{day.start && day.end ? <>
-                {day.start}–{day.end}{day.overnight && " (next day)"}
-                {day.partlyScheduled && <span className="calendar-more-times"> · Some times pending</span>}
-              </> : day.start ? <>From {day.start} · End time pending</> : day.activeCount ? "Set times pending" : ""}</span>
-            </span>
-            <span className="calendar-chevron" aria-hidden="true" />
-          </summary>
-          <div className="calendar-acts">
-            {day.acts.map((booking) => (
-              <CalendarAct booking={booking} key={booking.id} date={date} onOpen={(button) => {
-                openingButton.current = button;
-                setNotice("");
-                setDialogId(booking.id);
-              }} />
-            ))}
+      {sections.filter((section) => section.days.length).map((section) => (
+        <section key={section.id} className="calendar-period" data-period={section.id}
+          aria-labelledby={"calendar-period-" + section.id}>
+          <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
+          <div className="calendar-days">
+            {section.days.map((day) => {
+              const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
+              return (
+                <details key={day.date} className="calendar-day">
+                  <summary className="calendar-day-title">
+                    {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
+                      <b>{showDate.getUTCDate()}</b><span>{dayMonth.format(showDate)}</span>
+                    </time>}
+                    <span className="calendar-day-copy">
+                      {showDate && <span className="calendar-day-date">
+                        {weekday.format(showDate)} <span className="calendar-day-year">{showDate.getUTCFullYear()}</span>
+                      </span>}
+                      <span className="calendar-day-meta">
+                        <span>{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
+                          {day.cancelledCount > 0 && <> · {day.cancelledCount} cancelled</>}
+                        </span>
+                        {day.activeCount > 0 && <span>{day.start && day.end ? <>
+                          {day.start}–{day.end}{day.overnight && " (next day)"}
+                          {day.partlyScheduled && <span className="calendar-more-times"> · Some times pending</span>}
+                        </> : day.start ? <>From {day.start} · End time pending</> : "Set times pending"}</span>}
+                      </span>
+                    </span>
+                    <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
+                  </summary>
+                  <div className="calendar-acts">
+                    {day.acts.map((booking) => (
+                      <CalendarAct booking={booking} key={booking.id} date={date} onOpen={(button) => {
+                        openingButton.current = button;
+                        setNotice("");
+                        setDialogId(booking.id);
+                      }} />
+                    ))}
+                  </div>
+                </details>
+              );
+            })}
           </div>
-        </details>
+        </section>
       ))}
       {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
         onClose={close} onSave={(data) => save(current, data)} />}
@@ -125,40 +146,62 @@ function CalendarAct({ booking, date, onOpen }: {
   const { reason } = calendarAttendance(booking, date);
   const overnight = schedule?.start && schedule?.end && schedule.end < schedule.start;
   const musicians = booking.members.map(({ name }) => name).filter(Boolean);
+  const notes = [
+    { label: "Special requests", value: schedule?.requests },
+    { label: "Technical notes", value: schedule?.technicalNotes },
+  ].filter((note) => note.value?.trim());
+  const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
+  const title = recorded && !reason ? "Update attendance" : "Confirm performance";
   return (
     <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
-      <div className="calendar-act-title">
-        <h2 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h2>
-        <span className="booking-status">{booking.workflow.label}</span>
-      </div>
-      <dl className="calendar-facts">
-        <div><dt>Start</dt><dd>{schedule?.start || pending}</dd></div>
-        <div><dt>End</dt><dd>{schedule?.end || pending}{overnight && " (next day)"}</dd></div>
-        <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
-        <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "No" : schedule?.soundcheckTime
-          ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Yes · Time pending" : pending}</dd></div>
-        <div><dt>Genre</dt><dd>{schedule?.genre || pending}</dd></div>
+      <header className="calendar-act-title">
         <div>
-          <dt>Musicians</dt>
-          <dd>{booking.expectedMembers || "Count not provided"}
-            {Boolean(musicians.length) && <> · {musicians.join(", ")}</>}
-            {!musicians.length && " · No names registered"}
-          </dd>
+          <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
+          {schedule?.genre && <p className="calendar-genre">{schedule.genre}</p>}
         </div>
-        <div className="calendar-act-copy"><dt>Description</dt><dd>{booking.promotion?.bio || pending}</dd></div>
-        <div className="calendar-act-copy"><dt>Special requests</dt><dd>{schedule?.requests || pending}</dd></div>
-        {schedule?.technicalNotes && <div className="calendar-act-copy"><dt>Technical notes</dt><dd>{schedule.technicalNotes}</dd></div>}
+        <span className="booking-status" data-action={booking.workflow.action}>{booking.workflow.label}</span>
+      </header>
+
+      <dl className="calendar-schedule" aria-label="Schedule">
+        <div><dt>On stage</dt><dd>{schedule?.start && schedule?.end ? <>
+          {schedule.start}–{schedule.end}{overnight && <small>Next day</small>}
+        </> : <>
+          {schedule?.start ? <>From {schedule.start}</> : schedule?.end ? <>Until {schedule.end}</> : pending}
+          {(schedule?.start || schedule?.end) && <small>{schedule.start ? "End" : "Start"} time pending</small>}
+        </>}</dd></div>
+        <div><dt>Get-in</dt><dd>{schedule?.getIn || pending}</dd></div>
+        <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime
+          ? schedule.soundcheckTime : schedule?.soundcheck === "Yes" ? "Time pending" : pending}</dd></div>
       </dl>
-      {booking.confirmedAt && !booking.cancelled && <p className="calendar-confirmed">
-        Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
-      </p>}
-      <div className="calendar-act-action">
-        <button type="button" className="action-primary" disabled={Boolean(reason)}
-          aria-describedby={reason ? "calendar-reason-" + booking.id : undefined}
-          onClick={(event) => onOpen(event.currentTarget)}>Confirm performance</button>
-        {reason && <p id={"calendar-reason-" + booking.id}>{reason}</p>}
+
+      <div className="calendar-act-information">
+        <div className="calendar-lineup">
+          <h4>Lineup <span>{booking.expectedMembers || "Count pending"}</span></h4>
+          {musicians.length ? <ul>
+            {musicians.map((name, index) => <li key={index}>{name}</li>)}
+          </ul> : <p>No names registered yet.</p>}
+        </div>
+        {booking.promotion?.bio?.trim() && <div className="calendar-bio">
+          <h4>About the act</h4>
+          <p>{booking.promotion.bio}</p>
+        </div>}
       </div>
+      {notes.length ? <dl className="calendar-notes">
+        {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl> : <p className="calendar-no-notes">No special requests</p>}
+
+      <footer className="calendar-act-action">
+        <div className="calendar-act-state">
+          {recorded && <p className="calendar-confirmed">
+            Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
+          </p>}
+          {reason && <p id={"calendar-reason-" + booking.id}>{reason}</p>}
+        </div>
+        <button type="button" className={recorded || reason ? "secondary" : "action-primary"} disabled={Boolean(reason)}
+          aria-describedby={reason ? "calendar-reason-" + booking.id : undefined}
+          onClick={(event) => onOpen(event.currentTarget)}>{title}</button>
+      </footer>
     </article>
   );
 }
@@ -171,11 +214,15 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const submitting = useRef(false);
   const [by, setBy] = useState(employee);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const { canConfirmAsAgreed, reason } = calendarAttendance(booking, date);
+  const showEditor = editing || !canConfirmAsAgreed;
+  const dialogTitle = booking.confirmedAt ? "Update attendance" : showEditor ? "Record attendance" : "Confirm performance";
   const members = booking.members.map((member) => ({
     ...member,
     attendanceLocked: Boolean(member.exceptionResolution ||
@@ -184,6 +231,7 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  useEffect(() => { heading.current?.focus(); }, [dialogTitle]);
   async function submit(data: AttendanceInput) {
     if (submitting.current || reason) return;
     const name = data.by.trim();
@@ -210,7 +258,7 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   }
   function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canConfirmAsAgreed) return;
+    if (!canConfirmAsAgreed || showEditor) return;
     void submit({ by, note: "", members: members.map(({ id }) => ({ id, status: "played" })) });
   }
   return (
@@ -219,25 +267,31 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
       <div className="dialog-inner">
         <button type="button" className="action-icon close" aria-label="Close confirmation"
           disabled={busy} onClick={onClose}><WorkspaceIcon name="close" /></button>
-        <h2 id="calendar-confirm-title">Confirm performance</h2>
-        <p className="calendar-dialog-act">{booking.act}</p>
+        <header className="calendar-dialog-heading">
+          <h2 ref={heading} tabIndex={-1} autoFocus id="calendar-confirm-title">{dialogTitle}</h2>
+          <p className="calendar-dialog-act">{booking.act}</p>
+        </header>
         {error && <p className="error" role="alert">{error}</p>}
         {reason ? <p>{reason}</p> : <>
-          {booking.confirmedAt && <p>Attendance was already recorded. Use the form below to record any changes.</p>}
-          {!booking.confirmedAt && !canConfirmAsAgreed && <p>Use the form below to record what happened, including any lineup changes.</p>}
-          <form onSubmit={confirm} className="calendar-confirm-form">
+          <form onSubmit={confirm} className="calendar-confirm-form" id="calendar-employee-form">
             <label>
               Employee name
-              <input autoFocus name="by" autoComplete="name" minLength={2} maxLength={300} required
-                value={by} onChange={(event) => { setBy(event.target.value); setError(""); }} />
+              <input name="by" autoComplete="name" minLength={2} maxLength={300} required
+                disabled={busy} value={by} onChange={(event) => { setBy(event.target.value); setError(""); }} />
             </label>
-            {canConfirmAsAgreed && <button type="submit" className="action-primary" disabled={busy}
-              >{busy ? "Saving…" : "Confirm performance"}</button>}
           </form>
-          <div className="calendar-exceptions">
-            <AttendanceEditor booking={{ ...booking, members }} busy={busy} by={by}
+          {showEditor ? <div className="calendar-exceptions">
+            <AttendanceEditor booking={{ ...booking, members }} busy={busy} by={by} inline
               onSave={(data) => { void submit(data); }} />
-          </div>
+            {canConfirmAsAgreed && <button type="button" className="action-quiet" disabled={busy} onClick={() => {
+              setError("");
+              setEditing(false);
+            }}>Confirm as planned instead</button>}
+          </div> : <div className="calendar-dialog-actions">
+            <button type="submit" form="calendar-employee-form" className="action-primary" disabled={busy}
+              >{busy ? "Saving…" : "Confirm performance"}</button>
+            <button type="button" className="action-quiet" disabled={busy} onClick={() => setEditing(true)}>Record a change</button>
+          </div>}
         </>}
       </div>
     </dialog>

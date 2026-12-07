@@ -47,7 +47,7 @@
     letter-spacing: -.035em;
   }
 
-  .running-index .booking-queue-row h3 {
+  .running-index .booking-queue-row .booking-queue-title {
     font-family: var(--sans);
     font-size: clamp(18px, 2.1vw, 27px);
     font-weight: 400;

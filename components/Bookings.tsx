@@ -1870,7 +1870,7 @@ function BookingsWorkbench({
   }
 
   return (
-    <section className="booking-queue" aria-labelledby="queue-heading">
+    <section className="booking-queue booking-queue-cards" aria-labelledby="queue-heading">
       <div className="booking-queue-head">
         <h2 id="queue-heading">
           {search ? "Search results" : "To do"}
@@ -1921,11 +1921,11 @@ function BookingsWorkbench({
           {prioritized.length ? (
             <div>
               {issues.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-issues-heading">
-                <h3 id="bookings-issues-heading">Needs attention · {issues.length}</h3>
+                <h3 id="bookings-issues-heading">Needs attention <span>{issues.length}</span></h3>
                 <BookingQueueRows items={issues} current={current} onOpen={onOpen} />
               </section>}
               {review.length > 0 && <section className="workbench-queue-group" aria-labelledby="bookings-review-heading">
-                <h3 id="bookings-review-heading">To review · {review.length}</h3>
+                <h3 id="bookings-review-heading">To review <span>{review.length}</span></h3>
                 <BookingQueueRows items={review} current={current} onOpen={onOpen} />
               </section>}
             </div>
@@ -2009,7 +2009,7 @@ function BookingQueueRows({
                 </> : <span aria-hidden="true">TBD</span>}
               </time>
               <div className="booking-queue-act">
-                <h3>{booking.act}</h3>
+                <strong className="booking-queue-title">{booking.act}</strong>
                 {(note || cta) && <p className="booking-queue-note">
                   {group === "blockers" && <span className="running-issue-dot" aria-hidden="true" />}
                   <span>{note || cta}</span>

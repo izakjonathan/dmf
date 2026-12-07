@@ -456,7 +456,7 @@ h2 {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.booking-queue-row h3 {
+.booking-queue-row .booking-queue-title {
   margin: 0 0 2px;
   font: 675 clamp(18px, 2.1vw, 25px) / 1.1 var(--display);
   letter-spacing: -0.04em;
