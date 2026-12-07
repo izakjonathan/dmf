@@ -234,3 +234,60 @@
 .calendar-dialog .calendar-attendance-editor { border: 0; margin: 0; padding: 0; }
 .calendar-attendance-editor form { display: grid; gap: 10px; }
 .calendar-exceptions > .action-quiet { display: flex; margin: 4px auto 0; }
+
+/* The next-set cue is a navigation shortcut, not a second attendance action. */
+.calendar-layout { min-width: 0; display: grid; gap: 14px; align-items: start; }
+.calendar-schedule { min-width: 0; }
+.calendar-cue { min-width: 0; background: var(--paper); border-radius: var(--calendar-card-radius); }
+.workspace-shell .calendar-cue-link {
+  inline-size: 100%; min-height: 64px;
+  position: relative; display: grid; align-items: baseline;
+  grid-template-columns: auto minmax(0, 1fr) 26px; column-gap: 10px; row-gap: 4px;
+  border: 0; border-radius: inherit; background: transparent; color: var(--ink);
+  text-align: start; padding: 9px 12px;
+}
+.calendar-cue-label {
+  grid-column: 1 / 3; display: flex; align-items: center; gap: 8px;
+  color: var(--ink); font: 600 12px/1.2 var(--sans);
+}
+.calendar-cue-label > span { color: var(--muted); font-weight: 400; }
+.calendar-cue-time {
+  font: 500 24px/1.04 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums;
+}
+.calendar-cue-name { font: 500 16px/1.13 var(--sans); overflow-wrap: anywhere; }
+.calendar-cue-arrow {
+  grid-column: 3; grid-row: 1 / 3; place-self: center end;
+  display: grid; place-items: center; inline-size: 26px; block-size: 26px;
+  color: var(--ink); background: var(--surface); border-radius: 50%;
+}
+.calendar-cue-link:focus-visible { outline-offset: -3px; }
+.calendar-act[data-next-set] .calendar-stage-time { position: relative; }
+.calendar-act[data-next-set] .calendar-stage-time::before {
+  content: ""; position: absolute; inset: 3px auto auto -8px; width: 3px; height: 14px;
+  border-radius: 2px; background: var(--accent);
+}
+@media (hover: hover) {
+  .workspace-shell .calendar-cue-link:hover { background: var(--surface); }
+}
+/* On phones the cue already says “Today”. Keep the region heading for
+   assistive technology without repeating it visually above the first date. */
+@media (max-width: 979px) {
+  .calendar-layout[data-cue="today"] .calendar-period[data-period="today"] .calendar-period-title {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (min-width: 980px) {
+  .calendar-page:has(.calendar-cue) { max-width: 1060px; }
+  .calendar-layout[data-cue] { gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(205px, 23%); }
+  .calendar-cue { grid-column: 2; grid-row: 1; position: sticky; inset-block-start: 18px; }
+  .calendar-schedule { grid-column: 1; grid-row: 1; }
+  .workspace-shell .calendar-cue-link {
+    grid-template-columns: minmax(0, 1fr) 26px; row-gap: 8px; padding: 17px;
+  }
+  .calendar-cue-label { grid-column: 1; }
+  .calendar-cue-time { grid-column: 1 / -1; font-size: 40px; }
+  .calendar-cue-name { grid-column: 1 / -1; font-size: 18px; }
+  .calendar-cue-arrow { grid-column: 2; grid-row: 1; }
+  .calendar-act-facts > div { grid-template-columns: minmax(93px, 13ch) minmax(0, 1fr); }
+}

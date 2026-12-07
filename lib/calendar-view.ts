@@ -57,6 +57,34 @@ export function calendarDays(bookings: readonly CalendarBooking[], today: string
   });
 }
 
+const venueClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Copenhagen",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+export function calendarClock(now = new Date()) {
+  const values = Object.fromEntries(venueClock.formatToParts(now).map(({ type, value }) => [type, value]));
+  return { date: `${values.year}-${values.month}-${values.day}`, time: `${values.hour}:${values.minute}` };
+}
+
+/** Next scheduled start, not a guess about whether the act is on stage. */
+export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: string, time: string) {
+  for (const day of days) {
+    if (!day.date || day.date < date) continue;
+    for (const act of day.acts) {
+      const start = act.performance?.start;
+      if (act.cancelled || !start || toMinutes(start) === null || (day.date === date && start < time)) continue;
+      return { id: act.id, act: act.act, date: day.date, start };
+    }
+  }
+  return null;
+}
+
 export function calendarAttendance(booking: CalendarBooking, today: string) {
   const reason = booking.cancelled
     ? "This act was cancelled."

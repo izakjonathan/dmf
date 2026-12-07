@@ -82,7 +82,7 @@
   .workspace-shell .workspace-dock > :focus-visible { outline-color: var(--ink); }
   /* Card interiors have their own contrast context, including native fields
      and controls. The page and the gaps between cards remain true black. */
-  :where(.calendar-day-title, .calendar-day[open], .workspace-dock, .workspace-more, .dialog,
+  :where(.calendar-day-title, .calendar-day[open], .calendar-cue, .workspace-dock, .workspace-more, .dialog,
     .editorial-queue-lane, .editorial-queue-results, .editorial-queue > .booking-queue-empty,
     .desk-detail, .content > .panel, .stat, .payment-booking, .payment-history-tools, .payment-row,
     .booking-options, .booking-create > form, .booking-day-list > li, .booking-staff-access,

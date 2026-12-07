@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { calendarAttendance, calendarDays, type CalendarBooking } from "@/lib/calendar-view";
-import { today } from "@/lib/model";
+import { calendarAttendance, calendarClock, calendarDays, calendarNextSet, type CalendarBooking } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
 
 const employeeKey = "stagebook-employee";
 const dayMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const cueDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 const pending = "Not set";
 
@@ -23,8 +23,9 @@ export default function BookingCalendar({
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
 }) {
-  const [date, setDate] = useState(today);
+  const [{ date, time }, setClock] = useState(() => calendarClock());
   const days = calendarDays(snapshot.bookings, date);
+  const next = calendarNextSet(days, date, time);
   const sections = [
     { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
     { id: "upcoming", title: "Upcoming", days: days.filter((day) => day.date > date) },
@@ -44,7 +45,10 @@ export default function BookingCalendar({
     try { setEmployee(sessionStorage.getItem(employeeKey) || ""); } catch { /* Optional convenience. */ }
   }, []);
   useEffect(() => {
-    const updateDate = () => setDate(today());
+    const updateDate = () => {
+      const { date, time } = calendarClock();
+      setClock((previous) => previous.date === date && previous.time === time ? previous : { date, time });
+    };
     const timer = window.setInterval(updateDate, 30_000);
     document.addEventListener("visibilitychange", updateDate);
     return () => {
@@ -58,16 +62,19 @@ export default function BookingCalendar({
       return;
     }
     if (!targetDay || handledFocus.current === focusBooking) return;
-    const act = document.getElementById("calendar-act-" + focusBooking);
-    if (!act || !root.current?.contains(act)) return;
+    if (focusAct(focusBooking)) handledFocus.current = focusBooking;
+  }, [focusBooking, targetDay]);
+
+  function focusAct(id: string) {
+    const act = document.getElementById("calendar-act-" + id);
+    if (!act || !root.current?.contains(act)) return false;
     const disclosure = act.closest("details");
     if (disclosure) disclosure.open = true;
     const heading = act.querySelector<HTMLElement>("h3");
     heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView?.({ block: "nearest" });
-    handledFocus.current = focusBooking;
-  }, [focusBooking, targetDay]);
-
+    act.scrollIntoView?.({ block: "nearest" });
+    return true;
+  }
   function close() {
     setDialogId("");
     requestAnimationFrame(() => openingButton.current?.focus({ preventScroll: true }));
@@ -96,60 +103,80 @@ export default function BookingCalendar({
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
-      {sections.filter((section) => section.days.length).map((section) => (
-        <section key={section.id} className="calendar-period" data-period={section.id}
-          aria-labelledby={"calendar-period-" + section.id}>
-          <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
-          <div className="calendar-days">
-            {section.days.map((day) => {
-              const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
-              return (
-                <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
-                  open={section.id === "today" && !focusBooking}>
-                  <summary className="calendar-day-title">
-                    {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
-                      <b>{showDate.getUTCDate()}</b><span>{dayMonth.format(showDate)}</span>
-                    </time>}
-                    <span className="calendar-day-copy">
-                      {showDate && <span className="calendar-day-date">
-                        {weekday.format(showDate)} <span className="calendar-day-year">{showDate.getUTCFullYear()}</span>
-                      </span>}
-                      <span className="calendar-day-meta">
-                        <span>{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
-                          {day.cancelledCount > 0 && <> · {day.cancelledCount} cancelled</>}
+      <div className="calendar-layout" data-cue={next ? (next.date === date ? "today" : "upcoming") : undefined}>
+        {next && <aside className="calendar-cue" aria-label="Next set">
+          <button type="button" className="calendar-cue-link" onClick={() => focusAct(next.id)}>
+            <span className="calendar-cue-label">Next set <span>{next.date === date ? "Today"
+              : cueDate.format(new Date(next.date + "T00:00:00Z"))}</span></span>
+            <time className="calendar-cue-time" dateTime={next.date + "T" + next.start}>{next.start}</time>
+            <span className="calendar-cue-name">{next.act}</span>
+            <span className="calendar-cue-arrow" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4l8 8m-6 0h6V6" />
+              </svg>
+            </span>
+            <span className="sr-only">Jump to act</span>
+          </button>
+        </aside>}
+        <div className="calendar-schedule">
+          {sections.filter((section) => section.days.length).map((section) => (
+            <section key={section.id} className="calendar-period" data-period={section.id}
+              aria-labelledby={"calendar-period-" + section.id}>
+              <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
+              <div className="calendar-days">
+                {section.days.map((day) => {
+                  const showDate = day.date ? new Date(day.date + "T00:00:00Z") : null;
+                  return (
+                    <details key={day.date} className="calendar-day" data-dated={Boolean(showDate)}
+                      open={section.id === "today" && !focusBooking}>
+                      <summary className="calendar-day-title">
+                        {showDate && <time className="calendar-date-stamp" dateTime={day.date} aria-label={showDate.getUTCDate() + " " + dayMonth.format(showDate)}>
+                          <b>{showDate.getUTCDate()}</b><span>{dayMonth.format(showDate)}</span>
+                        </time>}
+                        <span className="calendar-day-copy">
+                          {showDate && <span className="calendar-day-date">
+                            {weekday.format(showDate)} <span className="calendar-day-year">{showDate.getUTCFullYear()}</span>
+                          </span>}
+                          <span className="calendar-day-meta">
+                            <span>{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
+                              {day.cancelledCount > 0 && <> · {day.cancelledCount} cancelled</>}
+                            </span>
+                            {day.activeCount > 0 && <span>{day.start && day.end ? <>
+                              {day.start}–{day.end}{day.overnight && " (next day)"}
+                              {day.partlyScheduled && <span className="calendar-more-times"> · Some times pending</span>}
+                            </> : day.start ? <>From {day.start} · End time pending</> : "Set times pending"}</span>}
+                          </span>
                         </span>
-                        {day.activeCount > 0 && <span>{day.start && day.end ? <>
-                          {day.start}–{day.end}{day.overnight && " (next day)"}
-                          {day.partlyScheduled && <span className="calendar-more-times"> · Some times pending</span>}
-                        </> : day.start ? <>From {day.start} · End time pending</> : "Set times pending"}</span>}
-                      </span>
-                    </span>
-                    <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
-                  </summary>
-                  <div className="calendar-acts">
-                    {day.acts.map((booking) => (
-                      <CalendarAct booking={booking} key={booking.id} date={date} onOpen={(button) => {
-                        openingButton.current = button;
-                        setNotice("");
-                        setDialogId(booking.id);
-                      }} />
-                    ))}
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                        <span className="calendar-disclosure" aria-hidden="true"><span className="calendar-chevron" /></span>
+                      </summary>
+                      <div className="calendar-acts">
+                        {day.acts.map((booking) => (
+                          <CalendarAct booking={booking} key={booking.id} date={date} next={booking.id === next?.id} onOpen={(button) => {
+                            openingButton.current = button;
+                            setNotice("");
+                            setDialogId(booking.id);
+                          }} />
+                        ))}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
       {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
         onClose={close} onSave={(data) => save(current, data)} />}
     </section>
   );
 }
 
-function CalendarAct({ booking, date, onOpen }: {
+function CalendarAct({ booking, date, next, onOpen }: {
   booking: CalendarBooking;
   date: string;
+  next: boolean;
   onOpen: (button: HTMLButtonElement) => void;
 }) {
   const schedule = booking.performance;
@@ -165,7 +192,7 @@ function CalendarAct({ booking, date, onOpen }: {
   const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
   const title = recorded ? "Update attendance" : "Confirm performance";
   return (
-    <article id={"calendar-act-" + booking.id} className="calendar-act"
+    <article id={"calendar-act-" + booking.id} className="calendar-act" data-next-set={next || undefined}
       aria-labelledby={"calendar-title-" + booking.id}>
       <p className="calendar-stage-time" aria-label="On-stage times">
         {schedule?.start && schedule?.end ? <>
