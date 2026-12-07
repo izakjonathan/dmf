@@ -23,7 +23,7 @@ export default function BookingCalendar({
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
 }) {
-  const date = today();
+  const [date, setDate] = useState(today);
   const days = calendarDays(snapshot.bookings, date);
   const sections = [
     { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
@@ -42,6 +42,15 @@ export default function BookingCalendar({
 
   useEffect(() => {
     try { setEmployee(sessionStorage.getItem(employeeKey) || ""); } catch { /* Optional convenience. */ }
+  }, []);
+  useEffect(() => {
+    const updateDate = () => setDate(today());
+    const timer = window.setInterval(updateDate, 30_000);
+    document.addEventListener("visibilitychange", updateDate);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateDate);
+    };
   }, []);
   useEffect(() => {
     if (!focusBooking) {
@@ -151,7 +160,7 @@ function CalendarAct({ booking, date, onOpen }: {
     { label: "Technical notes", value: schedule?.technicalNotes },
   ].filter((note) => note.value?.trim());
   const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
-  const title = recorded && !reason ? "Update attendance" : "Confirm performance";
+  const title = recorded ? "Update attendance" : "Confirm performance";
   return (
     <article id={"calendar-act-" + booking.id} className="calendar-act"
       aria-labelledby={"calendar-title-" + booking.id}>
@@ -191,17 +200,13 @@ function CalendarAct({ booking, date, onOpen }: {
         {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl> : <p className="calendar-no-notes">No special requests</p>}
 
-      <footer className="calendar-act-action">
-        <div className="calendar-act-state">
-          {recorded && <p className="calendar-confirmed">
-            Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
-          </p>}
-          {reason && <p id={"calendar-reason-" + booking.id}>{reason}</p>}
-        </div>
-        <button type="button" className={recorded || reason ? "secondary" : "action-primary"} disabled={Boolean(reason)}
-          aria-describedby={reason ? "calendar-reason-" + booking.id : undefined}
+      {!reason && <footer className="calendar-act-action">
+        {recorded && <p className="calendar-confirmed">
+          Performance recorded{booking.confirmedBy && <> · {booking.confirmedBy}</>}
+        </p>}
+        <button type="button" className={recorded ? "secondary" : "action-primary"}
           onClick={(event) => onOpen(event.currentTarget)}>{title}</button>
-      </footer>
+      </footer>}
     </article>
   );
 }

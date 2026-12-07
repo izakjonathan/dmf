@@ -106,3 +106,16 @@
     --type-body: 15px;
   }
 }
+
+/* Keep the booking queue's work labels distinct from the page title. */
+@media screen {
+  .bookings-screen:has(.booking-queue-cards) .desk-heading {
+    font-size: clamp(30px, 4vw, 48px);
+  }
+  .running-index .booking-queue-cards :is(.booking-queue-head, .running-waiting) h2 {
+    font-size: clamp(21px, 2.8vw, 30px);
+  }
+  .running-index .booking-queue-cards .booking-queue-row .booking-queue-title {
+    font-size: clamp(16px, 1.8vw, 22px);
+  }
+}

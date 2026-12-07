@@ -411,7 +411,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .running-index .booking-queue-cards { margin-block-start: clamp(24px, 4vw, 44px); }
 .running-index .booking-queue-cards .booking-queue-head { margin-block-end: 10px; }
 .running-index .booking-queue-cards .workbench-queue-group + .workbench-queue-group {
-  margin-block-start: 24px;
+  margin-block-start: 30px;
   border: 0;
 }
 .running-index .booking-queue-cards .workbench-queue-group h3 {
@@ -433,13 +433,13 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   background: var(--surface);
   color: var(--muted);
 }
-.running-index .booking-queue-cards .booking-queue-list { display: grid; gap: 9px; }
+.running-index .booking-queue-cards .booking-queue-list { display: grid; gap: 12px; }
 .running-index .booking-queue-cards .booking-queue-list > li + li { border: 0; }
 .running-index .booking-queue-cards .booking-queue-row {
   min-height: 76px;
   grid-template-columns: 48px minmax(0, 1fr) 18px;
   gap: 12px;
-  padding: 11px 12px;
+  padding: 14px 12px;
   border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
   border-radius: 12px;
   background: var(--paper);
