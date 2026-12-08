@@ -2,6 +2,24 @@ import type { WorkspaceView } from "./workspace-view.ts";
 
 export type CalendarBooking = WorkspaceView["bookings"][number];
 
+// The read-only shape shared by venue and date-scoped staff calendars.
+export type CalendarCard = Pick<CalendarBooking,
+  "id" | "date" | "act" | "expectedMembers" | "confirmedAt" | "confirmedBy" | "cancelled" | "retentionArchived"
+> & {
+  members: { name: string }[];
+  performance?: Pick<NonNullable<CalendarBooking["performance"]>,
+    "start" | "end" | "getIn" | "soundcheckTime" | "genre" | "requests" | "technicalNotes"
+  > & { soundcheck?: "Yes" | "No" | null; sets?: number | null; minutesPerSet?: number | null };
+  promotion?: { bio: string };
+};
+
+export type CalendarAction = {
+  reason: string;
+  title: string;
+  status?: { label: string; action?: string };
+  attendanceLabel?: string;
+};
+
 const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
 const toMinutes = (time?: string) =>
   time && clock.test(time)
@@ -17,8 +35,8 @@ const validDate = (date: string) => {
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
 };
 
-export function calendarDays(bookings: readonly CalendarBooking[], today: string, { includeArchived = false } = {}) {
-  const dates = new Map<string, CalendarBooking[]>();
+export function calendarDays<B extends CalendarCard>(bookings: readonly B[], today: string, { includeArchived = false } = {}) {
+  const dates = new Map<string, B[]>();
   for (const booking of bookings) {
     if (booking.retentionArchived && !includeArchived) continue;
     const date = validDate(booking.date) ? booking.date : "";
@@ -85,11 +103,11 @@ export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: str
   return null;
 }
 
-export function calendarSpotlight(acts: readonly CalendarBooking[], time: string) {
+export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
   const active = acts.filter((act) => !act.cancelled);
   const now = toMinutes(time) ?? 0;
-  let running: CalendarBooking | undefined;
-  let latest: CalendarBooking | undefined;
+  let running: CalendarCard | undefined;
+  let latest: CalendarCard | undefined;
   for (const act of active) {
     const start = toMinutes(act.performance?.start);
     const end = toMinutes(act.performance?.end);

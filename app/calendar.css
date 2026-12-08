@@ -200,3 +200,12 @@
 .calendar-dialog .calendar-attendance-editor { border: 0; margin: 0; padding: 0; }
 .calendar-attendance-editor form { display: grid; gap: 10px; }
 .calendar-exceptions > .action-quiet { display: flex; margin: 4px auto 0; }
+
+
+@media screen {
+  .staff-calendar { --nav-inset: env(safe-area-inset-bottom, 0px); }
+  .workspace-shell.staff-calendar .main {
+    padding-block-start: max(18px, calc(env(safe-area-inset-top, 0px) + 10px));
+  }
+  .staff-calendar-attribution { margin-block: 0 12px; }
+}

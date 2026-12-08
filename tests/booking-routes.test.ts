@@ -486,11 +486,20 @@ test("booking API completes registration, signatures, attendance and payment wit
     }),
   );
   assert.equal(staffLinkResponse.status, 200);
-  const staffLink = (await staffLinkResponse.json()).link.split("/").pop();
+  const staffPath = (await staffLinkResponse.json()).link;
+  assert.match(staffPath, /^\/staff\/calendar\//);
+  const staffLink = staffPath.split("/").pop();
   const staffEndpoint = "https://example.com/api/bookings?night=" + staffLink;
+  const beforeAttendance = structuredClone(state);
+  const crossDateId = crypto.randomUUID();
+  state.bookings!.push({ ...state.bookings![0], id: crossDateId, date: "2099-12-30", act: "Another date" });
   administrator = false;
-  const staffView = await (await owner.GET(new Request(staffEndpoint))).json();
-  assert.deepEqual(Object.keys(staffView).sort(), ["bookings", "day"]);
+  const staffView = await (await owner.GET(new Request(staffEndpoint + "&desk=1"))).json();
+  assert.deepEqual(Object.keys(staffView).sort(), ["bookings", "day", "employee"]);
+  assert.equal(staffView.employee, "Night Employee");
+  assert.equal(staffView.day, model.today());
+  assert.equal(staffView.bookings.length, 1);
+  assert.equal(staffView.bookings[0].id, bookingId);
   assert.deepEqual(Object.keys(staffView.bookings[0]).sort(), [
     "act",
     "attendance",
@@ -498,6 +507,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     "genre",
     "getIn",
     "id",
+    "lineupReady",
     "minutesPerSet",
     "musicianCount",
     "notes",
@@ -508,11 +518,28 @@ test("booking API completes registration, signatures, attendance and payment wit
     "start",
   ]);
   assert.equal(staffView.bookings[0].attendance, "pending");
+  assert.equal(staffView.bookings[0].lineupReady, true);
   assert.equal(
     (await owner.POST(post({ action: "paid" }, staffEndpoint))).status,
     403,
   );
-  const beforeAttendance = structuredClone(state);
+  const staffAttendance = (id: string, data: object, url = staffEndpoint) =>
+    owner.POST(post({ action: "attendance", id, data }, url));
+  assert.equal((await staffAttendance(crossDateId, { result: "performed" })).status, 404);
+  assert.equal((await staffAttendance(bookingId, { result: "performed", by: "Another name" })).status, 400);
+  const futureId = crypto.randomUUID();
+  const futureDay = "2099-12-31";
+  const futureAccess = { id: crypto.randomUUID(), name: "Future Employee", until: futureDay };
+  state.nightAccess![futureDay] = futureAccess;
+  state.bookings!.push({ ...state.bookings![0], id: futureId, date: futureDay });
+  const futureEndpoint = "https://example.com/api/bookings?night=" + futureDay + "." + hash("night:" + futureAccess.id);
+  assert.equal((await owner.GET(new Request(futureEndpoint))).status, 200);
+  assert.equal((await staffAttendance(futureId, { result: "performed" }, futureEndpoint)).status, 409);
+  state.bookings![0].expectedMembers++;
+  const incompleteView = await (await owner.GET(new Request(staffEndpoint))).json();
+  assert.equal(incompleteView.bookings[0].lineupReady, false);
+  assert.equal((await staffAttendance(bookingId, { result: "performed" })).status, 409);
+  state = structuredClone(beforeAttendance);
   const reported = await owner.POST(
     post(
       {
@@ -541,6 +568,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(attended.status, 200);
   assert.ok(state.bookings![0].members.every((m) => m.attendance === "played"));
   assert.equal(state.bookings![0].confirmedBy, "Night Employee");
+  assert.equal((await staffAttendance(bookingId, { result: "performed" })).status, 409);
   administrator = true;
   assert.equal(
     (

@@ -248,7 +248,7 @@ export default function Bookings({
               link: "Musician registration link copied.",
               contactLink: "Private band contact link copied.",
               staffLink:
-                "Staff link copied. Share it with the named staff member only.",
+                "Staff calendar link copied. Share it with the named staff member only.",
               signingLink: "Signing link copied.",
               receiptLink: "Signed contract link copied.",
             }[action] || "Link copied.",
@@ -1243,7 +1243,7 @@ export default function Bookings({
                             }}
                           >
                             <p className="fine">
-                              Share a link for this date only. Creating a new
+                              Share Calendar access for this date only. Creating a new
                               link replaces the previous one. It expires the day
                               after the performance, or the day after creation
                               for past bookings.
@@ -1258,7 +1258,7 @@ export default function Bookings({
                               />
                             </label>
                             <div className="row">
-                              <button disabled={busy}>Copy staff link</button>
+                              <button disabled={busy}>Copy staff calendar link</button>
                               <button
                                 type="button"
                                 className="action-danger-quiet"

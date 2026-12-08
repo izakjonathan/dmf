@@ -40,6 +40,7 @@ import {
   today,
   type Workspace,
 } from "@/lib/model";
+import type { StaffCalendarResponse } from "@/lib/staff-calendar";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
 function nightAccess(state: Workspace, req: Request) {
@@ -82,17 +83,19 @@ function nightText(
   );
 }
 
-function nightResponse(state: Workspace, access: { day: string }) {
+function nightResponse(state: Workspace, access: { day: string; name: string }): StaffCalendarResponse {
   return {
     day: access.day,
+    employee: access.name,
     bookings: (state.bookings || [])
       .filter(
         (b) => b.date === access.day && !b.cancelled && !b.retentionArchived,
       )
-      .map((b) => ({
+      .map((b): StaffCalendarResponse["bookings"][number] => ({
         id: b.id,
         act: b.act,
         musicianCount: b.expectedMembers,
+        lineupReady: b.expectedMembers > 0 && b.members.length === b.expectedMembers,
         genre: nightText(b, b.performance?.genre || ""),
         start: b.performance?.start || "",
         end: b.performance?.end || "",
@@ -199,7 +202,7 @@ export async function POST(req: Request) {
       const state = await readState();
       const access = nightAccess(state, req)!;
       const booking = state.bookings?.find(
-        (b) => b.id === input.id && b.date === access.day,
+        (b) => b.id === input.id && b.date === access.day && !b.cancelled && !b.retentionArchived,
       );
       if (!booking) throw new RequestError("Choose an act on this date.", 404);
       if (booking.date > today())
@@ -231,10 +234,10 @@ export async function POST(req: Request) {
         .parse(input.data);
       if (
         fact.result === "performed" &&
-        booking.members.length !== booking.expectedMembers
+        (booking.expectedMembers < 1 || booking.members.length !== booking.expectedMembers)
       )
         throw new RequestError(
-          "The lineup is incomplete. Use Something differed so the venue can check it.",
+          "The lineup is incomplete. Record a change so the venue can check it.",
           409,
         );
       confirmBooking(state, booking.id, {
@@ -326,7 +329,7 @@ export async function POST(req: Request) {
       };
       await writeState(state);
       return json({
-        link: "/night/" + value.day + "." + bookingToken("night:" + id),
+        link: "/staff/calendar/" + value.day + "." + bookingToken("night:" + id),
       });
     }
     if (input.action === "link" || input.action === "contactLink") {
