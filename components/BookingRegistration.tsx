@@ -24,6 +24,7 @@ type Details = {
   > & {
     registered: number;
     approved: boolean;
+    registrationExpired?: boolean;
     artistFirst?: boolean;
     venueFee?: boolean;
   };
@@ -44,6 +45,7 @@ type Details = {
 };
 export default function BookingRegistration({ token }: { token: string }) {
   const [details, setDetails] = useState<Details>();
+  const [expired, setExpired] = useState(false);
   const [verification, setVerification] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -58,6 +60,10 @@ export default function BookingRegistration({ token }: { token: string }) {
     fetch(endpoint + (proof ? "?verify=" + encodeURIComponent(proof) : ""))
       .then(async (response) => {
         const data = await response.json();
+        if (response.status === 410 && active) {
+          setExpired(true);
+          setDetails(undefined);
+        }
         if (!response.ok) throw Error(data.error);
         return data;
       })
@@ -152,21 +158,32 @@ export default function BookingRegistration({ token }: { token: string }) {
         }),
       });
       const result = await response.json();
+      if (response.status === 410) {
+        setExpired(true);
+        setDetails(undefined);
+      }
       if (!response.ok) throw Error(result.error || "Please try again.");
       if (result.booking) {
-        if (action === "act") setFocusShare(true);
-        setDetails((current) => ({
-          ...current!,
-          ...result,
-          registered: action === "register" || current?.registered,
-        }));
+        if (result.booking.registrationExpired) {
+          setExpired(true);
+          setDetails(undefined);
+        } else {
+          if (action === "act") setFocusShare(true);
+          setDetails((current) => ({
+            ...current!,
+            ...result,
+            registered: action === "register" || current?.registered,
+          }));
+        }
       }
       setMessage(
         result.message ||
           (action === "register"
             ? "Your details are saved for this booking. Check your email for the signing link once the lineup is complete."
             : action === "act"
-              ? "Schedule saved. Share the musician registration link with each performer."
+              ? result.booking?.registrationExpired
+                ? "Schedule saved. Registration is now closed."
+                : "Schedule saved. Share the musician registration link with each performer."
               : "Check your inbox for your private link."),
       );
     } catch (e) {
@@ -184,7 +201,9 @@ export default function BookingRegistration({ token }: { token: string }) {
             <Brand />
           </header>
           <h1>
-            {!details
+            {expired
+              ? "Registration closed"
+              : !details
               ? "Booking details"
               : details.isContact
                 ? "Band contact"
@@ -211,7 +230,7 @@ export default function BookingRegistration({ token }: { token: string }) {
             {message}
           </p>
         )}
-        {!details && !error && <p>Opening booking…</p>}
+        {!details && !error && !expired && <p>Opening booking…</p>}
         {details && (
           <>
             <WorkflowHint

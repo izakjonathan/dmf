@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import {
   approveBooking,
   bookingStage,
+  bookingRegistrationExpired,
   countersignBooking,
   issueBookingContracts,
   resolveBookingException,
@@ -47,6 +48,20 @@ function fixture() {
   state.bookings = [booking];
   return { state, booking };
 }
+test("registration expires on Copenhagen day +1 for a complete lineup and +7 otherwise", () => {
+  const { booking } = fixture();
+  booking.date = "2026-12-29";
+  assert.equal(bookingRegistrationExpired(booking, "2026-12-29"), false);
+  assert.equal(bookingRegistrationExpired(booking, "2026-12-30"), true);
+  const incomplete = { ...booking, members: booking.members.slice(0, 1) };
+  assert.equal(bookingRegistrationExpired(incomplete, "2027-01-04"), false);
+  assert.equal(bookingRegistrationExpired(incomplete, "2027-01-05"), true);
+  assert.equal(bookingRegistrationExpired({ ...incomplete, performance: undefined, expectedMembers: 1 }, "2026-12-30"), false);
+  assert.equal(bookingRegistrationExpired({ ...incomplete, date: "2026-02-30" }, "2026-02-01"), true);
+  assert.equal(bookingRegistrationExpired({ ...incomplete, date: "2026-10-24" }, "2026-10-30"), false);
+  assert.equal(bookingRegistrationExpired({ ...incomplete, date: "2026-10-24" }, "2026-10-31"), true);
+});
+
 function approve(state: ReturnType<typeof demoWorkspace>, booking: Booking) {
   return approveBooking(
     state,

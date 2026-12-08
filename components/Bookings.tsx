@@ -1,4 +1,5 @@
 "use client";
+import { ContractCard } from "./ContractCard";
 import { RevealSensitive } from "./RevealSensitive";
 import {
   useEffect,
@@ -480,11 +481,16 @@ export default function Bookings({
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const action = nextAction(booking);
+    const canShareRegistration = !booking.registrationClosed && !booking.registrationExpired;
     const blocker = booking.workflow.action === "details" && !booking.sourceError && !tasks.length
-      ? mailIssueText(booking.workflow.reason) : undefined;
-    const needsRegistration = !booking.cancelled && !booking.sourceError && !bookingRegistrationClosed(booking) &&
-      (!booking.performance || booking.members.length < booking.expectedMembers);
-    const emailTasks = booking.mail.filter((mail) => needsEmailAttention(mail) || mail.status === "pending");
+      ? booking.registrationExpired && booking.mail.some((mail) => mail.registration && needsEmailAttention(mail))
+        && !booking.mail.some((mail) => !mail.registration && needsEmailAttention(mail))
+        ? "Registration closed after the show."
+        : mailIssueText(booking.workflow.reason)
+      : undefined;
+    const needsRegistration = canShareRegistration && (!booking.performance || booking.members.length < booking.expectedMembers);
+    const emailTasks = booking.mail.filter((mail) => !(booking.registrationExpired && mail.registration) &&
+      (needsEmailAttention(mail) || mail.status === "pending"));
     const sentCount = booking.mail.filter((mail) => mail.status === "sent").length;
     const history = booking.mail.filter((mail) => !emailTasks.includes(mail));
     const invitation = bookingInvitationProgress(booking.mail);
@@ -502,6 +508,8 @@ export default function Bookings({
           {!action && !booking.sourceError && !tasks.length && <p className="booking-tool-summary">
             {blocker || booking.workflow.label}
           </p>}
+          {booking.registrationExpired && !booking.registrationClosed && blocker !== "Registration closed after the show." &&
+            <p className="booking-tool-summary">Registration closed after the show.</p>}
           {needsRegistration && <button type="button" className="secondary" disabled={busy}
             onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
             {booking.performance ? "Copy musician registration link" : "Copy private band contact link"}
@@ -618,7 +626,7 @@ export default function Bookings({
           </ul>}
           <details className="booking-tool-secondary">
             <summary>More booking tools</summary>
-            <div className="section-title">
+            {canShareRegistration && <div className="section-title">
               <button
                 className="link"
                 disabled={busy}
@@ -635,7 +643,7 @@ export default function Bookings({
               >
                 Copy private band contact link
               </button>
-            </div>
+            </div>}
             {booking.performance && <details className="booking-form">
               <summary>Performance schedule</summary>
               <Schedule booking={booking} />
@@ -895,45 +903,27 @@ export default function Bookings({
         <p className="panel">This booking is unavailable.</p>
       )}
       {contracts ? (
-        <>
-          <h2>Booking contracts</h2>
+        <ul className="contract-card-list" aria-label="Contracts to review">
           {bookings
-            .filter(
-              (booking) =>
-                !booking.cancelled &&
-                booking.approvedVersion !== booking.version,
-            )
-            .map((booking) => (
-              <div className="invite-row" key={booking.id}>
-                <span>
-                  <strong>{booking.act}</strong> · {bookingDate(booking.date)} ·{" "}
-                  {booking.contractStatus}
-                </span>
-                {!booking.sourceError &&
-                  booking.artistFirst && !booking.companyFirst &&
-                  booking.performance &&
-                  booking.members.length === booking.expectedMembers &&
-                  booking.fee > 0 &&
-                  booking.contractsVersion !== booking.version && (
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => void act("issueContracts", booking.id)}
-                    >
-                      Issue signing requests
-                    </button>
-                  )}
-                {!booking.sourceError && booking.workflow.action === "sign" && (
-                  <a
-                    className="link"
-                    href={bookingDestination(booking.id, "sign")}
-                  >
+            .filter((booking) => !booking.cancelled && booking.approvedVersion !== booking.version)
+            .map((booking) => {
+              const canIssue = !booking.sourceError && booking.artistFirst && !booking.companyFirst &&
+                booking.performance && booking.members.length === booking.expectedMembers && booking.fee > 0 &&
+                booking.contractsVersion !== booking.version;
+              const canSign = !booking.sourceError && booking.workflow.action === "sign";
+              return (
+                <ContractCard key={booking.id} title={booking.act} date={booking.date} status={booking.contractStatus}>
+                  {canSign && <a className="button action-primary contract-card-button" href={bookingDestination(booking.id, "sign")}>
                     {bookingActionLabels.sign}
-                  </a>
-                )}
-              </div>
-            ))}
-        </>
+                  </a>}
+                  {canIssue && <button className={(canSign ? "secondary" : "action-primary") + " contract-card-button"} type="button" disabled={busy}
+                    onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
+                </ContractCard>
+              );
+            })}
+          {!bookings.some((booking) => !booking.cancelled && booking.approvedVersion !== booking.version) &&
+            <li className="compact-empty">No booking contracts to review.</li>}
+        </ul>
       ) : !payments ? (
         <>
           {!linkedBooking && <>
@@ -1341,23 +1331,18 @@ export default function Bookings({
             </button>
             <p>{money(pendingCost)} in known pending fees</p>
           </div>
-          <div className="payment-list-toolbar">
-            <h2>Bookings</h2>
-            <label>
-              <span className="sr-only">Payment status</span>
-              <select
-                aria-label="Payment status"
-                value={filter}
-                data-payment-return
-                onChange={(event) => changePaymentFilter(event.target.value)}
-              >
-                <option>Pending</option>
-                <option>Ready to pay</option>
-                <option>Needs attention</option>
-                <option>Overdue</option>
-                <option value="Paid">Paid bookings</option>
-              </select>
-            </label>
+          <div className="payment-filter-strip" role="group" aria-label="Payment status">
+            {([
+              ["Pending", "Pending", "Pending"],
+              ["Ready to pay", "Ready", "Ready to pay"],
+              ["Needs attention", "Attention", "Needs attention"],
+              ["Overdue", "Overdue", "Overdue"],
+              ["Paid", "Paid", "Paid bookings"],
+            ] as const).map(([value, label, name]) => (
+              <button key={value} type="button" aria-pressed={filter === value} aria-label={name}
+                data-payment-return={filter === value || undefined}
+                onClick={() => changePaymentFilter(value)}>{label}</button>
+            ))}
           </div>
           <div className="payment-groups">
             {groups.map(({ booking, rows }) => (

@@ -107,33 +107,3 @@ function StageMark() {
     </svg>
   );
 }
-
-export function DeskHeader({
-  title,
-  description,
-  className,
-  children,
-}: {
-  title: string;
-  description?: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <header className={className ? `desk-page-heading ${className}` : "desk-page-heading"}>
-      <h1 className="desk-heading">{title}</h1>
-      {children}
-      {description && <p className="desk-page-description">{description}</p>}
-    </header>
-  );
-}
-
-export function PressArtwork() {
-  return (
-    <div className="press-artwork" aria-hidden="true">
-      <div className="bento-poster-main"><span>STAGEBOOK / LIVE MUSIC</span>From booking<br />to encore.</div>
-      <div className="bento-poster-cell"><span>01</span>Plan the night</div>
-      <div className="bento-poster-cell"><span>02</span>Close the show</div>
-    </div>
-  );
-}

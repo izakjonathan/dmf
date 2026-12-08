@@ -19,6 +19,8 @@ import {
   approveBooking,
   activeBooking,
   bookingRegistrationClosed,
+  bookingRegistrationExpired,
+  registrationMail,
   issueBookingContracts,
   contactBookingId,
   reissueBookingContract,
@@ -331,7 +333,12 @@ export async function POST(req: Request) {
       const booking = state.bookings?.find(
         (b) => b.id === input.id && !b.cancelled,
       );
-      if (!booking) throw Error("Booking not found.");
+      if (!booking || booking.retentionArchived || booking.sourceError)
+        throw new RequestError("This booking is unavailable.", 404);
+      if (bookingRegistrationExpired(booking))
+        throw new RequestError("This registration link has expired. Contact the venue.", 410);
+      if (bookingRegistrationClosed(booking))
+        throw new RequestError("Registration is closed. Review the current booking instead.", 409);
       return json({
         link:
           "/b/" +
@@ -516,8 +523,10 @@ export async function POST(req: Request) {
     }
     if (input.action === "resendInvitation") {
       const booking = state.bookings?.find(
-        (b) => b.id === input.id && !b.cancelled && !b.sourceError,
+        (b) => b.id === input.id && !b.cancelled && !b.retentionArchived && !b.sourceError,
       );
+      if (booking && bookingRegistrationExpired(booking))
+        throw new RequestError("This registration link has expired. Contact the venue.", 410);
       if (!booking || bookingRegistrationClosed(booking))
         throw new RequestError(
           "Choose an open booking with a current contact.",
@@ -569,6 +578,8 @@ export async function POST(req: Request) {
         (m) => m.id === mailId && m.bookingId === input.id,
       );
       const booking = state.bookings?.find((b) => b.id === input.id);
+      if (mail && booking && registrationMail(mail) && bookingRegistrationExpired(booking))
+        throw new RequestError("This registration link has expired. Contact the venue.", 410);
       if (
         !mail ||
         mail.status !== "failed" ||

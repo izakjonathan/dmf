@@ -26,8 +26,9 @@ import Bookings from "./Bookings";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
-import { Brand, DeskHeader, PressArtwork, WorkspaceIcon } from "./WorkspaceChrome";
+import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
+import { ContractCard } from "./ContractCard";
 import TaxReporting from "./TaxReporting";
 import { ViewportTheme } from "./ViewportTheme";
 import { ThemeStudio } from "./ThemeStudio";
@@ -84,14 +85,14 @@ const pageIcons = {
   "Tax reporting": "file",
   Venue: "settings",
 } as const;
-const pageDescriptions: Record<Exclude<Page, "Calendar" | "Bookings" | "Payments">, string> = {
-  Contracts: "Review agreements, signatures and signing emails.",
-  Overview: "See recent payments and activity across your venue.",
-  Musicians: "Find and manage your musician records.",
-  Reports: "Review payment totals over time.",
-  "Tax reporting": "Review actual honoraria by payment month before reporting to Skattestyrelsen.",
-  Venue: "Manage the venue details used on your contracts.",
-};
+const contractViews = [
+  ["review", "Review", "Review contracts"],
+  ["copies", "Copies", "Contract copies"],
+  ["signing", "Signing", "Signing requests"],
+  ["links", "Links", "Registration links"],
+] as const;
+type ContractView = (typeof contractViews)[number][0];
+
 function fields(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget));
@@ -125,6 +126,7 @@ export default function Dashboard() {
   const [page, setPage] = useState<Page>("Calendar");
   const [deskView, setDeskView] = useState(0);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
+  const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
     "loading" | "offline" | "connect" | "setup" | "login"
   >("loading");
@@ -213,6 +215,7 @@ export default function Dashboard() {
       setReviewId(current.review);
       setFocusBooking(current.booking);
       if (current.page === "Payments") setPaymentView("queue");
+      if (current.page === "Contracts") setContractView("review");
     };
     readLocation();
     window.addEventListener("popstate", readLocation);
@@ -244,6 +247,7 @@ export default function Dashboard() {
       document.querySelector(".bookings-screen:is([data-desk-open='true'],[data-workbench-dates]), .payment-desk[data-desk-open='true']")
     ) setDeskView((view) => view + 1);
     if (next === "Payments") setPaymentView("queue");
+    if (next === "Contracts") setContractView("review");
     window.scrollTo(0, 0);
     document.getElementById("workspace-content")?.focus({ preventScroll: true });
     setSearch("");
@@ -374,12 +378,10 @@ export default function Dashboard() {
 
   if (!snapshot || !data)
     return (
-      <main className="gate sign-in">
+      <main className="gate sign-in compact-sign-in">
         <ViewportTheme />
-        <div className="sign-in-masthead"><Brand /></div>
-        <PressArtwork />
         <div className="gate-inner">
-          <p className="press-label">Venue workspace</p>
+          <Brand />
           <h1 className="auth-title">{mode === "login" ? "Sign in" : "Venue workspace"}</h1>
           {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
@@ -495,6 +497,20 @@ export default function Dashboard() {
     }
   }
   const bookingProps = { snapshot, accept, refresh };
+  const registrationBookings = page === "Contracts" && contractView === "links" ?
+    snapshot.bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived && !booking.sourceError) : [];
+  const openRegistration = registrationBookings.filter((booking) => !booking.registrationClosed && !booking.registrationExpired);
+  const closedRegistration = registrationBookings.filter((booking) => booking.registrationClosed || booking.registrationExpired);
+  const registrationCard = (booking: (typeof registrationBookings)[number]) => (
+    <ContractCard key={booking.id} title={booking.act} date={booking.date}
+      status={booking.registrationExpired ? "Expired" : booking.registrationClosed ? "Closed" : "Open"}
+      detail={booking.performance ? `${booking.members.length} of ${booking.expectedMembers} registered` : "Lineup pending"}>
+      {!booking.registrationClosed && !booking.registrationExpired &&
+        <a className="button secondary contract-card-button" href={`/?booking=${encodeURIComponent(booking.id)}#booking-details`}>
+          Booking details
+        </a>}
+    </ContractCard>
+  );
   const paid = (prefix: string) =>
     data.payments
       .filter((p) => p.paidOn.startsWith(prefix))
@@ -561,16 +577,7 @@ export default function Dashboard() {
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {page !== "Bookings" && <div className="bento-masthead">
-          <Brand />
-          <span className="bento-venue">{data.venue?.name || "Venue workspace"}</span>
-        </div>}
-        {page !== "Calendar" && page !== "Bookings" && page !== "Payments" && (
-          <DeskHeader
-            title={page === "Overview" ? "Musician payments" : page}
-            description={pageDescriptions[page]}
-          />
-        )}
+        {page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
           {error && !modal && (
             <p className="error" role="alert">
@@ -590,7 +597,7 @@ export default function Dashboard() {
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>
-              <div className="stats">
+              <div className="stats" aria-label="Musician payment overview">
                 {[
                   ["This month", money(paid(today().slice(0, 7)))],
                   ["Musicians", data.musicians.length],
@@ -666,30 +673,12 @@ export default function Dashboard() {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              <DeskHeader title="Payments" className="payment-desk-command">
-                {!focusBooking && (
-                  <div
-                  className="booking-segments booking-workbench-controls desk-heading-tabs"
-                  role="group"
-                  aria-label="Payment sections"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={paymentView === "queue"}
-                    onClick={() => setPaymentView("queue")}
-                  >
-                    Queue
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={paymentView === "history"}
-                    onClick={() => setPaymentView("history")}
-                  >
-                    History
-                  </button>
+              {!focusBooking && (
+                <div className="screen-switch payment-screen-switch" role="group" aria-label="Payment sections">
+                  <button type="button" aria-pressed={paymentView === "queue"} onClick={() => setPaymentView("queue")}>Queue</button>
+                  <button type="button" aria-pressed={paymentView === "history"} onClick={() => setPaymentView("history")}>History</button>
                 </div>
               )}
-              </DeskHeader>
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
                   key={deskView}
@@ -704,6 +693,7 @@ export default function Dashboard() {
                 >
                   <div className="payment-history-tools">
                     <input
+                      type="search"
                       className="search"
                       placeholder="Search payments"
                       aria-label="Search payments"
@@ -740,35 +730,55 @@ export default function Dashboard() {
             />
           )}
           {page === "Contracts" && !reviewId && (
-            <div className="contracts-screen">
-              <section className="contracts-section" aria-label="Booking contracts">
-                <Bookings {...bookingProps} contracts />
-              </section>
-              <section className="contracts-section" aria-labelledby="contract-copies">
-              <h2 id="contract-copies">Contract copies</h2>
-              {data.contracts.length ? (
-                data.contracts.map((contract) => (
-                  <div className="invite-row" key={contract.id}>
-                    <span>
-                      {contract.performer} · {contract.date} ·{" "}
-                      {contract.finalized ? "Both signed" : "Musician signed"}
-                    </span>
-                    <button
-                      className="action-quiet"
-                      disabled={busy}
-                      onClick={() => void viewContract(contract.id)}
-                    >
-                      View contract
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p>No contracts signed yet.</p>
-              )}
-              </section>
-              <section className="contracts-section" aria-labelledby="signing-requests">
-              <h2 id="signing-requests">Signing requests</h2>
-              <details className="workspace-utilities">
+            <section className="contracts-screen" aria-label="Contracts">
+              <div className="screen-switch contract-screen-switch" role="group" aria-label="Contract sections">
+                {contractViews.map(([view, label, name]) => (
+                  <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
+                    onClick={() => setContractView(view)}>{label}</button>
+                ))}
+              </div>
+
+              {contractView === "review" && <Bookings {...bookingProps} contracts />}
+
+              {contractView === "copies" && <section aria-label="Contract copies">
+                {data.contracts.length ? (
+                  <ul className="contract-card-list">
+                    {data.contracts.map((contract) => (
+                      <ContractCard key={contract.id} title={contract.performer} date={contract.date}
+                        status={contract.finalized ? "Both signed" : "Musician signed"}>
+                        <button className="secondary contract-card-button" type="button" disabled={busy}
+                          onClick={() => void viewContract(contract.id)}>View contract</button>
+                      </ContractCard>
+                    ))}
+                  </ul>
+                ) : <p className="compact-empty">No contracts signed yet.</p>}
+              </section>}
+
+              {contractView === "signing" && <section aria-label="Signing requests">
+                {data.invites.some((invite) => invite.paymentId || invite.bookingId) ? (
+                  <ul className="contract-card-list">
+                    {data.invites.filter((invite) => invite.paymentId || invite.bookingId).map((invite) => {
+                      const active = !invite.revoked && !invite.signedAt && invite.expiresAt.slice(0, 10) >= today();
+                      const status = invite.signedAt ? "Signed" : invite.revoked ? "Revoked" : !active ? "Expired"
+                        : invite.emailSentAt ? "Sent by Google" : "Email unconfirmed";
+                      return <ContractCard key={invite.id} title={invite.performerEmail || "Signing request"}
+                        date={invite.performanceDate} status={status} attention={active && !invite.emailSentAt}>
+                        {active && <details className="contract-card-options">
+                          <summary>Actions</summary>
+                          <div>
+                            {!invite.emailSentAt && <button type="button" className="action-quiet" disabled={busy}
+                              onClick={() => void mutate("sendContract", { id: invite.id })}>Retry email</button>}
+                            <button type="button" className="action-quiet" disabled={busy}
+                              onClick={() => void copySigningLink(invite.id)}>Copy signing link</button>
+                            <button type="button" className="action-danger-quiet" disabled={busy}
+                              onClick={() => void mutate("revoke", { id: invite.id })}>Revoke</button>
+                          </div>
+                        </details>}
+                      </ContractCard>;
+                    })}
+                  </ul>
+                ) : <p className="compact-empty">No signing requests yet.</p>}
+              <details className="workspace-utilities contract-sync-tools">
                 <summary>Delivery and sync tools</summary>
                 <button
                   className="action-quiet"
@@ -809,8 +819,8 @@ export default function Dashboard() {
                 </button>
               </details>
 
-              {signingUrl && (
-                <label>
+                {signingUrl && (
+                <label className="contract-link-fallback">
                   Copy signing link manually
                   <input
                     value={signingUrl}
@@ -819,107 +829,34 @@ export default function Dashboard() {
                   />
                 </label>
               )}
-              {data.invites
-                .filter((invite) => invite.paymentId || invite.bookingId)
-                .map((invite) => {
-                  const active =
-                    !invite.revoked &&
-                    !invite.signedAt &&
-                    invite.expiresAt.slice(0, 10) >= today();
-                  return (
-                    <div className="invite-row" key={invite.id}>
-                      <span>
-                        {invite.performerEmail} · {invite.performanceDate} ·{" "}
-                        {invite.signedAt
-                          ? "Signed"
-                          : invite.revoked
-                            ? "Revoked"
-                            : !active
-                              ? "Expired"
-                              : invite.emailSentAt
-                                ? "Sent by Google"
-                                : "Email unconfirmed"}
-                      </span>
-                      {active && (
-                        <div className="row">
-                          {!invite.emailSentAt && (
-                            <button
-                              className="action-quiet"
-                              disabled={busy}
-                              onClick={() =>
-                                void mutate("sendContract", { id: invite.id })
-                              }
-                            >
-                              Retry email
-                            </button>
-                          )}
-                          <button
-                            className="action-quiet"
-                            disabled={busy}
-                            onClick={() => void copySigningLink(invite.id)}
-                          >
-                            Copy signing link
-                          </button>
-                          <button
-                            className="action-danger-quiet"
-                            disabled={busy}
-                            onClick={() =>
-                              void mutate("revoke", { id: invite.id })
-                            }
-                          >
-                            Revoke
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              {!data.invites.some(
-                (invite) => invite.paymentId || invite.bookingId,
-              ) && <p>No signing requests yet.</p>}
-              </section>
-              <section className="contracts-section" aria-labelledby="registration-links">
-              <h2 id="registration-links">Registration links</h2>
-              {data.invites.some(
-                (invite) => !invite.paymentId && !invite.bookingId,
-              ) ? (
-                data.invites
-                  .filter((invite) => !invite.paymentId && !invite.bookingId)
-                  .map((invite) => (
-                    <div className="invite-row" key={invite.id}>
-                      <span>
-                        {invite.performanceDate
-                          ? `${invite.performerEmail} · ${invite.performanceDate}`
-                          : invite.musicianId
-                            ? "Personal update"
-                            : invite.registration
-                              ? "Artist registration"
-                              : "Legacy registration"}{" "}
-                        ·{" "}
-                        {invite.signedAt
-                          ? "Signed"
-                          : invite.revoked
-                            ? "Revoked"
-                            : invite.expiresAt.slice(0, 10)}
-                      </span>
-                      {!invite.revoked && !invite.signedAt && (
-                        <button
-                          className="action-danger-quiet"
-                          disabled={busy}
-                          onClick={() =>
-                            void mutate("revoke", { id: invite.id })
-                          }
-                        >
-                          Revoke
-                        </button>
-                      )}
-                    </div>
-                  ))
-              ) : (
-                <p>No links created yet.</p>
-              )}
-              </section>
-            </div>
+              </section>}
+
+              {contractView === "links" && <section aria-label="Registration links" className="registration-links-panel">
+                <h2 className="calendar-period-title">Booking registration</h2>
+                {openRegistration.length ? <ul className="contract-card-list">{openRegistration.map(registrationCard)}</ul>
+                  : <p className="compact-empty">No open booking registration links.</p>}
+                {closedRegistration.length > 0 && <details className="contract-sync-tools">
+                  <summary>Closed booking links · {closedRegistration.length}</summary>
+                  <ul className="contract-card-list">{closedRegistration.map(registrationCard)}</ul>
+                </details>}
+                <h2 className="calendar-period-title">Individual links</h2>
+                {data.invites.some((invite) => !invite.paymentId && !invite.bookingId) ? (
+                  <ul className="contract-card-list">
+                    {data.invites.filter((invite) => !invite.paymentId && !invite.bookingId).map((invite) => {
+                      const expired = invite.expiresAt.slice(0, 10) < today();
+                      const status = invite.signedAt ? "Completed" : invite.revoked ? "Revoked" : expired ? "Expired" : "Active";
+                      return <ContractCard key={invite.id}
+                        title={invite.performerEmail || (invite.musicianId ? "Personal update" : "Artist registration")}
+                        date={invite.performanceDate} status={status}
+                        detail={status === "Active" ? "Expires " + invite.expiresAt.slice(0, 10) : undefined}>
+                        {status === "Active" && <button className="action-danger-quiet" type="button" disabled={busy}
+                          onClick={() => void mutate("revoke", { id: invite.id })}>Revoke</button>}
+                      </ContractCard>;
+                    })}
+                  </ul>
+                ) : <p className="compact-empty">No individual registration or update links.</p>}
+              </section>}
+            </section>
           )}
         </section>
       </main>

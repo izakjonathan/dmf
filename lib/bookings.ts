@@ -131,15 +131,25 @@ export function contactBookingId(
 ) {
   return "contact:" + booking.id + ":" + (booking.sourceVersion || 1);
 }
+// These dates are Copenhagen business days (today()). UTC arithmetic only
+// advances a date label, so DST does not shorten or extend the grace period.
 export function bookingRegistrationExpired(
-  booking: Pick<Booking, "date">,
+  booking: Pick<Booking, "date" | "performance" | "expectedMembers" | "members">,
   now = today(),
 ) {
+  if (!date.safeParse(booking.date).success) return true;
+  if (now <= booking.date) return false;
+  // Until the schedule is entered, the default count doesn't establish a complete lineup.
+  if (booking.performance && booking.expectedMembers > 0 && booking.members.length === booking.expectedMembers)
+    return true;
   const cutoff = new Date(booking.date + "T12:00:00Z");
-  cutoff.setUTCDate(cutoff.getUTCDate() + 1);
-  return (
-    Number.isNaN(cutoff.getTime()) || now > cutoff.toISOString().slice(0, 10)
-  );
+  cutoff.setUTCDate(cutoff.getUTCDate() + 7);
+  return now >= cutoff.toISOString().slice(0, 10);
+}
+
+export function registrationMail(mail: Pick<BookingMail, "kind" | "memberId">) {
+  return mail.kind === "invitation" || mail.kind === "verification" ||
+    (mail.kind === "reminder" && !mail.memberId);
 }
 export function signingDeadline(performanceDate: string, deferred = false) {
   if (performanceDate > today() && !deferred) return performanceDate;
@@ -729,6 +739,7 @@ export function bookingOverview(state: Workspace) {
         id: mail.id,
         to: mail.kind === "verification" ? "Musician" : mail.to,
         kind: mail.kind,
+        registration: registrationMail(mail),
         status: isCurrentBookingMail(mail, booking)
           ? mail.status
           : "superseded",

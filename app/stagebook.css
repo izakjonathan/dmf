@@ -284,3 +284,181 @@
     .workspace-shell .payment-desk[data-desk-open="true"] .payment-ready-filter:focus-visible { outline-color: var(--card-ink); }
   }
 }
+
+/* Destination stays in the dock; the first thing on screen is the work. */
+@media screen {
+  .workspace-shell .main,
+  .workspace-shell:has(.desk-layout) .main {
+    padding-top: max(clamp(18px, 3vw, 29px), calc(var(--stage-safe-top) + 10px));
+  }
+  .workspace-shell .screen-switch {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--paper);
+  }
+  .workspace-shell .screen-switch > button,
+  .workspace-shell .payment-filter-strip > button {
+    min-height: 44px;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    color: var(--card-ink);
+    font: 650 13px/1.1 var(--sans);
+    white-space: nowrap;
+  }
+  .workspace-shell .screen-switch > button {
+    background: transparent;
+    padding-inline: clamp(11px, 3.8vw, 19px);
+  }
+  .workspace-shell .payment-screen-switch { margin-block: 0 11px; }
+  .workspace-shell .payment-filter-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(3px, 1.1vw, 6px);
+    margin-block: 10px;
+  }
+  .workspace-shell .payment-filter-strip > button {
+    background: var(--paper);
+    padding-inline: 1px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .workspace-shell :is(.screen-switch, .payment-filter-strip) > button[aria-pressed="true"] {
+    background: var(--show-lime);
+    color: var(--show-ink);
+  }
+  .workspace-shell :is(.screen-switch, .payment-filter-strip) > button[aria-pressed="true"]:focus-visible {
+    outline-color: var(--show-ink);
+    outline-offset: -3px;
+  }
+  .workspace-shell .payment-history-tools { margin-top: 0; }
+  .workspace-shell .payment-groups .payment-booking-summary { border-radius: 19px; }
+  .workspace-shell .payment-desk .payment-summary {
+    padding: 12px clamp(13px, 4vw, 21px);
+  }
+  .workspace-shell .payment-desk .payment-ready-filter strong { font-size: clamp(27px, 7vw, 38px); }
+  .workspace-shell .payment-empty,
+  .workspace-shell .compact-empty {
+    padding: 13px 15px;
+    background: var(--paper);
+    color: var(--card-muted);
+    border-radius: 17px;
+  }
+
+  .contract-card-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .contract-card-list > .compact-empty { grid-column: 1 / -1; }
+  .contract-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    gap: 6px 12px;
+    min-height: 68px;
+    padding: 10px clamp(12px, 3.6vw, 18px);
+    border-radius: 19px;
+    background: var(--show-dark);
+    color: var(--show-dark-ink);
+  }
+  .contract-card-copy { display: grid; min-width: 0; gap: 4px; }
+  .contract-card h3 {
+    margin: 0;
+    font: 700 15px/1.18 var(--sans);
+    overflow-wrap: anywhere;
+  }
+  .contract-card-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px;
+    color: var(--show-dark-muted); font: 500 12px/1.25 var(--sans);
+  }
+  .contract-card-status { font-weight: 650; }
+  .contract-card-meta > :not(:first-child)::before {
+    content: "";
+    display: inline-block;
+    width: 3px; height: 3px; margin: 0 7px 3px 0;
+    border-radius: 50%; background: currentColor;
+  }
+  .contract-card-status[data-attention] { color: var(--warning); }
+  .contract-card-actions { min-width: 0; max-width: 135px; text-align: end; }
+  .contract-card-actions:empty { display: none; }
+  .workspace-shell .contract-card .contract-card-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0; padding: 5px 11px; font-size: 12px; text-align: center;
+  }
+  .contract-card-options > summary, .contract-sync-tools > summary {
+    cursor: pointer; list-style: none;
+    display: flex; gap: 8px; align-items: center;
+    min-height: 44px;
+  }
+  .contract-card-options > summary { justify-content: end; font: 650 12px/1.2 var(--sans); }
+  .contract-card-options > summary::-webkit-details-marker,
+  .contract-sync-tools > summary::-webkit-details-marker { display: none; }
+  .contract-card-options > summary::after,
+  .contract-sync-tools > summary::after {
+    content: ""; flex: 0 0 6px; height: 6px;
+    border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  :is(.contract-card-options, .contract-sync-tools)[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .contract-card-options > div { display: grid; justify-items: end; }
+  .workspace-shell .contract-card-options .action-quiet { text-align: end; }
+  .contract-sync-tools { margin-top: 10px; padding-inline: 12px; border-radius: 14px; background: var(--paper); }
+  .contract-sync-tools .fine { overflow-wrap: anywhere; }
+  .contract-link-fallback { display: block; margin-top: 9px; }
+  .workspace-shell .contract-review { margin-top: 0; }
+  .workspace-shell .contract-review > h2 { font-size: clamp(20px, 5vw, 28px); }
+  .sign-in .auth-title, .registration .registration-intro h1, .night-shift > header h1 {
+    font-size: clamp(27px, 7vw, 40px);
+  }
+  .registration-intro .gate-inner header { margin-block-end: 8px; }
+  .registration-intro .brand { min-height: 34px; }
+  .night-shift .night-brand { margin-block-end: 10px; }
+  @media (max-width: 899px) {
+    .payments-page:has(.payment-desk[data-desk-open="true"]) > .payment-screen-switch { display: none; }
+  }
+  @media (min-width: 760px) {
+    .contract-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-shell .screen-switch > button[aria-pressed="false"]:hover,
+    .workspace-shell .payment-filter-strip > button[aria-pressed="false"]:hover { background: var(--surface); }
+  }
+}
+@media screen {
+  .contract-card-actions { display: grid; gap: 5px; justify-items: end; }
+}
+@media screen {
+  .registration-links-panel { display: grid; gap: 8px; }
+  .registration-links-panel .compact-empty { margin: 0; }
+  .registration-links-panel .contract-sync-tools { margin: 0; }
+  .registration-links-panel .contract-sync-tools[open] { background: transparent; padding-inline: 0; }
+  .registration-links-panel > h2:not(:first-child) { margin-top: 9px; }
+}
+@media screen {
+  .workspace-shell .payment-desk .payment-summary .payment-ready-filter {
+    justify-content: stretch;
+  }
+  .workspace-shell .payment-desk .payment-ready-filter strong > svg { flex: 0 0 15px; }
+  .sign-in.compact-sign-in {
+    grid-template-columns: minmax(0, 490px);
+    grid-template-rows: auto;
+    align-content: start; justify-content: center;
+    padding-top: max(clamp(20px, 8vh, 60px), calc(var(--stage-safe-top) + 10px));
+  }
+  .compact-sign-in > .gate-inner { height: auto; }
+  .compact-sign-in .brand, .night-shift .night-brand .brand {
+    min-height: 36px;
+    margin-bottom: 4px;
+    font-size: 15px;
+  }
+  .compact-sign-in .brand .stage-mark, .night-shift .night-brand .stage-mark { width: 18px; height: 18px; }
+  .workspace-shell .payment-filter-strip > button { font-size: clamp(10px, 3vw, 12px); }
+}

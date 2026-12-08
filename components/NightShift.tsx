@@ -91,8 +91,8 @@ export default function NightShift({ token }: { token: string }) {
   return (
     <main className="gate-inner booking-workspace night-shift">
       <ViewportTheme />
-      <div className="night-brand"><Brand /></div>
       <header className="press-heading">
+        <div className="night-brand"><Brand /></div>
         <h1>Night overview</h1>
         {night && <p>{night.day.split("-").reverse().join("/")}</p>}
       </header>

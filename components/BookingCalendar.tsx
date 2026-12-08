@@ -5,7 +5,7 @@ import { calendarAttendance, calendarClock, calendarDays, calendarSpotlight, typ
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
-import { DeskHeader, WorkspaceIcon } from "./WorkspaceChrome";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 import { ScheduledDayContent } from "./DayCard";
 
 const employeeKey = "stagebook-employee";
@@ -102,7 +102,7 @@ export default function BookingCalendar({
 
   return (
     <section ref={root} className="calendar-page" data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
-      <DeskHeader title="Calendar" />
+      <h1 className="sr-only">Calendar</h1>
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}

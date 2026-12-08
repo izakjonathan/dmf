@@ -254,6 +254,31 @@ test("booking API completes registration, signatures, attendance and payment wit
       },
       body: JSON.stringify(body),
     });
+  const relativeDay = (days: number) => {
+    const day = new Date(model.today() + "T12:00:00Z");
+    day.setUTCDate(day.getUTCDate() + days);
+    return day.toISOString().slice(0, 10);
+  };
+  const prior = state.bookings![0].date;
+  const artistUrl = "https://example.com/api/bookings/" + bookingToken;
+  state.bookings![0].date = relativeDay(-6);
+  assert.equal((await artist.GET(new Request(artistUrl), context)).status, 200);
+  state.bookings![0].date = relativeDay(-7);
+  const revisionBeforeExpiry = state.revision;
+  const expiredContact = { params: Promise.resolve({ token: server.bookingToken(bookingModel.contactBookingId(state.bookings![0])) }) };
+  for (const ctx of [context, expiredContact]) {
+    assert.equal((await artist.GET(new Request(artistUrl), ctx)).status, 410);
+    assert.equal((await artist.GET(new Request(artistUrl + "?verify=" + "f".repeat(64)), ctx)).status, 410);
+    for (const action of ["verify", "register", "act"]) assert.equal((await artist.POST(post({ action }), ctx)).status, 410);
+  }
+  for (const action of ["link", "contactLink", "resendInvitation"])
+    assert.equal((await owner.POST(post({ action, id: bookingId }))).status, 410);
+  assert.equal(state.revision, revisionBeforeExpiry);
+  const expiredProjection = await (await owner.GET(new Request("https://example.com/api/bookings"))).json();
+  assert.equal(expiredProjection.bookings[0].registrationExpired, true);
+  assert.equal(expiredProjection.bookings[0].link, undefined);
+  assert.equal(expiredProjection.bookings[0].contactLink, undefined);
+  state.bookings![0].date = prior;
   const publicResult = await (
     await artist.GET(
       new Request("https://example.com/api/bookings/" + bookingToken),
@@ -357,6 +382,17 @@ test("booking API completes registration, signatures, attendance and payment wit
     { params: Promise.resolve({ token: privateToken }) },
   );
   assert.equal(privateAct.status, 200);
+  // The missing performer can still register on day six. The same link closes
+  // as soon as the last registration is saved, without a separate scheduled job.
+  state.bookings![0].date = relativeDay(-6);
+  const lastRegistration = await artist.POST(post({
+    action: "register", privacyAcknowledged: "on",
+    profile: { ...musician, preferredPaymentType: "Bank transfer" },
+  }), context);
+  assert.equal(lastRegistration.status, 200);
+  assert.equal((await lastRegistration.json()).booking.registrationExpired, true);
+  assert.equal(state.bookings![0].members.length, 2);
+  assert.equal((await artist.GET(new Request(artistUrl), context)).status, 410);
   state = beforeDirectRegistration;
   const proofs = new Map<string, string>();
   for (const person of [contact, musician]) {
@@ -806,6 +842,11 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 409);
+  state.bookings![0].date = relativeDay(-1);
+  const dateExpiredContext = { params: Promise.resolve({ token: server.bookingToken(bookingId) }) };
+  assert.equal((await artist.GET(new Request(artistUrl), dateExpiredContext)).status, 410);
+  assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[0])).status, 200);
+  state.bookings![0].date = prior;
   assert.equal((await signing.POST(post({
     email: contact.email, signature: { name: contact.name, accepted: "on", version: model.dmfTemplate.version },
   }), held[0])).status, 200);

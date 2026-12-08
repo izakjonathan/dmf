@@ -80,6 +80,7 @@ function publicDetails(state: Workspace, booking: Booking) {
       registered: booking.members.length,
       performance: booking.performance,
       approved: bookingRegistrationClosed(booking),
+      registrationExpired: bookingRegistrationExpired(booking),
       artistFirst: booking.artistFirst,
       venueFee: Boolean(booking.artistFirst && booking.fee),
       fee: booking.fee,

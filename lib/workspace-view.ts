@@ -1,14 +1,22 @@
-import { bookingOverview, contactBookingId } from "./bookings";
+import { bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
 import { clientWorkspace, type Workspace } from "./model";
 import { bookingToken, spreadsheet } from "./server";
 
 export function bookingView(state: Workspace) {
   return {
-    bookings: bookingOverview(state).map((booking) => ({
-      ...booking,
-      link: "/b/" + bookingToken(booking.id),
-      contactLink: "/b/" + bookingToken(contactBookingId(booking)),
-    })),
+    bookings: bookingOverview(state).map((booking) => {
+      const registrationExpired = bookingRegistrationExpired(booking);
+      const registrationClosed = Boolean(booking.cancelled || booking.retentionArchived ||
+        booking.sourceError || bookingRegistrationClosed(booking));
+      const available = !registrationExpired && !registrationClosed;
+      return {
+        ...booking,
+        registrationExpired,
+        registrationClosed,
+        link: available ? "/b/" + bookingToken(booking.id) : undefined,
+        contactLink: available ? "/b/" + bookingToken(contactBookingId(booking)) : undefined,
+      };
+    }),
     sheet: spreadsheet(),
   };
 }
