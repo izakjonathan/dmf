@@ -71,8 +71,8 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
           venueCount={new Set(report.rows.map((row) => row.venue)).size} />}</div>
       </section>
 
-      <div className="honorarium-guide">
-        <h2>Before reporting</h2>
+      <details className="honorarium-guide">
+        <summary>Before reporting</summary>
         <p>Reconcile each month with the company’s bank or cash records and check what’s already filed. Confirm the paying entity, recipient and tax treatment with payroll or your accountant. Stagebook doesn’t classify payments from a CPR or CVR number.</p>
         <p>Use the actual amount paid, not the DMF reference. Review refunds against the original filing instead of subtracting them from a new submission.</p>
         <p>For amounts you’ve confirmed as AM-liable B-income, Skattestyrelsen’s manual route is <strong>Indkomsttype 05</strong>, <strong>felt 36</strong>. Verify the work period and use the actual payment date.</p>
@@ -81,7 +81,7 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
           <a target="_blank" rel="noreferrer" href="https://dmf.dk/Kontrakterogaftaler">DMF reporting guidance</a>
           <a target="_blank" rel="noreferrer" href="https://dmf.dk/tariffer">DMF tariff reference</a>
         </div>
-      </div>
+      </details>
 
       {report.months.length > 0 && !month && <section aria-labelledby="honorarium-months">
         <h2 id="honorarium-months">By payment month</h2>

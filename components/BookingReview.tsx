@@ -106,7 +106,7 @@ export default function BookingReview({
   }
 
   return (
-    <section className="booking-form" aria-labelledby="approval-heading">
+    <section className="booking-form contract-review" aria-labelledby="approval-heading">
       <a href={"/?booking=" + id}>Back to booking</a>
       <h2 id="approval-heading">
         {review?.countersign
@@ -131,9 +131,10 @@ export default function BookingReview({
       {!review && !message && !error && <p role="status">Loading booking…</p>}
       {review && (
         <form onSubmit={(event) => void sign(event)}>
-          <h3>
-            {review.act} · {review.date}
-          </h3>
+          <header className="contract-review-heading">
+            <h3>{review.act}</h3>
+            <p>{review.date}</p>
+          </header>
           <p>
             {review.organizer.legalName} · CVR {review.organizer.cvr} ·{" "}
             {review.organizer.address}

@@ -55,6 +55,7 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     dialog.current?.showModal();
+    dialog.current?.querySelector<HTMLElement>("#studio-title")?.focus({ preventScroll: true });
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
@@ -132,12 +133,12 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
       }}
     >
       <form className="studio-form" onSubmit={publish}>
-        <header className="studio-heading">
+        <header className="studio-heading workspace-dialog-heading">
           <div>
-            <h2 id="studio-title">UI Studio</h2>
+            <h2 id="studio-title" tabIndex={-1}>UI Studio</h2>
             <p>Preview here. Publish for everyone.</p>
           </div>
-          <button autoFocus type="button" className="action-icon" aria-label="Close UI Studio"
+          <button type="button" className="action-icon" aria-label="Close UI Studio"
             onClick={onClose} disabled={busy === "publish"}>×</button>
         </header>
         {busy === "load" && <p role="status">Loading colors…</p>}

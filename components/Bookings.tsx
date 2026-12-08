@@ -1438,8 +1438,10 @@ export default function Bookings({
             )}
             {!reviewOpen && (activePayment ? (({ booking, rows }) => (
               <section className="payment-record" key={booking.id}>
-                <p className="press-label">Payout details · Due {queueDateLabel(booking.dueOn)}</p>
-                <h2 className="desk-record-title" data-payment-heading tabIndex={-1}>{booking.act}</h2>
+                <header className="payout-masthead">
+                  <p className="press-label">Payout details · Due {queueDateLabel(booking.dueOn)}</p>
+                  <h2 className="desk-record-title" data-payment-heading tabIndex={-1}>{booking.act}</h2>
+                </header>
                 <div className="payment-booking-content">
                   <div className="row">
                     <button

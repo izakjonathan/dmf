@@ -1,31 +1,35 @@
-/* After Dark: flat, image-free modules arranged around true-black gutters.
+/* Stagebook: flat, image-free modules arranged around true-black gutters.
    The default palette ships here; the existing UI Studio still owns overrides.
    Screen-only so legal documents retain their print styling. */
 @media screen {
-  :root,
-  html:has(.workspace-shell),
-  .workspace-shell,
-  .sign-in {
+  :root {
     --background: var(--sb-canvas, #000000);
-    --paper: var(--sb-panel, #ffffff);
-    --surface: #242424;
-    --card-ink: var(--sb-text, #171717);
-    --card-muted: var(--sb-muted, #505050);
+    --paper: var(--sb-panel, #18171c);
+    --surface: var(--sb-raised, #24232b);
+    --card-ink: var(--sb-text, #f7f7f7);
+    --card-muted: var(--sb-muted, #bcbcbc);
     --ink: var(--sb-canvas-text, #f7f7f7);
     --muted: var(--sb-canvas-muted, #bcbcbc);
-    --rule: #404040;
-    --field-edge: var(--sb-field, #767676);
-    --accent: var(--sb-canvas-text, #f7f7f7);
-    --accent-tint: #252525;
-    --signal-ink: var(--sb-canvas, #000000);
-    --signal-hover: color-mix(in srgb, var(--accent) 84%, var(--signal-ink));
-    --danger: var(--sb-danger, #8c2030);
-    --success: var(--sb-success, #205a38);
-    --warning: var(--sb-warning, #754500);
-    --poster: var(--sb-poster, #ffffff);
-    --poster-type: var(--sb-poster-text, #171717);
-    --running-stock: var(--sb-detail, #ffffff);
-    --running-print: var(--sb-detail-text, #171717);
+    --rule: var(--sb-line, #37353f);
+    --field-edge: var(--sb-field, #827f8b);
+    --accent: var(--sb-accent, #d6fd3e);
+    --accent-tint: var(--sb-selected, #303725);
+    --signal-ink: var(--sb-action-text, #0c0b10);
+    --signal-hover: var(--sb-action-hover, #e2ff75);
+    --danger: var(--sb-danger, #ffb1ba);
+    --success: var(--sb-success, #cbe4ab);
+    --warning: var(--sb-warning, #efb775);
+    --poster: var(--sb-poster, #d6fd3e);
+    --poster-type: var(--sb-poster-text, #0c0b10);
+    --running-stock: var(--sb-detail, #d6fd3e);
+    --running-print: var(--sb-detail-text, #0c0b10);
+    --show-lime: var(--poster);
+    --show-ink: var(--poster-type);
+    --show-display: "Calendar Anton", Impact, "Arial Narrow", sans-serif;
+    --show-dark: var(--paper);
+    --show-dark-raised: var(--surface);
+    --show-dark-ink: var(--card-ink);
+    --show-dark-muted: var(--card-muted);
     --tile-gap: clamp(8px, 1.4vw, 14px);
     --tile-radius: clamp(18px, 2.8vw, 28px);
     --tile-pad: clamp(14px, 2.6vw, 26px);
@@ -80,58 +84,49 @@
     color: var(--signal-ink);
   }
   .workspace-shell .workspace-dock > :focus-visible { outline-color: var(--ink); }
-  /* Card interiors have their own contrast context, including native fields
-     and controls. The page and the gaps between cards remain true black. */
-  :where(.workspace-dock, .workspace-more, .dialog,
-    .editorial-queue-lane, .editorial-queue-results, .editorial-queue > .booking-queue-empty,
-    .desk-detail, .content > .panel, .stat, .payment-booking, .payment-history-tools, .payment-row,
-    .booking-options, .booking-create > form, .booking-day-list > li, .booking-staff-access,
-    .booking-act-card, .workspace-skip,
-    .honorarium-filters, .honorarium-totals > div, .honorarium-report > section, .honorarium-guide,
-    .sign-in .gate-inner, .bento-poster-main, .bento-poster-cell, .registration-intro,
-    .registration-content .panel, .night-shift > header, .night-job-card) {
-    --background: var(--surface);
-    --surface: var(--sb-raised, #f3f3f3);
-    --rule: var(--sb-line, #d3d3d3);
-    --accent-tint: var(--sb-selected, #ebebeb);
+  /* Card interiors share one contrast context across staff and private routes. */
+  :where(.workspace-dock, .workspace-more, .dialog, .editorial-queue-lane,
+    .editorial-queue-results, .desk-detail, .content > .panel, .stat,
+    .payment-booking, .payment-history-tools, .payment-row, .booking-options,
+    .booking-create > form, .booking-day-list > li, .booking-staff-access,
+    .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div,
+    .honorarium-report > section, .sign-in .gate-inner, .bento-poster-cell,
+    .registration-content .panel, .night-job-card) {
     --ink: var(--card-ink);
     --muted: var(--card-muted);
-    --accent: var(--sb-accent, #171717);
-    --signal-ink: var(--sb-action-text, #ffffff);
-    --signal-hover: var(--sb-action-hover, #333333);
     color: var(--ink);
-    color-scheme: light;
   }
   /* The editor stays readable while a draft is being previewed behind it. */
   .workspace-shell .studio-dialog {
-    --background: #f3f3f3;
-    --paper: #ffffff;
-    --card-ink: #171717;
-    --card-muted: #505050;
-    --surface: #f3f3f3;
-    --ink: #171717;
-    --muted: #505050;
-    --rule: #d3d3d3;
-    --field-edge: #767676;
-    --accent: #171717;
-    --signal-ink: #ffffff;
-    --signal-hover: #333333;
-    --danger: #8c2030;
-    --success: #205a38;
+    --background: #18171c;
+    --paper: #18171c;
+    --surface: #24232b;
+    --card-ink: #f7f7f7;
+    --card-muted: #bcbcbc;
+    --ink: var(--card-ink);
+    --muted: var(--card-muted);
+    --rule: #37353f;
+    --field-edge: #827f8b;
+    --accent: #d6fd3e;
+    --signal-ink: #0c0b10;
+    --signal-hover: #e2ff75;
+    --danger: #ffb1ba;
+    --success: #cbe4ab;
+    --warning: #efb775;
   }
   :is(.workspace-shell, .gate, .night-shift) :is(
     input:not([type="checkbox"], [type="radio"], [type="submit"]), select, textarea
   ) {
     background: var(--paper);
     color: var(--card-ink);
-    color-scheme: light;
+    color-scheme: dark;
   }
   :is(.workspace-shell, .gate, .night-shift) :is(input, textarea)::placeholder { color: var(--card-muted); }
   .workspace-shell .booking-masthead-search :is(input[type="search"], svg) { color: var(--card-ink); }
   :is(.gate, .night-shift) .secondary { color: var(--card-ink); }
   :is(.workspace-shell, .gate, .night-shift) .banner {
-    background: var(--sb-success-panel, #edf7ef);
-    border-color: var(--sb-success-line, #598466);
+    background: var(--sb-success-panel, #29351f);
+    border-color: var(--sb-success-line, #5b7448);
   }
   .workspace-shell .workspace-dock > :is([aria-current="page"], [data-active="true"]):focus-visible {
     outline-color: var(--signal-ink);
@@ -143,25 +138,14 @@
     border-radius: var(--action-radius);
   }
   :is(.workspace-shell, .gate, .night-shift) :is(.error, .banner.error) {
-    background: var(--sb-error-panel, #fff1f2);
-    border-color: var(--sb-error-line, #a55762);
+    background: var(--sb-error-panel, #3d2029);
+    border-color: var(--sb-error-line, #ab6576);
   }
 
   /* A compact date strip: stamp, schedule summary and disclosure all share one row. */
   .workspace-shell:has(.calendar-page) .bento-masthead { margin-block-end: 10px; }
   .workspace-shell .calendar-page .desk-page-heading { margin-block-end: clamp(14px, 2.5vw, 21px); }
   .workspace-shell .calendar-page .desk-heading { font-size: clamp(37px, 6vw, 62px); }
-  .workspace-shell:has(.calendar-page) .workspace-dock {
-    --paper: #161616;
-    --rule: #373737;
-    --surface: #282828;
-    --ink: #f7f7f7;
-    --muted: #c4c4c4;
-    --accent: #f7f7f7;
-    --signal-ink: #161616;
-  }
-
-
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
   .workspace-shell .running-index .booking-queue-row:hover { color: var(--card-ink); }
   .registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) { color: var(--poster-type); }
@@ -227,7 +211,6 @@
   }
   .honorarium-totals dd { font-size: clamp(22px, 4vw, 46px); line-height: 1; letter-spacing: -.055em; }
   .honorarium-entries li, .workspace-shell .honorarium-months button { background: var(--surface); }
-  .honorarium-report .eindkomst-panel { background: var(--poster); }
   .honorarium-guide h2 { color: var(--ink); }
 
   .sign-in {
@@ -267,7 +250,7 @@
     font-size: clamp(17px, 2.3vw, 27px);
     letter-spacing: -.045em;
   }
-  .bento-poster-main { color: var(--sb-poster-art, #303030); }
+  .bento-poster-main { color: var(--sb-poster-art, #0c0b10); }
   .sign-in .gate-inner {
     width: 100%;
     height: 100%;

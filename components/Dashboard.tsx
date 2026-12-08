@@ -225,7 +225,10 @@ export default function Dashboard() {
     return () => clearTimeout(timeout);
   }, [notice]);
   useEffect(() => {
-    if (modal && !dialog.current?.open) dialog.current?.showModal();
+    if (modal && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      dialog.current.querySelector<HTMLElement>("#workspace-dialog-title")?.focus({ preventScroll: true });
+    }
   }, [modal]);
   function go(next: Page) {
     if (next !== page || reviewId || focusBooking) {
@@ -589,11 +592,11 @@ export default function Dashboard() {
             <>
               <div className="stats">
                 {[
-                  ["Musicians", data.musicians.length],
                   ["This month", money(paid(today().slice(0, 7)))],
+                  ["Musicians", data.musicians.length],
                   ["This year", money(paid(today().slice(0, 4)))],
                 ].map(([label, value]) => (
-                  <div className="panel stat" key={label}>
+                  <div className="panel stat" key={label} data-featured={label === "This month" || undefined}>
                     <span>{label}</span>
                     <strong>{value}</strong>
                   </div>
@@ -612,7 +615,9 @@ export default function Dashboard() {
           )}
           {page === "Musicians" && (
             <>
+              <div className="directory-tools">
               <input
+                type="search"
                 className="search"
                 placeholder="Search musician or band"
                 aria-label="Search musicians"
@@ -629,6 +634,7 @@ export default function Dashboard() {
                 />
                 Show deleted musicians
               </label>
+              </div>
               <ul className="musician-list">
                 {matching.map((m) => (
                   <li key={m.id}>
@@ -724,15 +730,7 @@ export default function Dashboard() {
               )}
             </section>
           )}
-          {page === "Reports" && <>
-            <a className="button secondary" href={workspacePath("Tax reporting")}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                event.preventDefault();
-                go("Tax reporting");
-              }}>Tax reporting</a>
-            <Reports workspace={data} />
-          </>}
+          {page === "Reports" && <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} />}
           {page === "Venue" && (
             <VenueForm
@@ -742,9 +740,12 @@ export default function Dashboard() {
             />
           )}
           {page === "Contracts" && !reviewId && (
-            <section className="panel guide">
-              <Bookings {...bookingProps} contracts />
-              <h2>Contract copies</h2>
+            <div className="contracts-screen">
+              <section className="contracts-section" aria-label="Booking contracts">
+                <Bookings {...bookingProps} contracts />
+              </section>
+              <section className="contracts-section" aria-labelledby="contract-copies">
+              <h2 id="contract-copies">Contract copies</h2>
               {data.contracts.length ? (
                 data.contracts.map((contract) => (
                   <div className="invite-row" key={contract.id}>
@@ -764,7 +765,9 @@ export default function Dashboard() {
               ) : (
                 <p>No contracts signed yet.</p>
               )}
-              <h2>Signing requests</h2>
+              </section>
+              <section className="contracts-section" aria-labelledby="signing-requests">
+              <h2 id="signing-requests">Signing requests</h2>
               <details className="workspace-utilities">
                 <summary>Delivery and sync tools</summary>
                 <button
@@ -874,7 +877,9 @@ export default function Dashboard() {
               {!data.invites.some(
                 (invite) => invite.paymentId || invite.bookingId,
               ) && <p>No signing requests yet.</p>}
-              <h2>Registration links</h2>
+              </section>
+              <section className="contracts-section" aria-labelledby="registration-links">
+              <h2 id="registration-links">Registration links</h2>
               {data.invites.some(
                 (invite) => !invite.paymentId && !invite.bookingId,
               ) ? (
@@ -913,7 +918,8 @@ export default function Dashboard() {
               ) : (
                 <p>No links created yet.</p>
               )}
-            </section>
+              </section>
+            </div>
           )}
         </section>
       </main>
@@ -929,7 +935,7 @@ export default function Dashboard() {
       {modal && (
         <dialog
           ref={dialog}
-          className="dialog"
+          className="dialog workspace-task-dialog"
           aria-labelledby="workspace-dialog-title"
           onCancel={(event) => {
             event.preventDefault();
@@ -940,6 +946,12 @@ export default function Dashboard() {
           }}
         >
           <div className="dialog-inner">
+            {modal.kind !== "contract" && <header className="workspace-dialog-heading">
+              <h2 id="workspace-dialog-title" tabIndex={-1}>
+                {modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment"
+                  : modal.profile.deletedAt ? "Deleted musician" : "Edit musician"}
+              </h2>
+            </header>}
             <button
               className="close action-icon"
               aria-label="Close"
@@ -1057,8 +1069,7 @@ export default function Dashboard() {
                   })
                 }
               >
-                <h2 id="workspace-dialog-title">Void payment</h2>
-                <p>
+                                <p>
                   {modal.payment.name} · {money(modal.payment.amount)}
                 </p>
                 <Field label="Reason">
@@ -1163,8 +1174,7 @@ function PaymentForm({
     group?.members ?? workspace.musicians.filter(({ id }) => id === selected);
   return (
     <>
-      <h2 id="workspace-dialog-title">Add payment</h2>
-      {!workspace.musicians.length ? (
+            {!workspace.musicians.length ? (
         <p>A musician must complete the registration form first.</p>
       ) : (
         <form
@@ -1371,8 +1381,7 @@ function MusicianEditor({
   if (profile.deletedAt)
     return (
       <>
-        <h2 id="workspace-dialog-title">Deleted musician</h2>
-        <p>{profile.name}</p>
+                <p>{profile.name}</p>
         <p className="fine">
           Restore this musician to make them available in the active musician
           list.
@@ -1388,8 +1397,7 @@ function MusicianEditor({
         save({ cpr: "", cvr: profile.cvr, ...fields(event) })
       }
     >
-      <h2 id="workspace-dialog-title">Edit musician</h2>
-      <div className="grid">
+            <div className="grid">
         <Field label="Legal name">
           <input
             name="name"
@@ -1577,7 +1585,7 @@ function VenueForm({
     </form>
   );
 }
-function Reports({ workspace }: { workspace: ClientWorkspace }) {
+function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
   const [period, setPeriod] = useState("month");
   const [musician, setMusician] = useState("");
   const [band, setBand] = useState("");
@@ -1596,10 +1604,11 @@ function Reports({ workspace }: { workspace: ClientWorkspace }) {
     totals.set(group, (totals.get(group) || 0) + net(p));
   }
   return (
-    <section className="panel">
+    <section aria-label="Payment totals">
+      <div className="report-tools">
       <div className="filters">
         <Field label="Group by">
-          <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <select aria-label="Group by" value={period} onChange={(e) => setPeriod(e.target.value)}>
             <option value="week">Week</option>
             <option value="month">Month</option>
             <option value="year">Year</option>
@@ -1632,7 +1641,17 @@ function Reports({ workspace }: { workspace: ClientWorkspace }) {
           </select>
         </Field>
       </div>
-      <h2>Net paid · {money(selected.reduce((sum, p) => sum + net(p), 0))}</h2>
+        <a className="button secondary" href={workspacePath("Tax reporting")} onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          event.preventDefault();
+          onTaxReporting();
+        }}>Tax reporting</a>
+      </div>
+      <div className="report-total">
+        <span>Net paid</span><strong>{money(selected.reduce((sum, p) => sum + net(p), 0))}</strong>
+      </div>
+      <section className="report-rows" aria-labelledby="report-periods">
+      <h2 id="report-periods">By {period}</h2>
       {totals.size ? (
         <table>
           <thead>
@@ -1655,6 +1674,7 @@ function Reports({ workspace }: { workspace: ClientWorkspace }) {
       ) : (
         <p>No payments match these filters.</p>
       )}
+      </section>
     </section>
   );
 }

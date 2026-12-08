@@ -324,12 +324,14 @@ export function ContractReceipt({
 }) {
   return (
     <article className="contract-receipt">
-      <h2 id={inDialog ? "workspace-dialog-title" : undefined}>
+      <header className={inDialog ? "workspace-dialog-heading" : undefined}>
+      <h2 id={inDialog ? "workspace-dialog-title" : undefined} tabIndex={inDialog ? -1 : undefined}>
         {contract.offer.organizerSignedAt
           ? "Signed DMF contract"
           : "Musician signature recorded"}
       </h2>
-      <p className="fine">Contract ID {contract.id}</p>
+      <p className="fine contract-id">Contract ID {contract.id}</p>
+      </header>
       <ContractTerms
         offer={contract.offer}
         recordedPayment={Boolean(contract.paymentId)}

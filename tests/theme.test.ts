@@ -21,7 +21,7 @@ test("the published palette accepts only known tokens and hex values", () => {
   assert.equal(paletteCss({}), ":root{}\n");
 });
 
-test("bento uses black canvas and white cards with readable type", () => {
+test("show palette uses black canvas, charcoal cards and readable green actions", () => {
   const css = ["style", "interface", "running-order", "theme-studio", "bento"]
     .map((file) => readFileSync(new URL(`../app/${file}.css`, import.meta.url), "utf8"))
     .join("\n");
@@ -32,10 +32,12 @@ test("bento uses black canvas and white cards with readable type", () => {
   for (const scope of ["venue", "public"] as const) {
     assert.equal(colorFor({ canvas: "#123456" }, "chrome", scope), "#123456");
     assert.equal(colorFor({ canvas: "#123456" }, "canvas", scope), "#123456");
-    assert.equal(colorFor({}, "panel", scope), "#ffffff");
+    assert.equal(colorFor({}, "panel", scope), "#18171c");
+    assert.equal(colorFor({}, "poster", scope), "#d6fd3e");
     for (const [ink, background] of [
       ["canvas-text", "canvas"], ["text", "panel"], ["muted", "panel"],
       ["accent", "selected"], ["action-text", "accent"], ["poster-art", "poster"],
+      ["detail-text", "detail"], ["danger", "error-panel"], ["success", "success-panel"],
     ] as const) {
       assert.ok(contrast(colorFor({}, ink, scope), colorFor({}, background, scope)) >= 4.5);
     }
@@ -46,6 +48,6 @@ test("the contrast checks catch disappearing labels without changing defaults", 
   assert.deepEqual(changedContrastWarnings({}), []);
   assert.deepEqual(criticalContrastWarnings({}), []);
   assert.ok(changedContrastWarnings({ detail: "#171717" }).includes("Performance header"));
-  assert.ok(criticalContrastWarnings({ accent: "#ffffff" }).includes("Primary button label"));
+  assert.ok(criticalContrastWarnings({ accent: "#101010" }).includes("Primary button label"));
   assert.ok(criticalContrastWarnings({ "canvas-text": "#251e2f" }).includes("Main text on page"));
 });

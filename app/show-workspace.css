@@ -1,14 +1,4 @@
 @media screen {
-  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) {
-    --show-lime: var(--sb-poster, #d6fd3e);
-    --show-ink: var(--sb-poster-text, #0c0b10);
-    --show-display: "Calendar Anton", Impact, "Arial Narrow", sans-serif;
-    --calendar-display: var(--show-display);
-    --show-dark: #18171c;
-    --show-dark-raised: #24232b;
-    --show-dark-ink: var(--sb-canvas-text, #f7f7f7);
-    --show-dark-muted: var(--sb-canvas-muted, #bcbcbc);
-  }
   .workspace-shell .show-poster {
     --ink: var(--show-ink);
     --muted: color-mix(in srgb, var(--ink) 76%, transparent);
@@ -124,14 +114,14 @@
     font: 400 25px/1.05 var(--show-display); text-transform: uppercase; color: var(--show-lime);
   }
   .workspace-shell .bookings-screen :is(.booking-options, .booking-create > form, .booking-act-card, .booking-staff-access),
-  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-more {
+  .workspace-shell .workspace-more {
     --ink: var(--show-dark-ink); --muted: var(--show-dark-muted);
     --card-ink: var(--show-dark-ink); --card-muted: var(--show-dark-muted);
     --surface: var(--show-dark-raised); --paper: var(--show-dark);
-    --background: var(--show-dark); --rule: #37353f; --field-edge: #74727b;
-    --accent: var(--show-lime); --accent-tint: #303725;
-    --signal-ink: var(--show-ink); --signal-hover: color-mix(in srgb, var(--show-lime) 85%, white);
-    --success: #cbe4ab; --warning: #efb775; --danger: #ffb1ba;
+    --background: var(--show-dark); --rule: var(--sb-line, #37353f); --field-edge: var(--sb-field, #827f8b);
+    --accent: var(--sb-accent, #d6fd3e); --accent-tint: var(--sb-selected, #303725);
+    --signal-ink: var(--sb-action-text, #0c0b10); --signal-hover: var(--sb-action-hover, #e2ff75);
+
     background: var(--show-dark); color: var(--ink); border-color: var(--rule); color-scheme: dark;
   }
   .workspace-shell .bookings-screen .desk-detail { border: 0; background: transparent; color: var(--show-dark-ink); }
@@ -203,32 +193,15 @@
 
   .booking-mail-marker { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 99px; background: #efb775; }
 
-  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-dock {
-    --paper: #161616; --rule: #373737; --surface: #282828;
-    --muted: #c4c4c4; --ink: #f7f7f7; --accent: #f7f7f7; --signal-ink: #161616;
-  }
-  .workspace-shell:has(:is(.calendar-page, .bookings-screen)) .workspace-dock > [aria-current="page"] {
-    background: var(--show-lime); color: var(--show-ink);
-  }
-  @media (max-width: 599px) {
-    .workspace-shell:has(:is(.calendar-page .calendar-days, .bookings-screen)) .workspace-dock {
-      --paper: #1d1d25; --rule: #272731; padding: 5px; min-height: 59px; gap: 1px;
-    }
-    .workspace-shell:has(.bookings-screen) .workspace-dock > .workspace-nav-button {
-      font-size: clamp(10px, 2.85vw, 12px); font-weight: 650; min-height: 46px; padding: 0 2px;
-    }
-    .workspace-shell:has(.bookings-screen) .workspace-dock svg { display: none; }
-  }
-
   /* Bright dialog masthead, dark form body. Browser modal/focus behavior stays native. */
   .workspace-shell .dialog.show-dialog {
     --ink: var(--show-dark-ink); --muted: var(--show-dark-muted);
     --card-ink: var(--show-dark-ink); --card-muted: var(--show-dark-muted);
     --paper: var(--show-dark); --background: var(--show-dark);
-    --surface: var(--show-dark-raised); --rule: #37353f; --field-edge: #74727b;
-    --accent: var(--show-lime); --signal-ink: var(--show-ink);
-    --signal-hover: color-mix(in srgb, var(--show-lime) 85%, white);
-    --danger: #ffb1ba;
+    --surface: var(--show-dark-raised); --rule: var(--sb-line, #37353f); --field-edge: var(--sb-field, #827f8b);
+    --accent: var(--sb-accent, #d6fd3e); --signal-ink: var(--sb-action-text, #0c0b10);
+    --signal-hover: var(--sb-action-hover, #e2ff75);
+
     background: var(--show-dark); color: var(--ink); color-scheme: dark;
     border: 1px solid var(--rule); border-radius: 26px;
   }
@@ -253,7 +226,7 @@
   .workspace-shell .booking-tool-dialog {
     --booking-tool-height: min(82dvh, calc(100dvh - env(safe-area-inset-bottom, 0px) - 24px));
     --booking-edge: var(--rule); --booking-card: var(--show-dark-raised);
-    --accent: var(--show-lime); --accent-tint: #303725;
+    --accent: var(--sb-accent, #d6fd3e); --accent-tint: var(--sb-selected, #303725);
     width: min(610px, calc(100% - 24px));
     max-height: var(--booking-tool-height);
     overflow: hidden;
