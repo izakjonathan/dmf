@@ -247,8 +247,6 @@ export default function Bookings({
             {
               link: "Musician registration link copied.",
               contactLink: "Private band contact link copied.",
-              staffLink:
-                "Staff calendar link copied. Share it with the named staff member only.",
               signingLink: "Signing link copied.",
               receiptLink: "Signed contract link copied.",
             }[action] || "Link copied.",
@@ -274,7 +272,6 @@ export default function Bookings({
                   reissue:
                     "New signing link created. Check email status for delivery.",
                   resolveException: "Performance exception closed.",
-                  attendanceDate: "Night confirmed.",
                   paid: "Processed payments recorded.",
                   sync: "Bookings updated from Google Sheets.",
                   retry:
@@ -943,7 +940,7 @@ export default function Bookings({
                       setBookingQuery("");
                       setWorkbenchView(workbenchView === "dates" ? "queue" : "dates");
                     }}>
-                    {workbenchView === "dates" ? "Open work queue" : "Manage by date"}
+                    {workbenchView === "dates" ? "Open work queue" : "Browse by date"}
                   </button>
                   <button
                     type="button"
@@ -1168,60 +1165,6 @@ export default function Bookings({
                   </button>
                 </div>}
                 <div className="booking-day-body">
-                      {!focusBooking &&
-                        dated.length > 1 &&
-                        dated.some((b) => !b.cancelled && !b.confirmedAt) &&
-                        viewDate <= today() && (
-                          <form
-                            className="panel"
-                            onSubmit={(e) => {
-                              const fields = values(e);
-                              void act("attendanceDate", undefined, {
-                                date: viewDate,
-                                by: fields.by,
-                              });
-                            }}
-                          >
-                            <h2>Confirm the night</h2>
-                            <p className="fine">
-                              Confirm that every listed act and musician played
-                              as agreed. Use an act’s exceptions form if
-                              anything changed.
-                            </p>
-                            <label>
-                              Your full name
-                              <input name="by" required minLength={2} />
-                            </label>
-                            <label className="check">
-                              <input type="checkbox" required />
-                              All acts performed as agreed
-                            </label>
-                            <button
-                              disabled={
-                                busy ||
-                                dated.some(
-                                  (b) =>
-                                    !b.cancelled &&
-                                    !b.confirmedAt &&
-                                    b.members.length !== b.expectedMembers,
-                                )
-                              }
-                            >
-                              Confirm this date
-                            </button>
-                            {dated.some(
-                              (b) =>
-                                !b.cancelled &&
-                                !b.confirmedAt &&
-                                b.members.length !== b.expectedMembers,
-                            ) && (
-                              <p className="fine">
-                                Open each act with missing registrations and
-                                record who played.
-                              </p>
-                            )}
-                          </form>
-                        )}
                       {dated.map((booking) => focusBooking ? (
                         <div key={booking.id}>{renderAct(booking)}</div>
                       ) : (
@@ -1229,52 +1172,6 @@ export default function Bookings({
                           {renderAct(booking)}
                         </BookingActDisclosure>
                       ))}
-                      {!focusBooking && dated.some((b) => !b.cancelled) && (
-                        <details className="booking-staff-access quiet-disclosure">
-                          <summary>Staff access</summary>
-                          <form
-                            className="booking-form"
-                            onSubmit={(e) => {
-                              const fields = values(e);
-                              void act("staffLink", undefined, {
-                                day: viewDate,
-                                name: fields.name,
-                              });
-                            }}
-                          >
-                            <p className="fine">
-                              Share Calendar access for this date only. Creating a new
-                              link replaces the previous one. It expires the day
-                              after the performance, or the day after creation
-                              for past bookings.
-                            </p>
-                            <label>
-                              Staff member’s full name
-                              <input
-                                name="name"
-                                required
-                                minLength={2}
-                                maxLength={100}
-                              />
-                            </label>
-                            <div className="row">
-                              <button disabled={busy}>Copy staff calendar link</button>
-                              <button
-                                type="button"
-                                className="action-danger-quiet"
-                                disabled={busy}
-                                onClick={() =>
-                                  void act("revokeStaff", undefined, {
-                                    day: viewDate,
-                                  })
-                                }
-                              >
-                                Revoke staff link
-                              </button>
-                            </div>
-                          </form>
-                        </details>
-                      )}
                 </div>
               </section>
             </>

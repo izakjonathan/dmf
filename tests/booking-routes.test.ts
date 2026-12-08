@@ -478,107 +478,72 @@ test("booking API completes registration, signatures, attendance and payment wit
     ).status,
     401,
   );
-  administrator = true;
-  const staffLinkResponse = await owner.POST(
-    post({
-      action: "staffLink",
-      data: { day: model.today(), name: "Night Employee" },
-    }),
-  );
-  assert.equal(staffLinkResponse.status, 200);
-  const staffPath = (await staffLinkResponse.json()).link;
-  assert.match(staffPath, /^\/staff\/calendar\//);
-  const staffLink = staffPath.split("/").pop();
-  const staffEndpoint = "https://example.com/api/bookings?night=" + staffLink;
+  // Even a previously valid staff credential returns no data and performs no writes.
+  const day = model.today();
+  const oldAccess = { id: crypto.randomUUID(), name: "Former Shift Lead", until: "2099-12-31" };
+  state.nightAccess = { [day]: oldAccess };
+  const staffEndpoint = "https://example.com/api/bookings?night=" + day + "." + hash("night:" + oldAccess.id);
+  const readsBeforeRetirement = workspaceReads;
   const beforeAttendance = structuredClone(state);
-  const crossDateId = crypto.randomUUID();
-  state.bookings!.push({ ...state.bookings![0], id: crossDateId, date: "2099-12-30", act: "Another date" });
-  administrator = false;
-  const staffView = await (await owner.GET(new Request(staffEndpoint + "&desk=1"))).json();
-  assert.deepEqual(Object.keys(staffView).sort(), ["bookings", "day", "employee"]);
-  assert.equal(staffView.employee, "Night Employee");
-  assert.equal(staffView.day, model.today());
-  assert.equal(staffView.bookings.length, 1);
-  assert.equal(staffView.bookings[0].id, bookingId);
-  assert.deepEqual(Object.keys(staffView.bookings[0]).sort(), [
-    "act",
-    "attendance",
-    "end",
-    "genre",
-    "getIn",
-    "id",
-    "lineupReady",
-    "minutesPerSet",
-    "musicianCount",
-    "notes",
-    "requests",
-    "sets",
-    "soundcheck",
-    "soundcheckTime",
-    "start",
-  ]);
-  assert.equal(staffView.bookings[0].attendance, "pending");
-  assert.equal(staffView.bookings[0].lineupReady, true);
-  assert.equal(
-    (await owner.POST(post({ action: "paid" }, staffEndpoint))).status,
-    403,
-  );
-  const staffAttendance = (id: string, data: object, url = staffEndpoint) =>
-    owner.POST(post({ action: "attendance", id, data }, url));
-  assert.equal((await staffAttendance(crossDateId, { result: "performed" })).status, 404);
-  assert.equal((await staffAttendance(bookingId, { result: "performed", by: "Another name" })).status, 400);
-  const futureId = crypto.randomUUID();
-  const futureDay = "2099-12-31";
-  const futureAccess = { id: crypto.randomUUID(), name: "Future Employee", until: futureDay };
-  state.nightAccess![futureDay] = futureAccess;
-  state.bookings!.push({ ...state.bookings![0], id: futureId, date: futureDay });
-  const futureEndpoint = "https://example.com/api/bookings?night=" + futureDay + "." + hash("night:" + futureAccess.id);
-  assert.equal((await owner.GET(new Request(futureEndpoint))).status, 200);
-  assert.equal((await staffAttendance(futureId, { result: "performed" }, futureEndpoint)).status, 409);
-  state.bookings![0].expectedMembers++;
-  const incompleteView = await (await owner.GET(new Request(staffEndpoint))).json();
-  assert.equal(incompleteView.bookings[0].lineupReady, false);
-  assert.equal((await staffAttendance(bookingId, { result: "performed" })).status, 409);
-  state = structuredClone(beforeAttendance);
-  const reported = await owner.POST(
-    post(
-      {
-        action: "attendance",
-        id: bookingId,
-        data: { result: "deviation", note: "Set shortened" },
-      },
-      staffEndpoint,
-    ),
-  );
-  assert.equal(reported.status, 200);
-  assert.equal((await reported.json()).bookings[0].attendance, "deviation");
-  assert.equal(state.bookings![0].attendanceNote, "Set shortened");
-  assert.ok(state.bookings![0].members.every((m) => m.attendance === "issue"));
-  state = beforeAttendance;
-  const attended = await owner.POST(
-    post(
-      {
-        action: "attendance",
-        id: bookingId,
-        data: { result: "performed" },
-      },
-      staffEndpoint,
-    ),
-  );
-  assert.equal(attended.status, 200);
-  assert.ok(state.bookings![0].members.every((m) => m.attendance === "played"));
-  assert.equal(state.bookings![0].confirmedBy, "Night Employee");
-  assert.equal((await staffAttendance(bookingId, { result: "performed" })).status, 409);
+  const retired = await owner.GET(new Request(staffEndpoint + "&desk=1"));
+  assert.equal(retired.status, 410);
+  assert.deepEqual(await retired.json(), { error: "Staff links are no longer active." });
+  assert.equal((await owner.POST(post({
+    action: "attendance", id: bookingId, data: { result: "performed" },
+  }, staffEndpoint))).status, 410);
+  assert.equal(workspaceReads, readsBeforeRetirement);
+  assert.deepEqual(state, beforeAttendance);
   administrator = true;
-  assert.equal(
-    (
-      await owner.POST(
-        post({ action: "revokeStaff", data: { day: model.today() } }),
-      )
-    ).status,
-    200,
-  );
-  assert.equal((await owner.GET(new Request(staffEndpoint))).status, 403);
+  assert.equal((await owner.POST(post({
+    action: "staffLink", data: { day, name: "Former Shift Lead" },
+  }))).status, 410);
+  assert.equal(workspaceReads, readsBeforeRetirement);
+
+  const first = state.bookings![0];
+  const secondId = crypto.randomUUID();
+  const second = { ...structuredClone(first), id: secondId, act: "Second set" };
+  const cancelled = { ...structuredClone(first), id: crypto.randomUUID(), cancelled: true };
+  const archived = { ...structuredClone(first), id: crypto.randomUUID(), retentionArchived: true };
+  state.bookings!.push(second, cancelled, archived);
+  const lineup = (b: typeof first) => ({ id: b.id, version: b.version, members: b.members.map((m) => m.id) });
+  const reviewedActs = [lineup(first), lineup(second)];
+  const bulk = (acts = reviewedActs, extra: Record<string, unknown> = {}) => owner.POST(post({
+    action: "attendanceDate", data: { date: day, by: "Night Employee", acts, asAgreed: true, ...extra },
+  }, "https://example.com/api/bookings?desk=1"));
+  administrator = false;
+  assert.equal((await bulk()).status, 401);
+  administrator = true;
+  assert.equal((await bulk(reviewedActs, { asAgreed: false })).status, 400);
+  assert.equal((await bulk([reviewedActs[0]])).status, 409);
+  assert.equal((await bulk([reviewedActs[0], reviewedActs[0]])).status, 409);
+  assert.equal((await bulk([reviewedActs[0], { ...reviewedActs[1], version: second.version + 1 }])).status, 409);
+  assert.equal((await bulk([reviewedActs[0], { ...reviewedActs[1], members: [crypto.randomUUID()] }])).status, 409);
+  second.expectedMembers++;
+  assert.equal((await bulk()).status, 409);
+  second.expectedMembers--;
+  const future = "2099-12-31";
+  first.date = second.date = future;
+  assert.equal((await bulk(reviewedActs, { date: future })).status, 409);
+  first.date = second.date = day;
+  assert.ok(state.bookings!.every((b) => !b.confirmedAt));
+  const result = await bulk();
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).bookings.length, 4);
+  assert.ok(state.bookings!.slice(0, 2).every((b) => b.confirmedBy === "Night Employee" &&
+    b.members.every((m) => m.attendance === "played")));
+  assert.ok(state.bookings!.slice(2).every((b) => !b.confirmedAt));
+  assert.equal((await bulk()).status, 409);
+
+  // The existing one-act Calendar action and subsequent contract/payment path still work.
+  state = beforeAttendance;
+  const attended = await owner.POST(post({
+    action: "attendance", id: bookingId, data: {
+      by: "Night Employee", note: "",
+      members: state.bookings![0].members.map(({ id }) => ({ id, status: "played" })),
+    },
+  }));
+  assert.equal(attended.status, 200);
+  assert.equal(state.bookings![0].confirmedBy, "Night Employee");
   assert.equal(
     (await sheetApproval.POST(sheetPost("review", {}, false))).status,
     403,

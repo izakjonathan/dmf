@@ -6,7 +6,6 @@ import {
   bookingReceiptUrl,
   dispatchBookingMail,
   fail,
-  equals,
   RequestError,
   json,
   paymentSigningPath,
@@ -30,6 +29,7 @@ import {
   releaseCompanyContracts,
   isCurrentBookingMail,
   confirmBooking,
+  dateAttendancePlan,
   markBookingsPaid,
   resolveBookingException,
   paidSchema,
@@ -38,95 +38,17 @@ import {
   artistPerformanceSubmissionSchema,
   date,
   today,
-  type Workspace,
 } from "@/lib/model";
-import type { StaffCalendarResponse } from "@/lib/staff-calendar";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
-function nightAccess(state: Workspace, req: Request) {
-  const raw = new URL(req.url).searchParams.get("night");
-  if (!raw) throw new RequestError("Open your staff link again.", 403);
-  const day = raw.slice(0, 10);
-  const access = state.nightAccess?.[day];
-  if (
-    !access ||
-    access.until < today() ||
-    !equals(raw, day + "." + bookingToken("night:" + access.id))
-  )
-    throw new RequestError(
-      "This staff link has expired or was replaced. Ask the venue for a new link.",
-      403,
-    );
-  return { day, name: access.name };
-}
-function nightText(
-  booking: NonNullable<Workspace["bookings"]>[number],
-  text: string,
-) {
-  const names = [
-    booking.contactName,
-    ...booking.members.map((member) => member.name),
-  ];
-  const withoutNames = names.reduce<string>(
-    (result, name) =>
-      name && name.trim().length > 1
-        ? result.replaceAll(
-            new RegExp(name.replace(/[.*+?^$${}()|[\]\\]/g, "\\$&"), "gi"),
-            "[removed]",
-          )
-        : result,
-    text,
-  );
-  return withoutNames.replace(
-    /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d(?:[ ().-]*\d){7,}/gi,
-    "[removed]",
-  );
-}
+const staffLinksRetired = () =>
+  json({ error: "Staff links are no longer active." }, 410);
 
-function nightResponse(state: Workspace, access: { day: string; name: string }): StaffCalendarResponse {
-  return {
-    day: access.day,
-    employee: access.name,
-    bookings: (state.bookings || [])
-      .filter(
-        (b) => b.date === access.day && !b.cancelled && !b.retentionArchived,
-      )
-      .map((b): StaffCalendarResponse["bookings"][number] => ({
-        id: b.id,
-        act: b.act,
-        musicianCount: b.expectedMembers,
-        lineupReady: b.expectedMembers > 0 && b.members.length === b.expectedMembers,
-        genre: nightText(b, b.performance?.genre || ""),
-        start: b.performance?.start || "",
-        end: b.performance?.end || "",
-        sets: b.performance?.sets ?? null,
-        minutesPerSet: b.performance?.minutesPerSet ?? null,
-        getIn: b.performance?.getIn || "",
-        soundcheck: b.performance?.soundcheck ?? null,
-        requests: nightText(b, b.performance?.requests || ""),
-        notes: b.sourceError
-          ? "Ask the venue to check this booking."
-          : nightText(b, b.performance?.technicalNotes || ""),
-        soundcheckTime: b.performance?.soundcheckTime || "",
-        attendance: b.sourceError
-          ? "unavailable"
-          : !b.confirmedAt
-            ? "pending"
-            : !b.attendanceNote &&
-                b.members.length === b.expectedMembers &&
-                b.members.every((m) => m.attendance === "played")
-              ? "performed"
-              : "deviation",
-      }))
-      .sort((a, b) => (a.start || "99:99").localeCompare(b.start || "99:99")),
-  };
-}
 export async function GET(req: Request) {
   try {
-    const staff = new URL(req.url).searchParams.has("night");
-    if (!staff) await admin();
+    if (new URL(req.url).searchParams.has("night")) return staffLinksRetired();
+    await admin();
     const state = await readState();
-    if (staff) return json(nightResponse(state, nightAccess(state, req)!));
     const bookingId = new URL(req.url).searchParams.get("accounts");
     if (bookingId) {
       const booking = state.bookings?.find((b) => b.id === bookingId);
@@ -192,69 +114,11 @@ export async function POST(req: Request) {
   try {
     sameOrigin(req);
     const params = new URL(req.url).searchParams;
-    const staff = params.has("night");
-    if (!staff) await admin();
-    const project = !staff && params.get("desk") === "1" ? workspaceView : bookingView;
+    if (params.has("night")) return staffLinksRetired();
+    await admin();
+    const project = params.get("desk") === "1" ? workspaceView : bookingView;
     const input = actionSchema.parse(await req.json());
-    if (staff) {
-      if (input.action !== "attendance")
-        throw new RequestError("This link only records performances.", 403);
-      const state = await readState();
-      const access = nightAccess(state, req)!;
-      const booking = state.bookings?.find(
-        (b) => b.id === input.id && b.date === access.day && !b.cancelled && !b.retentionArchived,
-      );
-      if (!booking) throw new RequestError("Choose an act on this date.", 404);
-      if (booking.date > today())
-        throw new RequestError(
-          "Attendance opens on the performance date.",
-          409,
-        );
-      if (booking.confirmedAt)
-        throw new RequestError(
-          "Attendance is already recorded. Ask the venue to make any changes.",
-          409,
-        );
-      if (booking.sourceError)
-        throw new RequestError("Ask the venue to check this booking.", 409);
-      const fact = z
-        .discriminatedUnion("result", [
-          z.object({ result: z.literal("performed") }).strict(),
-          z
-            .object({
-              result: z.literal("deviation"),
-              note: z
-                .string()
-                .trim()
-                .min(1, "Describe what differed.")
-                .max(2000),
-            })
-            .strict(),
-        ])
-        .parse(input.data);
-      if (
-        fact.result === "performed" &&
-        (booking.expectedMembers < 1 || booking.members.length !== booking.expectedMembers)
-      )
-        throw new RequestError(
-          "The lineup is incomplete. Record a change so the venue can check it.",
-          409,
-        );
-      confirmBooking(state, booking.id, {
-        by: access.name,
-        note: fact.result === "deviation" ? fact.note : "",
-        members: booking.members.map((m) => ({
-          id: m.id,
-          status: fact.result === "performed" ? "played" : "issue",
-        })),
-      });
-      releaseCompanyContracts(state, booking, bookingSigningCredentials);
-      const saved = await writeState(state, {
-        actor: "staff",
-        sheetBookingId: booking.artistFirst ? booking.id : undefined,
-      });
-      return json(nightResponse(saved, access));
-    }
+    if (input.action === "staffLink" || input.action === "revokeStaff") return staffLinksRetired();
     if (input.action === "createBooking") {
       const data = z
         .object({
@@ -303,35 +167,6 @@ export async function POST(req: Request) {
       return json({ ...project(result.state), delivery: result.delivery });
     }
     const state = await readState();
-    if (input.action === "staffLink" || input.action === "revokeStaff") {
-      const value = z
-        .object({
-          day: date,
-          name: z.string().trim().min(2).max(100).optional(),
-        })
-        .parse(input.data);
-      state.nightAccess ??= {};
-      if (input.action === "revokeStaff") {
-        delete state.nightAccess[value.day];
-        await writeState(state);
-        return json({ message: "Staff link revoked." });
-      }
-      if (!value.name) throw new RequestError("Enter the staff member’s name.");
-      if (!state.bookings?.some((b) => !b.cancelled && b.date === value.day))
-        throw new RequestError("Choose a date with an active booking.");
-      const until = new Date([value.day, today()].sort().at(-1) + "T12:00:00Z");
-      until.setUTCDate(until.getUTCDate() + 1);
-      const id = crypto.randomUUID();
-      state.nightAccess[value.day] = {
-        id,
-        name: value.name,
-        until: until.toISOString().slice(0, 10),
-      };
-      await writeState(state);
-      return json({
-        link: "/staff/calendar/" + value.day + "." + bookingToken("night:" + id),
-      });
-    }
     if (input.action === "link" || input.action === "contactLink") {
       const booking = state.bookings?.find(
         (b) => b.id === input.id && !b.cancelled,
@@ -487,19 +322,32 @@ export async function POST(req: Request) {
     if (input.action === "attendanceDate") {
       const value = z
         .object({
-          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          date,
           by: z.string().trim().min(2).max(300),
+          acts: z.array(z.object({
+            id: z.string().uuid(),
+            version: z.number().int().positive(),
+            members: z.array(z.string().uuid()).min(1),
+          })).min(1),
+          asAgreed: z.literal(true),
         })
         .parse(input.data);
-      const acts = (state.bookings || []).filter(
-        (b) => b.date === value.date && !b.cancelled && !b.confirmedAt,
+      const { acts, available } = dateAttendancePlan(
+        (state.bookings || []).filter((booking) => booking.date === value.date), value.date, today(),
       );
-      if (!acts.length)
-        throw Error("This date is already confirmed or has no active acts.");
-      if (acts.some((b) => b.members.length !== b.expectedMembers))
+      const reviewed = new Map(value.acts.map((act) => [act.id, act]));
+      if (!available || reviewed.size !== acts.length || reviewed.size !== value.acts.length ||
+          acts.some((booking) => {
+            const entry = reviewed.get(booking.id);
+            if (!entry || entry.version !== booking.version) return true;
+            const lineup = new Set(entry.members);
+            return lineup.size !== entry.members.length || lineup.size !== booking.members.length ||
+              booking.members.some((member) => !lineup.has(member.id));
+          })) {
         throw new RequestError(
-          "Record any incomplete lineup in the act’s performance checklist.",
+          "This date or lineup changed. Refresh Calendar, or record any exceptions on the individual act.", 409,
         );
+      }
       for (const booking of acts) {
         if (booking.artistFirst) rowChecks.add(booking.id);
         confirmBooking(state, booking.id, {

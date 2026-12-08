@@ -477,6 +477,24 @@ export function reopenBooking(state: Workspace, id: string, input: unknown) {
     )
       mail.status = "superseded";
 }
+type DateAttendanceAct = Pick<Booking,
+  "date" | "cancelled" | "retentionArchived" | "confirmedAt" | "sourceError" |
+  "expectedMembers" | "artistFirst" | "companyFirst" | "approvedVersion" | "version"
+> & {
+  members: readonly Pick<BookingMember, "paymentId" | "exceptionResolution">[];
+};
+
+export function dateAttendancePlan<T extends DateAttendanceAct>(bookings: readonly T[], day: string, venueToday: string) {
+  const active = bookings.filter((booking) => booking.date === day && !booking.cancelled && !booking.retentionArchived);
+  const acts = active.filter((booking) => !booking.confirmedAt);
+  const available = Boolean(day && day <= venueToday && active.length > 1 && acts.length > 0 &&
+    acts.every((booking) => !booking.sourceError && booking.expectedMembers > 0 &&
+      booking.members.length === booking.expectedMembers &&
+      !booking.members.some((member) => member.paymentId || member.exceptionResolution) &&
+      !(booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version)));
+  return { acts, available };
+}
+
 export const attendanceSchema = z.object({
   by: z.string().trim().min(2).max(300),
   note: z.string().trim().max(2000).default(""),

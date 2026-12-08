@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { calendarAttendance, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
+import { dateAttendancePlan } from "@/lib/bookings";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
@@ -24,11 +25,11 @@ export default function BookingCalendar({
   useEffect(() => {
     try { setEmployee(sessionStorage.getItem(employeeKey) || ""); } catch { /* Optional convenience. */ }
   }, []);
-  async function save(booking: CalendarBooking, data: AttendanceInput) {
+  async function save(payload: object, by: string) {
     const result = await fetch("/api/bookings?desk=1", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "attendance", id: booking.id, data }),
+      body: JSON.stringify(payload),
     });
     const incoming = await result.json();
     if (!result.ok) throw Error(incoming.error || "Could not record this performance. Try again.");
@@ -36,34 +37,10 @@ export default function BookingCalendar({
     else {
       try { await refresh(true); } catch { /* The mutation succeeded; do not invite a second confirmation. */ }
     }
-    try { sessionStorage.setItem(employeeKey, data.by); } catch { /* Only convenience. */ }
-    setEmployee(data.by);
+    try { sessionStorage.setItem(employeeKey, by); } catch { /* Only convenience. */ }
+    setEmployee(by);
   }
-  return <CalendarSurface bookings={snapshot.bookings} focusBooking={focusBooking}
-    getAction={(booking, date) => {
-      const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
-      return {
-        reason: calendarAttendance(booking, date).reason,
-        title: recorded ? "Update attendance" : "Confirm performance",
-        status: booking.workflow.action !== "confirm" || recorded ? booking.workflow : undefined,
-      };
-    }}
-    renderConfirmation={(booking, date, close, done) => <ConfirmationDialog key={booking.id}
-      booking={booking} date={date} employee={employee} onClose={close} onSave={async (data) => {
-        await save(booking, data);
-        done("Performance recorded for " + booking.act + ".");
-      }} />}
-  />;
-}
-
-export function CalendarSurface<B extends CalendarCard>({
-  bookings, focusBooking, getAction, renderConfirmation,
-}: {
-  bookings: readonly B[];
-  focusBooking?: string;
-  getAction: (booking: B, date: string) => CalendarAction;
-  renderConfirmation: (booking: B, date: string, close: () => void, done: (notice: string) => void) => ReactNode;
-}) {
+  const bookings = snapshot.bookings;
   const [{ date, time }, setClock] = useState(() => calendarClock());
   const days = calendarDays(bookings, date);
   const [allPast, setAllPast] = useState(false);
@@ -78,6 +55,7 @@ export function CalendarSurface<B extends CalendarCard>({
   const handledFocus = useRef("");
   const openingButton = useRef<HTMLButtonElement>(null);
   const [dialogId, setDialogId] = useState("");
+  const [dateReview, setDateReview] = useState<{ date: string; acts: CalendarBooking[] } | null>(null);
   const [notice, setNotice] = useState("");
   const current = bookings.find((booking) => booking.id === dialogId);
 
@@ -120,14 +98,25 @@ export function CalendarSurface<B extends CalendarCard>({
   }
   function close() {
     setDialogId("");
+    setDateReview(null);
     requestAnimationFrame(() => {
       if (openingButton.current?.isConnected) openingButton.current.focus({ preventScroll: true });
-      else document.getElementById("calendar-title-" + dialogId)?.focus({ preventScroll: true });
+      else document.getElementById(dateReview ? "calendar-day-" + dateReview.date : "calendar-title-" + dialogId)
+        ?.focus({ preventScroll: true });
     });
   }
   function done(message: string) {
     setNotice(message);
     close();
+  }
+
+  function getAction(booking: CalendarBooking): CalendarAction {
+    const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
+    return {
+      reason: calendarAttendance(booking, date).reason,
+      title: recorded ? "Update attendance" : "Confirm performance",
+      status: booking.workflow.action !== "confirm" || recorded ? booking.workflow : undefined,
+    };
   }
 
   return (
@@ -149,13 +138,24 @@ export function CalendarSurface<B extends CalendarCard>({
           </header>
           <div className="calendar-days" id={"calendar-days-" + section.id}>
             {section.days.map((day, index) => {
+              const bulk = dateAttendancePlan(day.acts, day.date, date);
               return (
                 <details key={day.date} className="calendar-day" data-dated={Boolean(day.date)}
                   hidden={section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date}>
-                  <summary className="calendar-day-title"><ScheduledDayContent day={day} today={date} /></summary>
+                  <summary className="calendar-day-title" id={"calendar-day-" + day.date}>
+                    <ScheduledDayContent day={day} today={date} />
+                  </summary>
+                  {bulk.available && <div className="calendar-date-actions">
+                    <button type="button" className="action-quiet"
+                      onClick={(event) => {
+                        openingButton.current = event.currentTarget;
+                        setNotice("");
+                        setDateReview({ date: day.date, acts: bulk.acts });
+                      }}>Confirm this date</button>
+                  </div>}
                   <div className="calendar-acts">
                     {day.acts.map((booking) => (
-                      <CalendarAct booking={booking} key={booking.id} date={date} time={time} action={getAction(booking, date)} onOpen={(button) => {
+                      <CalendarAct booking={booking} key={booking.id} date={date} time={time} action={getAction(booking)} onOpen={(button) => {
                         openingButton.current = button;
                         setNotice("");
                         setDialogId(booking.id);
@@ -168,7 +168,20 @@ export function CalendarSurface<B extends CalendarCard>({
           </div>
         </section>
       ))}
-      {current && renderConfirmation(current, date, close, done)}
+      {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
+        onClose={close} onSave={async (data) => {
+          await save({ action: "attendance", id: current.id, data }, data.by);
+          done("Performance recorded for " + current.act + ".");
+        }} />}
+      {dateReview && <DateConfirmation key={dateReview.date} day={dateReview.date}
+        acts={dateReview.acts} employee={employee} onClose={close} onSave={async (by) => {
+          const acts = dateReview.acts.map(({ id, version, members }) => ({
+            id, version, members: members.map((member) => member.id),
+          }));
+          await save({ action: "attendanceDate", data: { date: dateReview.date, by, acts, asAgreed: true } }, by);
+          done(dateReview.acts.length === 1 ? "Performance recorded." :
+            `Performances recorded for ${dateReview.acts.length} acts.`);
+        }} />}
     </section>
   );
 }
@@ -303,7 +316,60 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   );
 }
 
-export function CalendarDialog({ title, act, busy, error, onClose, children }: {
+function DateConfirmation({ day, acts, employee, onSave, onClose }: {
+  day: string;
+  acts: readonly CalendarBooking[];
+  employee: string;
+  onSave: (by: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    const fields = new FormData(event.currentTarget);
+    const by = String(fields.get("by") || "").trim();
+    if (by.length < 2) {
+      setError("Enter the name of the employee confirming the date.");
+      return;
+    }
+    if (!fields.has("asAgreed")) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(by);
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  const label = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" })
+    .format(new Date(day + "T12:00:00Z"));
+  return <CalendarDialog title="Confirm this date" act={label} busy={busy} error={error} onClose={onClose}>
+    <form className="calendar-confirm-form" onSubmit={(event) => { void submit(event); }}>
+      <p>Confirm the remaining {acts.length === 1 ? "act" : `${acts.length} acts`}:</p>
+      <ul className="calendar-confirm-acts">{acts.map((booking) => <li key={booking.id}>{booking.act}</li>)}</ul>
+      <label>Employee name
+        <input name="by" autoComplete="name" minLength={2} maxLength={300} defaultValue={employee}
+          required disabled={busy} />
+      </label>
+      <label className="calendar-date-attestation">
+        <input type="checkbox" name="asAgreed" required disabled={busy} />
+        {acts.length === 1 ? "The act performed as agreed" : "All listed acts performed as agreed"}
+      </label>
+      <div className="calendar-dialog-actions">
+        <button type="submit" className="action-primary" disabled={busy}>{busy ? "Saving…" : "Confirm this date"}</button>
+      </div>
+    </form>
+  </CalendarDialog>;
+}
+
+function CalendarDialog({ title, act, busy, error, onClose, children }: {
   title: string; act: string; busy: boolean; error: string; onClose: () => void; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

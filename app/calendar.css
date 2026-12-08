@@ -201,11 +201,20 @@
 .calendar-attendance-editor form { display: grid; gap: 10px; }
 .calendar-exceptions > .action-quiet { display: flex; margin: 4px auto 0; }
 
-
 @media screen {
-  .staff-calendar { --nav-inset: env(safe-area-inset-bottom, 0px); }
-  .workspace-shell.staff-calendar .main {
-    padding-block-start: max(18px, calc(env(safe-area-inset-top, 0px) + 10px));
+  .calendar-date-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-start: 9px;
   }
-  .staff-calendar-attribution { margin-block: 0 12px; }
+  .workspace-shell .calendar-date-actions button {
+    background: var(--show-dark);
+    color: var(--ink);
+  }
+  .calendar-confirm-acts { margin-block: 0 16px; padding-inline-start: 20px; overflow-wrap: anywhere; }
+  .calendar-confirm-acts li + li { margin-block-start: 4px; }
+  .calendar-confirm-form .calendar-date-attestation {
+    display: flex; align-items: flex-start; gap: 9px; margin-block-start: 14px;
+  }
+  .calendar-confirm-form .calendar-date-attestation input { width: auto; margin: 3px 0 0; }
 }

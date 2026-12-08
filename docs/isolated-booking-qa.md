@@ -60,7 +60,7 @@ details.
 2. Open the private contact link and shared registration link on iPhone Safari.
    Complete the schedule and register both aliases. Test both signing emails and
    the blank PDF attachment; sign with both aliases.
-3. On iPhone, use the staff link to report a deviation. In the venue's
+3. On iPhone, open the signed-in Calendar. In the act’s
    performance checklist mark one musician played, one absent. Countersign only
    the played musician's agreement and verify access to that receipt. The absent
    alias should not receive a countersigned receipt.

@@ -142,10 +142,7 @@ The shareable booking link closes to submissions once contracts are issued and
 expires after the day following the performance. The generic venue registration
 link remains shareable and expires after 90 days.
 
-In Bookings → Manage → Manage by date, open the date and choose Staff access.
-Copy a staff calendar link for the named employee. It opens the same Calendar
-cards and confirmation dialog, limited to that date. Staff can check the logistics,
-confirm the act on show day or later, or record a change for venue review. There
-is no workspace access or exposure of individual rosters, contracts or payments.
-A new link replaces the prior one; existing /night links still work until they expire
-or are revoked. Payment recording still requires the relevant attendance and signatures.
+On Calendar, open a date with multiple acts and use Confirm this date when every remaining
+act has a complete lineup and played as agreed. Use each act’s confirmation for exceptions.
+Temporary staff links are disabled; the current venue sign-in is required. Payment recording
+still requires the relevant attendance and signatures.
