@@ -1,12 +1,13 @@
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
+import { publicTestEnabled } from "./demo-store";
 import { paletteSchema, type Palette, type ThemeSnapshot } from "./theme";
 
 const key = "stagebook-site-colors-v1.json";
 export const themeTag = "stagebook-site-colors-v1";
 
 export const themeConfigured = () =>
-  Boolean(process.env.BLOB_READ_WRITE_TOKEN) &&
+  !publicTestEnabled() && Boolean(process.env.BLOB_READ_WRITE_TOKEN) &&
   (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
 
 export async function readTheme(): Promise<ThemeSnapshot> {

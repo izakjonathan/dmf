@@ -2,10 +2,12 @@ import { randomBytes } from "node:crypto";
 import { contactBookingId, isCurrentBookingMail, type Booking } from "./bookings.ts";
 import { demoWorkspace, today, type Workspace } from "./model.ts";
 
+export const publicTestEnabled = () => process.env.STAGEBOOK_PUBLIC_TEST === "1";
+
 export function demoEnabled() {
-  return process.env.STAGEBOOK_DEMO === "1" && process.env.VERCEL_ENV !== "production" &&
+  return publicTestEnabled() || (process.env.STAGEBOOK_DEMO === "1" && process.env.VERCEL_ENV !== "production" &&
     !process.env.GOOGLE_SCRIPT_URL && !process.env.GOOGLE_SCRIPT_SECRET &&
-    !process.env.GOOGLE_SPREADSHEET_ID && !process.env.BLOB_READ_WRITE_TOKEN;
+    !process.env.GOOGLE_SPREADSHEET_ID && !process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 const runtime = globalThis as typeof globalThis & {
@@ -19,7 +21,7 @@ function demo() {
   });
 }
 
-function seedWorkspace() {
+export function seedWorkspace() {
   const state = demoWorkspace();
   state.venue.name = "Stagebook Test Venue";
   state.auth = { email: "admin@example.test", passwordHash: "" };
@@ -46,8 +48,8 @@ export function demoSheets(
   action: string,
   data: object,
   bookingUrl: (id: string) => string,
+  store: { state: Workspace } = demo(),
 ) {
-  const store = demo();
   const input = data as { state?: Workspace; expected?: number; booking?: NewBooking; sold?: number; id?: string; links?: { id: string }[] };
   const state = store.state;
   const bookings = (state.bookings ??= []);

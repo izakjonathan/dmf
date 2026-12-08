@@ -45,6 +45,7 @@ const emailChecks: Record<string, string> = {
     "The deployed script needs email permission. Run authorizeContractEmail as the web app owner.",
   "adapter-rejected-mail":
     "The deployed script rejected the email check. Compare the deployment ID below with the web app you updated.",
+  test: "Email delivery is simulated in this test workspace.",
   unavailable:
     "The email check could not reach Google MailApp. Check Apps Script executions.",
 };
@@ -581,7 +582,7 @@ export default function Dashboard() {
       <main id="workspace-content" className="main" tabIndex={-1}>
         {page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
-          {snapshot.demo && <p className="workspace-refresh-note" role="status">Test workspace · changes reset on restart. Email delivery is simulated.</p>}
+          {snapshot.demo && <p className="workspace-refresh-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
           {error && !modal && (
             <p className="error" role="alert">
               {error}

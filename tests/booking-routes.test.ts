@@ -188,6 +188,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/bookings" || name === "./bookings") return bookingModel;
         if (name === "./model") return model;
         if (name === "./server") return server;
+        if (name === "./demo-store") return { publicTestEnabled: () => false };
         if (name === "@/lib/workspace-view") return route("../lib/workspace-view.ts");
         if (name === "zod")
           return { z: (model.venueSchema as any)._def ? requireZod : null };

@@ -1,6 +1,7 @@
 import { bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
 import { clientWorkspace, type Workspace } from "./model";
 import { bookingToken, demoEnabled, spreadsheet } from "./server";
+import { publicTestEnabled } from "./demo-store";
 
 export function bookingView(state: Workspace) {
   return {
@@ -22,7 +23,7 @@ export function bookingView(state: Workspace) {
 }
 
 export function workspaceView(state: Workspace) {
-  return { workspace: clientWorkspace(state), ...bookingView(state), ...(demoEnabled() && { demo: true }) };
+  return { workspace: clientWorkspace(state), ...bookingView(state), ...(demoEnabled() && { demo: true, publicTest: publicTestEnabled() }) };
 }
 
 export type WorkspaceView = ReturnType<typeof workspaceView>;

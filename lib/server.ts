@@ -8,13 +8,21 @@ import {
 import { cookies } from "next/headers";
 import { ZodError } from "zod";
 import { empty, type Workspace } from "./model";
-import { demoEnabled, demoSecret, demoSheets } from "./demo-store";
+import { demoEnabled, demoSecret, demoSheets, publicTestEnabled } from "./demo-store";
+import { runPublicTestOperation } from "./public-test-store";
 
 export { demoEnabled };
 
+function testSigningSecret() {
+  if (!publicTestEnabled()) return demoSecret();
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) throw new RequestError("The public test workspace is unavailable.", 503);
+  return sign("stagebook-public-test-signing-v1", secret);
+}
+
 export function appOrigin() {
   const value = process.env.STAGEBOOK_APP_ORIGIN;
-  if (!value) return demoEnabled() ? "http://localhost:3000" : "https://dmf-eta.vercel.app";
+  if (!value) return demoEnabled() && !publicTestEnabled() ? "http://localhost:3000" : "https://dmf-eta.vercel.app";
   if (!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(value))
     throw new RequestError("Check the configured Stagebook HTTPS origin.", 503);
   return value;
@@ -80,7 +88,9 @@ export async function sheets(action: string, data: object = {}) {
   if (!configured())
     throw new RequestError("Connect the Google Sheet first.", 503);
   if (demoEnabled()) {
-    const result = demoSheets(action, data, (id) => appOrigin() + "/b/" + bookingToken(id));
+    const run = (store?: { state: Workspace }) =>
+      demoSheets(action, data, (id) => appOrigin() + "/b/" + bookingToken(id), store);
+    const result = publicTestEnabled() ? await runPublicTestOperation(run) : run();
     if ("error" in result) {
       if (result.error === "CONFLICT")
         throw new RequestError("The test workspace has a newer change. Refresh and try again.", 409);
@@ -171,7 +181,7 @@ export async function sheets(action: string, data: object = {}) {
   return result;
 }
 export function registrationToken(id: string) {
-  return sign("stagebook-registration:" + id, demoEnabled() ? demoSecret() : process.env.AUTH_SECRET!);
+  return sign("stagebook-registration:" + id, demoEnabled() ? testSigningSecret() : process.env.AUTH_SECRET!);
 }
 
 export function bookingSigningCredentials(id: string) {
@@ -188,7 +198,7 @@ export function bookingReceiptUrl(id: string) {
 }
 
 export function paymentSigningToken(id: string) {
-  return sign("stagebook-payment-contract:" + id, demoEnabled() ? demoSecret() : process.env.AUTH_SECRET!);
+  return sign("stagebook-payment-contract:" + id, demoEnabled() ? testSigningSecret() : process.env.AUTH_SECRET!);
 }
 
 export function paymentSigningPath(invite: {
@@ -296,6 +306,7 @@ export function findInvite(state: Workspace, raw: string) {
 }
 
 export async function probeContractEmail() {
+  if (demoEnabled()) return { mail: "test" };
   const deployment =
     process.env.GOOGLE_SCRIPT_URL?.match(/\/([\w-]+)\/exec$/)?.[1].slice(-8);
   try {
@@ -319,12 +330,12 @@ export async function probeContractEmail() {
 }
 
 export function bookingToken(id: string) {
-  return sign("stagebook-booking:" + id, demoEnabled() ? demoSecret() : process.env.GOOGLE_SCRIPT_SECRET!);
+  return sign("stagebook-booking:" + id, demoEnabled() ? testSigningSecret() : process.env.GOOGLE_SCRIPT_SECRET!);
 }
 export function bookingContractToken(id: string) {
   return sign(
     "stagebook-booking-contract:" + id,
-    demoEnabled() ? demoSecret() : process.env.GOOGLE_SCRIPT_SECRET!,
+    demoEnabled() ? testSigningSecret() : process.env.GOOGLE_SCRIPT_SECRET!,
   );
 }
 export async function dispatchBookingMail() {

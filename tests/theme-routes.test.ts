@@ -11,7 +11,7 @@ test("admin publishing is isolated, validates requests, and updates the same sty
     constructor(message: string, status = 400) { super(message); this.status = status; }
   }
   class BlobPreconditionFailedError extends Error {}
-  const env = { BLOB_READ_WRITE_TOKEN: "synthetic-only", VERCEL_ENV: "production" };
+  const env: Record<string, string> = { BLOB_READ_WRITE_TOKEN: "synthetic-only", VERCEL_ENV: "production" };
   let signedIn = false;
   let blob: { data: string; tag: string } | null = null;
   let writes = 0, purges = 0;
@@ -52,6 +52,7 @@ test("admin publishing is isolated, validates requests, and updates the same sty
       RequestError,
     },
     "./theme": theme,
+    "./demo-store": { publicTestEnabled: () => env.STAGEBOOK_PUBLIC_TEST === "1" },
     "@/lib/theme": theme,
   };
   function load(path: string) {
@@ -103,6 +104,11 @@ test("admin publishing is isolated, validates requests, and updates the same sty
   assert.equal((await put({ palette: {}, revision: "other-editor" })).status, 200);
   assert.equal(purges, 2);
   assert.equal(await (await visitor.GET()).text(), ":root{}\n");
+
+  env.STAGEBOOK_PUBLIC_TEST = "1";
+  assert.equal((await put({ palette, revision: "2" })).status, 503);
+  assert.equal((await (await owner.GET()).json()).enabled, false);
+  delete env.STAGEBOOK_PUBLIC_TEST;
 
   env.VERCEL_ENV = "preview";
   assert.equal((await put({ palette, revision: "2" })).status, 503);

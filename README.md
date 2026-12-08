@@ -31,6 +31,9 @@ Run `npm ci` and `npm run verify` for the shared workflow drift check, tests, an
 
 For sign-in-free testing, run `STAGEBOOK_DEMO=1 npm run dev` in a checkout without Google connection settings or a Vercel Blob token. The test workspace uses synthetic data in memory and simulates mail delivery. It resets on restart. The flag is ignored by Vercel production and whenever Google connection settings or a Blob token are present. For a Cloud preview, also set `STAGEBOOK_APP_ORIGIN` to the preview's HTTPS origin so generated test links stay there. Use synthetic recipient, payout, and tax information in this workspace.
 
+
+For an intentional sign-in-free production test, set `STAGEBOOK_PUBLIC_TEST=1` on the test release. This mode serves a shared synthetic workspace from a dedicated object in private Blob storage, simulates all email and disconnects the application from the workbook and theme publisher. It requires the private `BLOB_READ_WRITE_TOKEN` and an `AUTH_SECRET` for test signing links. Visitors must use synthetic details. To return to the authenticated workspace, remove the flag and redeploy or restore the previous authenticated release.
+
 - Use [release verification](docs/release-check.md) to compare GitHub, the saved workbook script, and the published Apps Script web app before changing production.
 - Run `npm run test:booking-lifecycle` for the isolated booking-to-payment checks. See [isolated booking QA](docs/isolated-booking-qa.md) for what the test covers and what still needs a real staging workbook and inbox.
 
