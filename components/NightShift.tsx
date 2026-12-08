@@ -166,7 +166,7 @@ export default function NightShift({ token }: { token: string }) {
                   (act.soundcheckTime || act.soundcheck.toLowerCase())}
             </p>
             {(act.genre || act.requests || act.notes) && (
-              <details className="night-job-notes">
+              <details className="night-job-notes quiet-disclosure">
                 <summary>Show notes</summary>
                 {act.genre && <p>Genre · {act.genre}</p>}
                 {act.requests && <p>Special requests · {act.requests}</p>}
@@ -185,7 +185,7 @@ export default function NightShift({ token }: { token: string }) {
                 >
                   Confirm act performed
                 </button>
-                <details>
+                <details className="quiet-disclosure">
                   <summary>Report a change</summary>
                   <form
                     onSubmit={(event) => {

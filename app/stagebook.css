@@ -196,7 +196,7 @@
   .night-shift .night-job-card { color: var(--card-ink); }
   .registration .registration-intro :is(a, button):focus-visible { outline-color: var(--poster-type); }
   .night-shift > header { color: var(--poster-type); }
-  .night-shift > header :is(.brand, .press-label, p, a) { color: inherit; }
+  .night-shift > header :is(h1, .brand, .press-label, p, a) { color: inherit; }
   .night-shift .night-job-card h2,
   .registration .registration-content :is(h2, h3) { font-family: var(--show-display); font-weight: 400; }
   .night-shift .night-job-card h2 { font-size: clamp(23px, 6vw, 32px); text-transform: uppercase; overflow-wrap: anywhere; }
@@ -231,20 +231,6 @@
     justify-self: stretch; justify-items: start; width: 100%; margin: 0;
   }
   .workspace-shell .payment-desk .payment-ready-filter strong { font-size: clamp(29px, 8vw, 44px); }
-  .workspace-shell :is(.contracts-section .workspace-utilities, .honorarium-guide, .payment-missing) > summary {
-    list-style: none;
-    display: flex; align-items: center; gap: 9px;
-  }
-  .workspace-shell :is(.contracts-section .workspace-utilities, .honorarium-guide, .payment-missing) > summary::-webkit-details-marker { display: none; }
-  .workspace-shell :is(.contracts-section .workspace-utilities, .honorarium-guide, .payment-missing) > summary::before {
-    content: "";
-    width: 7px; height: 7px; flex: 0 0 7px;
-    border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-  }
-  .workspace-shell :is(.contracts-section .workspace-utilities, .honorarium-guide, .payment-missing)[open] > summary::before {
-    transform: rotate(45deg);
-  }
   @media (max-width: 520px) {
     .workspace-shell .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .workspace-shell .stats .stat[data-featured] { grid-column: 1 / -1; }
@@ -265,12 +251,6 @@
   }
   .workspace-shell .payment-desk .payment-summary .payment-ready-filter { padding: 0; }
   .workspace-shell .payment-desk .payment-summary .payment-ready-filter strong { justify-content: space-between; }
-  .workspace-shell .studio-view-switch {
-    width: fit-content; padding: 3px; margin-block-end: 8px; border-radius: 999px;
-    background: var(--surface); gap: 2px;
-  }
-  .workspace-shell .studio-view-switch button { border-radius: 999px; padding-inline: 12px; }
-  .workspace-shell .studio-view-switch button[aria-pressed="true"] { background: var(--accent); color: var(--signal-ink); text-decoration: none; }
   :is(.registration, .night-shift) .workflow-hint {
     padding: 12px 15px; border-radius: 14px; background: var(--paper);
   }
@@ -294,8 +274,7 @@
     border-radius: 999px;
     background: var(--paper);
   }
-  .workspace-shell .screen-switch > button,
-  .workspace-shell .payment-filter-strip > button {
+  .workspace-shell :is(.screen-switch, .filter-pills) > button {
     min-height: 44px;
     min-width: 0;
     margin: 0;
@@ -309,23 +288,28 @@
     background: transparent;
     padding-inline: clamp(11px, 3.8vw, 19px);
   }
+  .workspace-shell .studio-view-switch { margin-block-end: 8px; }
   .workspace-shell .payment-screen-switch { margin-block: 0 11px; }
-  .workspace-shell .payment-filter-strip {
+  .workspace-shell .filter-pills {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(3px, 1.1vw, 6px);
+    grid-template-columns: repeat(var(--filter-count, 4), minmax(0, 1fr));
+    width: 100%;
+    gap: clamp(4px, 1.1vw, 8px);
+  }
+  .workspace-shell .payment-filter-strip {
+    --filter-count: 5;
     margin-block: 10px;
   }
-  .workspace-shell .payment-filter-strip > button {
+  .workspace-shell .filter-pills > button {
     background: var(--paper);
     padding-inline: 1px;
-    font-size: clamp(10px, 3vw, 12px);
+    font-size: clamp(11px, 3vw, 13px);
   }
-  .workspace-shell :is(.screen-switch, .payment-filter-strip) > button[aria-pressed="true"] {
+  .workspace-shell :is(.screen-switch, .filter-pills) > button[aria-pressed="true"] {
     background: var(--show-lime);
     color: var(--show-ink);
   }
-  .workspace-shell :is(.screen-switch, .payment-filter-strip) > button[aria-pressed="true"]:focus-visible {
+  .workspace-shell :is(.screen-switch, .filter-pills) > button[aria-pressed="true"]:focus-visible {
     outline-color: var(--show-ink);
     outline-offset: -3px;
   }
@@ -335,12 +319,11 @@
     padding: 12px clamp(13px, 4vw, 21px);
   }
   .workspace-shell .payment-desk .payment-ready-filter strong { font-size: clamp(27px, 7vw, 38px); }
-  .workspace-shell .payment-empty,
-  .workspace-shell .compact-empty {
+  .workspace-shell :is(.payment-empty, .compact-empty, .calendar-empty, .booking-queue-empty) {
     padding: 13px 15px;
     background: var(--paper);
     color: var(--card-muted);
-    border-radius: 17px;
+    border-radius: var(--tile-radius);
   }
 
   .contract-card-list {
@@ -387,21 +370,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     margin: 0; padding: 5px 11px; font-size: 12px; text-align: center;
   }
-  .contract-card-options > summary, .contract-sync-tools > summary {
-    cursor: pointer; list-style: none;
-    display: flex; gap: 8px; align-items: center;
-    min-height: 44px;
-  }
-  .contract-card-options > summary { justify-content: end; font: 650 12px/1.2 var(--sans); }
-  .contract-card-options > summary::-webkit-details-marker,
-  .contract-sync-tools > summary::-webkit-details-marker { display: none; }
-  .contract-card-options > summary::after,
-  .contract-sync-tools > summary::after {
-    content: ""; flex: 0 0 6px; height: 6px;
-    border-block-end: 1.5px solid currentColor; border-inline-end: 1.5px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-  }
-  :is(.contract-card-options, .contract-sync-tools)[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .contract-card-options > summary { font-size: 12px; }
   .contract-card-options > div { display: grid; justify-items: end; }
   .workspace-shell .contract-card-options .action-quiet { text-align: end; }
   .contract-sync-tools { margin-top: 10px; padding-inline: 12px; border-radius: 14px; background: var(--paper); }
@@ -420,7 +389,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .workspace-shell .screen-switch > button[aria-pressed="false"]:hover,
-    .workspace-shell .payment-filter-strip > button[aria-pressed="false"]:hover { background: var(--surface); }
+    .workspace-shell .filter-pills > button[aria-pressed="false"]:hover { background: var(--surface); }
   }
 }
 @media screen {
@@ -451,7 +420,6 @@
     font-size: 15px;
   }
   .compact-sign-in .brand .stage-mark, .night-shift .night-brand .stage-mark { width: 18px; height: 18px; }
-  .workspace-shell .payment-filter-strip > button { font-size: clamp(10px, 3vw, 12px); }
 }
 
 /* Payments uses the same compact disclosure stack as Calendar and Bookings. */
@@ -459,12 +427,6 @@
   .workspace-shell .main:has(.payment-desk) {
     width: min(100%, calc(940px + 2 * var(--running-gutter)));
   }
-  .workspace-shell .screen-switch.contract-screen-switch {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-  }
-  .workspace-shell .contract-screen-switch > button { padding-inline: 5px; }
   .workspace-shell .payment-groups {
     list-style: none;
     padding: 0;
@@ -515,7 +477,6 @@
     gap: 6px;
     padding: 0;
   }
-  .workspace-shell .payment-booking-content > .row { margin: 0; }
   .workspace-shell .payment-person .section-title > strong:last-child { white-space: normal; }
   .workspace-shell .payment-person label.check { min-height: 44px; align-items: center; }
   .workspace-shell .payment-history-record { overflow-wrap: anywhere; }
@@ -524,5 +485,129 @@
   .workspace-shell .payment-confirm { margin-block-start: 5px; }
   @media (hover: hover) and (pointer: fine) {
     .workspace-shell .payment-groups .payment-booking-summary:hover { background: var(--show-dark-raised); }
+  }
+}
+
+
+/* Shared interaction details. Full-card disclosures retain their DayCard header;
+   optional tools and notes use this quieter interaction. */
+@media screen {
+  .quiet-disclosure > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    width: 100%;
+    list-style: none;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    font: 650 13px/1.3 var(--sans);
+  }
+  .quiet-disclosure > summary::-webkit-details-marker { display: none; }
+  .quiet-disclosure > summary::after {
+    content: "";
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 3px;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .quiet-disclosure[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .contract-card-options.quiet-disclosure > summary { justify-content: end; }
+  .contract-sync-tools.quiet-disclosure > summary { width: 100%; color: var(--card-ink); }
+  .studio-contrast.quiet-disclosure > summary { color: var(--warning); }
+  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close,
+  .workspace-shell .studio-heading .action-icon {
+    top: 10px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--show-ink);
+    color: var(--show-lime);
+  }
+  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close:focus-visible,
+  .workspace-shell .studio-heading .action-icon:focus-visible {
+    outline-color: var(--show-lime);
+    outline-offset: -4px;
+  }
+  .workspace-shell :is(.workspace-more, .booking-strip .booking-options) {
+    border-radius: var(--tile-radius);
+    overscroll-behavior: contain;
+  }
+  .workspace-shell .workspace-more .workspace-nav-button,
+  .workspace-shell .booking-strip .booking-options > button { min-height: 44px; }
+  .workspace-shell :is(.venue-form h2, .payment-confirm .desk-record-title) {
+    font: 400 clamp(20px, 4.5vw, 28px)/1.12 var(--show-display);
+    text-transform: uppercase;
+  }
+  .sign-in.compact-sign-in { background: var(--sb-canvas, #000000); }
+  .sign-in.compact-sign-in .gate-inner {
+    align-self: start;
+    color: var(--card-ink);
+    padding: clamp(19px, 5vw, 32px);
+  }
+  .night-shift > header { border: 0; }
+  .night-shift > header a:focus-visible { outline-color: var(--poster-type); }
+  .workspace-shell .payment-desk .payment-groups .payment-record {
+    border-radius: var(--tile-radius);
+    background: transparent;
+    padding: 0;
+  }
+  .workspace-shell .payment-desk .payment-record .payment-person {
+    padding: 9px 13px;
+    border-radius: 16px;
+  }
+  .payment-instructions {
+    border-block-start: 1px solid var(--rule);
+    margin-block: 3px;
+  }
+  .payment-instructions-body {
+    display: grid;
+    gap: 6px;
+    padding: 0 0 10px;
+  }
+  .payment-instructions-body .booking-account {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+  .workspace-shell .contract-review {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .contract-review-block {
+    margin-block: 8px;
+    padding: clamp(12px, 3vw, 18px);
+    border-radius: 15px;
+    background: var(--paper);
+    min-width: 0;
+  }
+  .contract-review-block h4 {
+    margin: 0 0 9px;
+    font: 400 20px/1.15 var(--show-display);
+    text-transform: uppercase;
+  }
+  .contract-review-facts,
+  .contract-review-lineup {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px 14px;
+  }
+  .contract-review-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contract-review-wide { grid-column: 1 / -1; }
+  .contract-review-facts dt,
+  .contract-review-lineup span { font-size: 12px; color: var(--card-muted); }
+  .contract-review-facts dd { margin: 2px 0 0; font-weight: 650; }
+  .contract-review-lineup { margin-block-start: 9px; list-style: none; }
+  .contract-review-lineup li { display: grid; gap: 2px; }
+  @media (min-width: 760px) {
+    .contract-review-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 }

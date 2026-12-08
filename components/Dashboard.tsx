@@ -664,7 +664,7 @@ export default function Dashboard() {
                 ))}
               </ul>
               {!matching.length && (
-                <div className="panel">
+                <div className="compact-empty">
                   {showDeletedMusicians
                     ? "No deleted musicians match your search."
                     : "No matching musicians. Invite musicians using a booking link."}
@@ -715,7 +715,7 @@ export default function Dashboard() {
                       onVoid={(payment) => setModal({ kind: "void", payment })}
                     />
                   ) : (
-                    <p>No payments match your search.</p>
+                    <p className="compact-empty">No payments match your search.</p>
                   )}
                 </section>
               )}
@@ -732,7 +732,7 @@ export default function Dashboard() {
           )}
           {page === "Contracts" && !reviewId && (
             <section className="contracts-screen" aria-label="Contracts">
-              <div className="screen-switch contract-screen-switch" role="group" aria-label="Contract sections">
+              <div className="filter-pills contract-screen-switch" role="group" aria-label="Contract sections">
                 {contractViews.map(([view, label, name]) => (
                   <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
                     onClick={() => setContractView(view)}>{label}</button>
@@ -764,7 +764,7 @@ export default function Dashboard() {
                         : invite.emailSentAt ? "Sent by Google" : "Email unconfirmed";
                       return <ContractCard key={invite.id} title={invite.performerEmail || "Signing request"}
                         date={invite.performanceDate} status={status} attention={active && !invite.emailSentAt}>
-                        {active && <details className="contract-card-options">
+                        {active && <details className="contract-card-options quiet-disclosure">
                           <summary>Actions</summary>
                           <div>
                             {!invite.emailSentAt && <button type="button" className="action-quiet" disabled={busy}
@@ -779,7 +779,7 @@ export default function Dashboard() {
                     })}
                   </ul>
                 ) : <p className="compact-empty">No signing requests yet.</p>}
-              <details className="workspace-utilities contract-sync-tools">
+              <details className="workspace-utilities contract-sync-tools quiet-disclosure">
                 <summary>Delivery and sync tools</summary>
                 <button
                   className="action-quiet"
@@ -836,7 +836,7 @@ export default function Dashboard() {
                 <h2 className="calendar-period-title">Booking registration</h2>
                 {openRegistration.length ? <ul className="contract-card-list">{openRegistration.map(registrationCard)}</ul>
                   : <p className="compact-empty">No open booking registration links.</p>}
-                {closedRegistration.length > 0 && <details className="contract-sync-tools">
+                {closedRegistration.length > 0 && <details className="contract-sync-tools quiet-disclosure">
                   <summary>Closed booking links · {closedRegistration.length}</summary>
                   <ul className="contract-card-list">{closedRegistration.map(registrationCard)}</ul>
                 </details>}
@@ -891,12 +891,13 @@ export default function Dashboard() {
               </h2>
             </header>}
             <button
+              type="button"
               className="close action-icon"
               aria-label="Close"
               disabled={busy}
               onClick={closeModal}
             >
-              ×
+              <WorkspaceIcon name="close" />
             </button>
             {error && (
               <p className="error" role="alert">
@@ -947,7 +948,7 @@ export default function Dashboard() {
                       m.email.toLowerCase() ===
                         modal.profile.email.toLowerCase(),
                   ) && (
-                    <details className="booking-form">
+                    <details className="booking-form quiet-disclosure">
                       <summary>Merge duplicate musician profile</summary>
                       <form
                         onSubmit={(event) => {
@@ -1036,7 +1037,7 @@ function Payments({
   rows: Payment[];
   onVoid?: (payment: Payment) => void;
 }) {
-  if (!rows.length) return <p>No payments recorded.</p>;
+  if (!rows.length) return <p className="compact-empty">No payments recorded.</p>;
   if (onVoid) return (
     <ul className="payment-groups payment-history-cards">
       {rows.map((payment) => (

@@ -135,42 +135,34 @@ export default function BookingReview({
             <h3>{review.act}</h3>
             <p>{review.date}</p>
           </header>
-          <p>
-            {review.organizer.legalName} · CVR {review.organizer.cvr} ·{" "}
-            {review.organizer.address}
-          </p>
-          <p>
-            {review.performance.start}–{review.performance.end} ·{" "}
-            {review.performance.sets} × {review.performance.minutesPerSet} min ·
-            Soundcheck {review.performance.soundcheck}
-            {review.performance.soundcheckTime &&
-              " · " + review.performance.soundcheckTime}
-          </p>
-          {review.performance.genre && (
-            <p>Genre · {review.performance.genre}</p>
-          )}
-          {review.performance.getIn && (
-            <p>Get-in · {review.performance.getIn}</p>
-          )}
-          {review.performance.requests && (
-            <p>Requests · {review.performance.requests}</p>
-          )}
-          <p>
-            {money(review.fee)} per artist ·{" "}
-            {money(review.fee * review.members.length)} total
-          </p>
-          <p>
-            Payment due {review.dueOn} · Artist signatures due {review.returnBy}
-          </p>
-          <ul>
-            {review.members.map((member) => (
-              <li key={member.id}>
-                {member.name} · {member.email} · {member.method}
-              </li>
-            ))}
-          </ul>
+          <section className="contract-review-block" aria-label="Performance and fees">
+            <h4>Performance and fees</h4>
+            <dl className="contract-review-facts">
+              <div><dt>On stage</dt><dd>{review.performance.start}–{review.performance.end} · {review.performance.sets} × {review.performance.minutesPerSet} min</dd></div>
+              {review.performance.getIn && <div><dt>Get-in</dt><dd>{review.performance.getIn}</dd></div>}
+              <div><dt>Soundcheck</dt><dd>{review.performance.soundcheck}{review.performance.soundcheckTime && " · " + review.performance.soundcheckTime}</dd></div>
+              {review.performance.genre && <div><dt>Genre</dt><dd>{review.performance.genre}</dd></div>}
+              <div><dt>Fee per artist</dt><dd>{money(review.fee)}</dd></div>
+              <div><dt>Total</dt><dd>{money(review.fee * review.members.length)}</dd></div>
+              <div><dt>Payment due</dt><dd>{review.dueOn}</dd></div>
+              <div><dt>Artist signatures due</dt><dd>{review.returnBy}</dd></div>
+              {review.performance.requests && <div className="contract-review-wide"><dt>Requests</dt><dd>{review.performance.requests}</dd></div>}
+            </dl>
+          </section>
+          <section className="contract-review-block" aria-label="Organizer and artists">
+            <h4>Organizer and artists</h4>
+            <p>{review.organizer.legalName} · CVR {review.organizer.cvr} · {review.organizer.address}</p>
+            <ul className="contract-review-lineup">
+              {review.members.map((member) => (
+                <li key={member.id}>
+                  <strong>{member.name}</strong>
+                  <span>{member.email} · {member.method}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
           {review.terms?.map((contract) => (
-            <details key={contract.performer.email}>
+            <details className="quiet-disclosure" key={contract.performer.email}>
               <summary>
                 {contract.performer.name} · Signed{" "}
                 {contract.performerSignedAt.slice(0, 10)}

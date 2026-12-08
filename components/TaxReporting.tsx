@@ -71,7 +71,7 @@ export default function TaxReporting({ payments }: { payments: readonly Payment[
           venueCount={new Set(report.rows.map((row) => row.venue)).size} />}</div>
       </section>
 
-      <details className="honorarium-guide">
+      <details className="honorarium-guide quiet-disclosure">
         <summary>Before reporting</summary>
         <p>Reconcile each month with the company’s bank or cash records and check what’s already filed. Confirm the paying entity, recipient and tax treatment with payroll or your accountant. Stagebook doesn’t classify payments from a CPR or CVR number.</p>
         <p>Use the actual amount paid, not the DMF reference. Review refunds against the original filing instead of subtracting them from a new submission.</p>

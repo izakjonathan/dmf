@@ -86,15 +86,6 @@
   .bookings-screen .booking-toolbar .workbench-dates-back {
     color: var(--muted); min-height: 44px; padding-inline: 5px;
   }
-  .bookings-screen .booking-toolbar .booking-segments {
-    width: auto; border-radius: 999px; background: var(--show-dark);
-  }
-  .workspace-shell .bookings-screen .booking-toolbar .booking-segments > button {
-    border: 0; border-radius: 999px; color: var(--show-dark-ink);
-  }
-  .workspace-shell .bookings-screen .booking-toolbar .booking-segments > button[aria-pressed="true"] {
-    background: var(--show-lime); color: var(--show-ink);
-  }
   @media (max-width: 599px) {
     .workspace-shell:has(.bookings-screen:not([data-desk-open], [data-record-link])) .main {
       padding-block-start: max(18px, calc(env(safe-area-inset-top, 0px) + 10px));

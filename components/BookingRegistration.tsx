@@ -310,7 +310,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                   )}
                 {details.isContact && (
                   <details
-                    className="panel contact-schedule"
+                    className="panel contact-schedule quiet-disclosure"
                     open={!details.booking.performance || undefined}
                   >
                     <summary>
@@ -368,7 +368,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                         value={details.booking.performance}
                       />
                       <details
-                        className="booking-optional-fields"
+                        className="booking-optional-fields quiet-disclosure"
                         open={
                           Boolean(
                             details.promotion?.bio ||
@@ -556,7 +556,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                 {!verification &&
                   !details.registered &&
                   (!details.isContact || !details.sharedPath) && (
-                    <details className="panel">
+                    <details className="panel quiet-disclosure">
                       <summary>
                         Reuse saved details or update your registration
                       </summary>

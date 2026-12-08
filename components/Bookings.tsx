@@ -86,7 +86,6 @@ export default function Bookings({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [accounts, setAccounts] = useState<Record<string, Account[]>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [filter, setFilter] = useState(
     linkedBooking && payments ? "Ready to pay" : "Pending",
@@ -96,7 +95,6 @@ export default function Bookings({
   const toolReturn = useRef<HTMLElement | null>(null);
   const [paymentSelection, setPaymentSelection] = useState(payments ? linkedBooking : "");
   const [reviewingPayments, setReviewingPayments] = useState(false);
-  const paymentAccess = useRef(0);
   const desk = useRef<HTMLElement>(null);
   const paymentReturn = useRef<HTMLElement>(null);
 
@@ -111,12 +109,7 @@ export default function Bookings({
       if (target && match === target) target.scrollIntoView({ block: "nearest" });
     });
   }
-  function hideAccounts() {
-    paymentAccess.current++;
-    setAccounts({});
-  }
   function changePaymentFilter(next: string) {
-    hideAccounts();
     setPaymentSelection("");
     setReviewingPayments(false);
     setFilter(next);
@@ -151,8 +144,6 @@ export default function Bookings({
   }
   useEffect(() => {
     if (!payments) return;
-    paymentAccess.current++;
-    setAccounts({});
     const ready = new Set(
       bookings.flatMap((b) =>
         b.members.filter((m) => m.status === "Ready to pay").map((m) => b.id + ":" + m.id),
@@ -294,7 +285,6 @@ export default function Bookings({
         setSelected([]);
         setReviewingPayments(false);
         setPaymentSelection("");
-        hideAccounts();
         focusDesk("[data-payment-return]", paymentReturn.current);
       }
       return true;
@@ -303,20 +293,6 @@ export default function Bookings({
       return false;
     } finally {
       saving.current = false;
-      setBusy(false);
-    }
-  }
-  async function showAccounts(id: string, disclosure: HTMLElement | null) {
-    const access = ++paymentAccess.current;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request(undefined, "?accounts=" + id);
-      if (disclosure?.isConnected && paymentAccess.current === access)
-        setAccounts((current) => ({ ...current, [id]: result.accounts }));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
       setBusy(false);
     }
   }
@@ -515,7 +491,7 @@ export default function Bookings({
                 {member.signatureStatus === "Expired" ? "Signing link expired" : "Signing link revoked"}
               </p>}
               {canResolveMember(booking, member) && (
-                <details className="booking-form">
+                <details className="booking-form quiet-disclosure">
                   <summary>
                     Resolve performance exception
                   </summary>
@@ -618,7 +594,7 @@ export default function Bookings({
 
             </li>)}
           </ul>}
-          <details className="booking-tool-secondary">
+          <details className="booking-tool-secondary quiet-disclosure">
             <summary>More booking tools</summary>
             {canShareRegistration && <div className="section-title">
               <button
@@ -638,7 +614,7 @@ export default function Bookings({
                 Copy private band contact link
               </button>
             </div>}
-            {booking.performance && <details className="booking-form">
+            {booking.performance && <details className="booking-form quiet-disclosure">
               <summary>Performance schedule</summary>
               <Schedule booking={booking} />
             </details>}
@@ -721,7 +697,7 @@ export default function Bookings({
               (booking.promotion.bio ||
                 booking.promotion.photoUrl ||
                 booking.promotion.website) && (
-                <details className="booking-form">
+                <details className="booking-form quiet-disclosure">
                   <summary>Promotion details</summary>
                   {booking.promotion.bio && (
                     <p>{booking.promotion.bio}</p>
@@ -750,7 +726,7 @@ export default function Bookings({
                   )}
                 </details>
               )}
-            <details className="booking-form">
+            <details className="booking-form quiet-disclosure">
               <summary>Booking progress</summary>
               <BookingChecklist booking={booking} />
             </details>
@@ -845,7 +821,7 @@ export default function Bookings({
           )}
           {canResend && <button type="button" className="secondary" disabled={busy}
             onClick={() => void act("resendInvitation", booking.id)}>Resend booking invitation</button>}
-          {history.length > 0 && <details className="booking-tool-secondary">
+          {history.length > 0 && <details className="booking-tool-secondary quiet-disclosure">
             <summary>Email history · {history.length}</summary>
             {history.slice().reverse().map((mail) => (
               <div className="invite-row" key={mail.id}><BookingEmailCopy mail={mail} /></div>
@@ -1113,7 +1089,7 @@ export default function Bookings({
               </button>
               {!viewDate && (
                 <div
-                  className="booking-segments"
+                  className="booking-segments screen-switch"
                   role="group"
                   aria-label="Date range"
                 >
@@ -1254,7 +1230,7 @@ export default function Bookings({
                         </BookingActDisclosure>
                       ))}
                       {!focusBooking && dated.some((b) => !b.cancelled) && (
-                        <details className="booking-staff-access">
+                        <details className="booking-staff-access quiet-disclosure">
                           <summary>Staff access</summary>
                           <form
                             className="booking-form"
@@ -1320,7 +1296,7 @@ export default function Bookings({
             </button>
             <p>{money(pendingCost)} in known pending fees</p>
           </div>
-          <div className="payment-filter-strip" role="group" aria-label="Payment status">
+          <div className="filter-pills payment-filter-strip" role="group" aria-label="Payment status">
             {([
               ["Pending", "Pending", "Pending"],
               ["Ready to pay", "Ready", "Ready to pay"],
@@ -1343,7 +1319,6 @@ export default function Bookings({
                   <summary className="calendar-day-title payment-booking-summary" onClick={(event) => {
                     event.preventDefault();
                     paymentReturn.current = event.currentTarget;
-                    hideAccounts();
                     setReviewingPayments(false);
                     setPaymentSelection(expanded ? "" : booking.id);
                   }}>
@@ -1354,42 +1329,6 @@ export default function Bookings({
                   </summary>
                   {expanded && <section className="payment-record" aria-label={`Payout details for ${booking.act}`}>
                     <div className="payment-booking-content">
-                      <div className="row">
-                        <button
-                          className="action-quiet"
-                          disabled={busy}
-                          onClick={(event) => {
-                            if (accounts[booking.id]) hideAccounts();
-                            else void showAccounts(booking.id, event.currentTarget.closest(".payment-record"));
-                          }}
-                        >
-                          {accounts[booking.id]
-                            ? "Hide payment details"
-                            : "Show payment details"}
-                        </button>
-                        {rows.some(
-                          (row) => row.member.status === "Ready to pay",
-                        ) && (
-                          <button
-                            className="action-quiet"
-                            disabled={busy}
-                            onClick={() =>
-                              setSelected((current) => [
-                                ...new Set([
-                                  ...current,
-                                  ...rows
-                                    .filter(
-                                      (row) => row.member.status === "Ready to pay",
-                                    )
-                                    .map((row) => row.key),
-                                ]),
-                              ])
-                            }
-                          >
-                            Select ready musicians
-                          </button>
-                        )}
-                      </div>
                       {rows.map(({ member, key }) => (
                         <article className="payment-person" key={key}>
                           <div className="section-title">
@@ -1430,20 +1369,6 @@ export default function Bookings({
                               ].includes(member.status) &&
                               " · Overdue"}
                           </p>
-                          {accounts[booking.id]
-                            ?.filter((a) => a.memberId === member.id)
-                            .map((account) => (
-                              <div
-                                className="booking-account"
-                                key={account.memberId}
-                              >
-                                <PaymentDetails
-                                  method={member.paymentType}
-                                  account={account}
-                                  bookingId={booking.id}
-                                />
-                              </div>
-                            ))}
                         </article>
                       ))}
                     </div>
@@ -1467,7 +1392,7 @@ export default function Bookings({
             </p>
           )}
           {showUnregistered && (
-            <details className="payment-missing">
+            <details className="payment-missing quiet-disclosure">
               <summary>
                 Waiting for{" "}
                 {unregistered.reduce((sum, entry) => sum + entry.missing, 0)}{" "}
@@ -1515,10 +1440,10 @@ export default function Bookings({
               }}
             >
               <h2 className="desk-record-title" data-review-heading tabIndex={-1}>
-                Review {selected.length} processed{" "}
+                Review {selected.length}{" "}
                 {selected.length === 1 ? "payment" : "payments"}
               </h2>
-              <p>Pay outside Stagebook first. This only records the payment.</p>
+              <p>Pay outside Stagebook, then record it below. Stagebook does not move money.</p>
               <ul className="booking-checklist">
                 {obligations
                   .filter((row) => selected.includes(row.key))
@@ -1531,6 +1456,10 @@ export default function Bookings({
                     </li>
                   ))}
               </ul>
+              {bookings.filter((booking) => booking.members.some((member) => selected.includes(booking.id + ":" + member.id)))
+                .map((booking) => <PaymentInstructions key={checkedAt + ":" + booking.id + ":" + booking.members
+                  .filter((member) => selected.includes(booking.id + ":" + member.id)).map((member) => member.id).join(":")}
+                  booking={booking} members={booking.members.filter((member) => selected.includes(booking.id + ":" + member.id))} />)}
               <p>
                 {money(
                   obligations
@@ -1582,7 +1511,6 @@ export default function Bookings({
           {!reviewOpen && selected.length > 0 && (
             <div className="payment-desk-footer">
               <button type="button" className="payment-review-link action-primary" data-payment-review onClick={() => {
-                hideAccounts();
                 setReviewingPayments(true);
                 focusDesk("[data-review-heading]");
               }}>
@@ -1760,7 +1688,7 @@ function TechnicalSchedule({
 }) {
   const [soundcheck, setSoundcheck] = useState(performance.soundcheck);
   return (
-    <details>
+    <details className="quiet-disclosure">
       <summary>Adjust technical schedule</summary>
       <form
         className="booking-form"
@@ -1906,6 +1834,52 @@ function BookingEmailCopy({
       {detail && <small>{detail}</small>}
     </span>
   );
+}
+
+function PaymentInstructions({ booking, members }: {
+  booking: View;
+  members: View["members"];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="quiet-disclosure payment-instructions" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Payment instructions · {booking.act}</summary>
+      {open && <PaymentAccountList booking={booking} members={members} />}
+    </details>
+  );
+}
+
+function PaymentAccountList({ booking, members }: {
+  booking: View;
+  members: View["members"];
+}) {
+  const [accounts, setAccounts] = useState<Account[]>();
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const memberIds = members.map(({ id }) => id).join(":");
+  useEffect(() => {
+    const selectedIds = new Set(memberIds.split(":"));
+    let current = true;
+    request(undefined, "?accounts=" + encodeURIComponent(booking.id)).then((result) => {
+      if (current) setAccounts(result.accounts.filter((account: Account) => selectedIds.has(account.memberId)));
+    }).catch((e: Error) => {
+      if (current) setError(e.message);
+    });
+    return () => { current = false; };
+  }, [booking.id, memberIds, attempt]);
+
+  return <div className="payment-instructions-body">
+    {error ? <>
+      <p className="error" role="alert">{error}</p>
+      <button type="button" className="secondary" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Try again</button>
+    </> : !accounts ? <p role="status">Loading payment instructions…</p> : members.map((member) => {
+      const account = accounts.find((value) => value.memberId === member.id);
+      return <div className="booking-account" key={member.id}>
+        {account ? <PaymentDetails method={member.paymentType} account={account} bookingId={booking.id} />
+          : <p>{member.name} · Payment instructions unavailable.</p>}
+      </div>;
+    })}
+  </div>;
 }
 
 function PaymentDetails({

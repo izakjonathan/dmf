@@ -13,6 +13,7 @@ import {
   type ThemeColor,
   type ThemeSnapshot,
 } from "@/lib/theme";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 import { applyPublishedPalette, paletteChanged } from "./ThemeRuntime";
 
 type LivePalette = ThemeSnapshot & { enabled: boolean };
@@ -139,7 +140,7 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
             <p>Preview here. Publish for everyone.</p>
           </div>
           <button type="button" className="action-icon" aria-label="Close UI Studio"
-            onClick={onClose} disabled={busy === "publish"}>×</button>
+            onClick={onClose} disabled={busy === "publish"}><WorkspaceIcon name="close" /></button>
         </header>
         {busy === "load" && <p role="status">Loading colors…</p>}
         {error && <p className="error" role="alert">{error}</p>}
@@ -151,9 +152,9 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
         )}
         {live && <>
           {!live.enabled && <p className="fine">This environment supports previews only.</p>}
-          <div className="studio-view-switch" aria-label="Preview surface" role="group">
-            <button type="button" className="action-quiet" aria-pressed={preview === "venue"} onClick={() => setPreview("venue")}>Venue</button>
-            <button type="button" className="action-quiet" aria-pressed={preview === "public"} onClick={() => setPreview("public")}>Guest links</button>
+          <div className="studio-view-switch screen-switch" aria-label="Preview surface" role="group">
+            <button type="button" aria-pressed={preview === "venue"} onClick={() => setPreview("venue")}>Venue</button>
+            <button type="button" aria-pressed={preview === "public"} onClick={() => setPreview("public")}>Guest links</button>
           </div>
           <div className="studio-sample" style={previewStyle} aria-hidden="true">
             <div className="studio-sample-chrome" />
@@ -167,13 +168,13 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
             Increase contrast to publish: {blocked.join(", ")}.
           </p>}
           {warnings.length > 0 && (
-            <details className="studio-contrast">
+            <details className="studio-contrast quiet-disclosure">
               <summary>Contrast warning ({warnings.length})</summary>
               <ul>{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
             </details>
           )}
           {themeGroups.map(({ title, colors }, index) => (
-            <details className="studio-group" key={title} open={index === 0 || undefined}>
+            <details className="studio-group quiet-disclosure" key={title} open={index === 0 || undefined}>
               <summary>{title}</summary>
               <fieldset disabled={busy !== null}>
                 <legend className="sr-only">{title}</legend>

@@ -92,7 +92,7 @@ export function AttendanceEditor({
   return inline ? (
     <div className="booking-form calendar-attendance-editor">{form}</div>
   ) : (
-    <details className="booking-form">
+    <details className="booking-form quiet-disclosure">
       <summary>
         {booking.confirmedAt
           ? "Update attendance"
