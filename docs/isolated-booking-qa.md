@@ -39,19 +39,9 @@ does not verify Google authorization, actual mail delivery, or iPhone Safari.
 
 ## Optional real staging checklist
 
-Do **not** make a copy of the live workbook and run its triggers for this test.
-Some URLs are currently hard-coded to production, including the Apps Script
-callback into the payment review API and the booking/signing links. Changing the
-workbook and secrets alone is **not** enough to isolate the workflow.
+For interactive testing without a workbook or sign-in, run the in-memory test workspace described in the README. To exercise real Google Sheets triggers and email, use a separate authenticated staging deployment and a new blank, restricted workbook. Use synthetic records, new staging-only credentials, and test recipients you control. Keep the live workbook and its triggers separate.
 
-Before enabling a real staging run, configure a distinct staging app origin
-through every link, PDF request and Apps Script callback. Verify that every
-generated URL goes to the staging origin before enabling triggers or opening a
-link. Create a blank restricted workbook, its own bound Apps Script deployment,
-and new staging-only credentials. Use only synthetic musician details, a
-dedicated inbox you control for both performer aliases, and a mail allowlist
-in staging. Never reuse production workbook IDs, secrets, recipients, or payout
-details.
+Set `STAGEBOOK_APP_ORIGIN` to the same staging HTTPS origin in the app environment and in the bound Apps Script project properties. The origin controls links, the blank PDF fetch and the Sheet approval callback. Leave it unset only for the existing production deployment. In the staging script, set `STAGEBOOK_TEST_RECIPIENTS` to a comma-separated list of approved test addresses. A non-production origin blocks delivery to other recipients and blocks queued messages that contain the current production origin. Use a staging URL reachable by Google Apps Script, and verify the link and callback destinations before enabling triggers. The in-memory test workspace has no Google integration.
 
 1. In the staging app, create a booking dated today with two musicians. Also
    try starting one from the seven required Sheet inputs. Confirm the form

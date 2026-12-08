@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarAttendance, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, type CalendarBooking } from "../lib/calendar-view.ts";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, type CalendarBooking } from "../lib/calendar-view.ts";
 import { deriveBookingStage } from "../lib/booking-stage.ts";
 
 const day = "2026-12-07";
@@ -91,4 +91,14 @@ test("Manage by date can include archived bookings without restoring them to Cal
   const archived = act("Archived", "20:42", "21:45", { retentionArchived: true });
   assert.equal(calendarDays([archived], day).length, 0);
   assert.equal(calendarDays([archived], day, { includeArchived: true })[0].acts[0].act, "Archived");
+});
+
+test("a paid musician stays locked while an unpaid colleague can have attendance corrected", () => {
+  const booking = act("Partially paid", "21:00", "22:00", { companyFirst: true, confirmedAt: day });
+  const [unpaid] = booking.members;
+  const paid = { ...unpaid, id: "paid", paymentId: "previous-payment" };
+  booking.members = [paid, unpaid];
+  assert.equal(calendarAttendance(booking, day).reason, "");
+  assert.equal(calendarMemberAttendanceLocked(booking, paid), true);
+  assert.equal(calendarMemberAttendanceLocked(booking, unpaid), false);
 });

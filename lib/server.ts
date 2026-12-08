@@ -8,16 +8,27 @@ import {
 import { cookies } from "next/headers";
 import { ZodError } from "zod";
 import { empty, type Workspace } from "./model";
+import { demoEnabled, demoSecret, demoSheets } from "./demo-store";
+
+export { demoEnabled };
+
+export function appOrigin() {
+  const value = process.env.STAGEBOOK_APP_ORIGIN;
+  if (!value) return demoEnabled() ? "http://localhost:3000" : "https://dmf-eta.vercel.app";
+  if (!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(value))
+    throw new RequestError("Check the configured Stagebook HTTPS origin.", 503);
+  return value;
+}
 
 export const configured = () =>
-  Boolean(
+  demoEnabled() || Boolean(
     process.env.GOOGLE_SCRIPT_URL &&
       process.env.GOOGLE_SCRIPT_SECRET &&
       process.env.AUTH_SECRET &&
       process.env.SETUP_TOKEN,
   );
 export const spreadsheet = () =>
-  /^[\w-]+$/.test(process.env.GOOGLE_SPREADSHEET_ID || "")
+  !demoEnabled() && /^[\w-]+$/.test(process.env.GOOGLE_SPREADSHEET_ID || "")
     ? "https://docs.google.com/spreadsheets/d/" +
       process.env.GOOGLE_SPREADSHEET_ID +
       "/edit"
@@ -43,7 +54,8 @@ export function sameOrigin(req: Request) {
   const url = new URL(req.url);
   const protocol = process.env.VERCEL ? "https:" : url.protocol;
   const host = req.headers.get("host") ?? url.host;
-  if (req.headers.get("origin") !== protocol + "//" + host)
+  const origin = req.headers.get("origin");
+  if (origin !== protocol + "//" + host && !(demoEnabled() && origin === appOrigin()))
     throw new RequestError("Invalid request origin.", 403);
 }
 export const json = (body: unknown, status = 200) =>
@@ -67,6 +79,15 @@ export function fail(error: unknown) {
 export async function sheets(action: string, data: object = {}) {
   if (!configured())
     throw new RequestError("Connect the Google Sheet first.", 503);
+  if (demoEnabled()) {
+    const result = demoSheets(action, data, (id) => appOrigin() + "/b/" + bookingToken(id));
+    if ("error" in result) {
+      if (result.error === "CONFLICT")
+        throw new RequestError("The test workspace has a newer change. Refresh and try again.", 409);
+      if (result.error === "BOOKING_INPUT") throw new RequestError("Choose a current test booking.");
+    }
+    return { ...result, ok: true };
+  }
   const endpoint = process.env.GOOGLE_SCRIPT_URL!;
   if (
     !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint)
@@ -150,24 +171,24 @@ export async function sheets(action: string, data: object = {}) {
   return result;
 }
 export function registrationToken(id: string) {
-  return sign("stagebook-registration:" + id, process.env.AUTH_SECRET!);
+  return sign("stagebook-registration:" + id, demoEnabled() ? demoSecret() : process.env.AUTH_SECRET!);
 }
 
 export function bookingSigningCredentials(id: string) {
   const raw = bookingContractToken(id);
-  return { hash: hash(raw), url: "https://dmf-eta.vercel.app/register/" + raw };
+  return { hash: hash(raw), url: appOrigin() + "/register/" + raw };
 }
 
 export function bookingReceiptUrl(id: string) {
   return (
-    "https://dmf-eta.vercel.app/register/" +
+    appOrigin() + "/register/" +
     bookingToken("receipt:" + id) +
     "?receipt=1"
   );
 }
 
 export function paymentSigningToken(id: string) {
-  return sign("stagebook-payment-contract:" + id, process.env.AUTH_SECRET!);
+  return sign("stagebook-payment-contract:" + id, demoEnabled() ? demoSecret() : process.env.AUTH_SECRET!);
 }
 
 export function paymentSigningPath(invite: {
@@ -195,7 +216,7 @@ export async function sendContractEmails(
   return sheets("emailContracts", {
     links: invites.map((invite) => ({
       id: invite.id,
-      url: "https://dmf-eta.vercel.app" + paymentSigningPath(invite),
+      url: appOrigin() + paymentSigningPath(invite),
     })),
   });
 }
@@ -224,6 +245,7 @@ export async function writeState(
 }
 const cookieName = "stagebook_session";
 export async function admin() {
+  if (demoEnabled()) return;
   const session = (await cookies()).get(cookieName)?.value;
   const secret = process.env.AUTH_SECRET;
   const [body, signature] = session?.split(".") ?? [];
@@ -297,12 +319,12 @@ export async function probeContractEmail() {
 }
 
 export function bookingToken(id: string) {
-  return sign("stagebook-booking:" + id, process.env.GOOGLE_SCRIPT_SECRET!);
+  return sign("stagebook-booking:" + id, demoEnabled() ? demoSecret() : process.env.GOOGLE_SCRIPT_SECRET!);
 }
 export function bookingContractToken(id: string) {
   return sign(
     "stagebook-booking-contract:" + id,
-    process.env.GOOGLE_SCRIPT_SECRET!,
+    demoEnabled() ? demoSecret() : process.env.GOOGLE_SCRIPT_SECRET!,
   );
 }
 export async function dispatchBookingMail() {

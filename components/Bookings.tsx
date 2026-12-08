@@ -18,7 +18,7 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
-import { calendarDays } from "@/lib/calendar-view";
+import { calendarAttendance, calendarDays } from "@/lib/calendar-view";
 import {
   bookingActionLabels,
   bookingDestination,
@@ -741,8 +741,7 @@ export default function Bookings({
               )}
             </p>
 
-            {!booking.cancelled && !booking.sourceError && booking.date <= today() &&
-              !booking.members.some((member) => member.paymentId) && booking.workflow.action !== "confirm" &&
+            {!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm" &&
               <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
                 {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
               </a>}

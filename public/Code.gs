@@ -1,3 +1,18 @@
+const STAGEBOOK_DEFAULT_ORIGIN = "https://dmf-eta.vercel.app";
+function stagebookOrigin(props) {
+  const value = props?.getProperty("STAGEBOOK_APP_ORIGIN") || STAGEBOOK_DEFAULT_ORIGIN;
+  if (!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(value)) throw Error("Set a valid Stagebook HTTPS origin.");
+  return value;
+}
+function stagebookMailPermitted(props, recipient, body = "") {
+  const origin = stagebookOrigin(props);
+  if (origin === STAGEBOOK_DEFAULT_ORIGIN) return true;
+  const allowed = String(props.getProperty("STAGEBOOK_TEST_RECIPIENTS") || "").toLowerCase().split(/[,\s]+/);
+  const email = String(recipient || "").trim().toLowerCase();
+  return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) && allowed.includes(email) &&
+    !body.includes(STAGEBOOK_DEFAULT_ORIGIN);
+}
+
 /**
  * Stagebook spreadsheet adapter. Bind to a dedicated spreadsheet.
  * Enable Google Sheets API under Services before running initialize.
@@ -149,13 +164,19 @@ function emailContracts(book, state, links, props) {
   }
   const recorded = [];
   let pdf;
+  const signingRoot = stagebookOrigin(props) + "/register/";
   for (const item of links) {
     const invite = state.invites.find(value => value.id === item.id);
     if (!invite?.paymentId || !invite.offer || invite.revoked || invite.signedAt ||
         invite.offer.returnBy < Utilities.formatDate(new Date(), "Europe/Copenhagen", "yyyy-MM-dd") ||
         !state.payments.some(payment => payment.id === invite.paymentId && !payment.voidReason) ||
-        !/^https:\/\/dmf-eta\.vercel\.app\/register\/[a-f0-9]{64}$/.test(item.url)) {
+        (typeof item.url !== "string" || !item.url.startsWith(signingRoot) ||
+          !/^[a-f0-9]{64}$/.test(item.url.slice(signingRoot.length)))) {
       failure("MAIL_INACTIVE");
+      continue;
+    }
+    if (!stagebookMailPermitted(props,invite.offer.performerEmail,item.url)) {
+      failure("MAIL_TEST_RECIPIENT");
       continue;
     }
     if (invite.emailSentAt) {
@@ -177,7 +198,7 @@ function emailContracts(book, state, links, props) {
     const offer = invite.offer;
     const attach = offer.conditionsVersion === DMF_CONDITIONS_VERSION;
     if (attach && !pdf) {
-      try { pdf = originalDmfAttachment(); }
+      try { pdf = originalDmfAttachment(props); }
       catch (_) { failure("MAIL_ATTACHMENT"); continue; }
     }
     props.setProperty(key, "sending");
@@ -213,8 +234,8 @@ function emailContracts(book, state, links, props) {
   return {ok:true,state,delivery};
 }
 const DMF_CONDITIONS_VERSION = "dmf-red-2019-en-1";
-function originalDmfAttachment() {
-  const url = "https://dmf-eta.vercel.app/legal/DMF_Standardkontrakt.pdf";
+function originalDmfAttachment(props) {
+  const url = stagebookOrigin(props) + "/legal/DMF_Standardkontrakt.pdf";
   const response = UrlFetchApp.fetch(url,{followRedirects:false,muteHttpExceptions:true});
   if (response.getResponseCode()!==200) throw Error("DMF PDF unavailable.");
   const blob = response.getBlob();
@@ -492,7 +513,7 @@ function openSelectedBookingPage(page) {
   const ui = SpreadsheetApp.getUi();
   try {
     const selected = selectedStagebookBooking();
-    const url = "https://dmf-eta.vercel.app/?"+page+"="+selected.id;
+    const url = stagebookOrigin(selected.props)+"/?"+page+"="+selected.id;
     ui.showModalDialog(HtmlService.createHtmlOutput('<p><a target="_blank" rel="noopener" href="'+url+'">Open in Stagebook</a></p>').setWidth(320).setHeight(80),"Stagebook booking");
   } catch (error) { ui.alert("Stagebook",error.message,ui.ButtonSet.OK); }
 }
@@ -573,7 +594,8 @@ function reviewAndSendBookingContracts() {
 function requestSheetApproval(data,props) {
   const body = JSON.stringify({...data,timestamp:Date.now()}).replace(/[^\x00-\x7f]/g,
     character=>"\\u"+character.charCodeAt(0).toString(16).padStart(4,"0"));
-  const response = UrlFetchApp.fetch("https://dmf-eta.vercel.app/api/sheet-approval",{
+  const response = UrlFetchApp.fetch(stagebookOrigin(props)+"/api/sheet-approval",{
+    followRedirects:false,
     method:"post",contentType:"application/json",payload:body,muteHttpExceptions:true,
     headers:{"X-Stagebook-Signature":bookingHmac("stagebook-sheet-approval:"+body,props)}
   });
@@ -1018,7 +1040,7 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
       const tickets = sourceRow[31];
       booking.operations.ticketsSold = Number.isInteger(tickets) && tickets>=0 ? tickets : undefined;
     }
-    const url = "https://dmf-eta.vercel.app/b/"+bookingHmac("stagebook-booking:"+id,props);
+    const url = stagebookOrigin(props)+"/b/"+bookingHmac("stagebook-booking:"+id,props);
     const contactUrl = bookingContactUrl(booking,props);
     const mailId = "invitation:"+id+":"+(booking.sourceVersion || 1);
     if (!cancelled && date >= Utilities.formatDate(new Date(),"Europe/Copenhagen","yyyy-MM-dd") && !state.bookingMail.some(mail=>mail.id===mailId)) {
@@ -1098,10 +1120,10 @@ function queueBookerTariffWarning(state,booking,props) {
   state.bookingMail.push({id,bookingId:booking.id,sourceVersion:booking.sourceVersion || 1,
     to,kind:"tariff",status:"pending",createdAt:new Date().toISOString(),
     subject:"DMF tariff reminder · "+booking.act+" · "+booking.date,
-    body:warning+"\n\nOpen the booking in Stagebook:\nhttps://dmf-eta.vercel.app/?booking="+booking.id});
+    body:warning+"\n\nOpen the booking in Stagebook:\n"+stagebookOrigin(props)+"/?booking="+booking.id});
 }
 function bookingContactUrl(booking,props) {
-  return "https://dmf-eta.vercel.app/b/"+bookingHmac("stagebook-booking:contact:"+booking.id+":"+(booking.sourceVersion || 1),props);
+  return stagebookOrigin(props)+"/b/"+bookingHmac("stagebook-booking:contact:"+booking.id+":"+(booking.sourceVersion || 1),props);
 }
 function queueBookingReminders(state,props) {
   const now = new Date();
@@ -1118,7 +1140,7 @@ function queueBookingReminders(state,props) {
       if (state.bookingMail.some(m=>m.id===id)) continue;
       state.bookingMail.push({id,bookingId:booking.id,sourceVersion:booking.sourceVersion || 1,to:booking.contactEmail,kind:"reminder",status:"pending",createdAt:now.toISOString(),
         subject:"Registration reminder · "+booking.act+" · "+booking.date,
-        body:"Every performing musician must register before playing. "+booking.members.length+" of "+booking.expectedMembers+" are registered. Share the musician link:\nhttps://dmf-eta.vercel.app/b/"+bookingHmac("stagebook-booking:"+booking.id,props)+"\n\nComplete the schedule using your private link:\n"+bookingContactUrl(booking,props)});
+        body:"Every performing musician must register before playing. "+booking.members.length+" of "+booking.expectedMembers+" are registered. Share the musician link:\n"+stagebookOrigin(props)+"/b/"+bookingHmac("stagebook-booking:"+booking.id,props)+"\n\nComplete the schedule using your private link:\n"+bookingContactUrl(booking,props)});
     } else {
       for (const member of booking.members) {
         if (!bookingSigningEligible(booking, member.id)) continue;
@@ -1130,7 +1152,7 @@ function queueBookingReminders(state,props) {
         if (state.bookingMail.some(m=>m.id===id)) continue;
         state.bookingMail.push({id,bookingId:booking.id,memberId:member.id,to:member.email,kind:"reminder",status:"pending",createdAt:now.toISOString(),
           subject:"Please sign your contract · "+booking.act+" · "+booking.date,
-          body:"Please review and sign your agreement by "+invite.offer.returnBy+".\n\nhttps://dmf-eta.vercel.app/register/"+bookingHmac("stagebook-booking-contract:"+invite.id,props)});
+          body:"Please review and sign your agreement by "+invite.offer.returnBy+".\n\n"+stagebookOrigin(props)+"/register/"+bookingHmac("stagebook-booking-contract:"+invite.id,props)});
       }
     }
   }
@@ -1185,6 +1207,9 @@ function processBookingMail(book,state,props) {
       mail.status="superseded"; mail.error="Signed receipt unavailable."; continue;
     }
     if (mail.kind==="verification" && Date.now()-Date.parse(mail.createdAt)>30*60000) { mail.status="failed"; mail.error="Verification expired. Request a new link."; delivery.failed++; continue; }
+    if (!stagebookMailPermitted(props,mail.to,mail.body)) {
+      mail.status="failed"; mail.error="MAIL_TEST_RECIPIENT"; delivery.failed++; continue;
+    }
     const key="stagebook-booking-mail:"+mail.id;
     const reserved=props.getProperty(key);
     if (reserved && reserved!=="sending") {
@@ -1196,7 +1221,7 @@ function processBookingMail(book,state,props) {
       state.invites.find(i=>i.id===mail.id.slice(9))?.offer);
     const attach = contractOffer?.conditionsVersion===DMF_CONDITIONS_VERSION;
     if (attach && !pdf) {
-      try { pdf = originalDmfAttachment(); }
+      try { pdf = originalDmfAttachment(props); }
       catch (_) { mail.error="MAIL_ATTACHMENT"; delivery.failed++; continue; }
     }
     props.setProperty(key,"sending");
@@ -1252,13 +1277,14 @@ function refreshBookingProjection(book,state) {
   const workflow=bookingWorkflowEnabled(sheet);
   const actions=workflow && sheet.getMaxColumns() >= 45 &&
     sheet.getRange("AR1").getValue() === "Workflow status";
+  const props = workflow ? PropertiesService.getScriptProperties() : undefined;
   const scheduleColumns=actions && sheet.getMaxColumns()>=51 && sheet.getRange("AT1").getValue()==="Genre";
   const rows=sheet.getRange(2,1,sheet.getLastRow()-1,workflow ? 29+BOOKING_WORKFLOW_HEADERS.length : 28).getValues();
   rows.forEach((row,index)=>{
     const booking=(state.bookings || []).find(b=>b.id===String(row[22]));
     if (!booking) return;
     if (actions) {
-      writeBookingActionCells(sheet,index+2,state,booking);
+      writeBookingActionCells(sheet,index+2,state,booking,props);
     }
     if (scheduleColumns) {
       const p = booking.performance;
@@ -1287,8 +1313,8 @@ function refreshBookingProjection(book,state) {
       const text = value => String(value || "").startsWith("=") ? "'"+value : value || "";
       const projection = [
         revenue,revenue!=="" && total>0 ? revenue/total : "",
-        booking.retentionArchived ? "" : bookingContactUrl(booking,PropertiesService.getScriptProperties()),
-        "https://dmf-eta.vercel.app/?booking="+booking.id,
+        booking.retentionArchived ? "" : bookingContactUrl(booking,props),
+        stagebookOrigin(props)+"/?booking="+booking.id,
         booking.performance?.start || "",booking.performance?.sets || "",booking.performance?.minutesPerSet || "",
         booking.confirmedAt ? "Confirmed by "+booking.confirmedBy : "Awaiting confirmation",
         text(booking.promotion?.bio),text(booking.promotion?.photoUrl),text(booking.promotion?.website)
@@ -1357,19 +1383,19 @@ const STAGEBOOK_BOOKING_ACTIONS = {
   details:["Review issue","booking"]
 };
 
-function stagebookBookingAction(booking,stage) {
+function stagebookBookingAction(booking,stage,props) {
   if (!/^[a-f0-9-]{36}$/i.test(booking.id)) return {label:"",url:""};
   const [label,page] = STAGEBOOK_BOOKING_ACTIONS[stage.action] || ["Open booking","booking"];
-  return {label,url:"https://dmf-eta.vercel.app/?"+page+"="+booking.id+(stage.action==="confirm" ? "#confirm-performance" : "")};
+  return {label,url:stagebookOrigin(props)+"/?"+page+"="+booking.id+(stage.action==="confirm" ? "#confirm-performance" : "")};
 }
 
 function stagebookStageReason(stage) {
   return [stage.reason, stage.attendanceMailIssue].filter(Boolean).join(" · ");
 }
 
-function writeBookingActionCells(sheet,row,state,booking) {
+function writeBookingActionCells(sheet,row,state,booking,props) {
   const stage = bookingStage(state,booking);
-  const next = stagebookBookingAction(booking,stage);
+  const next = stagebookBookingAction(booking,stage,props);
   const reason = stagebookStageReason(stage);
   sheet.getRange(row,44).setValue(stage.label+(reason ? " · "+reason : ""));
   const cell = sheet.getRange(row,45);
@@ -1390,7 +1416,7 @@ function refreshStagebookDailyBookingActions(book,state,props) {
   const length = sheet.getLastRow();
   if (length>1) sheet.getRange(2,23,length-1,1).getValues().forEach(([id],index)=>{
     const booking = bookings.get(String(id));
-    if (booking) writeBookingActionCells(sheet,index+2,state,booking);
+    if (booking) writeBookingActionCells(sheet,index+2,state,booking,props);
   });
   props.setProperty(key,day);
 }
@@ -1422,10 +1448,10 @@ function openStagebookDashboard() {
 }
 
 function showStagebookNewBooking() {
-  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(stagebookNewBookingHtml(Utilities.getUuid())).setTitle("New Stagebook booking"));
+  SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput(stagebookNewBookingHtml(Utilities.getUuid(), PropertiesService.getScriptProperties())).setTitle("New Stagebook booking"));
 }
 
-function stagebookNewBookingHtml(requestId) {
+function stagebookNewBookingHtml(requestId,props) {
   return `<!doctype html><html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <style>body{font:14px/1.45 system-ui,sans-serif;color:#14251e;margin:16px}h1{font-size:19px;margin:0 0 4px}p{margin:0 0 12px}label{display:block;font-weight:600;margin:0 0 9px}input{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:8px;border:1px solid #799286;border-radius:4px;font:inherit;color:inherit}button{padding:9px 14px;font:inherit;font-weight:600;background:#19523d;color:white;border:0;border-radius:4px}button:disabled{opacity:.55}#status{margin-top:10px}a{color:#174a35}</style></head>
   <body><h1>New booking</h1><p>Enter all seven fields. For free entry use 0. Saving queues the contact invitation.</p>
@@ -1451,7 +1477,7 @@ function stagebookNewBookingHtml(requestId) {
         if(!result.ok){button.disabled=false;return;}
         for(const input of form.querySelectorAll('input'))input.disabled=true;
         const link=document.querySelector('#open-booking');
-        link.href='https://dmf-eta.vercel.app/?booking='+encodeURIComponent(fields.requestId);link.hidden=false;
+        link.href=${JSON.stringify(stagebookOrigin(props)+"/?booking=")}+encodeURIComponent(fields.requestId);link.hidden=false;
       };
       google.script.run.withSuccessHandler(finish).withFailureHandler(function(){
         finish({ok:false,message:'Save not confirmed. Retry in this form so Stagebook can reuse the same booking.'});
@@ -1606,7 +1632,7 @@ function writeStagebookPaymentResult(sheet,row,props,status) {
   } catch (error) { console.warn("Stagebook payment entry result could not be displayed."); }
 }
 
-function stagebookDashboardRows(state,date) {
+function stagebookDashboardRows(state,date,props) {
   const groups = [
     {label:"Needs action",items:[]},
     {label:"Upcoming",items:[]},
@@ -1629,7 +1655,7 @@ function stagebookDashboardRows(state,date) {
       const date = paidById.get(member.paymentId) || "";
       return date > latest ? date : latest;
     },paidByBooking.get(booking.id) || "");
-    const item = {booking,stage,lastPayment,action:stagebookBookingAction(booking,stage)};
+    const item = {booking,stage,lastPayment,action:stagebookBookingAction(booking,stage,props)};
     if (stage.action==="pay") groups[2].items.push(item);
     else if (stage.action!=="none") groups[0].items.push(item);
     if (booking.date>=date && stage.label!=="Complete") groups[1].items.push(item);
@@ -1643,7 +1669,7 @@ function refreshStagebookDashboard(book,state,props) {
   const dashboard = book.getSheetByName(STAGEBOOK_DASHBOARD_NAME);
   if (!dashboard || String(dashboard.getSheetId())!==id) return;
   const date = Utilities.formatDate(new Date(),book.getSpreadsheetTimeZone(),"yyyy-MM-dd");
-  const groups = stagebookDashboardRows(state,date);
+  const groups = stagebookDashboardRows(state,date,props);
   const colCount = 7, cells = [], backgrounds = [], foregrounds = [], weights = [];
   const add = (values,style,statusColor) => {
     const fill = style==="section" ? "#dcebe1" : style==="header" ? "#eff2f4" : style==="title" ? "#15563e" : "#ffffff";

@@ -11,13 +11,13 @@ The app saves to a dedicated Google Sheet on every successful change. It creates
 3. Run **initialize** and authorize it. In **Project Settings → Script properties**, copy the value of **API_SECRET**.
 4. Deploy a **Web app** that runs as the owner and accepts requests from **Anyone**. The endpoint verifies a server signature on every request. Copy the **/exec** URL.
 5. In the Vercel project, set **GOOGLE_SCRIPT_URL**, **GOOGLE_SCRIPT_SECRET** and **GOOGLE_SPREADSHEET_ID** for Production. Redeploy. **AUTH_SECRET** and **SETUP_TOKEN** must also contain distinct random secrets of at least 32 characters.
-6. Open the app and create your administrator login with the setup token. Enter your own information under **Venue**.
+6. Open the app and create your administrator login with the setup token. Enter your own information under **Venue**. For a separate deployment, set `STAGEBOOK_APP_ORIGIN` to the same HTTPS origin in Vercel and Apps Script before creating bookings.
 
 Keep both workbooks and the script editor restricted. After the payout migration, the owner-only payout workbook holds CPR and payment details. The hidden state tab in the main workbook holds opaque payout references. Edit records through the app because saves regenerate the workbook tabs. Before collecting CPR, confirm the venue’s need and applicable processing requirements.
 
 ## Contracts and international accounts
 
-Use **Get registration link** to collect artist and bank details. When recording a payment, leave **Email a DMF contract for signing** checked, enter the performance terms and sign for the organizer. Each recipient, including each paid band member, receives a separate signing link. Find delivery status and manual sharing under **Google Sheet → Signing requests**, and receipts under **Signed contracts**.
+Use **Get registration link** to collect artist and bank details. When recording a payment, leave **Email a DMF contract for signing** checked, enter the performance terms and sign for the organizer. Each recipient, including each paid band member, receives a separate signing link. Find delivery status and manual sharing under **Contracts → Signing** and receipts under **Contracts → Copies**.
 
 For automatic delivery, replace the bound Apps Script with the latest [Code.gs](public/Code.gs). Run **authorizeContractEmail** once in the editor as the deployment owner and approve the email permission. It does not send a message. Then go to **Deploy → Manage deployments**, edit the existing web app and deploy a **New version** to retain the same endpoint URL. Email is sent through the script owner's Google account with the venue email set as Reply-To.
 
@@ -27,7 +27,9 @@ The Apps Script writes native dates, times and DKK amounts to the generated tabs
 
 ## Development
 
-Run `npm ci` and `npm run verify` for the shared workflow drift check, tests, and build. The demo works without a workbook and keeps its sample data in memory.
+Run `npm ci` and `npm run verify` for the shared workflow drift check, tests, and build.
+
+For sign-in-free testing, run `STAGEBOOK_DEMO=1 npm run dev` in a checkout without Google connection settings or a Vercel Blob token. The test workspace uses synthetic data in memory and simulates mail delivery. It resets on restart. The flag is ignored by Vercel production and whenever Google connection settings or a Blob token are present. For a Cloud preview, also set `STAGEBOOK_APP_ORIGIN` to the preview's HTTPS origin so generated test links stay there. Use synthetic recipient, payout, and tax information in this workspace.
 
 - Use [release verification](docs/release-check.md) to compare GitHub, the saved workbook script, and the published Apps Script web app before changing production.
 - Run `npm run test:booking-lifecycle` for the isolated booking-to-payment checks. See [isolated booking QA](docs/isolated-booking-qa.md) for what the test covers and what still needs a real staging workbook and inbox.
@@ -130,17 +132,21 @@ the wording from their existing version.
 ### Booking workflow
 
 Create a booking in Stagebook or on the current **Bookings** layout. Both paths
-use the same Apps Script import and start new bookings with musicians signing
-first. Older engagements retain their original signing order. The contact
-email contains the act form and a shareable booking registration link. The
-contact provides the schedule and lineup count. Each musician provides their
-own registration, then receives an individual contract when the roster and
-schedule are complete. Signing records the typed name, agreement checkbox and
-timestamp. Signing links expire and cannot sign twice. Individual email
-verification links expire after 30 minutes and are consumed on registration.
-The shareable booking link closes to submissions once contracts are issued and
-expires after the day following the performance. The generic venue registration
-link remains shareable and expires after 90 days.
+use the same Apps Script import. The contact email contains a private schedule
+form and a shareable registration link. Each musician submits their own details.
+Once the schedule and lineup are complete, the company can review and sign the
+agreements. After attendance is confirmed, only musicians recorded as having
+played receive signing requests. The musician's signature completes the
+agreement and queues a signed receipt. Older bookings retain the signing order
+assigned when they were created, including musician-first bookings that need a
+venue countersignature after the performance.
+
+Registration links close when the current terms are issued. They expire the day
+after the performance if the schedule and roster are complete, or seven days
+after the performance if details are missing. Individual email verification
+links expire after 30 minutes and are consumed on registration. The generic
+venue registration link expires after 90 days. Signing links have an individual
+deadline and cannot be used to sign twice.
 
 On Calendar, open a date with multiple acts and use Confirm this date when every remaining
 act has a complete lineup and played as agreed. Use each act’s confirmation for exceptions.

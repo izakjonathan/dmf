@@ -9,6 +9,7 @@ import {
   type Workspace,
 } from "@/lib/model";
 import {
+  appOrigin,
   bookingToken,
   bookingSigningCredentials,
   dispatchBookingMail,
@@ -200,7 +201,7 @@ export async function POST(req: Request, context: Context) {
           booking.act +
           " on " +
           booking.date +
-          ".\n\nhttps://dmf-eta.vercel.app/b/" +
+          ".\n\n" + appOrigin() + "/b/" +
           bookingToken(booking.id) +
           "?verify=" +
           secret +
@@ -429,7 +430,7 @@ export async function POST(req: Request, context: Context) {
         createdAt: new Date().toISOString(),
         subject:
           "Booking ready for approval · " + booking.act + " · " + booking.date,
-        body: "The musicians have completed the booking details. Review the lineup, schedule and fees, then approve and sign in Stagebook.\n\nhttps://dmf-eta.vercel.app",
+        body: "The musicians have completed the booking details. Review the lineup, schedule and fees, then approve and sign in Stagebook.\n\n" + appOrigin(),
       });
     }
     await writeState(

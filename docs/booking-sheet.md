@@ -4,7 +4,7 @@ The first 18 columns match the venue's original booking sheet. The active Stageb
 
 ## Activate the workflow
 
-Deploy the application before updating the existing Apps Script web app with `public/Code.gs`. Use **Manage deployments → Edit → New version → Deploy** to keep the current web app URL. Reload the workbook to show the Stagebook menu. Approve the Google authorization prompt as the owner when needed. Existing booking triggers continue to run. **Bookings → Manage bookings → Update bookings** refreshes the sheet and its columns. For a legacy layout headed `Performance date`, run `upgradeBookingSheet` first. The upgrade keeps the original tab as a backup.
+Deploy the application before updating the existing Apps Script web app with `public/Code.gs`. Use **Manage deployments → Edit → New version → Deploy** to keep the current web app URL. Reload the workbook to show the Stagebook menu. Approve the Google authorization prompt as the owner when needed. Existing booking triggers continue to run. **Bookings → Manage → Sync from Google Sheet** refreshes the sheet and its columns. For a legacy layout headed `Performance date`, run `upgradeBookingSheet` first. The upgrade keeps the original tab as a backup.
 
 ## Optional staff dashboard
 
@@ -29,15 +29,15 @@ The **Payment complete** checkbox in column B is an output; ticking it does not 
 | Task | Google Sheets | Stagebook |
 | --- | --- | --- |
 | Add a booking | Use **Stagebook → New booking** on desktop, or fill A, C, D, J, L, S and AD. Optional contact phone goes in AE. | **Bookings → New booking** saves to the same sheet. |
-| Check registration and emails | Columns X–AB and AI show registration and email progress and the two event links. | **Manage bookings** shows the schedule, registration count, promotion details and email history. |
+| Check registration and emails | Columns X–AB and AI show registration and email progress and the two event links. | Open the booking and use **Details** or **Email status**. |
 | Confirm performance | Select the row and choose **Stagebook → Confirm performance**. For exceptions, choose **Open selected booking**. | Follow **Confirm performance** under Next action to open the form, or use **Confirm this date** on an eligible date card in the signed-in Calendar. Attendance does not wait for artist signatures; signing and payment still follow their own checks. |
-| Countersign after the show | Select the row and choose **Stagebook → Review and sign contracts**. | Open **Contracts → Booking contracts → Review and countersign**. |
+| Review and sign contracts | Select the row and choose **Stagebook → Review and sign contracts**. | Open the booking’s signing review in **Contracts**. Sign first for new bookings, or countersign after attendance and musician signatures for an older musician-first booking. |
 | View and record payments | Read **Booking payments**, or select the booking and choose **Stagebook → Open payment queue** or **Record processed payment**. | **Payments** shows why each payment is pending and lets an admin record money already paid. |
-| Add tickets sold | Enter the count in AF after the show. | Open **Manage bookings**, select the act, then save ticket sales. |
+| Add tickets sold | Enter the count in AF after the show. | Open the act in **Bookings** and save ticket sales. |
 
 New bookings require the agreed fee and ticket price (use 0 for free entry). The contact email includes a private form for schedule, musician count and promotion details plus a shareable form for individual musician registration. Add venue introduction and equipment copy later through the optional Apps Script properties `BOOKING_VENUE_INTRO` and `BOOKING_EQUIPMENT`.
 
-After everyone registers and the schedule is complete, the system queues an individual signing request for each musician. Confirm the performance and collect all musician signatures before the venue countersigns. Countersigning emails private links to both-signed copies and clears the final payment gate. Existing bookings keep their original signing order. Payment entries record funds already paid. Keep the workbook restricted to authorized staff.
+Once the lineup and schedule are complete, the company signs first for new bookings. Recording attendance releases signing requests for the musicians who played. Each musician’s signature completes their agreement and queues a private receipt. Older bookings keep their original signing order. If musicians signed first, confirm their attendance and countersign to complete their agreements. Payment entries record funds already paid. Keep the workbook restricted to authorized staff.
 
 ## Columns
 

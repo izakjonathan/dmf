@@ -136,6 +136,7 @@ const mailErrors: Record<string, string> = {
   MAIL_ADDRESS: "Google rejected the address. Check it before retrying.",
   MAIL_ATTACHMENT:
     "Stagebook couldn’t attach the DMF PDF. Check the published template before retrying.",
+  MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
     "Google didn’t confirm the send. Check with the recipient before resending.",

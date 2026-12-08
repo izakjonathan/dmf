@@ -3,6 +3,7 @@ import {
   admin,
   closeSession,
   configured,
+  demoEnabled,
   equals,
   fail,
   hash,
@@ -40,6 +41,7 @@ const input = z.object({
 export async function POST(req: Request) {
   try {
     sameOrigin(req);
+    if (demoEnabled()) throw new RequestError("This test workspace does not use accounts.", 409);
     const data = input.parse(await req.json());
     if (data.action === "logout") {
       await closeSession();

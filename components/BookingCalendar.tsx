@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { calendarAttendance, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
@@ -83,8 +83,15 @@ export default function BookingCalendar({
       return;
     }
     if (!targetDay || handledFocus.current === focusBooking) return;
-    if (focusAct(focusBooking)) handledFocus.current = focusBooking;
-  }, [focusBooking, targetDay]);
+    if (!focusAct(focusBooking)) return;
+    handledFocus.current = focusBooking;
+    const target = targetDay.acts.find((act) => act.id === focusBooking);
+    if (location.hash === "#confirm-performance" && target && !calendarAttendance(target, date).reason) {
+      openingButton.current = null;
+      setNotice("");
+      setDialogId(target.id);
+    }
+  }, [focusBooking, targetDay, date]);
 
   function focusAct(id: string) {
     const act = document.getElementById("calendar-act-" + id);
@@ -256,9 +263,7 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   const dialogTitle = booking.confirmedAt ? "Update attendance" : showEditor ? "Record attendance" : "Confirm performance";
   const members = booking.members.map((member) => ({
     ...member,
-    attendanceLocked: Boolean(member.exceptionResolution ||
-      (booking.companyFirst && member.signed) ||
-      (booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version)),
+    attendanceLocked: calendarMemberAttendanceLocked(booking, member),
   }));
   async function submit(data: AttendanceInput) {
     if (submitting.current || reason) return;

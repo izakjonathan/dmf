@@ -127,6 +127,13 @@ export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
   return act ? { id: act.id, label: "Today’s running order" } : null;
 }
 
+export function calendarMemberAttendanceLocked(
+  booking: CalendarBooking,
+  member: CalendarBooking["members"][number],
+) {
+  return Boolean(member.paymentId || member.exceptionResolution || (booking.companyFirst && member.signed));
+}
+
 export function calendarAttendance(booking: CalendarBooking, today: string) {
   const reason = booking.cancelled
     ? "This act was cancelled."
@@ -134,12 +141,12 @@ export function calendarAttendance(booking: CalendarBooking, today: string) {
       ? "Booking details need review before attendance can be recorded."
       : booking.date > today
         ? "Available on the performance date."
-        : booking.members.some((member) => member.paymentId)
+        : booking.members.length > 0 && booking.members.every((member) => member.paymentId)
           ? "Attendance is locked after payment."
           : booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version
             ? "Attendance is locked after the venue signs."
-            : booking.members.length > 0 && booking.members.every((member) => member.exceptionResolution)
-              ? "Attendance is locked after the performance exceptions are resolved."
+            : booking.members.length > 0 && booking.members.every((member) => calendarMemberAttendanceLocked(booking, member))
+              ? "Attendance is locked for all musicians on this act."
               : "";
   return { reason, canConfirmAsAgreed: !reason && !booking.confirmedAt && (booking.workflow.action === "confirm" || Boolean(booking.companyFirst && booking.workflow.action === "sign")) };
 }

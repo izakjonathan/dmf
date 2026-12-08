@@ -57,6 +57,8 @@ test("booking API completes registration, signatures, attendance and payment wit
     google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
   const server = {
     configured: () => connected,
+    demoEnabled: () => false,
+    appOrigin: () => "https://dmf-eta.vercel.app",
     metadata: async () => {
       metadataReads++;
       return { initialized: Boolean(state.auth) };

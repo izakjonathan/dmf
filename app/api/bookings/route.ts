@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   admin,
   bookingSigningCredentials,
+  appOrigin,
   bookingToken,
   bookingReceiptUrl,
   dispatchBookingMail,
@@ -404,7 +405,7 @@ export async function POST(req: Request) {
           mail.status === "pending"
         )
           mail.status = "superseded";
-      const root = "https://dmf-eta.vercel.app/b/";
+      const root = appOrigin() + "/b/";
       entries.push({
         id: "invitation:" + crypto.randomUUID(),
         bookingId: booking.id,

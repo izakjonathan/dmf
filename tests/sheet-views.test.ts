@@ -199,7 +199,7 @@ test("projection writes rich text and excludes source-only contact and payout fi
   };
   const dashboard = {getLastRow:()=>0,getMaxRows:()=>50,getSheetId:()=>13,getRange:()=>range};
   const book = {getSheetByName:()=>dashboard,getSpreadsheetTimeZone:()=>"Europe/Copenhagen"};
-  const props = {getProperty:()=>"13"};
+  const props = {getProperty:(key: string) => key === "STAGEBOOK_DASHBOARD_SHEET_ID" ? "13" : null};
   const spreadsheet = {newRichTextValue:()=>{
     const item = {text:"",url:""};
     return {setText(text: string){item.text=text;return this;},setLinkUrl(url:string){item.url=url;return this;},build:()=>item};
@@ -247,7 +247,7 @@ test("the overnight projection refresh changes only next-action columns without 
     expectedMembers:1, members:[{id:id2}], version:1, contractsVersion:1,
   }], payments:[], invites:[], contracts:[], bookingMail:[] };
   const book = {getSheetByName: () => sheet};
-  const props = {getProperty:() => storedDay, setProperty: (_: string, value: string) => { storedDay=value; }};
+  const props = {getProperty:(key: string) => key === "STAGEBOOK_ACTIONS_DAY_ATTENDANCE_V1" ? storedDay : null, setProperty: (_: string, value: string) => { storedDay=value; }};
   refresh(book,state,props);
   assert.equal(values.get("2:44"), "Waiting for signatures");
   assert.equal(values.has("2:45"), false);
@@ -259,4 +259,21 @@ test("the overnight projection refresh changes only next-action columns without 
   assert.deepEqual(values.get("2:45"), { text:"Confirm performance", url:"https://dmf-eta.vercel.app/?booking="+id+"#confirm-performance" });
   assert.equal(calls, 4);
   assert.deepEqual([...values.keys()], ["2:44", "2:45"]);
+});
+
+test("staging action links target the configured origin and mail requires a test recipient", () => {
+  const { stagebookOrigin, stagebookBookingAction, stagebookMailPermitted } = runInNewContext(
+    code + "\n({stagebookOrigin,stagebookBookingAction,stagebookMailPermitted});",
+  );
+  const settings = new Map([["STAGEBOOK_APP_ORIGIN", "https://stagebook.example.test"]]);
+  const props = { getProperty: (name: string) => settings.get(name) };
+  assert.equal(stagebookBookingAction({ id }, { action: "confirm" }, props).url,
+    "https://stagebook.example.test/?booking=" + id + "#confirm-performance");
+  assert.equal(stagebookMailPermitted(props, "tester@example.test"), false);
+  settings.set("STAGEBOOK_TEST_RECIPIENTS", "Tester@example.test, qa@example.test");
+  assert.equal(stagebookMailPermitted(props, "tester@example.test", "https://stagebook.example.test"), true);
+  assert.equal(stagebookMailPermitted(props, "tester@example.test", "https://dmf-eta.vercel.app"), false);
+  assert.equal(stagebookMailPermitted(props, "other@example.test"), false);
+  settings.set("STAGEBOOK_APP_ORIGIN", "https://stagebook.example.test/other-path");
+  assert.throws(() => stagebookOrigin(props), /HTTPS origin/);
 });

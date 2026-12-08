@@ -50,3 +50,10 @@ test("export refuses unreviewed payments, duplicate entries and bad dates or ide
   await assert.rejects(ex([payment("one", { amount: -1 })]), /positive/);
   await assert.rejects(makeEindkomstFile({ ...account, payer: "=2+2", entries: [payment("one")] }), /registered/);
 });
+
+test("separate payment selections with identical dates receive unique reporting group IDs", async () => {
+  const first = await makeEindkomstFile({ ...account, entries: [payment("one")] });
+  const second = await makeEindkomstFile({ ...account, entries: [payment("two")] });
+  const group = (file: typeof first) => file.csv.split("\r\n")[1].split(";")[4];
+  assert.notEqual(group(first), group(second));
+});

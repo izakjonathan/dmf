@@ -58,6 +58,7 @@ const deliveryMessages: Record<string, string> = {
     "Google rejected the recipient address. Copy the signing link and verify the recipient before sharing.",
   MAIL_ATTACHMENT:
     "The DMF template could not be attached. Check that the current Vercel build is live, then retry.",
+  MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
     "Google didn’t confirm whether this email was sent. Copy the signing link to share it manually.",
@@ -574,12 +575,13 @@ export default function Dashboard() {
             }}>
             <WorkspaceIcon name="palette" /> <span>UI Studio</span>
           </button>
-          {signOut}
+          {!snapshot.demo && signOut}
         </nav>
       </div>
       <main id="workspace-content" className="main" tabIndex={-1}>
         {page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
+          {snapshot.demo && <p className="workspace-refresh-note" role="status">Test workspace · changes reset on restart. Email delivery is simulated.</p>}
           {error && !modal && (
             <p className="error" role="alert">
               {error}

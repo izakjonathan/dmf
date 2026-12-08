@@ -102,8 +102,8 @@ export async function makeEindkomstFile({
     ...sorted.flatMap(([key, group]) => [key, ...group.ids.sort()])], "SB");
   const lines = [eindkomstFields.join(";")];
   for (const [key, group] of sorted) {
-    // Stable per payer, mode and period, to avoid minting a new ID on repeated download.
-    const groupId = await fingerprint([payingEntity, mode, key], "SG");
+    // Keep re-downloads stable while giving independent payments for these dates their own ID.
+    const groupId = await fingerprint([payingEntity, mode, key, ...group.ids], "SG");
     let firstInGroup = true;
     for (const [cpr, amount] of [...group.sums.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const firstInFile = lines.length === 1;
