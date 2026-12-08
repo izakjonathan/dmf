@@ -320,13 +320,13 @@ export const empty = (): Workspace => ({
   payments: [],
   invites: [],
 });
-export const today = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Copenhagen",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+const copenhagenDateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Copenhagen",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+export const today = () => copenhagenDateFormat.format(new Date());
 export const money = (øre: number) =>
   new Intl.NumberFormat("da-DK", {
     style: "currency",

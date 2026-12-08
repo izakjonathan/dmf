@@ -44,7 +44,7 @@ export const maxDuration = 60;
 
 // An authenticated visit needs one trip to Apps Script, not metadata followed
 // by independent reads for the dashboard and the booking desk.
-async function deskResponse() {
+async function deskResponse(req: Request) {
   if (!configured()) return json({ mode: "connect" });
   try {
     await admin();
@@ -53,33 +53,58 @@ async function deskResponse() {
     const { initialized } = await metadata();
     return json({ mode: initialized ? "login" : "setup" });
   }
-  const state = await readState();
-  if (!state.auth) return json({ mode: "setup" });
-  return json({ mode: "app", ...workspaceView(state) });
+  const day = today();
+  const tag = req.headers.get("If-None-Match");
+  const previous = tag?.match(/^"stagebook-desk-(\d+)-(\d{4}-\d{2}-\d{2})"$/);
+  let state: Workspace | null;
+  if (previous?.[2] === day && Number.isSafeInteger(Number(previous[1]))) {
+    const result = await sheets("read", { ifRevision: Number(previous[1]) });
+    if (result.unchanged) return new Response(null, {
+      status: 304,
+      headers: { "Cache-Control": "private, no-store", ETag: previous[0] },
+    });
+    state = result.state;
+  } else {
+    state = await readState();
+  }
+  if (!state?.auth) return json({ mode: "setup" });
+  return json({ mode: "app", ...workspaceView(state) }, 200, {
+    ETag: `"stagebook-desk-${state.revision}-${day}"`,
+  });
+}
+async function contractResponse(id: string) {
+  try {
+    const { contract } = await sheets("contractView", { id });
+    if (!contract) throw new RequestError("Contract not found.", 404);
+    return json({ contract });
+  } catch (error) {
+    // Older Apps Script releases do not recognize this action. Never retry a failed audit.
+    if (!(error instanceof RequestError) || error.code !== "CONTRACT_VIEW_UNSUPPORTED") throw error;
+    const state = await readState();
+    const contract = state.contracts?.find((item) => item.id === id);
+    if (!contract) throw new RequestError("Contract not found.", 404);
+    await sheets("auditView", {
+      viewer: "admin",
+      bookingId: contract.bookingId,
+      musicianId: contract.musicianId,
+    });
+    return json({ contract });
+  }
 }
 export async function GET(req: Request) {
   try {
     const params = new URL(req.url).searchParams;
-    if (params.get("desk") === "1" && params.size === 1) return await deskResponse();
+    if (params.get("desk") === "1" && params.size === 1) return await deskResponse(req);
     await admin();
     if (params.get("emailCheck") === "1")
       return json(await probeContractEmail());
-    const state = await readState();
     const signingId = params.get("signing");
+    const contractId = params.get("contract");
+    if (signingId === null && contractId !== null) return await contractResponse(contractId);
+    const state = await readState();
     if (signingId !== null) {
       const invite = activePaymentInvite(state, signingId);
       return json({ link: paymentSigningPath(invite) });
-    }
-    const contractId = params.get("contract");
-    if (contractId !== null) {
-      const contract = state.contracts?.find(({ id }) => id === contractId);
-      if (!contract) throw new RequestError("Contract not found.", 404);
-      await sheets("auditView", {
-        viewer: "admin",
-        bookingId: contract.bookingId,
-        musicianId: contract.musicianId,
-      });
-      return json({ contract });
     }
     const musicianId = params.get("musician");
     if (musicianId !== null) {

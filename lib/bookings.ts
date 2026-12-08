@@ -688,6 +688,15 @@ export function bookingContractStatus(state: Workspace, booking: Booking) {
 }
 
 export function bookingOverview(state: Workspace) {
+  const mailByBooking = new Map<string, BookingMail[]>();
+  const mailById = new Map<string, BookingMail>();
+  for (const mail of state.bookingMail || []) {
+    if (!mailById.has(mail.id)) mailById.set(mail.id, mail);
+    const list = mailByBooking.get(mail.bookingId);
+    if (list) list.push(mail);
+    else mailByBooking.set(mail.bookingId, [mail]);
+  }
+  const day = today();
   return (state.bookings || []).map((booking) => ({
     ...booking,
     contractStatus: bookingContractStatus(state, booking),
@@ -710,9 +719,7 @@ export function bookingOverview(state: Workspace) {
           (i) =>
             i.id === member.contractId && i.bookingVersion === booking.version,
         );
-        const mail = state.bookingMail?.find(
-          (m) => m.id === "contract:" + invite?.id,
-        );
+        const mail = mailById.get("contract:" + invite?.id);
         const signatureStatus = contract
           ? "Signed"
           : booking.companyFirst && !bookingSigningEligible(booking, member.id)
@@ -725,7 +732,7 @@ export function bookingOverview(state: Workspace) {
               : "Awaiting company signature"
             : invite.revoked
               ? "Revoked"
-              : invite.offer && invite.offer.returnBy < today()
+              : invite.offer && invite.offer.returnBy < day
                 ? "Expired"
                 : mail?.status === "failed"
                   ? "Email failed"
@@ -751,8 +758,7 @@ export function bookingOverview(state: Workspace) {
         };
       },
     ),
-    mail: (state.bookingMail || [])
-      .filter((mail) => mail.bookingId === booking.id)
+    mail: (mailByBooking.get(booking.id) || [])
       .map((mail) => ({
         id: mail.id,
         to: mail.kind === "verification" ? "Musician" : mail.to,

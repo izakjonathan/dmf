@@ -953,12 +953,14 @@ test("sheet approval guard rejects live row changes, reordered columns and dupli
       getSpreadsheetTimeZone: () => "Europe/Copenhagen",
       getSheetByName: () => ({
         getLastRow: () => rows.length + 1,
-        getRange: (r: string | number) => ({
+        getRange: (r: string | number, column = 1, count = 1, width = 28) => ({
           getValue: () => "Dato",
           getValues: () =>
             r === 1
               ? [headerChanged ? ["Dato", "invalid"] : context.header]
-              : rows,
+              : typeof r === "number"
+                ? rows.slice(r - 2, r - 2 + count).map((cells) => cells.slice(column - 1, column - 1 + width))
+                : [],
         }),
       }),
     },
@@ -1120,7 +1122,7 @@ test("production booking intake rejects new bookings on legacy layouts", () => {
   assert.match(String(f.outputs.get("2:14")), /Upgrade the Bookings tab/);
 });
 
-test("both new booking entry points share the company-first workflow", () => {
+test("single-row booking intake shares the company-first workflow without resyncing other rows", () => {
   const makeFixture = () => {
     const state = demoWorkspace();
     const row: unknown[] = Array(43).fill("");
@@ -1167,10 +1169,12 @@ test("both new booking entry points share the company-first workflow", () => {
       const append = appendStagebookBooking;
       appendStagebookBooking = (book,sheet,data) => {
         sheetValue = () => ({numberValue:data.date});
-        append(book,sheet,data);
+        return append(book,sheet,data);
       };
-      if (fromApp) appendStagebookBooking(book,book.getSheetByName(),input);
-      syncBookingRows(book,state,props,true);
+      if (fromApp) state.bookings = [{id:"unrelated-booking",members:[]}];
+      const target = fromApp ? appendStagebookBooking(book,book.getSheetByName(),input) : undefined;
+      syncBookingRows(book,state,props,true,target);
+      if (target) syncBookingRows(book,state,props,true,appendStagebookBooking(book,book.getSheetByName(),input));
     `,
       {
         ...f,
@@ -1179,7 +1183,13 @@ test("both new booking entry points share the company-first workflow", () => {
         PropertiesService: { getScriptProperties: () => f.props },
       },
     );
-    assert.equal(f.state.bookings?.[0].artistFirst, true);
-    assert.equal(f.state.bookings?.[0].contactName, input.contactName);
+    const booking = f.state.bookings?.at(-1);
+    assert.equal(booking?.artistFirst, true);
+    assert.equal(booking?.contactName, input.contactName);
+    assert.equal(f.state.bookingMail?.filter((mail) => mail.kind === "invitation").length, 1);
+    if (fromApp) {
+      assert.equal(f.state.bookings?.length, 2);
+      assert.equal(f.state.bookings?.[0]?.sourceError, undefined);
+    }
   }
 });

@@ -27,6 +27,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   let connected = true;
   let workspaceReads = 0;
   let metadataReads = 0;
+  let contractAuditFailure = false;
+  let auditViews = 0;
   state.bookings = [
     {
       id: bookingId,
@@ -48,6 +50,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       super(message);
       this.status = status;
     }
+    code?: string;
   }
   const signedBookingToken = (id: string) =>
     createHmac("sha256", secret)
@@ -96,6 +99,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       action: string,
       options?: {
         id?: string;
+        ifRevision?: number;
         booking?: Parameters<NonNullable<typeof google>["create"]>[1];
       },
     ) => {
@@ -113,7 +117,26 @@ test("booking API completes registration, signatures, attendance and payment wit
         syncs++;
         return { state: structuredClone(state) };
       }
-      if (action === "auditView") return { ok: true };
+      if (action === "read") {
+        return options?.ifRevision === state.revision
+          ? { unchanged: true }
+          : { state: structuredClone(state) };
+      }
+      if (action === "contractView") {
+        if (contractAuditFailure) throw new RequestError("Audit could not be saved", 503);
+        if (legacyAdapter) {
+          const error = new RequestError("Unsupported", 503);
+          error.code = "CONTRACT_VIEW_UNSUPPORTED";
+          throw error;
+        }
+        const contract = state.contracts?.find((item) => item.id === options?.id);
+        if (contract) auditViews++;
+        return { contract: structuredClone(contract ?? null) };
+      }
+      if (action === "auditView") {
+        auditViews++;
+        return { ok: true };
+      }
       if (action === "sensitiveView") {
         const id = (options as { musicianId?: string } | undefined)?.musicianId;
         const entry = state.musicians.find((m) => m.id === id);
@@ -153,7 +176,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         delivery: { sent: 1, failed: 0 },
       };
     },
-    json: (body: unknown, status = 200) => Response.json(body, { status }),
+    json: (body: unknown, status = 200, headers?: Record<string, string>) => Response.json(body, { status, headers }),
     fail: (error: any) =>
       Response.json({ error: error.message }, { status: error.status || 400 }),
     spreadsheet: () => "https://docs.google.com/spreadsheets/d/example/edit",
@@ -198,6 +221,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       process: { env: { GOOGLE_SCRIPT_SECRET: secret } },
       Buffer,
       URL,
+      Response,
       Date,
       console,
     });
@@ -207,7 +231,9 @@ test("booking API completes registration, signatures, attendance and payment wit
   const artist = route("../app/api/bookings/[token]/route.ts");
   const owner = route("../app/api/bookings/route.ts");
   const workspace = route("../app/api/workspace/route.ts");
-  const desk = () => workspace.GET(new Request("https://example.com/api/workspace?desk=1"));
+  const desk = (tag?: string) => workspace.GET(new Request("https://example.com/api/workspace?desk=1", {
+    headers: tag ? { "If-None-Match": tag } : undefined,
+  }));
   connected = false;
   assert.deepEqual(await (await desk()).json(), { mode: "connect" });
   assert.equal(workspaceReads + metadataReads, 0);
@@ -228,6 +254,20 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.ok(!JSON.stringify(projection).includes(state.auth.passwordHash));
   assert.equal(workspaceReads, 1);
   assert.equal(metadataReads, 2);
+  const tag = start.headers.get("etag");
+  assert.ok(tag);
+  const unchanged = await desk(tag);
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.headers.get("cache-control"), "private, no-store");
+  assert.equal(await unchanged.text(), "");
+  administrator = false;
+  assert.deepEqual(await (await desk(tag)).json(), { mode: "login" });
+  administrator = true;
+  state.revision++;
+  const changed = await desk(tag);
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get("etag"), tag);
+  assert.equal((await changed.json()).workspace.revision, state.revision);
   delete state.auth;
   const sheetApproval = route("../app/api/sheet-approval/route.ts");
   const sheetPost = (action: string, extra = {}, valid = true) => {
@@ -1003,6 +1043,24 @@ test("booking API completes registration, signatures, attendance and payment wit
     (contract) => contract.bookingId === bookingId,
   );
   assert.equal(contracts.length, 2);
+  const contractRequest = () => workspace.GET(new Request(
+    "https://example.com/api/workspace?contract=" + contracts[0].id,
+  ));
+  const readsBeforeContract = workspaceReads;
+  const auditsBeforeContract = auditViews;
+  assert.equal((await contractRequest()).status, 200);
+  assert.equal(workspaceReads, readsBeforeContract);
+  assert.equal(auditViews, auditsBeforeContract + 1);
+  contractAuditFailure = true;
+  assert.equal((await contractRequest()).status, 503);
+  assert.equal(workspaceReads, readsBeforeContract);
+  assert.equal(auditViews, auditsBeforeContract + 1);
+  contractAuditFailure = false;
+  legacyAdapter = true;
+  assert.equal((await contractRequest()).status, 200);
+  assert.equal(workspaceReads, readsBeforeContract + 1);
+  assert.equal(auditViews, auditsBeforeContract + 2);
+  legacyAdapter = false;
   assert.equal(
     contracts.find(
       (contract) => contract.offer.performerEmail === contact.email,

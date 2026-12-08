@@ -66,10 +66,10 @@ export function sameOrigin(req: Request) {
   if (origin !== protocol + "//" + host && !(demoEnabled() && origin === appOrigin()))
     throw new RequestError("Invalid request origin.", 403);
 }
-export const json = (body: unknown, status = 200) =>
+export const json = (body: unknown, status = 200, headers?: Record<string, string>) =>
   Response.json(body, {
     status,
-    headers: { "Cache-Control": "private, no-store" },
+    headers: { "Cache-Control": "private, no-store", ...headers },
   });
 export function fail(error: unknown) {
   if (error instanceof ZodError)
@@ -149,6 +149,10 @@ export async function sheets(action: string, data: object = {}) {
     throw new RequestError(
       result.message || "Check the booking fields and try again.",
     );
+  if (action === "contractView" && result.ok === false && !result.error)
+    throw new RequestError("Update the Apps Script adapter to open contracts in one call.", 503, "CONTRACT_VIEW_UNSUPPORTED");
+  if (!result.ok && result.error === "BOOKING_SAVE_FAILED")
+    throw new RequestError("Google Sheets could not confirm the save. Retry the same booking or check the Bookings tab.", 503);
   if (!result.ok && ["createBooking", "ticketSales"].includes(action))
     throw new RequestError(
       "Update the existing Apps Script deployment to enable booking and ticket entry.",

@@ -12,14 +12,16 @@ const busyRetryDelayMs = 1_500;
 export function useWorkspace(onGate: (gate: Gate) => void) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const latest = useRef<Snapshot | null>(null);
+  const etag = useRef<string | null>(null);
   const pending = useRef<Promise<void> | null>(null);
   const generation = useRef(0);
   const session = useRef(0);
 
-  const accept = useCallback((view: WorkspaceView) => {
+  const accept = useCallback((view: WorkspaceView, tag: string | null = null) => {
     if (latest.current && view.workspace.revision < latest.current.workspace.revision) return;
     generation.current++;
     pending.current = null;
+    etag.current = tag;
     // Keep only the redacted projection, not mutation messages or copied links.
     const { workspace, bookings, sheet, demo, publicTest } = view;
     latest.current = { workspace, bookings, sheet, demo, publicTest, checkedAt: Date.now() };
@@ -31,6 +33,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     generation.current++;
     pending.current = null;
     latest.current = null;
+    etag.current = null;
     setSnapshot(null);
   }, []);
 
@@ -42,7 +45,17 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     const run = async () => {
       try {
         for (let attempt = 0; attempt < 2; attempt++) {
-          const response = await fetch(deskUrl, { cache: "no-store" });
+          const tag = !force && latest.current ? etag.current : null;
+          const response = await fetch(deskUrl, {
+            cache: "no-store",
+            headers: tag ? { "If-None-Match": tag } : undefined,
+          });
+          if (response.status === 304 && version === generation.current && latest.current) {
+            latest.current = { ...latest.current, checkedAt: Date.now() };
+            setSnapshot(latest.current);
+            return;
+          }
+          if (version !== generation.current) return;
           const result = await response.json() as DeskResponse & { error?: string; code?: string };
           if (version !== generation.current) return;
           if (!response.ok) {
@@ -55,7 +68,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
             }
             throw Error(result.error || "Could not open Stagebook. Try again.");
           }
-          if (result.mode === "app") accept(result);
+          if (result.mode === "app") accept(result, response.headers.get("ETag"));
           else if (result.mode === "connect" || result.mode === "login" || result.mode === "setup") {
             clear();
             onGate(result.mode);

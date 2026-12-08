@@ -148,10 +148,10 @@ export function syntheticBookingGoogle(secret: string) {
   };
   const [send, project, create, rowMatches] = runInNewContext(
     script +
-      "\nwriteBookingState = (_book, state) => { state.revision++; };" +
+      "\nwriteBookingState = (book, state, _audit, target) => { state.revision++; refreshBookingProjection(book,state,target); };" +
       "\nseedHeaders(BOOKING_OPERATIONS_HEADERS, BOOKING_WORKFLOW_HEADERS);" +
       "\n[(state) => processBookingMail(book, state, props), (state) => refreshBookingProjection(book, state)," +
-      " (state, data) => { appendStagebookBooking(book, book.getSheetByName('Bookings'), data); syncAndQueueBookingMail(book, state, props); }," +
+      " (state, data) => { const target = appendStagebookBooking(book, book.getSheetByName('Bookings'), data); syncAndQueueBookingMail(book, state, props, target); }," +
       " (state, id) => sheetBookingMatches(book, state, id)];",
     context,
   ) as [

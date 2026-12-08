@@ -50,7 +50,7 @@ export function demoSheets(
   bookingUrl: (id: string) => string,
   store: { state: Workspace } = demo(),
 ) {
-  const input = data as { state?: Workspace; expected?: number; booking?: NewBooking; sold?: number; id?: string; links?: { id: string }[] };
+  const input = data as { state?: Workspace; expected?: number; ifRevision?: number; booking?: NewBooking; sold?: number; id?: string; links?: { id: string }[] };
   const state = store.state;
   const bookings = (state.bookings ??= []);
   const delivery = { sent: 0, failed: 0 };
@@ -58,7 +58,7 @@ export function demoSheets(
 
   switch (action) {
     case "metadata": return { initialized: true };
-    case "read":
+    case "read": return input.ifRevision === state.revision ? { unchanged: true } : result();
     case "sheetBookingReview": return result();
     case "write":
       if (!input.state || input.expected !== state.revision) return { error: "CONFLICT" };
@@ -119,6 +119,7 @@ export function demoSheets(
     case "sensitiveView": return { records: [] };
     case "health": return { quota: null, scheduled: false, onEdit: false, version: "test" };
     case "auditView": return {};
+    case "contractView": return { contract: structuredClone(state.contracts?.find((contract) => contract.id === input.id) ?? null) };
     default: throw Error("Unsupported test workspace operation.");
   }
 }

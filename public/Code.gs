@@ -51,16 +51,29 @@ function doPost(event) {
     }
     const request = JSON.parse(input.body);
     if (!Number.isFinite(request.timestamp) || Math.abs(Date.now() - request.timestamp) > 120000) return respond({ok:false});
+    const bookId = props.getProperty("SPREADSHEET_ID");
+    if (request.action === "read" || request.action === "metadata") {
+      step = "reading the workspace";
+      // The revision and all chunks are replaced in one Sheets batchUpdate.
+      // Read the committed snapshot in a single Sheets request, outside the writer lock.
+      if (request.action === "read" && Number.isSafeInteger(request.ifRevision)) {
+        const head = Sheets.Spreadsheets.Values.get(bookId,"'_Stagebook'!A1",{valueRenderOption:"UNFORMATTED_VALUE"}).values;
+        if (head?.[0]?.[0] === request.ifRevision) return respond({ok:true,unchanged:true});
+      }
+      const rows = Sheets.Spreadsheets.Values.get(bookId,"'_Stagebook'!A:A",{valueRenderOption:"UNFORMATTED_VALUE"}).values || [];
+      const state = decodeStoredState(rows.slice(1));
+      return respond(request.action === "metadata" ? {ok:true,initialized:Boolean(state?.auth)} : {ok:true,state});
+    }
+    if (request.action === "contractView") step = "opening the contract";
     lock = LockService.getScriptLock();
     if (!lock.tryLock(10000)) {
       console.warn("Stagebook could not acquire the workbook lock.");
       return respond({ok:false,error:"BUSY"});
     }
-    step = "opening the workbook";
-    const book = SpreadsheetApp.openById(props.getProperty("SPREADSHEET_ID"));
-    const storage = book.getSheetByName("_Stagebook");
-    const revision = Number(storage.getRange("A1").getValue()) || 0;
+    if (request.action !== "contractView") step = "opening the workbook";
+    const book = SpreadsheetApp.openById(bookId);
     if (request.action === "write") {
+      const revision = Number(book.getSheetByName("_Stagebook").getRange("A1").getValue()) || 0;
       if (request.expected !== revision) return respond({ok:false,error:"CONFLICT"});
       if (request.state?.revision !== revision + 1) {
         console.warn("Stagebook received an invalid workbook revision.");
@@ -76,28 +89,27 @@ function doPost(event) {
       writeWorkbook(book, request.state, audit);
       return respond({ok:true,state:request.state});
     }
-    const length = storage.getLastRow();
-    const encoded = length > 1 ? storage.getRange(2,1,length-1,1).getValues().map(row=>row[0]).join("") : "";
-    const state = encoded ? JSON.parse(Utilities.newBlob(Utilities.base64Decode(encoded)).getDataAsString("UTF-8")) : null;
+    const state = readStoredState(book);
     if (request.action === "createBooking" || request.action === "ticketSales") {
       step = "updating a booking row";
       if (!state?.auth) return respond({ok:false});
       const sheet = ensureBookingSheet(book);
       if (!modernBookingSheet(sheet)) return respond({ok:false,error:"BOOKING_INPUT",message:"Upgrade the Bookings tab before using this action."});
-      ensureBookingWorkflowColumns(sheet);
-      if (request.action === "createBooking") appendStagebookBooking(book,sheet,request.booking);
+      let target;
+      if (request.action === "createBooking") target = appendStagebookBooking(book,sheet,request.booking);
       else {
-        if (!sheetBookingMatches(book,state,request.id))
+        target = matchingBookingRow(book,state,request.id);
+        if (!target)
           return respond({ok:false,error:"BOOKING_SOURCE_CHANGED"});
         const booking = state.bookings.find(item=>item.id===request.id);
         if (booking.cancelled || !Number.isInteger(request.sold) || request.sold<0 || request.sold>1000000 ||
             booking.date > Utilities.formatDate(new Date(),"Europe/Copenhagen","yyyy-MM-dd"))
           return respond({ok:false,error:"BOOKING_INPUT",message:"Enter a whole number of tickets sold on or after the show date."});
-        const ids = sheet.getRange(2,23,sheet.getLastRow()-1,1).getValues();
-        sheet.getRange(ids.findIndex(row=>row[0]===request.id)+2,32).setValue(request.sold);
+        if (!bookingWorkflowEnabled(sheet)) return respond({ok:false,error:"BOOKING_SOURCE_CHANGED"});
+        sheet.getRange(target.row,32).setValue(request.sold);
       }
       SpreadsheetApp.flush();
-      syncAndQueueBookingMail(book,state,props);
+      syncAndQueueBookingMail(book,state,props,target);
       return respond({ok:true,state});
     }
     if (request.action === "sheetBookingReview") {
@@ -126,21 +138,33 @@ function doPost(event) {
       return respond({ok:true,version:"booking-privacy-2",quota,scheduled:handlers.includes("runBookingAutomation"),onEdit:handlers.includes("bookingSheetEdited")});
     }
     if (request.action === "sensitiveView" && state?.auth) return respond(sensitiveView(book,state,request,props));
+    if (request.action === "contractView") {
+      if (!state?.auth) return respond({ok:false,error:"CONTRACT_VIEW_FAILED"});
+      const contract = (state.contracts || []).find(item=>item.id===request.id);
+      if (contract) recordFullView(book,"admin",contract.bookingId,contract.musicianId);
+      return respond({ok:true,contract:contract || null});
+    }
     if (request.action === "auditView" && state?.auth) {
-      Sheets.Spreadsheets.batchUpdate({requests:[auditAppend(book,[
-        auditRow("Full record viewed", request.viewer, request.bookingId, request.musicianId)
-      ])]},book.getId());
+      recordFullView(book,request.viewer,request.bookingId,request.musicianId);
       return respond({ok:true});
     }
-    if (request.action === "metadata") return respond({ok:true,initialized:Boolean(state?.auth)});
-    if (request.action === "read") return respond({ok:true,state:state});
     return respond({ok:false});
   } catch (error) {
     console.error("Stagebook failed while " + step + ".");
-    return respond({ok:false,error:step === "sending contract emails" ? "MAIL_STATUS_UNAVAILABLE" : undefined});
+    const errors = {
+      "sending contract emails":"MAIL_STATUS_UNAVAILABLE",
+      "opening the contract":"CONTRACT_VIEW_FAILED",
+      "updating a booking row":"BOOKING_SAVE_FAILED"
+    };
+    return respond({ok:false,error:errors[step]});
   } finally {
     if (lock && lock.hasLock()) lock.releaseLock();
   }
+}
+function recordFullView(book,viewer,bookingId,musicianId) {
+  Sheets.Spreadsheets.batchUpdate({requests:[auditAppend(book,[
+    auditRow("Full record viewed",viewer,bookingId,musicianId)
+  ])]},book.getId());
 }
 // Run once in the editor as the existing web app owner. This sends no email.
 function authorizeContractEmail() {
@@ -422,7 +446,7 @@ function applyDefaultFormats(requests,sheetId,rows,formats,existing) {
     }
   });
 }
-function writeWorkbook(book,state,audit = [],extraRequests = []) {
+function writeWorkbook(book,state,audit = [],extraRequests = [],target) {
   const tables = rowsFor(state);
   let createdSheet = false;
   for (const name of ["Contracts","Booking members","Booking payments","Booking emails"]) {
@@ -474,7 +498,7 @@ function writeWorkbook(book,state,audit = [],extraRequests = []) {
   Sheets.Spreadsheets.batchUpdate({requests},book.getId());
   const bookingSheet=book.getSheetByName("Bookings");
   if ((state.bookings || []).length && bookingSheet && bookingSheet.getRange("A1").getValue()==="Dato") {
-    try { refreshBookingProjection(book,state); }
+    try { refreshBookingProjection(book,state,target); }
     catch (error) { console.warn("Booking projection will be retried."); }
   }
   maybeRefreshStagebookDashboard(book,state);
@@ -622,6 +646,19 @@ function bookingInputRow(row,modern) {
 }
 
 function sheetBookingMatches(book,state,id) {
+  return Boolean(matchingBookingRow(book,state,id));
+}
+
+function findBookingRows(sheet,id,column) {
+  const length = sheet.getLastRow();
+  if (length < 2) return [];
+  return sheet.getRange(2,column,length-1,1).getValues().reduce((rows,[value],index)=>{
+    if (String(value || "").trim()===id) rows.push(index+2);
+    return rows;
+  },[]);
+}
+
+function matchingBookingRow(book,state,id) {
   const booking = state.bookings?.find(item=>item.id===id);
   const sheet = book.getSheetByName("Bookings");
   if (!booking?.sourceSignature || booking.retentionArchived || booking.sourceError || !sheet || sheet.getLastRow()<2) return false;
@@ -630,11 +667,12 @@ function sheetBookingMatches(book,state,id) {
   const actual = sheet.getRange(1,1,1,headers.length).getValues()[0];
   if (actual.length!==headers.length || !actual.every((value,i)=>
     value===headers[i] || (modern && typeof value==="string" && value===BOOKING_OPERATIONS_HEADER_ALIASES[headers[i]]))) return false;
-  const rows = sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues()
-    .map(row=>bookingInputRow(row,modern)).filter(row=>String(row[8] || "").trim()===id);
-  if (rows.length!==1 || !["yes","no","true","false","cancelled"].includes(String(rows[0][7] || "No").trim().toLowerCase())) return false;
-  const signature = bookingSourceSignature(JSON.stringify(bookingInput(rows[0],book.getSpreadsheetTimeZone(),booking,modern)),modern);
-  return signature===bookingSourceSignature(booking.sourceSignature,modern);
+  const rows = findBookingRows(sheet,id,modern ? 23 : 9);
+  if (rows.length!==1) return false;
+  const input = bookingInputRow(sheet.getRange(rows[0],1,1,headers.length).getValues()[0],modern);
+  if (String(input[8] || "").trim()!==id || !["yes","no","true","false","cancelled"].includes(String(input[7] || "No").trim().toLowerCase())) return false;
+  const signature = bookingSourceSignature(JSON.stringify(bookingInput(input,book.getSpreadsheetTimeZone(),booking,modern)),modern);
+  return signature===bookingSourceSignature(booking.sourceSignature,modern) && {sheet,row:rows[0],id};
 }
 
 // Run once after deploying this version. Adds the booking sheet and email triggers.
@@ -685,8 +723,10 @@ function ensureBookingWorkflowColumns(sheet) {
 
 function appendStagebookBooking(book,sheet,data) {
   const id = data.requestId;
+  const rows = findBookingRows(sheet,id,23);
+  if (rows.length>1) throw Error("Duplicate Booking ID.");
+  if (rows.length===1) return {sheet,id,row:rows[0]};
   const last = sheet.getLastRow();
-  if (last>1 && sheet.getRange(2,23,last-1,1).getValues().some(row=>row[0]===id)) return;
   const row = Array(29 + BOOKING_WORKFLOW_HEADERS.length).fill("");
   const value = sheetValue(data.date,DATE_FORMAT,book.getSpreadsheetTimeZone());
   row[0] = value.numberValue; row[2] = data.act; row[3] = data.ticketPrice/100;
@@ -696,6 +736,7 @@ function appendStagebookBooking(book,sheet,data) {
   if (index>sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),index-sheet.getMaxRows());
   sheet.getRange(index,1,1,row.length).setValues([row]);
   sheet.getRange(index,1).setNumberFormat("dd/mm/yyyy");
+  return {sheet,id,row:index};
 }
 
 const BOOKING_OPERATIONS_HEADERS = ["Dato","Payment complete","Bandnavn","Billet pris","Entre  indtægt","Honorar  udgifter","Antal musikere","Antal Gæster","Døren udgør % betaling","Mail","Telefon","Ansvarlig Booker","Info sendt","PR Modtaget","Offentliggjort på Facebook","Offentliggjort på hjemmeside","Offentliggjort på Vinter Jazz","Offentliggjort på Instagram","Fee per musician DKK","Payment type","Payment due","Cancelled","Booking ID","Status","Registration link","Registration progress","Email status","Issue"];
@@ -889,8 +930,11 @@ function readStoredState(book) {
   const sheet = book.getSheetByName("_Stagebook");
   const length = sheet.getLastRow();
   if (length < 2) return null;
-  const encoded = sheet.getRange(2,1,length-1,1).getValues().map(row=>row[0]).join("");
-  return JSON.parse(Utilities.newBlob(Utilities.base64Decode(encoded)).getDataAsString("UTF-8"));
+  return decodeStoredState(sheet.getRange(2,1,length-1,1).getValues());
+}
+function decodeStoredState(rows) {
+  const encoded = rows.map(row=>row[0]).join("");
+  return encoded ? JSON.parse(Utilities.newBlob(Utilities.base64Decode(encoded)).getDataAsString("UTF-8")) : null;
 }
 function runBookingAutomation() {
   const lock = LockService.getScriptLock();
@@ -908,16 +952,20 @@ function runBookingAutomation() {
     throw Error("Stagebook booking automation failed.");
   } finally { lock.releaseLock(); }
 }
-function syncAndQueueBookingMail(book,state,props) {
+function syncAndQueueBookingMail(book,state,props,target) {
   const before = JSON.stringify([state.bookings,state.bookingMail]);
   const known = new Set((state.bookings || []).map(booking=>booking.id));
-  syncBookingRows(book,state,props,true);
+  syncBookingRows(book,state,props,true,target);
   queueBookingReminders(state,props);
   if (before!==JSON.stringify([state.bookings,state.bookingMail])) {
     const audit = (state.bookings || []).filter(b=>!known.has(b.id))
       .map(b=>auditRow("Booking created","admin",b.id));
-    writeBookingState(book,state,audit);
+    writeBookingState(book,state,audit,target);
   } else {
+    if (target) {
+      refreshBookingProjection(book,state,target);
+      return;
+    }
     // Attendance can become available on a new Copenhagen date without a booking edit.
     try { refreshStagebookDailyBookingActions(book,state,props); }
     catch (error) { console.warn("Stagebook next actions will be retried."); }
@@ -941,14 +989,15 @@ function bookingSourceSignature(value,modern) {
   try { const input = JSON.parse(value); delete input.paymentType; if (modern) delete input.expectedMembers; return JSON.stringify(input); }
   catch (error) { return value; }
 }
-function syncBookingRows(book,state,props,requireCurrentLayout = false) {
-  const sheet = ensureBookingSheet(book);
+function syncBookingRows(book,state,props,requireCurrentLayout = false,target) {
+  const sheet = target?.sheet || ensureBookingSheet(book);
   const modern = modernBookingSheet(sheet);
   state.bookings = state.bookings || [];
   state.bookingMail = state.bookingMail || [];
-  const length = sheet.getLastRow();
+  const first = target?.row || 2;
+  const count = target ? 1 : sheet.getLastRow()-1;
   const workflow = modern && bookingWorkflowEnabled(sheet);
-  const rows = length < 2 ? [] : sheet.getRange(2,1,length-1,workflow ? 29+BOOKING_WORKFLOW_HEADERS.length : modern ? 28 : BOOKING_HEADERS.length).getValues();
+  const rows = count < 1 ? [] : sheet.getRange(first,1,count,workflow ? 29+BOOKING_WORKFLOW_HEADERS.length : modern ? 28 : BOOKING_HEADERS.length).getValues();
   const zone = book.getSpreadsheetTimeZone();
   const seen = new Set();
   const occurrences = new Map();
@@ -956,7 +1005,9 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
     const id = String(bookingInputRow(row,modern)[8] || "").trim();
     if (id) occurrences.set(id,(occurrences.get(id) || 0)+1);
   }
+  if (target && !occurrences.has(target.id)) throw Error("The booking row moved. Retry the request.");
   rows.forEach((sourceRow,index) => {
+    const sheetRow = first+index;
     const row = bookingInputRow(sourceRow,modern);
     if (modern ? [row[0],row[1],row[2],row[8]].every(value=>value==="" || value===undefined) : row.slice(0,9).every(value => value === "")) return;
     let id = String(row[8] || "").trim();
@@ -990,15 +1041,15 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
     const feeChanged = !booking || booking.fee !== Math.round(feeDkk*100);
     if (issue) {
       if (booking) booking.sourceError = issue;
-      sheet.getRange(index+2,modern ? 28 : 14).setValue(issue);
-      sheet.getRange(index+2,modern ? 24 : 10).setValue("Booking sheet needs attention");
+      sheet.getRange(sheetRow,modern ? 28 : 14).setValue(issue);
+      sheet.getRange(sheetRow,modern ? 24 : 10).setValue("Booking sheet needs attention");
       return;
     }
     const input = bookingInput(row,zone,previous,modern);
     const sourceSignature = bookingSourceSignature(JSON.stringify(input),modern);
     if (!id) {
       id = Utilities.getUuid();
-      sheet.getRange(index+2,modern ? 23 : 9).setValue(id);
+      sheet.getRange(sheetRow,modern ? 23 : 9).setValue(id);
       seen.add(id);
     }
     if (!booking) {
@@ -1027,8 +1078,8 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
       }
     } else { booking.sourceError = undefined; booking.sourceSignature = sourceSignature; }
     if (booking.sourceError) {
-      sheet.getRange(index+2,modern ? 28 : 14).setValue(booking.sourceError);
-      sheet.getRange(index+2,modern ? 24 : 10).setValue("Booking sheet needs attention");
+      sheet.getRange(sheetRow,modern ? 28 : 14).setValue(booking.sourceError);
+      sheet.getRange(sheetRow,modern ? 24 : 10).setValue("Booking sheet needs attention");
       return;
     }
     if (modern) {
@@ -1059,27 +1110,28 @@ function syncBookingRows(book,state,props,requireCurrentLayout = false) {
     }
     if (feeChanged) queueBookerTariffWarning(state,booking,props);
     const warning = tariffWarning(booking.date,booking.fee);
-    if (workflow && typeof sheet.getSheetId === "function") sheet.getRange(index+2,19).setNote(warning);
+    if (workflow && typeof sheet.getSheetId === "function") sheet.getRange(sheetRow,19).setNote(warning);
     const methods = Array.from(new Set(booking.members.map(member => member.paymentType || booking.paymentType)));
-    sheet.getRange(index+2,modern ? 20 : 6).setValue(methods.length > 1 ? "Mixed" : methods[0] || "");
+    sheet.getRange(sheetRow,modern ? 20 : 6).setValue(methods.length > 1 ? "Mixed" : methods[0] || "");
     for (const mail of state.bookingMail) if (mail.bookingId===id && mail.status!=="sent" && !currentBookingMail(mail,booking)) mail.status="superseded";
     const status = sheetBookingContractStatus(state,booking);
-    sheet.getRange(index+2,modern ? 24 : 10,1,5).setValues([[status,url,booking.performance ? booking.members.length+" / "+booking.expectedMembers : booking.members.length+" registered · lineup pending",
+    sheet.getRange(sheetRow,modern ? 24 : 10,1,5).setValues([[status,url,booking.performance ? booking.members.length+" / "+booking.expectedMembers : booking.members.length+" registered · lineup pending",
       bookingEmailStatus(state,booking),booking.sourceError || ""]]);
   });
   if (modern) {
     ensureBookingActionColumns(sheet);
     ensureBookingScheduleColumns(sheet);
     ensureBookingPaymentDateColumn(sheet);
-    refreshBookingProjection(book,state);
+    if (!target) refreshBookingProjection(book,state);
   }
+  if (target) return;
   for (const booking of state.bookings) if (!seen.has(booking.id)) {
     booking.sourceError = "The booking row is missing. Restore it in the sheet, or restore it and set Cancelled to Yes.";
   }
 }
-function writeBookingState(book,state,audit) {
+function writeBookingState(book,state,audit,target) {
   state.revision++;
-  writeWorkbook(book,state,audit);
+  writeWorkbook(book,state,audit,[],target);
 }
 function sheetBookingContractStatus(state,b) {
   if (b.cancelled) return "Cancelled";
@@ -1271,26 +1323,31 @@ function refreshBookingEmailStatuses(book,state) {
   sheet.getRange(2,modern ? 27 : 13,values.length,1).setValues(values);
 }
 
-function refreshBookingProjection(book,state) {
-  const sheet=book.getSheetByName("Bookings");
+function refreshBookingProjection(book,state,target) {
+  const sheet=target?.sheet || book.getSheetByName("Bookings");
   if (!sheet || !modernBookingSheet(sheet) || sheet.getLastRow()<2) return;
   const workflow=bookingWorkflowEnabled(sheet);
   const actions=workflow && sheet.getMaxColumns() >= 45 &&
     sheet.getRange("AR1").getValue() === "Workflow status";
   const props = workflow ? PropertiesService.getScriptProperties() : undefined;
   const scheduleColumns=actions && sheet.getMaxColumns()>=51 && sheet.getRange("AT1").getValue()==="Genre";
-  const rows=sheet.getRange(2,1,sheet.getLastRow()-1,workflow ? 29+BOOKING_WORKFLOW_HEADERS.length : 28).getValues();
+  const first=target?.row || 2;
+  const rows=sheet.getRange(first,1,target ? 1 : sheet.getLastRow()-1,workflow ? 29+BOOKING_WORKFLOW_HEADERS.length : 28).getValues();
+  const bookings=new Map((state.bookings || []).map(booking=>[booking.id,booking]));
   rows.forEach((row,index)=>{
-    const booking=(state.bookings || []).find(b=>b.id===String(row[22]));
+    const sheetRow=first+index;
+    const id=String(row[22] || "").trim();
+    if (target && id!==target.id) return;
+    const booking=bookings.get(id);
     if (!booking) return;
     if (actions) {
-      writeBookingActionCells(sheet,index+2,state,booking,props);
+      writeBookingActionCells(sheet,sheetRow,state,booking,props);
     }
     if (scheduleColumns) {
       const p = booking.performance;
       const safe = text => String(text || "").startsWith("=") ? "'"+text : text || "";
       const time = value => value ? sheetValue(value,TIME_FORMAT,"").numberValue : "";
-      sheet.getRange(index+2,46,1,6).setValues([[
+      sheet.getRange(sheetRow,46,1,6).setValues([[
         safe(p?.genre), time(p?.getIn), p?.soundcheck || "", time(p?.soundcheckTime),
         time(p?.end), safe(p?.technicalNotes)
       ]]);
@@ -1301,9 +1358,9 @@ function refreshBookingProjection(book,state) {
     const entrance=row[4]==="" ? null : Number(row[4]);
     const ratio=entrance!==null && Number.isFinite(entrance) && total>0 ? entrance/total : "";
     const contact=(state.musicians || []).find(m=>m.email.toLowerCase()===booking.contactEmail.toLowerCase() && booking.members.some(member=>member.musicianId===m.id));
-    sheet.getRange(index+2,2).setValue(paid);
-    sheet.getRange(index+2,6,1,2).setValues([[total,booking.performance ? booking.expectedMembers : ""]]);
-    sheet.getRange(index+2,9).setValue(ratio);
+    sheet.getRange(sheetRow,2).setValue(paid);
+    sheet.getRange(sheetRow,6,1,2).setValues([[total,booking.performance ? booking.expectedMembers : ""]]);
+    sheet.getRange(sheetRow,9).setValue(ratio);
     const phone = String(booking.contactPhone || contact?.phone || "");
     if (workflow) {
       const tickets=row[31];
@@ -1319,12 +1376,12 @@ function refreshBookingProjection(book,state) {
         booking.confirmedAt ? "Confirmed by "+booking.confirmedBy : "Awaiting confirmation",
         text(booking.promotion?.bio),text(booking.promotion?.photoUrl),text(booking.promotion?.website)
       ];
-      sheet.getRange(index+2,33,1,projection.length).setValues([projection]);
+      sheet.getRange(sheetRow,33,1,projection.length).setValues([projection]);
     }
-    sheet.getRange(index+2,11).setValue(/^[+\d][\d()+ .-]*$/.test(phone) ? phone : "");
+    sheet.getRange(sheetRow,11).setValue(/^[+\d][\d()+ .-]*$/.test(phone) ? phone : "");
     if (!booking.sourceError) {
-      sheet.getRange(index+2,24).setValue(sheetBookingContractStatus(state,booking));
-      sheet.getRange(index+2,26).setValue(booking.performance ? booking.members.length+" / "+booking.expectedMembers : booking.members.length+" registered · lineup pending");
+      sheet.getRange(sheetRow,24).setValue(sheetBookingContractStatus(state,booking));
+      sheet.getRange(sheetRow,26).setValue(booking.performance ? booking.members.length+" / "+booking.expectedMembers : booking.members.length+" registered · lineup pending");
     }
   });
 }
@@ -1527,9 +1584,9 @@ function saveStagebookSidebarBooking(fields) {
   try {
     const state = readStoredState(book);
     if (!state?.auth) return {ok:false,message:"Stagebook setup is incomplete. Ask the venue administrator."};
-    appendStagebookBooking(book,sheet,data);
+    const target = appendStagebookBooking(book,sheet,data);
     SpreadsheetApp.flush();
-    syncAndQueueBookingMail(book,state,props);
+    syncAndQueueBookingMail(book,state,props,target);
     const booking = state.bookings?.find(item=>item.id===data.requestId);
     if (!booking || booking.sourceError)
       return {ok:false,message:"Save not confirmed. Check the Bookings row and retry in this same form."};
