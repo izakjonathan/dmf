@@ -94,7 +94,7 @@ export default function Bookings({
   const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool } | null>(null);
   const handledToolLink = useRef("");
   const toolReturn = useRef<HTMLElement | null>(null);
-  const [paymentSelection, setPaymentSelection] = useState("");
+  const [paymentSelection, setPaymentSelection] = useState(payments ? linkedBooking : "");
   const [reviewingPayments, setReviewingPayments] = useState(false);
   const paymentAccess = useRef(0);
   const desk = useRef<HTMLElement>(null);
@@ -114,14 +114,6 @@ export default function Bookings({
   function hideAccounts() {
     paymentAccess.current++;
     setAccounts({});
-  }
-  function closePayment() {
-    hideAccounts();
-    setPaymentSelection("");
-    requestAnimationFrame(() => {
-      if (paymentReturn.current?.isConnected) paymentReturn.current.focus();
-      else focusDesk("[data-payment-return]");
-    });
   }
   function changePaymentFilter(next: string) {
     hideAccounts();
@@ -409,10 +401,12 @@ export default function Bookings({
         a.booking.dueOn.localeCompare(b.booking.dueOn) ||
         a.booking.act.localeCompare(b.booking.act),
     );
-  const activePayment = paymentSelection
-    ? groups.find(({ booking }) => booking.id === paymentSelection)
-    : groups[0];
   const reviewOpen = reviewingPayments && selected.length > 0;
+
+  useEffect(() => {
+    if (!payments || !linkedBooking) return;
+    setPaymentSelection(linkedBooking);
+  }, [payments, linkedBooking]);
 
   function nextAction(booking: View) {
     const { action } = booking.workflow;
@@ -1311,12 +1305,7 @@ export default function Bookings({
           )}
         </>
       ) : (
-        <div
-          className="desk-layout payment-desk"
-          data-desk-open={Boolean(paymentSelection || reviewOpen)}
-          data-linked={Boolean(linkedBooking)}
-        >
-          <div className="desk-index">
+        <div className="payment-desk" data-desk-open={Boolean(paymentSelection || reviewOpen)}>
           <div className="payment-summary">
             <button
               type="button"
@@ -1344,30 +1333,125 @@ export default function Bookings({
                 onClick={() => changePaymentFilter(value)}>{label}</button>
             ))}
           </div>
-          <div className="payment-groups">
-            {groups.map(({ booking, rows }) => (
-              <button
-                type="button"
-                className="payment-booking-summary"
-                key={booking.id}
-                aria-current={activePayment?.booking.id === booking.id && !reviewOpen ? "true" : undefined}
-                onClick={(event) => {
-                  paymentReturn.current = event.currentTarget;
-                  hideAccounts();
-                  setReviewingPayments(false);
-                  setPaymentSelection(booking.id);
-                  focusDesk("[data-payment-heading]");
-                }}
-              >
-                <span className="payment-booking-label">
-                  <strong>{booking.act}</strong>
-                  <small>{rows.length === 1 ? "1 musician" : `${rows.length} musicians`} · Due <time dateTime={booking.dueOn}>{queueDateLabel(booking.dueOn)}</time></small>
-                </span>
-                <strong className="payment-booking-amount">{money(rows.reduce((sum, row) => sum + row.member.amount, 0))}</strong>
-                <WorkspaceIcon name="arrow" />
-              </button>
-            ))}
-          </div>
+          <ul className="payment-groups">
+            {groups.map(({ booking, rows }) => {
+              const expanded = paymentSelection === booking.id;
+              const dated = /^\d{4}-\d{2}-\d{2}$/.test(booking.dueOn) &&
+                Number.isFinite(Date.parse(booking.dueOn + "T00:00:00Z"));
+              return <li key={booking.id}>
+                <details className="calendar-day payment-booking" data-dated={dated} open={expanded}>
+                  <summary className="calendar-day-title payment-booking-summary" onClick={(event) => {
+                    event.preventDefault();
+                    paymentReturn.current = event.currentTarget;
+                    hideAccounts();
+                    setReviewingPayments(false);
+                    setPaymentSelection(expanded ? "" : booking.id);
+                  }}>
+                    <DayCardContent date={booking.dueOn} title={booking.act} due
+                      meta={(rows.length === 1 ? "1 musician" : `${rows.length} musicians`) +
+                        (!dated ? " · Due date pending" : "")}
+                      aside={<strong className="payment-booking-amount">{money(rows.reduce((sum, row) => sum + row.member.amount, 0))}</strong>} />
+                  </summary>
+                  {expanded && <section className="payment-record" aria-label={`Payout details for ${booking.act}`}>
+                    <div className="payment-booking-content">
+                      <div className="row">
+                        <button
+                          className="action-quiet"
+                          disabled={busy}
+                          onClick={(event) => {
+                            if (accounts[booking.id]) hideAccounts();
+                            else void showAccounts(booking.id, event.currentTarget.closest(".payment-record"));
+                          }}
+                        >
+                          {accounts[booking.id]
+                            ? "Hide payment details"
+                            : "Show payment details"}
+                        </button>
+                        {rows.some(
+                          (row) => row.member.status === "Ready to pay",
+                        ) && (
+                          <button
+                            className="action-quiet"
+                            disabled={busy}
+                            onClick={() =>
+                              setSelected((current) => [
+                                ...new Set([
+                                  ...current,
+                                  ...rows
+                                    .filter(
+                                      (row) => row.member.status === "Ready to pay",
+                                    )
+                                    .map((row) => row.key),
+                                ]),
+                              ])
+                            }
+                          >
+                            Select ready musicians
+                          </button>
+                        )}
+                      </div>
+                      {rows.map(({ member, key }) => (
+                        <article className="payment-person" key={key}>
+                          <div className="section-title">
+                            {member.status === "Ready to pay" ? (
+                              <label className="check">
+                                <input
+                                  type="checkbox"
+                                  disabled={busy}
+                                  checked={selected.includes(key)}
+                                  onChange={(e) =>
+                                    setSelected((current) =>
+                                      e.target.checked
+                                        ? [...current, key]
+                                        : current.filter((v) => v !== key),
+                                    )
+                                  }
+                                />
+                                <strong>{member.name}</strong>
+                              </label>
+                            ) : (
+                              <strong>{member.name}</strong>
+                            )}
+                            <strong>
+                              {member.amount
+                                ? money(member.amount)
+                                : "Fee to confirm"}
+                            </strong>
+                          </div>
+                          <p className="payment-person-meta">
+                            {member.status}
+                            {member.paymentType ? " · " + member.paymentType : ""}
+                            {booking.dueOn < today() &&
+                              ![
+                                "Paid",
+                                "Cancelled",
+                                "Artist absent",
+                                "Exception resolved",
+                              ].includes(member.status) &&
+                              " · Overdue"}
+                          </p>
+                          {accounts[booking.id]
+                            ?.filter((a) => a.memberId === member.id)
+                            .map((account) => (
+                              <div
+                                className="booking-account"
+                                key={account.memberId}
+                              >
+                                <PaymentDetails
+                                  method={member.paymentType}
+                                  account={account}
+                                  bookingId={booking.id}
+                                />
+                              </div>
+                            ))}
+                        </article>
+                      ))}
+                    </div>
+                  </section>}
+                </details>
+              </li>;
+            })}
+          </ul>
           {!filtered.length && !showUnregistered && (
             <p className="payment-empty">
               {filter === "Ready to pay"
@@ -1406,130 +1490,14 @@ export default function Bookings({
               </ul>
             </details>
           )}
-          </div>
-          <div className="desk-detail">
-            {paymentSelection && !linkedBooking && !reviewOpen && (
-              <button type="button" className="link desk-back" onClick={closePayment}>
-                <span aria-hidden="true">←</span> Payment queue
-              </button>
-            )}
-            {reviewOpen && (
-              <button type="button" className="link desk-back" onClick={() => {
-                setReviewingPayments(false);
-                focusDesk("[data-payment-heading], [data-payment-review], [data-payment-return]");
-              }}>
-                <span aria-hidden="true">←</span> Back to payments
-              </button>
-            )}
-            {!reviewOpen && (activePayment ? (({ booking, rows }) => (
-              <section className="payment-record" key={booking.id}>
-                <header className="payout-masthead">
-                  <p className="press-label">Payout details · Due {queueDateLabel(booking.dueOn)}</p>
-                  <h2 className="desk-record-title" data-payment-heading tabIndex={-1}>{booking.act}</h2>
-                </header>
-                <div className="payment-booking-content">
-                  <div className="row">
-                    <button
-                      className="action-quiet"
-                      disabled={busy}
-                      onClick={(event) => {
-                        if (accounts[booking.id]) hideAccounts();
-                        else void showAccounts(booking.id, event.currentTarget.closest(".payment-record"));
-                      }}
-                    >
-                      {accounts[booking.id]
-                        ? "Hide payment details"
-                        : "Show payment details"}
-                    </button>
-                    {rows.some(
-                      (row) => row.member.status === "Ready to pay",
-                    ) && (
-                      <button
-                        className="action-quiet"
-                        disabled={busy}
-                        onClick={() =>
-                          setSelected((current) => [
-                            ...new Set([
-                              ...current,
-                              ...rows
-                                .filter(
-                                  (row) => row.member.status === "Ready to pay",
-                                )
-                                .map((row) => row.key),
-                            ]),
-                          ])
-                        }
-                      >
-                        Select ready musicians
-                      </button>
-                    )}
-                  </div>
-                  {rows.map(({ member, key }) => (
-                    <article className="payment-person" key={key}>
-                      <div className="section-title">
-                        {member.status === "Ready to pay" ? (
-                          <label className="check">
-                            <input
-                              type="checkbox"
-                              disabled={busy}
-                              checked={selected.includes(key)}
-                              onChange={(e) =>
-                                setSelected((current) =>
-                                  e.target.checked
-                                    ? [...current, key]
-                                    : current.filter((v) => v !== key),
-                                )
-                              }
-                            />
-                            <strong>{member.name}</strong>
-                          </label>
-                        ) : (
-                          <strong>{member.name}</strong>
-                        )}
-                        <strong>
-                          {member.amount
-                            ? money(member.amount)
-                            : "Fee to confirm"}
-                        </strong>
-                      </div>
-                      <p className="payment-person-meta">
-                        {member.status}
-                        {member.paymentType ? " · " + member.paymentType : ""}
-                        {booking.dueOn < today() &&
-                          ![
-                            "Paid",
-                            "Cancelled",
-                            "Artist absent",
-                            "Exception resolved",
-                          ].includes(member.status) &&
-                          " · Overdue"}
-                      </p>
-                      {accounts[booking.id]
-                        ?.filter((a) => a.memberId === member.id)
-                        .map((account) => (
-                          <div
-                            className="booking-account"
-                            key={account.memberId}
-                          >
-                            <PaymentDetails
-                              method={member.paymentType}
-                              account={account}
-                              bookingId={booking.id}
-                            />
-                          </div>
-                        ))}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ))(activePayment) : (
-              <div className="desk-placeholder">
-                <p className="press-label">Payout details</p>
-                <h2>No payouts in this view</h2>
-                <p>Payments appear here when the booking has registered musicians.</p>
-              </div>
-            ))}
-          {reviewOpen && selected.length > 0 && (
+          {reviewOpen && (
+            <>
+            <button type="button" className="link payment-review-back" onClick={() => {
+              setReviewingPayments(false);
+              focusDesk("[data-payment-review], [data-payment-return]", paymentReturn.current);
+            }}>
+              <span aria-hidden="true">←</span> Back to payments
+            </button>
             <form
               id="selected-payment-review"
               className="panel payment-confirm"
@@ -1601,16 +1569,16 @@ export default function Bookings({
                   onClick={() => {
                     setSelected([]);
                     setReviewingPayments(false);
-                    if (activePayment) focusDesk("[data-payment-heading]");
-                    else closePayment();
+                    if (paymentReturn.current?.isConnected) paymentReturn.current.focus({ preventScroll: true });
+                    else focusDesk("[data-payment-return]");
                   }}
                 >
                   Clear selection
                 </button>
               </div>
             </form>
+            </>
           )}
-          </div>
           {!reviewOpen && selected.length > 0 && (
             <div className="payment-desk-footer">
               <button type="button" className="payment-review-link action-primary" data-payment-review onClick={() => {

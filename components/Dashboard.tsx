@@ -29,6 +29,7 @@ import { deskUrl, useWorkspace } from "./useWorkspace";
 import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
+import { DayCardContent } from "./DayCard";
 import TaxReporting from "./TaxReporting";
 import { ViewportTheme } from "./ViewportTheme";
 import { ThemeStudio } from "./ThemeStudio";
@@ -1036,6 +1037,30 @@ function Payments({
   onVoid?: (payment: Payment) => void;
 }) {
   if (!rows.length) return <p>No payments recorded.</p>;
+  if (onVoid) return (
+    <ul className="payment-groups payment-history-cards">
+      {rows.map((payment) => (
+        <li key={payment.id}>
+          <details className="calendar-day payment-booking">
+            <summary className="calendar-day-title payment-booking-summary">
+              <DayCardContent date={payment.paidOn} title={payment.name}
+                meta={payment.voidReason ? "Voided" : payment.kind === "Refund" ? "Refund" : payment.band || "Payment"}
+                aside={<strong className={payment.voidReason ? "payment-booking-amount void-amount" : "payment-booking-amount"}>
+                  {money(payment.voidReason ? payment.amount : net(payment))}
+                </strong>} />
+            </summary>
+            <div className="payment-record payment-history-record">
+              {payment.band && <p><strong>Band:</strong> {payment.band}</p>}
+              {payment.reference && <p><strong>Reference:</strong> {payment.reference}</p>}
+              {payment.voidReason ? <p><strong>Void reason:</strong> {payment.voidReason}</p>
+                : <button type="button" className="action-danger-quiet" onClick={() => onVoid(payment)}
+                    aria-label={"Void payment for " + payment.name}>Void payment</button>}
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <ul className="payment-list">
       {rows.map((payment) => (
@@ -1043,9 +1068,8 @@ function Payments({
           <div>
             <strong>{payment.name}</strong>
             {payment.band && <small>{payment.band}</small>}
-            {onVoid && payment.reference && <small>{payment.reference}</small>}
             {payment.voidReason && (
-              <small>Voided{onVoid ? " · " + payment.voidReason : ""}</small>
+              <small>Voided</small>
             )}
             {!payment.voidReason && payment.kind === "Refund" && (
               <small>Refund</small>
@@ -1058,15 +1082,6 @@ function Payments({
             <time dateTime={payment.paidOn}>
               {paymentDate.format(new Date(payment.paidOn + "T12:00:00Z"))}
             </time>
-            {onVoid && !payment.voidReason && (
-              <button
-                className="action-danger-quiet"
-                onClick={() => onVoid(payment)}
-                aria-label={"Void payment for " + payment.name}
-              >
-                Void
-              </button>
-            )}
           </div>
         </li>
       ))}

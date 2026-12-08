@@ -5,7 +5,7 @@ const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC"
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 
 export function DayCardContent({
-  date, title, meta, pending, due, link,
+  date, title, meta, pending, due, link, aside,
 }: {
   date: string;
   title: ReactNode;
@@ -13,6 +13,7 @@ export function DayCardContent({
   pending?: boolean;
   due?: boolean;
   link?: boolean;
+  aside?: ReactNode;
 }) {
   const value = new Date(date + "T00:00:00Z");
   const valid = date && Number.isFinite(value.getTime()) && value.toISOString().slice(0, 10) === date;
@@ -28,6 +29,7 @@ export function DayCardContent({
         {meta && <span className="calendar-day-meta">{meta}</span>}
       </span>
       {pending && <span className="calendar-date-pending">Times pending</span>}
+      {aside}
       <span className="calendar-disclosure" aria-hidden="true">
         <span className={"calendar-chevron" + (link ? " day-card-forward" : "")} />
       </span>

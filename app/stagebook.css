@@ -277,12 +277,6 @@
   @media (max-width: 599px) {
     .report-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (min-width: 900px) {
-    .workspace-shell .payment-desk[data-desk-open="true"] .payment-summary {
-      background: var(--paper); color: var(--card-ink);
-    }
-    .workspace-shell .payment-desk[data-desk-open="true"] .payment-ready-filter:focus-visible { outline-color: var(--card-ink); }
-  }
 }
 
 /* Destination stays in the dock; the first thing on screen is the work. */
@@ -421,9 +415,6 @@
   .registration-intro .gate-inner header { margin-block-end: 8px; }
   .registration-intro .brand { min-height: 34px; }
   .night-shift .night-brand { margin-block-end: 10px; }
-  @media (max-width: 899px) {
-    .payments-page:has(.payment-desk[data-desk-open="true"]) > .payment-screen-switch { display: none; }
-  }
   @media (min-width: 760px) {
     .contract-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
@@ -461,4 +452,77 @@
   }
   .compact-sign-in .brand .stage-mark, .night-shift .night-brand .stage-mark { width: 18px; height: 18px; }
   .workspace-shell .payment-filter-strip > button { font-size: clamp(10px, 3vw, 12px); }
+}
+
+/* Payments uses the same compact disclosure stack as Calendar and Bookings. */
+@media screen {
+  .workspace-shell .main:has(.payment-desk) {
+    width: min(100%, calc(940px + 2 * var(--running-gutter)));
+  }
+  .workspace-shell .screen-switch.contract-screen-switch {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+  .workspace-shell .contract-screen-switch > button { padding-inline: 5px; }
+  .workspace-shell .payment-groups {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: 9px;
+  }
+  .workspace-shell .payment-groups .payment-booking {
+    --calendar-lime: var(--show-lime);
+    --calendar-display: var(--show-display);
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .workspace-shell .payment-groups .payment-booking-summary {
+    background: var(--show-dark);
+    min-height: 72px;
+    border-radius: 24px;
+    padding-inline: clamp(11px, 4vw, 18px);
+    align-items: center;
+  }
+  .workspace-shell .payment-groups .payment-booking-summary:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+  .workspace-shell .payment-booking-summary .calendar-day-copy { width: 100%; }
+  .workspace-shell .payment-booking-summary .payment-booking-amount {
+    justify-self: end;
+    font: 700 clamp(12px, 3.1vw, 16px)/1.2 var(--sans);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    max-width: 22vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .workspace-shell .payment-groups .payment-record {
+    margin-top: 6px;
+    padding: clamp(10px, 3vw, 16px);
+    border-radius: 20px;
+    background: var(--show-dark);
+    color: var(--show-dark-ink);
+  }
+  .workspace-shell .payment-desk .payment-person {
+    background: var(--show-dark-raised);
+    margin-block-end: 0;
+  }
+  .workspace-shell .payment-booking-content {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+  }
+  .workspace-shell .payment-booking-content > .row { margin: 0; }
+  .workspace-shell .payment-person .section-title > strong:last-child { white-space: normal; }
+  .workspace-shell .payment-person label.check { min-height: 44px; align-items: center; }
+  .workspace-shell .payment-history-record { overflow-wrap: anywhere; }
+  .workspace-shell .payment-history-record p + p { margin-top: 3px; }
+  .workspace-shell .payment-review-back { min-height: 44px; margin-block-start: 9px; }
+  .workspace-shell .payment-confirm { margin-block-start: 5px; }
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-shell .payment-groups .payment-booking-summary:hover { background: var(--show-dark-raised); }
+  }
 }
