@@ -597,7 +597,8 @@ export default function Dashboard() {
             </div>
           )}
           {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} />}
-          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} />}
+          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
+            onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>

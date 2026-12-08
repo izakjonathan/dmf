@@ -15,6 +15,7 @@ import {
   type BookingMail,
 } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
+import { BookingRecord } from "./BookingRecord";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
@@ -25,9 +26,10 @@ import {
   bookingMailStatus,
   mailIssueText,
   bookingInvitationProgress,
+  venueNextStep,
   workbenchGroups,
 } from "@/lib/workflow-copy";
-import { money, tariffWarning, today } from "@/lib/model";
+import { date, money, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { workspacePath } from "@/lib/workspace-location";
 function bookingDate(date: string) {
@@ -68,6 +70,8 @@ export default function Bookings({
   snapshot,
   accept,
   refresh,
+  onViewContract,
+  viewingContract = false,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -75,6 +79,8 @@ export default function Bookings({
   snapshot: WorkspaceView & { checkedAt: number };
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
+  onViewContract?: (id: string) => void;
+  viewingContract?: boolean;
 }) {
   const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
@@ -90,7 +96,7 @@ export default function Bookings({
   const [filter, setFilter] = useState(
     linkedBooking && payments ? "Ready to pay" : "Pending",
   );
-  const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool } | null>(null);
+  const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool; exceptionId?: string } | null>(null);
   const handledToolLink = useRef("");
   const toolReturn = useRef<HTMLElement | null>(null);
   const [paymentSelection, setPaymentSelection] = useState(payments ? linkedBooking : "");
@@ -186,11 +192,11 @@ export default function Bookings({
     return () => window.removeEventListener("hashchange", openFromLink);
   }, [linkedBooking, linkedRecord, payments, contracts]);
 
-  function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement) {
+  function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement, exceptionId?: string) {
     toolReturn.current = trigger;
     setError("");
     setNotice("");
-    setBookingTool({ id, tool });
+    setBookingTool({ id, tool, exceptionId });
   }
   function closeBookingTool(pointer: boolean) {
     const trigger = toolReturn.current ?? document.getElementById("booking-details");
@@ -381,36 +387,23 @@ export default function Bookings({
     setPaymentSelection(linkedBooking);
   }, [payments, linkedBooking]);
 
-  function nextAction(booking: View) {
+  function nextAction(booking: View, focused = false) {
     const { action } = booking.workflow;
-    if (action === "sign")
-      return (
-        <a className="button action-primary" href={bookingDestination(booking.id, action)}>
-          {bookingActionLabels[action]}
-        </a>
-      );
-    if (action === "pay")
-      return (
-        <a className="button action-primary" href={bookingDestination(booking.id, action)}>
-          {bookingActionLabels[action]}
-        </a>
-      );
     if (action === "issue")
       return (
-        <button
-          className="action-primary"
-          disabled={busy}
-          onClick={() => void act("issueContracts", booking.id)}
-        >
-          {bookingActionLabels[action]}
+        <button type="button" className="action-primary" disabled={busy}
+          onClick={() => void act("issueContracts", booking.id)}>
+          {bookingActionLabels.issue}
         </button>
       );
-    if (action === "confirm")
-      return (
-        <a className="button secondary" href={bookingDestination(booking.id, "confirm")}>
-          Open in Calendar
-        </a>
-      );
+    if (action === "confirm" || action === "pay" || action === "sign") {
+      let label: string = bookingActionLabels[action];
+      if (action === "confirm" && !focused) label = "Open in Calendar";
+      if (action === "pay" && focused) label = "Open payment queue";
+      if (action === "sign" && focused && booking.artistFirst && !booking.companyFirst) label = "Review and countersign";
+      return <a className={"button " + (action === "confirm" && !focused ? "secondary" : "action-primary")}
+        href={bookingDestination(booking.id, action)}>{label}</a>;
+    }
     return null;
   }
 
@@ -420,31 +413,73 @@ export default function Bookings({
     event.preventDefault();
     return Object.fromEntries(new FormData(event.currentTarget));
   }
-  function renderAct(booking: View) {
+  function renderBookingTools(booking: View) {
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     return (
+      <div className="booking-act-tools" role="group" aria-label={"Booking tools for " + booking.act}>
+        {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== "correction" || canCorrect).map((key) => (
+          <button key={key} type="button" className="booking-tool-button" aria-haspopup="dialog"
+            id={key === "details" && focusBooking === booking.id ? "booking-details" : undefined}
+            onBlur={(event) => clearPointerReturn(event.currentTarget)}
+            onKeyDown={(event) => clearPointerReturn(event.currentTarget)}
+            onClick={(event) => openBookingTool(booking.id, key, event.currentTarget)}>
+            {bookingToolLabels[key]}
+            {key === "email" && booking.mail.some(needsEmailAttention) && <>
+              <span className="booking-mail-marker" aria-hidden="true" />
+              <span className="sr-only"> (needs attention)</span>
+            </>}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  function renderAct(booking: View) {
+    return (
       <article className="booking-act booking-act-card performance-record">
-        <PerformanceOverview booking={booking} titleAs={singleBookingLink ? "h1" : "h3"} />
-        <div className="booking-act-tools" role="group" aria-label={"Booking tools for " + booking.act}>
-          {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== "correction" || canCorrect).map((key) => (
-            <button key={key} type="button" className="booking-tool-button" aria-haspopup="dialog"
-              id={key === "details" && focusBooking === booking.id ? "booking-details" : undefined}
-              onBlur={(event) => clearPointerReturn(event.currentTarget)}
-              onKeyDown={(event) => clearPointerReturn(event.currentTarget)}
-              onClick={(event) => openBookingTool(booking.id, key, event.currentTarget)}>
-              {bookingToolLabels[key]}
-              {key === "email" && booking.mail.some(needsEmailAttention) && <>
-                <span className="booking-mail-marker" aria-hidden="true" />
-                <span className="sr-only"> (needs attention)</span>
-              </>}
-            </button>
-          ))}
-        </div>
+        <PerformanceOverview booking={booking} titleAs="h3" />
+        {renderBookingTools(booking)}
       </article>
     );
   }
 
-  function renderBookingDialog(booking: View, tool: BookingTool) {
+  function renderFocusedBooking(booking: View) {
+    const { action, label, reason } = booking.workflow;
+    const exception = action === "details" ? booking.members.find((member) => canResolveMember(booking, member)) : undefined;
+    const emailIssue = action === "details" && !booking.sourceError && !exception &&
+      !booking.members.some((member) => signingTask(booking, member) === "reissue") &&
+      booking.mail.some((mail) =>
+        ["invitation", "contract", "receipt"].includes(mail.kind) &&
+        !(booking.registrationExpired && mail.registration) && needsEmailAttention(mail) &&
+        reason === (mail.error || `Check ${mail.kind} delivery.`),
+      );
+    const hint = venueNextStep(booking);
+    const workflowText = exception ? "Review the musician’s attendance and record how their fee was handled."
+      : action === "details" ? mailIssueText(reason) ?? hint?.detail ?? null
+      : action === "none" && hint && hint.title !== label ? `${hint.title}. ${hint.detail}`
+      : hint?.detail ?? null;
+    const paidPayments = new Map(snapshot.workspace.payments.filter((payment) =>
+      payment.kind === "Payment" && !payment.voidReason && date.safeParse(payment.paidOn).success,
+    ).map((payment) => [payment.id, payment.paidOn]));
+    const paidDates = new Map(booking.members.flatMap((member) => {
+      const paidOn = member.paymentId && paidPayments.get(member.paymentId);
+      return paidOn && member.status === "Paid" ? [[member.id, paidOn] as const] : [];
+    }));
+    const signedContracts = new Set(snapshot.workspace.contracts.filter((contract) => contract.finalized).map((contract) => contract.id));
+    const primary = action === "details" ? (
+      <button type="button" className="action-primary" aria-haspopup="dialog"
+        onClick={(event) => openBookingTool(booking.id, emailIssue ? "email" : "details", event.currentTarget, exception?.id)}>
+        {exception ? "Review attendance exception" : emailIssue ? "Check email status" : bookingActionLabels.details}
+      </button>
+    ) : nextAction(booking, true);
+
+    return <BookingRecord booking={booking} workflowText={workflowText} primary={primary} tools={renderBookingTools(booking)}
+      paidDates={paidDates} signedContracts={signedContracts} onViewContract={onViewContract} contractBusy={viewingContract}
+      canReviewException={(member) => canResolveMember(booking, member)} primaryExceptionId={exception?.id}
+      onReviewException={(member, trigger) => openBookingTool(booking.id, "details", trigger, member.id)} />;
+  }
+
+  function renderBookingDialog(booking: View, tool: BookingTool, exceptionId?: string) {
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const action = nextAction(booking);
@@ -488,7 +523,7 @@ export default function Bookings({
                 {member.signatureStatus === "Expired" ? "Signing link expired" : "Signing link revoked"}
               </p>}
               {canResolveMember(booking, member) && (
-                <details className="booking-form quiet-disclosure">
+                <details className="booking-form quiet-disclosure" open={exceptionId === member.id || undefined}>
                   <summary>
                     Resolve performance exception
                   </summary>
@@ -1151,10 +1186,11 @@ export default function Bookings({
               ))}
             </div>
           )}
-          {datesVisible && (viewDate || linkedRecord) && (
+          {singleBookingLink && linkedRecord && renderFocusedBooking(linkedRecord)}
+          {!focusBooking && datesVisible && viewDate && (
             <>
               <section className="booking-day-card is-expanded">
-                {!focusBooking && selectedDay && <div className="calendar-day">
+                {selectedDay && <div className="calendar-day">
                   <button type="button" className="calendar-day-title" aria-expanded={true} data-booking-day={selectedDay.date}
                     onClick={() => {
                       chooseDate("");
@@ -1164,13 +1200,11 @@ export default function Bookings({
                   </button>
                 </div>}
                 <div className="booking-day-body">
-                      {dated.map((booking) => focusBooking ? (
-                        <div key={booking.id}>{renderAct(booking)}</div>
-                      ) : (
-                        <BookingActDisclosure key={booking.id} booking={booking} meta={booking.workflow.label}>
-                          {renderAct(booking)}
-                        </BookingActDisclosure>
-                      ))}
+                  {dated.map((booking) => (
+                    <BookingActDisclosure key={booking.id} booking={booking} meta={booking.workflow.label}>
+                      {renderAct(booking)}
+                    </BookingActDisclosure>
+                  ))}
                 </div>
               </section>
             </>
@@ -1416,7 +1450,7 @@ export default function Bookings({
           )}
         </div>
       )}
-      {activeBookingTool && toolBooking && renderBookingDialog(toolBooking, activeBookingTool.tool)}
+      {activeBookingTool && toolBooking && renderBookingDialog(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
     </section>
   );
 }
@@ -1516,7 +1550,7 @@ function needsEmailAttention(mail: View["mail"][number]) {
 type BookingMember = View["members"][number];
 
 function canResolveMember(booking: View, member: BookingMember) {
-  return !booking.cancelled && !booking.sourceError && booking.artistFirst &&
+  return !booking.cancelled && !booking.sourceError && Boolean(booking.artistFirst) &&
     !member.exceptionResolution && !member.paymentId &&
     (member.attendance === "absent" || member.attendance === "issue");
 }

@@ -172,3 +172,159 @@
   }
   .bookings-screen[data-desk-open="true"] .desk-detail .booking-day-card { padding: 0; }
 }
+
+.bookings-screen[data-record-link] .booking-record-page {
+  display: grid;
+  gap: var(--tile-gap);
+  min-width: 0;
+  padding: 0;
+}
+.bookings-screen[data-record-link] .booking-record-page > .booking-act-poster {
+  padding: clamp(18px, 4vw, 32px);
+}
+.bookings-screen[data-record-link] .booking-record-page > .booking-act-poster h1 {
+  max-width: 30ch;
+  font-size: clamp(32px, 7.5vw, 64px);
+}
+.bookings-screen[data-record-link] .booking-record-page > .booking-act-poster h1[data-name-size="long"] {
+  font-size: clamp(28px, 7vw, 52px);
+}
+.booking-record-grid {
+  display: grid;
+  min-width: 0;
+  gap: var(--tile-gap);
+}
+.booking-record-grid > section,
+.booking-record-lineup {
+  min-width: 0;
+  padding: var(--tile-pad);
+  border: 1px solid var(--rule);
+  border-radius: var(--tile-radius);
+  background: var(--show-dark-raised);
+}
+.booking-record-grid h2,
+.booking-record-lineup h2 {
+  margin: 0;
+  font: 680 1.05rem/1.3 var(--sans);
+  color: var(--ink);
+}
+.booking-record-grid .booking-record-status {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: clamp(1.25rem, 3.2vw, 1.65rem);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.booking-record-status::before {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-color, var(--muted));
+  content: "";
+}
+.booking-record-grid .booking-record-workflow {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 10px;
+  border-inline-start: 3px solid var(--state-color, var(--rule));
+}
+.booking-record-workflow:is([data-state="confirm"], [data-state="sign"], [data-state="issue"]) { --state-color: var(--accent); }
+.booking-record-workflow[data-state="details"] { --state-color: var(--warning); }
+.booking-record-workflow:is([data-state="pay"], [data-complete]) { --state-color: var(--success); }
+.booking-record-workflow p,
+.booking-record-lineup > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.booking-record-workflow p.booking-record-paid-date { color: var(--ink); }
+.booking-record-workflow > .action-primary {
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0 0;
+  white-space: normal;
+  text-align: center;
+}
+.booking-record-facts,
+.booking-record-member-states {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 16px;
+  margin: 12px 0 0;
+}
+.booking-record-facts dt,
+.booking-record-member-states dt {
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.35;
+}
+.booking-record-facts dd,
+.booking-record-member-states dd {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 640;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.booking-record-facts small,
+.booking-record-member-states small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 500;
+}
+.booking-record-notes {
+  margin-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.booking-record-notes summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--ink);
+  font-size: .875rem;
+  cursor: pointer;
+}
+.booking-record-notes .booking-record-facts { margin-top: 0; }
+.booking-record-members {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.booking-record-members > li {
+  padding-block: 12px;
+  border-top: 1px solid var(--rule);
+}
+.booking-record-members > li:last-child { padding-bottom: 0; }
+.booking-record-members h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 650 .95rem/1.35 var(--sans);
+  overflow-wrap: anywhere;
+}
+.booking-record-member-states { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.booking-record-member-states dd[data-paid] { color: var(--success); }
+.booking-record-members .action-quiet { min-height: 44px; margin-top: 6px; }
+.booking-record-page .booking-act-tools { margin-top: 0; }
+@media (min-width: 768px) {
+  .booking-record-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .booking-record-schedule { grid-area: 1 / 1; }
+  .booking-record-workflow { grid-area: 1 / 2; }
+  .booking-record-members > li {
+    display: grid;
+    grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+    align-items: start;
+    gap: 0 16px;
+  }
+  .booking-record-member-states { margin: 0; }
+  .booking-record-members .action-quiet { grid-column: 2; justify-self: start; }
+}

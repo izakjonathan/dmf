@@ -8,23 +8,27 @@ const dateHeading = new Intl.DateTimeFormat("en-GB", {
 export function PerformanceOverview({
   booking,
   titleAs: Heading,
+  showTime = true,
 }: {
   booking: CalendarBooking;
   titleAs: "h1" | "h2" | "h3";
+  showTime?: boolean;
 }) {
   const date = new Date(booking.date + "T00:00:00Z");
   const validDate = Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === booking.date;
-  const { start, end } = booking.performance ?? {};
   return (
     <header className="performance-heading show-poster booking-act-poster">
       {validDate ? <time dateTime={booking.date}>{dateHeading.format(date)}</time>
         : <p className="running-kicker">Date pending</p>}
       <Heading data-booking-heading data-name-size={showNameSize(booking.act)} tabIndex={-1}>{booking.act}</Heading>
-      <p className="booking-act-time">
-        {start && end ? <><span><time>{start}</time>–<time>{end}</time></span>{end < start && <small>next day</small>}</>
-          : start ? <>From <time>{start}</time></>
-          : end ? <>Until <time>{end}</time></> : "Time pending"}
-      </p>
+      {showTime && <p className="booking-act-time"><PerformanceTime performance={booking.performance} /></p>}
     </header>
   );
+}
+
+export function PerformanceTime({ performance }: { performance: CalendarBooking["performance"] }) {
+  const { start, end } = performance ?? {};
+  return start && end ? <><span><time>{start}</time>–<time>{end}</time></span>{end < start && <small>next day</small>}</>
+    : start ? <>From <time>{start}</time></>
+    : end ? <>Until <time>{end}</time></> : "Time pending";
 }
