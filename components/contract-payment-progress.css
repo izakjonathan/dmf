@@ -1,0 +1,76 @@
+.contract-card.workflow-contract-card {
+  display: grid;
+  align-items: start;
+  gap: 0.55rem;
+}
+.workflow-contract-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.65rem;
+}
+.workflow-contract-heading time,
+.workflow-contract-status,
+.workflow-contract-members li > span,
+.workflow-payment-split p {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.workflow-contract-status,
+.workflow-card-blocker {
+  margin: 0.2rem 0 0;
+}
+.workflow-card-blocker {
+  font-weight: 650;
+}
+.workflow-card-blocker[data-attention] {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.15em;
+}
+.workflow-contract-members > summary {
+  cursor: pointer;
+  min-height: 36px;
+  align-content: center;
+}
+.workflow-contract-members > ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.workflow-contract-members li,
+.workflow-payment-split dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.6rem;
+}
+.workflow-contract-members li {
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--rule);
+}
+.workflow-contract-members p {
+  margin: 0.2rem 0;
+}
+.workflow-payment-split {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+}
+.workflow-payment-split dl,
+.workflow-payment-split p,
+.workflow-payment-split dd {
+  margin: 0;
+}
+.workflow-payment-split dl > div + div {
+  margin-block-start: 0.22rem;
+}
+.workflow-payment-split dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.payment-booking-content > .workflow-card-blocker {
+  margin: 0 0 0.55rem;
+}

@@ -1,0 +1,39 @@
+@media screen {
+  .workspace-shell .bookings-screen .booking-queue-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-block-start: 8px;
+    padding: 8px 10px 8px 13px;
+    border-radius: 17px;
+    background: var(--show-dark);
+    color: var(--show-dark-ink);
+  }
+
+  .workspace-shell .booking-queue-next > p {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: .875rem;
+  }
+
+  .workspace-shell .booking-queue-next > .action-primary {
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .workspace-shell .booking-attendance-report {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-shell .booking-attendance-report :is(h3, p) { margin: 0; }
+  .workspace-shell .booking-attendance-report > .booking-attendance-note { white-space: pre-wrap; }
+  .workspace-shell .booking-attendance-resolved { padding-inline-start: 18px; }
+}

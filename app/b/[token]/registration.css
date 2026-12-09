@@ -1,0 +1,171 @@
+/* The band and musician links share the same show-plan presentation. */
+.booking-registration .registration-intro .gate-inner {
+  padding-block: clamp(14px, 3vw, 22px);
+}
+.booking-registration .registration-intro header { margin: 0 0 16px; }
+.booking-registration .registration-intro h1 {
+  margin: 0;
+  font: 400 clamp(35px, 7vw, 70px)/.99 var(--show-display);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.booking-registration .guest-role {
+  margin: 0 0 7px;
+  color: inherit;
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.booking-registration .guest-booking-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin: 12px 0 0;
+  color: inherit;
+  font-size: .9rem;
+}
+.booking-registration .guest-booking-meta span { font-weight: 650; }
+.booking-registration .registration-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.booking-registration .registration-content .panel + .panel { margin-block-start: 0; }
+.booking-registration .guest-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin: 0;
+}
+.booking-registration .guest-section-head h2 {
+  margin: 0;
+  font-size: clamp(21px, 3vw, 30px);
+  line-height: 1.1;
+}
+.booking-registration .guest-meta {
+  margin: .35rem 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.booking-registration .guest-plan-print-heading { display: none; }
+.booking-registration .guest-show-plan .guest-section-head { flex-wrap: nowrap; }
+.booking-registration .guest-show-plan .guest-section-head > div { min-width: 0; }
+.booking-registration .guest-plan-print {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.booking-registration .guest-show-times {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 14px 0 0;
+  gap: 1px;
+  border: 1px solid var(--rule);
+  border-radius: var(--control-radius);
+  overflow: hidden;
+  background: var(--rule);
+}
+.booking-registration .guest-show-times > div {
+  min-width: 0;
+  padding: clamp(9px, 2vw, 16px);
+  background: var(--surface);
+}
+.booking-registration .guest-show-times dt { font-size: .75rem; color: var(--muted); }
+.booking-registration .guest-show-times dd {
+  margin: .25rem 0 0;
+  font-size: clamp(15px, 3.2vw, 21px);
+  line-height: 1.2;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.booking-registration .guest-show-times small {
+  display: block;
+  margin-block-start: .2rem;
+  font-size: .7rem;
+  color: var(--muted);
+}
+.booking-registration .guest-plan-sets {
+  margin: .65rem 0 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.booking-registration .guest-progress {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  line-height: 1.3;
+}
+.booking-registration .guest-progress strong { font-variant-numeric: tabular-nums; }
+.booking-registration .guest-progress span { color: var(--muted); font-size: .8rem; }
+.booking-registration .guest-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 14px;
+}
+.booking-registration .guest-share-actions:not(:empty) { margin-top: 12px; }
+.booking-registration .guest-share-actions .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.booking-registration .guest-act-editor > summary {
+  min-height: 44px;
+  align-content: center;
+}
+.booking-registration .guest-act-editor > summary .guest-meta {
+  display: block;
+  margin-block: 0;
+  font-weight: 400;
+}
+.booking-registration .guest-act-editor .form-fieldset {
+  min-inline-size: 0;
+  margin-block-end: 14px;
+}
+.booking-registration .booking-optional-fields > summary .guest-meta { margin-inline-start: .3rem; }
+.booking-registration .booking-optional-fields > p { margin: 0 0 12px; }
+
+@media (max-width: 560px) {
+  .booking-registration .guest-show-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  @page stagebook-guest-plan { margin: 0; }
+  .booking-registration:has(.guest-show-plan) {
+    display: block;
+    background: white;
+    color: black;
+    min-height: 0;
+    page: stagebook-guest-plan;
+    padding: 14mm;
+  }
+  .booking-registration:has(.guest-show-plan) .registration-intro,
+  .booking-registration:has(.guest-show-plan) .registration-content > :not(.guest-show-plan),
+  .booking-registration .guest-plan-print { display: none !important; }
+  .booking-registration .registration-content {
+    display: block;
+    padding: 0;
+  }
+  .booking-registration .guest-show-plan {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: white;
+    color: black;
+  }
+  .booking-registration .guest-plan-print-heading { display: block; }
+  .booking-registration .guest-plan-print-heading p { margin: 5px 0; }
+  .booking-registration .guest-plan-print-heading p:first-child { font-size: 20pt; font-weight: 700; }
+  .booking-registration :is(.guest-meta, .guest-plan-sets, .guest-show-times dt, .guest-show-times small) { color: black; }
+  .booking-registration .guest-show-times {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #d3d3d3;
+    border-color: #d3d3d3;
+    border-radius: 0;
+  }
+  .booking-registration .guest-show-times > div { background: white; }
+}

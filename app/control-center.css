@@ -1,0 +1,22 @@
+.control-center { display: grid; gap: clamp(18px, 3vw, 30px); }
+.control-center .control-tiles { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.control-tiles > article { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: var(--tile-pad); border-radius: var(--tile-radius); }
+.control-center .control-next { background: var(--running-stock); color: var(--running-print); }
+.control-center .control-month, .control-center .control-row { background: var(--paper); color: var(--card-ink); }
+.control-center h2, .control-center p { margin: 0; }
+.control-center .control-tiles h2 { font: 400 clamp(23px, 5vw, 48px)/1.07 var(--show-display); overflow-wrap: anywhere; }
+.control-center .control-tiles p { font-size: .79rem; font-weight: 650; color: inherit; }
+.control-center .control-link { min-height: 44px; margin-block-start: auto; display: inline-flex; align-items: center; gap: 6px; color: inherit; font-weight: 680; }
+.control-center .control-next .control-link:focus-visible { outline-color: var(--running-print); }
+.control-center .control-section { display: grid; gap: 8px; }
+.control-center .control-section > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.control-center .control-section h2 { font-size: clamp(16px, 2.5vw, 21px); }
+.control-center .control-section h2 span { color: var(--muted); font-variant-numeric: tabular-nums; margin-inline-start: .25em; }
+.control-center .control-section ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
+.control-center .control-row { border-radius: 14px; padding: 10px 12px; min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; }
+.control-center .control-row small { display: block; color: var(--muted); }
+.control-center .control-row > span { min-width: 0; overflow-wrap: anywhere; }
+.control-center .control-row > span:nth-child(2) { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 1 43%; font-size: .76rem; text-align: end; }
+.control-center svg { flex: 0 0 17px; width: 17px; height: 17px; }
+.control-center .control-section > p { font-size: .83rem; color: var(--muted); }
+@media (max-width: 520px) { .control-center .control-tiles { grid-template-columns: minmax(0,1fr); } }

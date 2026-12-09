@@ -1,5 +1,6 @@
 "use client";
-import { ContractCard } from "./ContractCard";
+import { BookingContractProgress, BookingPaymentSplit, displayWorkflowPaymentAmount } from "./ContractPaymentProgress";
+import { excludedFromPayment, paymentProgress, readyToReviewContract } from "@/lib/contract-payment-view";
 import { RevealSensitive } from "./RevealSensitive";
 import {
   useEffect,
@@ -27,11 +28,12 @@ import {
   mailIssueText,
   bookingInvitationProgress,
   venueNextStep,
-  workbenchGroups,
 } from "@/lib/workflow-copy";
 import { date, money, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { workspacePath } from "@/lib/workspace-location";
+import { attendanceReview, bookingQueueItems, canResolveMember } from "@/lib/booking-workbench";
+import "./booking-queue.css";
 function bookingDate(date: string) {
   const [year, month, day] = date.split("-");
   return `${day}/${month}/${year}`;
@@ -346,7 +348,7 @@ export default function Bookings({
   ).length;
   const pendingCost = obligations
     .filter(
-      (o) => !["Paid", "Cancelled", "Artist absent"].includes(o.member.status),
+      (o) => o.member.status !== "Paid" && !excludedFromPayment(o.member),
     )
     .reduce((sum, o) => sum + o.member.amount, missingCost);
   const readyCost = obligations
@@ -361,7 +363,7 @@ export default function Bookings({
       : filter === "Ready to pay"
         ? member.status === "Ready to pay"
         : filter === "Overdue"
-          ? !["Paid", "Cancelled", "Artist absent"].includes(member.status) &&
+          ? member.status !== "Paid" && !excludedFromPayment(member) &&
             booking.dueOn < today()
           : filter === "Needs attention"
             ? !["Ready to pay", "Paid", "Cancelled"].includes(member.status)
@@ -373,9 +375,19 @@ export default function Bookings({
     if (existing) existing.push(row);
     else byBooking.set(row.booking.id, [row]);
   }
-  const groups = [...byBooking.values()]
-    .map((rows) => ({ booking: rows[0].booking, rows }))
-    .sort(
+  const groups = scopedBookings.flatMap((booking) => {
+    const rows = byBooking.get(booking.id) || [];
+    const heldBeforePerformance = booking.companyFirst && !booking.cancelled &&
+      !booking.retentionArchived && (!booking.confirmedAt || booking.approvedVersion !== booking.version);
+    const needsReview = !booking.cancelled && !booking.retentionArchived &&
+      (Boolean(booking.sourceError) || booking.members.some((member) =>
+        member.status === "Artist absent" || member.status === "Performance issue" ||
+        member.status === "Manual payment needs reconciliation"));
+    const showHeld = filter === "Pending" && heldBeforePerformance;
+    const showBlocker = ["Pending", "Needs attention"].includes(filter) && needsReview;
+    const showLinked = linkedBooking === booking.id && filter === "Ready to pay";
+    return rows.length || showHeld || showBlocker || showLinked ? [{ booking, rows }] : [];
+  }).sort(
       (a, b) =>
         a.booking.dueOn.localeCompare(b.booking.dueOn) ||
         a.booking.act.localeCompare(b.booking.act),
@@ -413,11 +425,11 @@ export default function Bookings({
     event.preventDefault();
     return Object.fromEntries(new FormData(event.currentTarget));
   }
-  function renderBookingTools(booking: View) {
+  function renderBookingTools(booking: View, primaryTool?: BookingTool) {
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     return (
       <div className="booking-act-tools" role="group" aria-label={"Booking tools for " + booking.act}>
-        {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== "correction" || canCorrect).map((key) => (
+        {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== primaryTool && (key !== "correction" || canCorrect)).map((key) => (
           <button key={key} type="button" className="booking-tool-button" aria-haspopup="dialog"
             id={key === "details" && focusBooking === booking.id ? "booking-details" : undefined}
             onBlur={(event) => clearPointerReturn(event.currentTarget)}
@@ -434,19 +446,12 @@ export default function Bookings({
     );
   }
 
-  function renderAct(booking: View) {
-    return (
-      <article className="booking-act booking-act-card performance-record">
-        <PerformanceOverview booking={booking} titleAs="h3" />
-        {renderBookingTools(booking)}
-      </article>
-    );
-  }
-
-  function renderFocusedBooking(booking: View) {
+  function bookingNext(booking: View, focused = false) {
     const { action, label, reason } = booking.workflow;
-    const exception = action === "details" ? booking.members.find((member) => canResolveMember(booking, member)) : undefined;
-    const emailIssue = action === "details" && !booking.sourceError && !exception &&
+    const attendance = attendanceReview(booking);
+    const reviewAttendance = attendance?.needsAttention && !booking.sourceError &&
+      !["Cancelled", "Complete"].includes(label);
+    const emailIssue = action === "details" && !booking.sourceError && !reviewAttendance &&
       !booking.members.some((member) => signingTask(booking, member) === "reissue") &&
       booking.mail.some((mail) =>
         ["invitation", "contract", "receipt"].includes(mail.kind) &&
@@ -454,10 +459,37 @@ export default function Bookings({
         reason === (mail.error || `Check ${mail.kind} delivery.`),
       );
     const hint = venueNextStep(booking);
-    const workflowText = exception ? "Review the musician’s attendance and record how their fee was handled."
+    const text = reviewAttendance
+      ? attendance.lineup ? "Attendance was recorded with an incomplete lineup." : "Review the reported attendance before closing this booking."
       : action === "details" ? mailIssueText(reason) ?? hint?.detail ?? null
       : action === "none" && hint && hint.title !== label ? `${hint.title}. ${hint.detail}`
       : hint?.detail ?? null;
+    const tool: BookingTool | undefined = reviewAttendance || action === "details" ? (emailIssue ? "email" : "details") : undefined;
+    const primary = tool ? (
+      <button type="button" className="action-primary" aria-haspopup="dialog"
+        onClick={(event) => openBookingTool(booking.id, tool, event.currentTarget, attendance?.firstExceptionId)}>
+        {reviewAttendance ? "Review attendance" : emailIssue ? "Check email status" : bookingActionLabels.details}
+      </button>
+    ) : nextAction(booking, focused);
+    return { text, primary, tool, exceptionId: reviewAttendance ? attendance?.firstExceptionId : undefined };
+  }
+
+  function renderAct(booking: View) {
+    const next = bookingNext(booking);
+    return (
+      <article className="booking-act booking-act-card performance-record">
+        <PerformanceOverview booking={booking} titleAs="h3" />
+        {next.primary && <div className="booking-queue-next">
+          {next.text && <p>{next.text}</p>}
+          {next.primary}
+        </div>}
+        {renderBookingTools(booking, next.tool)}
+      </article>
+    );
+  }
+
+  function renderFocusedBooking(booking: View) {
+    const next = bookingNext(booking, true);
     const paidPayments = new Map(snapshot.workspace.payments.filter((payment) =>
       payment.kind === "Payment" && !payment.voidReason && date.safeParse(payment.paidOn).success,
     ).map((payment) => [payment.id, payment.paidOn]));
@@ -466,16 +498,9 @@ export default function Bookings({
       return paidOn && member.status === "Paid" ? [[member.id, paidOn] as const] : [];
     }));
     const signedContracts = new Set(snapshot.workspace.contracts.filter((contract) => contract.finalized).map((contract) => contract.id));
-    const primary = action === "details" ? (
-      <button type="button" className="action-primary" aria-haspopup="dialog"
-        onClick={(event) => openBookingTool(booking.id, emailIssue ? "email" : "details", event.currentTarget, exception?.id)}>
-        {exception ? "Review attendance exception" : emailIssue ? "Check email status" : bookingActionLabels.details}
-      </button>
-    ) : nextAction(booking, true);
-
-    return <BookingRecord booking={booking} workflowText={workflowText} primary={primary} tools={renderBookingTools(booking)}
+    return <BookingRecord booking={booking} workflowText={next.text} primary={next.primary} tools={renderBookingTools(booking)}
       paidDates={paidDates} signedContracts={signedContracts} onViewContract={onViewContract} contractBusy={viewingContract}
-      canReviewException={(member) => canResolveMember(booking, member)} primaryExceptionId={exception?.id}
+      canReviewException={(member) => canResolveMember(booking, member)} primaryExceptionId={next.exceptionId}
       onReviewException={(member, trigger) => openBookingTool(booking.id, "details", trigger, member.id)} />;
   }
 
@@ -483,6 +508,7 @@ export default function Bookings({
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const action = nextAction(booking);
+    const attendance = attendanceReview(booking);
     const canShareRegistration = !booking.registrationClosed && !booking.registrationExpired;
     const blocker = booking.workflow.action === "details" && !booking.sourceError && !tasks.length
       ? booking.registrationExpired && booking.mail.some((mail) => mail.registration && needsEmailAttention(mail))
@@ -506,8 +532,22 @@ export default function Bookings({
         {notice && <p className="banner" role="status">{notice}</p>}
         {tool === "details" && <>
           {booking.sourceError && <p className="error">{booking.sourceError}</p>}
+          {attendance && <section className="booking-attendance-report" aria-label="Attendance report">
+            <h3>{attendance.title}</h3>
+            {booking.confirmedBy && <p className="fine">Recorded by {booking.confirmedBy}</p>}
+            {attendance.note && <p className="booking-attendance-note">{attendance.note}</p>}
+            {attendance.lineup && <p className="fine">This report does not register unlisted musicians or create a payment.</p>}
+            {attendance.resolved && <details className="quiet-disclosure">
+              <summary>Resolved attendance exceptions</summary>
+              <ul className="booking-attendance-resolved">
+                {booking.members.filter((member) => member.exceptionResolution).map((member) => <li key={member.id}>
+                  <strong>{member.name}</strong> · {member.exceptionResolution!.reason}
+                </li>)}
+              </ul>
+            </details>}
+          </section>}
           {action && <div className="booking-tool-next">{action}</div>}
-          {!action && !booking.sourceError && !tasks.length && <p className="booking-tool-summary">
+          {!action && !booking.sourceError && !tasks.length && !attendance?.needsAttention && <p className="booking-tool-summary">
             {blocker || booking.workflow.label}
           </p>}
           {booking.registrationExpired && !booking.registrationClosed && blocker !== "Registration closed after the show." &&
@@ -906,23 +946,26 @@ export default function Bookings({
       {contracts ? (
         <ul className="contract-card-list" aria-label="Contracts to review">
           {bookings
-            .filter((booking) => !booking.cancelled && booking.approvedVersion !== booking.version)
+            .filter(readyToReviewContract)
             .map((booking) => {
               const canIssue = !booking.sourceError && booking.artistFirst && !booking.companyFirst &&
                 booking.performance && booking.members.length === booking.expectedMembers && booking.fee > 0 &&
                 booking.contractsVersion !== booking.version;
               const canSign = !booking.sourceError && booking.workflow.action === "sign";
               return (
-                <ContractCard key={booking.id} title={booking.act} date={booking.date} status={booking.contractStatus}>
+                <BookingContractProgress key={booking.id} booking={booking}>
                   {canSign && <a className="button action-primary contract-card-button" href={bookingDestination(booking.id, "sign")}>
                     {bookingActionLabels.sign}
                   </a>}
                   {canIssue && <button className={(canSign ? "secondary" : "action-primary") + " contract-card-button"} type="button" disabled={busy}
                     onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
-                </ContractCard>
+                  {!canSign && !canIssue && <a className="action-quiet contract-card-button" href={bookingDestination(booking.id)}>
+                    Open booking
+                  </a>}
+                </BookingContractProgress>
               );
             })}
-          {!bookings.some((booking) => !booking.cancelled && booking.approvedVersion !== booking.version) &&
+          {!bookings.some(readyToReviewContract) &&
             <li className="compact-empty">No booking contracts to review.</li>}
         </ul>
       ) : !payments ? (
@@ -1244,6 +1287,13 @@ export default function Bookings({
               const expanded = paymentSelection === booking.id;
               const dated = /^\d{4}-\d{2}-\d{2}$/.test(booking.dueOn) &&
                 Number.isFinite(Date.parse(booking.dueOn + "T00:00:00Z"));
+              const statuses = rows.length ? rows.map(({ member }) => member) : booking.members;
+              const progress = paymentProgress(booking, statuses, filter);
+              const visibleKeys = new Set(rows.map(({ key }) => key));
+              const displayedMembers = [
+                ...statuses,
+                ...booking.members.filter((member) => !statuses.some((item) => item.id === member.id)),
+              ];
               return <li key={booking.id}>
                 <details className="calendar-day payment-booking" data-dated={dated} open={expanded}>
                   <summary className="calendar-day-title payment-booking-summary" onClick={(event) => {
@@ -1253,16 +1303,17 @@ export default function Bookings({
                     setPaymentSelection(expanded ? "" : booking.id);
                   }}>
                     <DayCardContent date={booking.dueOn} title={booking.act} due
-                      meta={(rows.length === 1 ? "1 musician" : `${rows.length} musicians`) +
-                        (!dated ? " · Due date pending" : "")}
-                      aside={<strong className="payment-booking-amount">{money(rows.reduce((sum, row) => sum + row.member.amount, 0))}</strong>} />
+                      meta={progress.subtitle + (!dated ? " · Due date pending" : "")} />
                   </summary>
                   {expanded && <section className="payment-record" aria-label={`Payout details for ${booking.act}`}>
                     <div className="payment-booking-content">
-                      {rows.map(({ member, key }) => (
-                        <article className="payment-person" key={key}>
+                      <p className="workflow-card-blocker" data-attention={progress.attention || undefined}>{progress.subtitle}</p>
+                      <BookingPaymentSplit booking={booking} />
+                      {displayedMembers.map((member) => {
+                        const key = booking.id + ":" + member.id;
+                        return <article className="payment-person" key={key}>
                           <div className="section-title">
-                            {member.status === "Ready to pay" ? (
+                            {member.status === "Ready to pay" && visibleKeys.has(key) ? (
                               <label className="check">
                                 <input
                                   type="checkbox"
@@ -1282,32 +1333,27 @@ export default function Bookings({
                               <strong>{member.name}</strong>
                             )}
                             <strong>
-                              {member.amount
-                                ? money(member.amount)
-                                : "Fee to confirm"}
+                              {displayWorkflowPaymentAmount(member)}
                             </strong>
                           </div>
                           <p className="payment-person-meta">
                             {member.status}
                             {member.paymentType ? " · " + member.paymentType : ""}
                             {booking.dueOn < today() &&
-                              ![
-                                "Paid",
-                                "Cancelled",
-                                "Artist absent",
-                                "Exception resolved",
-                              ].includes(member.status) &&
+                              member.status !== "Paid" &&
+                              !excludedFromPayment(member) &&
+                              visibleKeys.has(key) &&
                               " · Overdue"}
                           </p>
-                        </article>
-                      ))}
+                        </article>;
+                      })}
                     </div>
                   </section>}
                 </details>
               </li>;
             })}
           </ul>
-          {!filtered.length && !showUnregistered && (
+          {!groups.length && !showUnregistered && (
             <p className="payment-empty">
               {filter === "Ready to pay"
                 ? "No bookings are ready to pay."
@@ -1478,7 +1524,7 @@ function BookingsWorkbench({
   renderAct: (booking: View) => ReactNode;
 }) {
   const [showAllWaiting, setShowAllWaiting] = useState(false);
-  const items = workbenchGroups(bookings);
+  const items = bookingQueueItems(bookings);
   const search = query.trim().toLocaleLowerCase();
   const matches = search
     ? items.filter((item) => item.booking.act.toLocaleLowerCase().includes(search))
@@ -1549,12 +1595,6 @@ function needsEmailAttention(mail: View["mail"][number]) {
 
 type BookingMember = View["members"][number];
 
-function canResolveMember(booking: View, member: BookingMember) {
-  return !booking.cancelled && !booking.sourceError && Boolean(booking.artistFirst) &&
-    !member.exceptionResolution && !member.paymentId &&
-    (member.attendance === "absent" || member.attendance === "issue");
-}
-
 function signingTask(booking: View, member: BookingMember) {
   if (booking.cancelled || booking.sourceError || member.paymentId ||
     (booking.companyFirst && !(booking.confirmedAt && member.attendance === "played" && !member.exceptionResolution)) ||
@@ -1585,19 +1625,21 @@ function BookingActDisclosure({ booking, date = booking.date, due, meta, childre
 }
 
 function BookingQueueRows({ items, renderAct }: {
-  items: ReturnType<typeof workbenchGroups<View>>;
+  items: ReturnType<typeof bookingQueueItems<View>>;
   renderAct: (booking: View) => ReactNode;
 }) {
   return (
     <ul className="calendar-days booking-work-rows">
-      {items.map(({ booking, title, detail, cta, group }) => {
-        const note = group === "blockers" ? bookingIssueLabel(booking.sourceError, detail)
+      {items.map(({ booking, title, detail, cta, group, attendance }) => {
+        const note = attendance?.needsAttention && !booking.sourceError ? attendance.title : group === "blockers" ? bookingIssueLabel(booking.sourceError, detail)
           : group === "waiting" ? (title === "Check booking progress" ? booking.workflow.label : title) : null;
-        const payment = booking.workflow.action === "pay";
+        const history = !attendance?.needsAttention && attendance?.note ? "Attendance note" : "";
+        const meta = [note || cta, history].filter(Boolean).join(" · ");
+        const payment = booking.workflow.action === "pay" && !attendance?.needsAttention;
         return (
           <li key={booking.id}>
             <BookingActDisclosure booking={booking} date={payment ? booking.dueOn : booking.date} due={payment}
-              meta={note || cta || undefined}>
+              meta={meta || undefined}>
               {renderAct(booking)}
             </BookingActDisclosure>
           </li>

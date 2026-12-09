@@ -23,6 +23,8 @@ import {
 } from "@/lib/model";
 
 import Bookings from "./Bookings";
+import ControlCenter from "./ControlCenter";
+import { paymentTotalsCsv } from "@/lib/control-center";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
@@ -602,18 +604,7 @@ export default function Dashboard() {
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {page === "Overview" && (
             <>
-              <div className="stats" aria-label="Musician payment overview">
-                {[
-                  ["This month", money(paid(today().slice(0, 7)))],
-                  ["Musicians", data.musicians.length],
-                  ["This year", money(paid(today().slice(0, 4)))],
-                ].map(([label, value]) => (
-                  <div className="panel stat" key={label} data-featured={label === "This month" || undefined}>
-                    <span>{label}</span>
-                    <strong>{value}</strong>
-                  </div>
-                ))}
-              </div>
+              <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />
               <section className="panel">
                 <div className="section-title">
                   <h2>Recent payments</h2>
@@ -1543,7 +1534,7 @@ function VenueForm({
   );
 }
 function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
-  const [period, setPeriod] = useState("month");
+  const [period, setPeriod] = useState<"month" | "week" | "year">("month");
   const [musician, setMusician] = useState("");
   const [band, setBand] = useState("");
   const selected = workspace.payments.filter(
@@ -1565,7 +1556,7 @@ function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; on
       <div className="report-tools">
       <div className="filters">
         <Field label="Group by">
-          <select aria-label="Group by" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <select aria-label="Group by" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
             <option value="week">Week</option>
             <option value="month">Month</option>
             <option value="year">Year</option>
@@ -1598,6 +1589,12 @@ function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; on
           </select>
         </Field>
       </div>
+        <button type="button" className="button secondary" disabled={!totals.size} onClick={() => {
+          const url = URL.createObjectURL(new Blob([paymentTotalsCsv(period, totals)], { type: "text/csv;charset=utf-8" }));
+          const a = document.createElement("a");
+          a.href = url; a.download = "stagebook-payment-totals-" + period + ".csv"; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }}>Download totals CSV</button>
         <a className="button secondary" href={workspacePath("Tax reporting")} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           event.preventDefault();
