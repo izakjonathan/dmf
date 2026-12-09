@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {reconcile,paymentEligible,validPaidDate} from "../app/control/domain.ts";
+const a={musicianId:"a",feeMinor:10001,attended:true,venueSigned:true,signed:true,paid:""};
+const b={...a,musicianId:"b",feeMinor:9999};
+const ids=new Set(["a","b"]);
+test("exact minor-unit allocation",()=>assert.equal(reconcile(20000,2,[a,b],ids).ok,true));
+test("reject duplicates and unknown identities",()=>{assert.equal(reconcile(20002,2,[a,a],ids).ok,false);assert.equal(reconcile(20000,2,[a,b],new Set(["a"])).ok,false)});
+test("reject mismatched amounts and roster",()=>{assert.equal(reconcile(20001,2,[a,b],ids).ok,false);assert.equal(reconcile(20000,3,[a,b],ids).ok,false)});
+test("reject invalid monetary amounts",()=>assert.equal(reconcile(0,2,[{...a,feeMinor:-1},{...b,feeMinor:1}],ids).ok,false));
+test("settlement requires all gates",()=>{assert.equal(paymentEligible(a,true),true);for(const patch of [{attended:false},{venueSigned:false},{signed:false},{paid:"2026-12-09"}])assert.equal(paymentEligible({...a,...patch},true),false);assert.equal(paymentEligible(a,false),false)});
+test("actual paid date must be real and within performance and today",()=>{assert.equal(validPaidDate("2026-12-09","2026-12-01","2026-12-09"),true);for(const d of ["2026-11-30","2026-12-10","2026-02-30","invalid"])assert.equal(validPaidDate(d,"2026-12-01","2026-12-09"),false)});
