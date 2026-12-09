@@ -13,34 +13,6 @@ const compile = (path: string) => ts.transpileModule(readFileSync(new URL(path, 
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-test("Control requests a sign-in link on the same permitted preview", async () => {
-  const exports = {} as { sendControlLink: (message: string, form: FormData) => Promise<string> };
-  let origin = "https://other.example.test";
-  const calls: unknown[] = [];
-  let error: { status: number; code: string } | null = null;
-  runInNewContext(compile("../app/control/actions.ts"), { exports, URL, process: { env: { VERCEL_BRANCH_URL: new URL(preview).hostname } }, require: (id: string) => {
-    if (id === "next/headers") return { headers: async () => new Headers({ origin }) };
-    if (id === "next/navigation") return {};
-    if (id === "./environment") return { controlLinkOrigin: (origin: string) => origin === preview ? origin : null };
-    if (id === "zod") return { z };
-    if (id === "./auth") return { controlAuth: () => ({ signIn: { magicLink: async (data: unknown) => {
-      calls.push(data);
-      return { error };
-    } } }) };
-    throw Error(id);
-  } });
-  const form = new FormData();
-  form.set("email", "account@example.test");
-  assert.match(await exports.sendControlLink("", form), /Control link/);
-  assert.deepEqual(calls, []);
-  origin = preview;
-  const success = await exports.sendControlLink("", form);
-  assert.match(success, /same browser/);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), { email: "account@example.test", callbackURL: callback, errorCallbackURL: callback });
-  error = { status: 404, code: "USER_NOT_FOUND" };
-  assert.equal(await exports.sendControlLink("", form), success);
-});
-
 test("Control finishes an SDK link exchange without carrying the verifier into the workspace", async () => {
   const exports = {} as { GET: (request: Request) => Promise<Response> };
   let accepted = false;
@@ -66,4 +38,45 @@ test("Control finishes an SDK link exchange without carrying the verifier into t
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   enabled = false;
   assert.equal((await exports.GET(request)).status, 404);
+});
+
+test("Control requests a sign-in code and only redirects after the SDK accepts it", async () => {
+  const exports = {} as {
+    sendControlCode: (state: { email: string; message: string }, form: FormData) => Promise<{ email: string; message: string }>;
+    confirmControlCode: (message: string, form: FormData) => Promise<string>;
+  };
+  const calls: unknown[] = [];
+  let firstOrigin = "https://elsewhere.example.test";
+  let signedIn = false;
+  runInNewContext(compile("../app/control/actions.ts"), { exports, URL, require: (id: string) => {
+    if (id === "next/headers") return { headers: async () => new Headers({ origin: firstOrigin }) };
+    if (id === "next/navigation") return { redirect: (path: string) => { throw Error("redirect:" + path); } };
+    if (id === "./environment") return { controlLinkOrigin: (origin: string) => origin === preview ? origin : null };
+    if (id === "zod") return { z };
+    if (id === "./auth") return { controlAuth: () => ({
+      emailOtp: { sendVerificationOtp: async (data: unknown) => { calls.push(data); return {}; } },
+      signIn: { emailOtp: async (data: unknown) => {
+        calls.push(data);
+        return signedIn ? { data: { user: { id: "fictional-user" } } } : { error: { status: 400 } };
+      } },
+    }) };
+    throw Error(id);
+  } });
+  const form = new FormData();
+  form.set("email", "account@example.test");
+  const initial = { email: "", message: "" };
+  assert.match((await exports.sendControlCode(initial, form)).message, /Control link/);
+  assert.deepEqual(calls, []);
+  firstOrigin = preview;
+  assert.equal((await exports.sendControlCode(initial, form)).email, "account@example.test");
+  assert.match(await exports.confirmControlCode("", form), /six-digit code/);
+  form.set("otp", "000123");
+  assert.match(await exports.confirmControlCode("", form), /incorrect or expired/);
+  signedIn = true;
+  await assert.rejects(exports.confirmControlCode("", form), /redirect:\/control/);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    { email: "account@example.test", type: "sign-in" },
+    { email: "account@example.test", otp: "000123" },
+    { email: "account@example.test", otp: "000123" },
+  ]);
 });

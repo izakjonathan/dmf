@@ -9,24 +9,42 @@ import { controlLinkOrigin } from "./environment";
 const email = z.string().trim().email().max(254);
 const credentials = z.object({ email, password: z.string().min(1).max(1024) });
 
-export async function sendControlLink(_message: string, form: FormData) {
+type CodeRequest = { email: string; message: string };
+const codeCredentials = z.object({ email, otp: z.string().trim().regex(/^\d{6}$/) });
+
+export async function sendControlCode(_state: CodeRequest, form: FormData): Promise<CodeRequest> {
   const auth = controlAuth();
-  if (!auth) return "Control sign-in is unavailable.";
-  const address = email.safeParse(form.get("email"));
-  if (!address.success) return "Enter your email address.";
-  const origin = controlLinkOrigin((await headers()).get("origin") || "");
-  if (!origin) return "Open the Stagebook Control link for this environment and try again.";
-  const returnTo = new URL("/control/auth/callback", origin).href;
-  const sent = "If this email has an account, check its inbox for a sign-in link. Open the link in this same browser.";
-  try {
-    const { error } = await auth.signIn.magicLink({ email: address.data, callbackURL: returnTo, errorCallbackURL: returnTo });
-    if (error?.status === 404 || error?.code === "USER_NOT_FOUND") return sent;
-    if (error?.status === 429) return "Please wait a minute before requesting another link.";
-    if (error) return "Could not request a sign-in link. Check that this site is trusted and Magic Link is enabled in Neon.";
-    return sent;
-  } catch {
-    return "Could not request a sign-in link. Try again shortly.";
+  if (!auth || !controlLinkOrigin((await headers()).get("origin") || "")) {
+    return { email: "", message: "Open the Stagebook Control link for this environment and try again." };
   }
+  const address = email.safeParse(form.get("email"));
+  if (!address.success) return { email: "", message: "Enter your email address." };
+  try {
+    const { error } = await auth.emailOtp.sendVerificationOtp({ email: address.data, type: "sign-in" });
+    if (error?.status === 429) return { email: address.data, message: "Please wait a minute before requesting another code." };
+    if (error) return { email: "", message: "Could not request a code. Try again shortly." };
+    return { email: address.data, message: "If this email has an account, check its inbox for a six-digit code." };
+  } catch {
+    return { email: "", message: "Could not request a code. Try again shortly." };
+  }
+}
+
+export async function confirmControlCode(_message: string, form: FormData) {
+  const auth = controlAuth();
+  if (!auth || !controlLinkOrigin((await headers()).get("origin") || "")) {
+    return "Open the Stagebook Control link for this environment and try again.";
+  }
+  const parsed = codeCredentials.safeParse({ email: form.get("email"), otp: form.get("otp") });
+  if (!parsed.success) return "Enter the six-digit code from your email.";
+  try {
+    const { data, error } = await auth.signIn.emailOtp(parsed.data);
+    if (error?.status === 429) return "Too many attempts. Request a new code in a minute.";
+    if (error && error.status >= 500) return "Control sign-in is unavailable. Try again shortly.";
+    if (error || !data?.user) return "The code is incorrect or expired. Try again or request a new code.";
+  } catch {
+    return "Control sign-in is unavailable. Try again shortly.";
+  }
+  redirect("/control");
 }
 
 export async function signInControl(_message: string, form: FormData) {
