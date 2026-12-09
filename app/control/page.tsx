@@ -18,17 +18,17 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
   </div>;
 }
 
-export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[] }> }) {
+export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[] }> }) {
   if (!controlDevelopment()) notFound();
   if (!controlAuthConfigured()) return <Gate title="Control setup pending"><p>Neon Auth is awaiting configuration for this preview.</p></Gate>;
   let actor: string | null;
   try { actor = await controlActor(); }
   catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }
-  if (!actor) return <Gate title="Sign in to Control"><ControlSignIn /></Gate>;
+  const { venue, link } = await searchParams;
+  if (!actor) return <Gate title="Sign in to Control"><ControlSignIn expired={link === "expired"} /></Gate>;
   let memberships;
   try { memberships = await listMemberships(actor); }
   catch { return <Gate title="Workspace unavailable"><p>Could not load venue memberships. Try again or contact the preview administrator.</p><ControlSignOut /></Gate>; }
-  const { venue } = await searchParams;
   const active = venue === undefined ? memberships[0] : venueIdSchema.safeParse(venue).success && memberships.find(item => item.id === String(venue).toLowerCase());
   if (!active) return <Gate title="Venue access required">
     <p>{memberships.length ? "Choose a venue assigned to your account." : "Ask the preview administrator to assign your account to a venue."}</p>

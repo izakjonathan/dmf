@@ -20,3 +20,5 @@ No production data, real musician information or production credentials are perm
 4. Check sign-in/sign-out, create a fictional band and musician as a booker, link them, reload, and confirm the same records from a second session. Verify finance can read without changing directory records and an account in another venue cannot read or write them. Use a second fictional venue and user for the isolation check.
 
 Administrators and bookers can edit directory data. Finance has read-only directory access. In the browser-local simulation, administrators and bookers prepare bookings and agreements, and administrators and finance can record demo payments. The existing browser-only directory is retired. Demo bookings and fee splits remain local and are scoped by signed-in account and venue.
+
+For passwordless sign-in, enable **Magic Link** on the development Neon branch and leave **Allow New User Registration** off. Add the Control branch URL to the Neon trusted domains. Open the Control preview through that same URL, request the link, then open the emailed link in the same browser so the SDK can finish the session exchange.
