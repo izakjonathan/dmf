@@ -49,3 +49,6 @@ jobs:
             END;
           END $$;
           SQL
+      - run: psql -v ON_ERROR_STOP=1 -f db/control/002_directory_draft.sql
+      - name: Verify directory isolation and permissions
+        run: psql -v ON_ERROR_STOP=1 -f db/control/test_directory.sql
