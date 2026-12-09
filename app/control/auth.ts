@@ -4,7 +4,7 @@ import {
   createAuthServer, extractNeonAuthCookies, NEON_AUTH_SESSION_COOKIE_NAME,
   parseCookieValue, resolveNeonAuthLogging,
 } from "@neondatabase/auth/server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { controlAvailable, controlDevelopment } from "./environment";
 
 function configuration() {
@@ -24,6 +24,24 @@ export function controlAuth() {
   const config = configuration();
   if (!config) return null;
   return createNeonAuth({ baseUrl: config.baseUrl, cookies: { secret: config.secret, sameSite: "lax" }, logLevel: "silent" });
+}
+
+export async function controlFormAuth(request: Headers, origin: string) {
+  const config = configuration();
+  if (!config) return null;
+  const jar = await cookies();
+  return createAuthServer({
+    baseUrl: config.baseUrl,
+    cookieSecret: config.secret,
+    log: resolveNeonAuthLogging({ logLevel: "silent" }),
+    context: () => ({
+      getCookies: () => extractNeonAuthCookies(request),
+      setCookie: (name, value, options) => { jar.set(name, value, options); },
+      getHeader: name => request.get(name),
+      getOrigin: () => origin,
+      getFramework: () => "nextjs",
+    }),
+  });
 }
 
 export async function controlActor(): Promise<string | null> {

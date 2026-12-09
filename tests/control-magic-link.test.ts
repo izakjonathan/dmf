@@ -40,21 +40,24 @@ test("Control finishes an SDK link exchange without carrying the verifier into t
   assert.equal((await exports.GET(request)).status, 404);
 });
 
-test("Control requests a sign-in code and only redirects after the SDK accepts it", async () => {
-  const exports = {} as {
-    sendControlCode: (state: { email: string; message: string }, form: FormData) => Promise<{ email: string; message: string }>;
-    confirmControlCode: (message: string, form: FormData) => Promise<string>;
-  };
+test("Control code entry survives navigation and accepts same-origin Safari form posts", async () => {
+  const exports = {} as { POST: (request: Request) => Promise<Response> };
   const calls: unknown[] = [];
-  let firstOrigin = "https://elsewhere.example.test";
+  const cookie = "__Secure-stagebook-control-code-email";
+  let pending: string | undefined;
+  let wasSent = false;
   let signedIn = false;
-  runInNewContext(compile("../app/control/actions.ts"), { exports, URL, require: (id: string) => {
-    if (id === "next/headers") return { headers: async () => new Headers({ origin: firstOrigin }) };
-    if (id === "next/navigation") return { redirect: (path: string) => { throw Error("redirect:" + path); } };
-    if (id === "./environment") return { controlLinkOrigin: (origin: string) => origin === preview ? origin : null };
+  runInNewContext(compile("../app/control/sign-in/route.ts"), { exports, URL, Response, require: (id: string) => {
+    if (id === "next/headers") return { cookies: async () => ({
+      get: (name: string) => name === cookie && pending ? { value: pending } : undefined,
+      set: (_name: string, value: string) => { pending = value || undefined; },
+    }) };
+    if (id === "next/server") return { NextResponse };
+    if (id === "../environment") return { controlLinkOrigin: (origin: string) => origin === preview ? origin : null };
+    if (id === "../sign-in-state") return { controlCodeCookie: cookie, controlCodeEmail: z.string().email() };
     if (id === "zod") return { z };
-    if (id === "./auth") return { controlAuth: () => ({
-      emailOtp: { sendVerificationOtp: async (data: unknown) => { calls.push(data); return {}; } },
+    if (id === "../auth") return { controlFormAuth: async () => ({
+      emailOtp: { sendVerificationOtp: async (data: unknown) => { calls.push(data); return wasSent ? {} : { error: { status: 500 } }; } },
       signIn: { emailOtp: async (data: unknown) => {
         calls.push(data);
         return signedIn ? { data: { user: { id: "fictional-user" } } } : { error: { status: 400 } };
@@ -62,21 +65,30 @@ test("Control requests a sign-in code and only redirects after the SDK accepts i
     }) };
     throw Error(id);
   } });
-  const form = new FormData();
-  form.set("email", "account@example.test");
-  const initial = { email: "", message: "" };
-  assert.match((await exports.sendControlCode(initial, form)).message, /Control link/);
+  const action = (values: Record<string, string>, origin = "null", site = "same-origin") => exports.POST(new Request(
+    preview + "/control/sign-in", { method: "POST", headers: { Host: new URL(preview).host, Origin: origin, "Sec-Fetch-Site": site }, body: new URLSearchParams(values) },
+  ));
+  const address = "account@example.test";
+  assert.equal((await action({ intent: "send", email: address }, "null", "cross-site")).status, 403);
+  assert.equal((await action({ intent: "send", email: address }, "https://elsewhere.example.test")).status, 403);
   assert.deepEqual(calls, []);
-  firstOrigin = preview;
-  assert.equal((await exports.sendControlCode(initial, form)).email, "account@example.test");
-  assert.match(await exports.confirmControlCode("", form), /six-digit code/);
-  form.set("otp", "000123");
-  assert.match(await exports.confirmControlCode("", form), /incorrect or expired/);
+  assert.equal((await action({ intent: "verify", otp: "000123" })).headers.get("location"), preview + "/control?error=expired");
+  assert.equal((await action({ intent: "send", email: address })).headers.get("location"), preview + "/control?error=unavailable");
+  assert.equal(pending, undefined);
+  wasSent = true;
+  const requested = await action({ intent: "send", email: address });
+  assert.equal(requested.status, 303);
+  assert.equal(requested.headers.get("location"), preview + "/control?step=code");
+  assert.equal(pending, address);
+  assert.equal((await action({ intent: "verify", otp: "000123", email: "elsewhere@example.test" })).headers.get("location"), preview + "/control?step=code&error=invalid");
+  assert.equal(pending, address);
   signedIn = true;
-  await assert.rejects(exports.confirmControlCode("", form), /redirect:\/control/);
+  assert.equal((await action({ intent: "verify", otp: "000123" })).headers.get("location"), preview + "/control");
+  assert.equal(pending, undefined);
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
-    { email: "account@example.test", type: "sign-in" },
-    { email: "account@example.test", otp: "000123" },
-    { email: "account@example.test", otp: "000123" },
+    { email: address, type: "sign-in" },
+    { email: address, type: "sign-in" },
+    { email: address, otp: "000123" },
+    { email: address, otp: "000123" },
   ]);
 });

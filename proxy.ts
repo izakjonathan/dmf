@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
       hostname !== process.env.VERCEL_BRANCH_URL) return NextResponse.next();
 
   if (pathname === "/") return NextResponse.redirect(new URL("/control", request.url));
-  if (pathname === "/control" || pathname === "/control/directory" || pathname === "/control/auth/callback") {
+  if (pathname === "/control" || pathname === "/control/directory" || pathname === "/control/auth/callback" || pathname === "/control/sign-in") {
     return NextResponse.next();
   }
   return new NextResponse(null, { status: 404 });

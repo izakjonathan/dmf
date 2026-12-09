@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { controlActor, controlAuthConfigured } from "./auth";
 import { controlAvailable, controlProductionOrigin } from "./environment";
@@ -8,6 +8,7 @@ import { venueIdSchema } from "./directory-model";
 import { listMemberships } from "./runtime-db";
 import { ControlSignIn, ControlSignOut } from "./SessionForms";
 import Workspace from "./Workspace";
+import { controlCodeCookie, controlCodeEmail } from "./sign-in-state";
 import styles from "./control.module.css";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
   </div>;
 }
 
-export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[] }> }) {
+export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[]; step?: string | string[]; error?: string | string[] }> }) {
   if (!controlAvailable()) notFound();
   const productionOrigin = controlProductionOrigin();
   if (productionOrigin && (await headers()).get("host") !== new URL(productionOrigin).host) notFound();
@@ -27,8 +28,14 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
   let actor: string | null;
   try { actor = await controlActor(); }
   catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }
-  const { venue, link } = await searchParams;
-  if (!actor) return <Gate title="Sign in to Control"><ControlSignIn expired={link === "expired"} /></Gate>;
+  const { venue, link, step, error } = await searchParams;
+  if (!actor) {
+    const codeStep = step === "code" && controlCodeEmail.safeParse((await cookies()).get(controlCodeCookie)?.value).success;
+    const message = (step === "code" && !codeStep) || link === "expired" ? "expired" : typeof error === "string" ? error : undefined;
+    return <Gate title={codeStep ? "Enter your sign-in code" : "Sign in to Control"}>
+      <ControlSignIn codeStep={codeStep} error={message} />
+    </Gate>;
+  }
   let memberships;
   try { memberships = await listMemberships(actor); }
   catch { return <Gate title="Workspace unavailable"><p>Could not load venue memberships. Try again or contact the preview administrator.</p><ControlSignOut /></Gate>; }
