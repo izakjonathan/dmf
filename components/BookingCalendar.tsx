@@ -5,7 +5,7 @@ import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, cale
 import { dateAttendancePlan } from "@/lib/bookings";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
-import { ShowFacts } from "./ShowFacts";
+import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { ScheduledDayContent } from "./DayCard";
 
@@ -146,40 +146,28 @@ export default function BookingCalendar({
           <div className="calendar-days" id={"calendar-days-" + section.id}>
             {section.days.map((day, index) => {
               const bulk = dateAttendancePlan(day.acts, day.date, date);
-              const currentSet = day.date === date ? calendarSpotlight(day.acts, time) : null;
-              const spotlight = currentSet?.label === "Today’s running order" ? null : currentSet;
               return (
                 <details key={day.date} className="calendar-day" data-dated={Boolean(day.date)}
                   hidden={section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date}>
                   <summary className="calendar-day-title" id={"calendar-day-" + day.date}>
                     <ScheduledDayContent day={day} today={date} />
                   </summary>
-                  <div className="calendar-running-order">
-                    <div className="calendar-running-head">
-                      <span aria-hidden="true">On stage</span>
-                      <h3>Running order</h3>
-                    </div>
-                    <ol className="calendar-acts" role="list" aria-label="Acts in scheduled start order">
-                      {day.acts.map((booking) => (
-                        <li key={booking.id}>
-                          <CalendarAct booking={booking} action={getAction(booking)}
-                            spotlight={spotlight?.id === booking.id ? spotlight.label : undefined}
-                            onOpen={(button) => {
-                              openingButton.current = button;
-                              setNotice("");
-                              setDialogId(booking.id);
-                            }} />
-                        </li>
-                      ))}
-                    </ol>
-                    {bulk.available && <div className="calendar-date-actions">
-                      <button type="button" className="action-quiet"
-                        onClick={(event) => {
-                          openingButton.current = event.currentTarget;
-                          setNotice("");
-                          setDateReview({ date: day.date, acts: bulk.acts });
-                        }}>Confirm this date</button>
-                    </div>}
+                  {bulk.available && <div className="calendar-date-actions">
+                    <button type="button" className="action-quiet"
+                      onClick={(event) => {
+                        openingButton.current = event.currentTarget;
+                        setNotice("");
+                        setDateReview({ date: day.date, acts: bulk.acts });
+                      }}>Confirm this date</button>
+                  </div>}
+                  <div className="calendar-acts">
+                    {day.acts.map((booking) => (
+                      <CalendarAct booking={booking} key={booking.id} date={date} time={time} action={getAction(booking)} onOpen={(button) => {
+                        openingButton.current = button;
+                        setNotice("");
+                        setDialogId(booking.id);
+                      }} />
+                    ))}
                   </div>
                 </details>
               );
@@ -205,54 +193,54 @@ export default function BookingCalendar({
   );
 }
 
-function CalendarAct({ booking, action, spotlight, onOpen }: {
+function CalendarAct({ booking, date, time, action, onOpen }: {
   booking: CalendarCard;
+  date: string;
+  time: string;
   action: CalendarAction;
-  spotlight?: string;
   onOpen: (button: HTMLButtonElement) => void;
 }) {
   const schedule = booking.performance;
   const { reason, title, status, attendanceLabel } = action;
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const overnight = schedule?.start && schedule.end && schedule.end < schedule.start;
   const notes = [
     { label: "Set format", value: schedule?.sets && schedule.minutesPerSet ? `${schedule.sets} × ${schedule.minutesPerSet} min` : undefined },
     { label: "Special requests", value: schedule?.requests },
     { label: "Technical notes", value: schedule?.technicalNotes },
   ].filter((note) => note.value?.trim());
+  const label = booking.cancelled ? "Cancelled" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
+    : booking.date < date ? "Past set" : calendarSpotlight([booking], time)?.label || "Today’s running order";
   return (
-    <article id={"calendar-act-" + booking.id} className="calendar-act"
-      aria-labelledby={"calendar-title-" + booking.id} data-spotlight={Boolean(spotlight) || undefined}>
-      <div className="calendar-slot">
-        <span className="sr-only">On stage: </span>
-        {schedule?.start ? <time dateTime={schedule.start}>{schedule.start}</time> : <span>Not set</span>}
-      </div>
+    <article id={"calendar-act-" + booking.id} className="calendar-act show-poster"
+      aria-labelledby={"calendar-title-" + booking.id}>
       <header className="calendar-act-title">
-        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-        <dl className="calendar-call-times">
-          {schedule?.getIn && <div><dt>Get-in</dt><dd><time dateTime={schedule.getIn}>{schedule.getIn}</time></dd></div>}
-          {schedule?.end && <div><dt>Curtain</dt><dd><time dateTime={schedule.end}>{schedule.end}</time>{overnight && " (next day)"}</dd></div>}
-          {!schedule?.getIn && !schedule?.end && <div><dt>Schedule</dt><dd>Pending</dd></div>}
-          {spotlight && <div><dt className="sr-only">Schedule status</dt><dd className="calendar-slot-status">{spotlight}</dd></div>}
-        </dl>
+        <p>{label}</p>
+        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}
+          data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
       </header>
-      <div className="calendar-row-tools">
-        {!reason && <button type="button" className="action-primary"
-          onClick={(event) => onOpen(event.currentTarget)}>{title}</button>}
-        {status && <span className="calendar-lead-status" data-action={status.action}>{status.label}</span>}
-        <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
-          aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
-          {detailsOpen ? "Hide details" : "Details & notes"} <span className="calendar-chevron" aria-hidden="true" />
-        </button>
+      <ShowTiming show={schedule} />
+      <ShowFacts booking={booking} attendanceLabel={attendanceLabel} />
+      <div className="calendar-lead-footer">
+        <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
+          ? "Soundcheck " + schedule.soundcheckTime
+          : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
+        {notes.length > 0 && <>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
+            aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
+            Set notes <span className="calendar-chevron" aria-hidden="true" />
+          </button>
+        </>}
       </div>
-      <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
-        <ShowFacts booking={booking} attendanceLabel={attendanceLabel} />
+      {notes.length > 0 && <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
         <dl className="calendar-act-facts">
-          <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "Not required" : schedule?.soundcheckTime
-            ? schedule.soundcheckTime
-            : schedule?.soundcheck === "Yes" ? "Time pending" : "Not set"}</dd></div>
           {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
+      </div>}
+      <div className="calendar-act-controls show-action-row" data-has-action={!reason || undefined}>
+        {!reason && <button type="button" className="action-primary"
+          onClick={(event) => onOpen(event.currentTarget)}>{title}<WorkspaceIcon name="arrow" /></button>}
+        {status && <span className="calendar-lead-status booking-status" data-action={status.action}>{status.label}</span>}
       </div>
     </article>
   );
