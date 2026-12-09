@@ -832,6 +832,37 @@ test("booking API completes registration, signatures, attendance and payment wit
     privacy.privacyNoticeVersion,
   );
   assert.equal(state.invites.length, 0);
+  const savedPromotion = { bio: "A synthetic duo", photoUrl: "https://example.test/photo.jpg", website: "" };
+  assert.deepEqual((await started.json()).promotion, savedPromotion);
+  const proofForContact = hash("synthetic-contact-proof");
+  const proofForMusician = hash("synthetic-musician-proof");
+  state.bookingVerifications = [
+    { id: crypto.randomUUID(), bookingId, hash: hash(proofForContact), email: contact.email, expiresAt: new Date(Date.now() + 60000).toISOString() },
+    { id: crypto.randomUUID(), bookingId, hash: hash(proofForMusician), email: musician.email, expiresAt: new Date(Date.now() + 60000).toISOString() },
+  ];
+  const getRegistration = (verification?: string) => artist.GET(
+    new Request("https://example.com/api/bookings/" + links[1] + (verification ? "?verify=" + verification : "")),
+    sharedContext,
+  );
+  for (const verification of [undefined, proofForMusician]) {
+    const view = await (await getRegistration(verification)).json();
+    assert.equal(view.isContact, false);
+    assert.equal("promotion" in view, false);
+  }
+  const verifiedContact = await (await getRegistration(proofForContact)).json();
+  assert.equal(verifiedContact.isContact, true);
+  assert.deepEqual(verifiedContact.promotion, savedPromotion);
+  const saveSchedule = (promotion?: unknown) => artist.POST(post({
+    action: "act", verification: proofForContact, privacyAcknowledged: "on",
+    performance: verifiedContact.booking.performance, expectedMembers: 2, fee: booking.fee, promotion,
+  }), sharedContext);
+  const scheduleOnly = await saveSchedule();
+  assert.equal(scheduleOnly.status, 200);
+  assert.deepEqual((await scheduleOnly.json()).promotion, savedPromotion);
+  const clearPromotion = await saveSchedule({ bio: "", photoUrl: "", website: "" });
+  assert.equal(clearPromotion.status, 200);
+  assert.deepEqual((await clearPromotion.json()).promotion, { bio: "", photoUrl: "", website: "" });
+  assert.equal((await saveSchedule(savedPromotion)).status, 200);
   assert.equal(booking.companyFirst, true);
   const existingArtistFirstState = structuredClone(state);
   for (const person of [contact, musician]) {

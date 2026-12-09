@@ -1,3 +1,4 @@
+import { isIsoDate } from "./civil-date.ts";
 import { tariff } from "./model.ts";
 
 export type HonorariumPayment = {
@@ -17,12 +18,6 @@ export type HonorariumPayment = {
 type Period = { year: string; month?: string; venue?: string };
 
 const taggedTest = (value: string) => /^\s*\[test\]/i.test(value);
-function actualDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const day = new Date(value + "T00:00:00Z");
-  return Number.isFinite(day.valueOf()) && day.toISOString().slice(0, 10) === value;
-}
-
 export function buildHonorariumReport(payments: readonly HonorariumPayment[], period: Period) {
   const prefix = period.year + (period.month ? "-" + period.month : "");
   const scope = payments.filter((payment) =>
@@ -35,10 +30,10 @@ export function buildHonorariumReport(payments: readonly HonorariumPayment[], pe
   const rows = scope.flatMap((payment) => {
     if (payment.voidReason) { voided++; return []; }
     if (taggedTest(payment.band) || taggedTest(payment.name)) { tests++; return []; }
-    if (!actualDate(payment.paidOn) || !payment.id || ids.get(payment.id) !== 1 ||
+    if (!isIsoDate(payment.paidOn) || !payment.id || ids.get(payment.id) !== 1 ||
         !Number.isSafeInteger(payment.amount) || payment.amount <= 0 ||
         !["Payment", "Refund"].includes(payment.kind)) { needsReview++; return []; }
-    const benchmark = payment.bookingId && payment.kind === "Payment" && actualDate(payment.performedOn)
+    const benchmark = payment.bookingId && payment.kind === "Payment" && isIsoDate(payment.performedOn)
       ? tariff(payment.performedOn) || null : null;
     // Explicit projection: no notes, emails, bank details, CPR or delivery links.
     const { id, musicianId, name, band, venue, paidOn, performedOn, kind, amount, paymentType } = payment;

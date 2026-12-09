@@ -96,20 +96,23 @@ function publicDetails(state: Workspace, booking: Booking) {
     },
   };
 }
+function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
+  const isContact = equals(bookingToken(contactBookingId(booking)), raw) ||
+    Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
+  return { isContact, promotion: isContact ? booking.promotion : undefined };
+}
 export async function GET(req: Request, context: Context) {
   try {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
-    const isContact = equals(bookingToken(contactBookingId(booking)), raw);
     const sharedPath = "/b/" + bookingToken(booking.id);
     const proofToken = new URL(req.url).searchParams.get("verify");
     if (!proofToken)
       return json({
         ...publicDetails(state, booking),
-        isContact,
+        ...contactDetails(booking, raw),
         sharedPath,
-        promotion: isContact ? booking.promotion : undefined,
       });
     const proof = verify(state, booking, proofToken);
     const profile =
@@ -128,7 +131,7 @@ export async function GET(req: Request, context: Context) {
     return json({
       ...publicDetails(state, booking),
       email: proof.email,
-      isContact: isContact || proof.email === booking.contactEmail,
+      ...contactDetails(booking, raw, proof.email),
       sharedPath,
       profile: profile ? publicMusician(profile) : null,
       masked,
@@ -243,10 +246,7 @@ export async function POST(req: Request, context: Context) {
         409,
       );
     if (body.action === "act") {
-      if (
-        proof?.email !== booking.contactEmail &&
-        !equals(bookingToken(contactBookingId(booking)), raw)
-      )
+      if (!contactDetails(booking, raw, proof?.email).isContact)
         throw new RequestError(
           "Only the booking contact can change the act details.",
           403,
@@ -281,7 +281,7 @@ export async function POST(req: Request, context: Context) {
         performance,
         expectedMembers: expected,
         fee: source?.fee > 0 ? source.fee : proposedFee,
-        promotion: z
+        promotion: body.promotion === undefined ? booking.promotion : z
           .object({
             bio: z.string().trim().max(4000).default(""),
             photoUrl: z
@@ -297,7 +297,7 @@ export async function POST(req: Request, context: Context) {
               .regex(/^(https?:\/\/[^\s]+)?$/)
               .default(""),
           })
-          .parse(body.promotion ?? {}),
+          .parse(body.promotion),
       });
     } else if (body.action === "register") {
       const privacyAcknowledgement = acknowledgePrivacy(
@@ -442,7 +442,11 @@ export async function POST(req: Request, context: Context) {
     } catch {
       /* The saved outbox is retried by booking automation. */
     }
-    return json({ ok: true, ...publicDetails(state, booking) });
+    return json({
+      ok: true,
+      ...publicDetails(state, booking),
+      ...(body.action === "act" ? contactDetails(booking, raw, proof?.email) : {}),
+    });
   } catch (error) {
     return fail(error);
   }

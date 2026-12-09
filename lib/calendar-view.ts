@@ -1,3 +1,4 @@
+import { copenhagenDateTime, isIsoDate } from "./civil-date.ts";
 import type { WorkspaceView } from "./workspace-view.ts";
 
 export type CalendarBooking = WorkspaceView["bookings"][number];
@@ -29,17 +30,11 @@ const displayTime = (minutes: number) =>
   String(Math.floor((minutes % 1440) / 60)).padStart(2, "0") + ":" +
   String(minutes % 60).padStart(2, "0");
 
-const validDate = (date: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const parsed = new Date(date + "T00:00:00Z");
-  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
-};
-
 export function calendarDays<B extends CalendarCard>(bookings: readonly B[], today: string, { includeArchived = false } = {}) {
   const dates = new Map<string, B[]>();
   for (const booking of bookings) {
     if (booking.retentionArchived && !includeArchived) continue;
-    const date = validDate(booking.date) ? booking.date : "";
+    const date = isIsoDate(booking.date) ? booking.date : "";
     const acts = dates.get(date);
     if (acts) acts.push(booking);
     else dates.set(date, [booking]);
@@ -75,20 +70,7 @@ export function calendarDays<B extends CalendarCard>(bookings: readonly B[], tod
   });
 }
 
-const venueClock = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Copenhagen",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-export function calendarClock(now = new Date()) {
-  const values = Object.fromEntries(venueClock.formatToParts(now).map(({ type, value }) => [type, value]));
-  return { date: `${values.year}-${values.month}-${values.day}`, time: `${values.hour}:${values.minute}` };
-}
+export const calendarClock = copenhagenDateTime;
 
 /** Next scheduled start, not a guess about whether the act is on stage. */
 export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: string, time: string) {
@@ -137,7 +119,7 @@ export function calendarMemberAttendanceLocked(
 export function calendarAttendance(booking: CalendarBooking, today: string) {
   const reason = booking.cancelled
     ? "This act was cancelled."
-    : booking.retentionArchived || booking.sourceError || !validDate(booking.date)
+    : booking.retentionArchived || booking.sourceError || !isIsoDate(booking.date)
       ? "Booking details need review before attendance can be recorded."
       : booking.date > today
         ? "Available on the performance date."

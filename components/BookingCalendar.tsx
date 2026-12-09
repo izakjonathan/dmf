@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -42,15 +42,15 @@ export default function BookingCalendar({
   }
   const bookings = snapshot.bookings;
   const [{ date, time }, setClock] = useState(() => calendarClock());
-  const days = calendarDays(bookings, date);
+  const days = useMemo(() => calendarDays(bookings, date), [bookings, date]);
   const [allPast, setAllPast] = useState(false);
-  const sections = [
+  const sections = useMemo(() => [
     { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
     { id: "upcoming", title: "Next up", days: days.filter((day) => day.date > date) },
     { id: "past", title: "Past shows", days: days.filter((day) => day.date && day.date < date) },
     { id: "undated", title: "Date not set", days: days.filter((day) => !day.date) },
-  ];
-  const targetDay = days.find((day) => day.acts.some((act) => act.id === focusBooking));
+  ], [days, date]);
+  const targetDay = useMemo(() => focusBooking ? days.find((day) => day.acts.some((act) => act.id === focusBooking)) : undefined, [days, focusBooking]);
   const root = useRef<HTMLElement>(null);
   const handledFocus = useRef("");
   const openingButton = useRef<HTMLButtonElement>(null);

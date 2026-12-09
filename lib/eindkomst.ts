@@ -1,3 +1,5 @@
+import { isIsoDate } from "./civil-date.ts";
+
 /** eIndkomst online CSV, confirmed domestic personal honoraria only (type 05 / field 36).
  * Header and sparse row layout: Skattestyrelsen's official Lonskabelon (159106).
  * This deliberately does not implement corrections, foreign payees or CVR recipients.
@@ -20,11 +22,9 @@ export type EindkomstPayment = {
 };
 
 const digits = (value: string) => value.trim().replace(/[ -]/g, "");
-function isoDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) < 1900) return false;
-  const parsed = new Date(value + "T00:00:00Z");
-  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
-}
+// Keep the reporting-specific year boundary separate from general date validity.
+const filingDate = (value: string) => isIsoDate(value) && Number(value.slice(0, 4)) >= 1900;
+
 function domesticCpr(value: string) {
   const clean = digits(value);
   // A format check, not an identity check or a modulus-11 check.
@@ -78,7 +78,7 @@ export async function makeEindkomstFile({
       throw Error("Two musician records share a CPR number, or one musician has different CPR numbers. Reconcile them before exporting.");
     people.set(entry.musicianId, cpr);
     cprs.set(cpr, entry.musicianId);
-    if (![entry.periodStart, entry.periodEnd, entry.paidOn, today].every(isoDate) ||
+    if (![entry.periodStart, entry.periodEnd, entry.paidOn, today].every(filingDate) ||
         entry.periodEnd < entry.periodStart || entry.paidOn > today)
       throw Error("Verify the work start and end dates and ensure the recorded payment date is not in the future.");
     if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0 || entry.amount > 999999999999)

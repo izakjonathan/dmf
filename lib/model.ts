@@ -1,3 +1,4 @@
+import { copenhagenDateTime, isIsoDate, isoDatePattern } from "./civil-date.ts";
 import type { Booking, BookingMail, BookingVerification } from "./bookings.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
@@ -11,11 +12,8 @@ const email = z
   .transform((value) => value.toLowerCase());
 export const date = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
-    const day = new Date(value + "T12:00:00Z");
-    return !isNaN(day.valueOf()) && day.toISOString().slice(0, 10) === value;
-  }, "Choose a valid date.");
+  .regex(isoDatePattern)
+  .refine(isIsoDate, "Choose a valid date.");
 export const venueSchema = z.object({
   name: text.min(1),
   legalName: text.min(1),
@@ -320,13 +318,7 @@ export const empty = (): Workspace => ({
   payments: [],
   invites: [],
 });
-const copenhagenDateFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Europe/Copenhagen",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-export const today = () => copenhagenDateFormat.format(new Date());
+export const today = () => copenhagenDateTime().date;
 export const money = (øre: number) =>
   new Intl.NumberFormat("da-DK", {
     style: "currency",

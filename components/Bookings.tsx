@@ -895,7 +895,7 @@ export default function Bookings({
           {payments && focusedDate && (
             <a href={bookingDestination(focusBooking)}>Back to this booking</a>
           )}
-          <a href="/">
+          <a href={workspacePath("Bookings")}>
             {payments && focusedDate ? "All bookings" : "Back to all bookings"}
           </a>
         </p>
