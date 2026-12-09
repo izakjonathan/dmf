@@ -1,0 +1,59 @@
+name: Control PostgreSQL sandbox
+on:
+  push:
+    branches: [stagebook-control-m1]
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: sandbox-only
+          POSTGRES_DB: control_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: sandbox-only
+      PGDATABASE: control_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: psql -v ON_ERROR_STOP=1 -f db/control/001_draft.sql
+      - name: Verify default denial
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sandbox_app LOGIN;
+          GRANT USAGE ON SCHEMA stagebook_control TO sandbox_app;
+          GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA stagebook_control TO sandbox_app;
+          INSERT INTO stagebook_control.venues VALUES ('00000000-0000-0000-0000-000000000001','Synthetic venue');
+          SET ROLE sandbox_app;
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM stagebook_control.venues) THEN
+              RAISE EXCEPTION 'Unexpected tenant access';
+            END IF;
+            BEGIN
+              INSERT INTO stagebook_control.venues VALUES ('00000000-0000-0000-0000-000000000002','Forbidden');
+              RAISE EXCEPTION 'Unexpected write access';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END $$;
+          SQL
+      - run: psql -v ON_ERROR_STOP=1 -f db/control/002_directory_draft.sql
+      - name: Verify directory isolation and permissions
+        run: psql -v ON_ERROR_STOP=1 -f db/control/test_directory.sql
+      - name: Verify the authenticated directory with the restricted runtime role
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/control/003_runtime_role.sql
+          psql -v ON_ERROR_STOP=1 -f db/control/004_authenticated_directory.sql
+          psql -v ON_ERROR_STOP=1 -f db/control/test_authenticated_directory.sql

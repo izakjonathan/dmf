@@ -1,0 +1,40 @@
+import { createHash } from "node:crypto";
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { controlActor, controlAuthConfigured } from "./auth";
+import { controlDevelopment } from "./environment";
+import { venueIdSchema } from "./directory-model";
+import { listMemberships } from "./runtime-db";
+import { ControlSignIn, ControlSignOut } from "./SessionForms";
+import Workspace from "./Workspace";
+import styles from "./control.module.css";
+
+export const dynamic = "force-dynamic";
+
+function Gate({ title, children }: { title: string; children: ReactNode }) {
+  return <div className={styles.shell} data-control-workspace="">
+    <aside><strong>stagebook<span>.</span></strong><small>CONTROL / SANDBOX</small></aside>
+    <main><header><h1>{title}</h1></header><article>{children}</article></main>
+  </div>;
+}
+
+export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[] }> }) {
+  if (!controlDevelopment()) notFound();
+  if (!controlAuthConfigured()) return <Gate title="Control setup pending"><p>Neon Auth is awaiting configuration for this preview.</p></Gate>;
+  let actor: string | null;
+  try { actor = await controlActor(); }
+  catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }
+  const { venue, link } = await searchParams;
+  if (!actor) return <Gate title="Sign in to Control"><ControlSignIn expired={link === "expired"} /></Gate>;
+  let memberships;
+  try { memberships = await listMemberships(actor); }
+  catch { return <Gate title="Workspace unavailable"><p>Could not load venue memberships. Try again or contact the preview administrator.</p><ControlSignOut /></Gate>; }
+  const active = venue === undefined ? memberships[0] : venueIdSchema.safeParse(venue).success && memberships.find(item => item.id === String(venue).toLowerCase());
+  if (!active) return <Gate title="Venue access required">
+    <p>{memberships.length ? "Choose a venue assigned to your account." : "Ask the preview administrator to assign your account to a venue."}</p>
+    {memberships.length > 0 && <a href="/control">Open your assigned venue</a>}
+    <ControlSignOut />
+  </Gate>;
+  const scope = createHash("sha256").update(JSON.stringify([actor, active.id])).digest("hex");
+  return <Workspace key={scope} scope={scope} activeVenue={active} memberships={memberships} />;
+}
