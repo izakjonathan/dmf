@@ -8,14 +8,23 @@ async function check(): Promise<string> {
  try {
   const url = new URL(connection);
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname.endsWith(".neon.tech") || url.port || decodeURIComponent(url.username) !== "stagebook_control_runtime") return "Invalid restricted connection configuration.";
-  const response = await fetch("https://" + url.hostname + "/sql", {
+  const request = async (query: string) => fetch("https://" + url.hostname + "/sql", {
    method:"POST", headers:{"Content-Type":"application/json","Neon-Connection-String":connection,"Neon-Raw-Text-Output":"true","Neon-Array-Mode":"true"},
-   body:JSON.stringify({query:"SELECT current_user = 'stagebook_control_runtime' AND rolcanlogin AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit) AND pg_has_role(current_user, 'control_directory', 'MEMBER') AND NOT EXISTS (SELECT 1 FROM pg_roles p WHERE p.rolname NOT IN ('stagebook_control_runtime','control_directory') AND pg_has_role(current_user,p.oid,'MEMBER')) FROM pg_roles WHERE rolname=current_user",params:[]}),
+   body:JSON.stringify({query,params:[]}),
    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)
   });
-  if (!response.ok) return "Restricted connection failed.";
+  const probe = await request("SELECT current_user");
+  if (!probe.ok) {
+   const error = await probe.json().catch(() => ({}));
+   const code = error?.code;
+   return code === "28P01" ? "Password authentication failed." : code === "28000" ? "Login authorization failed." : code === "3D000" ? "Database name not found." : "Connection probe failed (HTTP " + probe.status + ").";
+  }
+  const identity = await probe.json();
+  if (identity?.rows?.[0]?.[0] !== "stagebook_control_runtime") return "Unexpected database identity.";
+  const response = await request("SELECT rolcanlogin AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit) AND pg_has_role(current_user, 'control_directory', 'MEMBER') AND NOT EXISTS (SELECT 1 FROM pg_roles p WHERE p.rolname NOT IN ('stagebook_control_runtime','control_directory') AND pg_has_role(current_user,p.oid,'MEMBER')) FROM pg_roles WHERE rolname=current_user");
+  if (!response.ok) return "Login verified; permission query failed.";
   const result = await response.json();
-  return ["t","true"].includes(String(result?.rows?.[0]?.[0])) ? "Restricted runtime connection verified." : "Runtime role checks failed.";
+  return ["t","true"].includes(String(result?.rows?.[0]?.[0])) ? "Restricted runtime connection verified." : "Login verified; runtime role checks failed.";
  } catch { return "Restricted connection failed."; }
 }
 export default async function RuntimeCheck() {
