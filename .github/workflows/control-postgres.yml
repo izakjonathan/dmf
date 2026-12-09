@@ -52,3 +52,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f db/control/002_directory_draft.sql
       - name: Verify directory isolation and permissions
         run: psql -v ON_ERROR_STOP=1 -f db/control/test_directory.sql
+      - name: Verify the authenticated directory with the restricted runtime role
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/control/003_runtime_role.sql
+          psql -v ON_ERROR_STOP=1 -f db/control/004_authenticated_directory.sql
+          psql -v ON_ERROR_STOP=1 -f db/control/test_authenticated_directory.sql

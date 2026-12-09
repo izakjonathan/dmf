@@ -1,39 +1,40 @@
-"use client";
-import {useEffect,useState} from "react";
+import { createHash } from "node:crypto";
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { controlActor, controlAuthConfigured } from "./auth";
+import { controlDevelopment } from "./environment";
+import { venueIdSchema } from "./directory-model";
+import { listMemberships } from "./runtime-db";
+import { ControlSignIn, ControlSignOut } from "./SessionForms";
+import Workspace from "./Workspace";
 import styles from "./control.module.css";
-import ArtistDirectory from "./ArtistDirectory";
-import IndividualLedger from "./IndividualLedger";
-type Booking={id:string;act:string;date:string;time:string;members:number;registered:number;fee:number;attendance:boolean;signed:boolean;paid:string;note:string};
-const sections=["Overview","Calendar","Bookings","Artists","Contracts","Payments","Reports","Documents","Settings"];
-const names=["North Window Quartet","Paper Lanterns","The Midnight Assembly and Copenhagen Improvisation Collective","Soft Current","Blue Orchard","Parallel Lines","Sunday Static","Amber Field"];
-const seed:Booking[]=Array.from({length:24},(_,i)=>({id:"DEMO-"+(100+i),act:names[i%8],date:"2026-12-"+String(1+Math.floor(i/2)).padStart(2,"0"),time:i%2?"22:00":"19:30",members:2+i%4,registered:i%5===0?1:2+i%4,fee:1500+(i%4)*750,attendance:i<16,signed:i<16&&i%4!==0,paid:i<8&&i%4!==0?"2026-12-09":"",note:"Synthetic booking; no live contact details."}));
-const money=(n:number)=>new Intl.NumberFormat("da-DK",{style:"currency",currency:"DKK",maximumFractionDigits:0}).format(n);
-const status=(b:Booking)=>b.paid?"Paid":b.registered<b.members?"Lineup incomplete":!b.attendance?"Attendance pending":!b.signed?"Signature pending":"Ready to pay";
-export default function Control(){
- const [rows,setRows]=useState(seed),[section,setSection]=useState("Overview"),[query,setQuery]=useState(""),[filter,setFilter]=useState("All"),[month,setMonth]=useState("2026-12"),[selected,setSelected]=useState<string[]>([]),[draft,setDraft]=useState<Booking|null>(null),[layout,setLayout]=useState("ledger"),[ready,setReady]=useState(false),[reverse,setReverse]=useState(false),[notice,setNotice]=useState("");
- useEffect(()=>{try{const v=localStorage.getItem("stagebook-control-demo-v1");if(v)setRows(JSON.parse(v));}catch{}setReady(true)},[]);
- useEffect(()=>{if(ready)localStorage.setItem("stagebook-control-demo-v1",JSON.stringify(rows))},[rows,ready]);
- const [calendarMode,setCalendarMode]=useState("Month"),[detailTab,setDetailTab]=useState("Overview"),[sortKey,setSortKey]=useState<"date"|"act"|"fee">("date");
- const period=rows.filter(b=>!month||b.date.startsWith(month));
- const visible=period.filter(b=>(b.act+" "+b.id).toLowerCase().includes(query.toLowerCase())&&(filter==="All"||status(b)===filter)).sort((a,b)=>(reverse?-1:1)*(sortKey==="fee"?a.fee-b.fee:a[sortKey].localeCompare(b[sortKey])));
- const navigate=(s:string)=>{setSection(s);setFilter("All");setSelected([]);setQuery("");setNotice("")};
- const openBooking=(b:Booking)=>{setDetailTab("Overview");setDraft({...b})};
- const save=()=>{if(!draft||!draft.act.trim()||!draft.date||draft.members<1||draft.registered<0||draft.registered>draft.members||draft.fee<0){setNotice("Check booking name, date, lineup and fee");return;}const normalized=draft.registered!==draft.members||!draft.attendance?{...draft,signed:false,paid:""}:draft;setRows(old=>old.some(b=>b.id===draft.id)?old.map(b=>b.id===draft.id?normalized:b):[...old,normalized]);setDraft(null);setNotice("Demo booking saved")};
- const add=()=>{setDetailTab("Overview");setDraft({id:"DEMO-"+crypto.randomUUID().slice(0,8),act:"",date:"2026-12-15",time:"20:00",members:1,registered:0,fee:0,attendance:false,signed:false,paid:"",note:""})};
- const exportCsv=()=>{const csv=[["Demo ID","Act","Date","Fee DKK","Status","Paid date"],...visible.map(b=>[b.id,b.act,b.date,b.fee,status(b),b.paid])].map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="stagebook-DEMO.csv";a.click();URL.revokeObjectURL(url)};
- const settle=()=>{const date=prompt("Actual paid date (YYYY-MM-DD) — simulation only","2026-12-09");if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))return;setRows(old=>old.map(b=>selected.includes(b.id)&&status(b)==="Ready to pay"?{...b,paid:date}:b));setSelected([]);setNotice("Eligible demo payments recorded")};
- const calendarMonth=month||"2026-12";
- const [year,mon]=calendarMonth.split("-").map(Number);
- const first=new Date(Date.UTC(year,mon-1,1));
- const offset=(first.getUTCDay()+6)%7;
- const days=new Date(Date.UTC(year,mon,0)).getUTCDate();
- const shiftMonth=(delta:number)=>setMonth(new Date(Date.UTC(year,mon-1+delta,1)).toISOString().slice(0,7));
- const calendar=<><div className={styles.calendarTools}><button onClick={()=>shiftMonth(-1)}>← Previous</button><strong>{new Intl.DateTimeFormat("en",{month:"long",year:"numeric",timeZone:"UTC"}).format(first)}</strong><button onClick={()=>shiftMonth(1)}>Next →</button><button onClick={()=>setCalendarMode(calendarMode==="Month"?"Agenda":"Month")}>{calendarMode==="Month"?"Agenda view":"Month view"}</button></div><div className={styles.monthGrid}>{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><small key={d}>{d}</small>)}{Array.from({length:Math.ceil((offset+days)/7)*7},(_,i)=>{const day=i-offset+1;const date=calendarMonth+"-"+String(day).padStart(2,"0");return <article key={i} data-empty={day<1||day>days}>{day>=1&&day<=days&&<><strong>{day}</strong>{visible.filter(b=>b.date===date).map(b=><button key={b.id} onClick={()=>openBooking(b)}><small>{b.time}</small>{b.act}</button>)}</>}</article>})}</div></>;
- const table=(list:Booking[])=> <div className={styles.tableWrap}><table><thead><tr><th><input aria-label="Select visible records" type="checkbox" checked={list.length>0&&list.every(b=>selected.includes(b.id))} onChange={e=>setSelected(e.target.checked?list.map(b=>b.id):[])}/></th><th><button onClick={()=>{setSortKey("act");setReverse(sortKey==="act"&&!reverse)}}>Act / reference ↕</button></th><th><button onClick={()=>{setSortKey("date");setReverse(sortKey==="date"&&!reverse)}}>Date ↕</button></th><th>Lineup</th><th><button onClick={()=>{setSortKey("fee");setReverse(sortKey==="fee"&&!reverse)}}>Fee ↕</button></th><th>Status</th><th>Paid date</th></tr></thead><tbody>{list.map(b=><tr key={b.id}><td><input aria-label={"Select "+b.id} type="checkbox" checked={selected.includes(b.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,b.id]:old.filter(id=>id!==b.id))}/></td><td><button className={styles.act} onClick={()=>openBooking(b)}>{b.act}<small>{b.id}</small></button></td><td>{b.date.split("-").reverse().join(".")} · {b.time}</td><td>{b.registered}/{b.members}</td><td>{money(b.fee)}</td><td><span className={styles.status} data-state={status(b)}>{status(b)}</span></td><td>{b.paid?b.paid.split("-").reverse().join("."):"—"}</td></tr>)}</tbody></table>{!list.length&&<p>No matching demo records.</p>}</div>;
- return <div className={styles.shell} data-control-workspace="" data-layout={layout}><aside><strong>stagebook<span>.</span></strong><small>CONTROL / SANDBOX</small><nav>{sections.map((s,i)=><button key={s} aria-current={section===s?"page":undefined} onClick={()=>navigate(s)}><span>{String(i+1).padStart(2,"0")}</span>{s}</button>)}</nav><a href="/">← Stagebook Mobile</a></aside><main><header><div><small>WORKSPACE / {section.toUpperCase()}</small><h1>{section}</h1></div><div><button onClick={()=>setLayout(layout==="ledger"?"board":"ledger")}>Layout: {layout}</button> <button className={styles.primary} onClick={add}>+ New booking</button></div></header><div className={styles.banner}>DEMO ENVIRONMENT · Browser-local records only · No live actions</div>
- <div className={styles.toolbar}><input aria-label="Search bookings" placeholder="Search act or reference" value={query} onChange={e=>setQuery(e.target.value)}/><input aria-label="Reporting month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><select aria-label="Status filter" value={filter} onChange={e=>setFilter(e.target.value)}>{["All","Lineup incomplete","Attendance pending","Signature pending","Ready to pay","Paid"].map(s=><option key={s}>{s}</option>)}</select><button onClick={exportCsv}>Export demo CSV</button></div>
- {notice&&<p role="status">{notice}</p>}
- {["Overview"].includes(section)&&<div className={styles.metrics}>{[["Bookings",period.length],["Committed",money(period.reduce((n,b)=>n+b.fee,0))],["Ready to pay",money(period.filter(b=>status(b)==="Ready to pay").reduce((n,b)=>n+b.fee,0))],["Paid",money(period.filter(b=>b.paid).reduce((n,b)=>n+b.fee,0))]].map(([k,v])=><article key={k}><small>{k}</small><b>{v}</b></article>)}</div>}
- {section==="Contracts"||section==="Payments"||section==="Reports"?<IndividualLedger bookings={rows} mode={section} query={query} month={month}/>:section==="Settings"?<article><h2>Sandbox preferences</h2><p>All changes are stored in this browser only.</p><button onClick={()=>{if(confirm("Reset all demo edits?")){setRows(seed);setSelected([]);localStorage.removeItem("stagebook-control-artists-v1");localStorage.removeItem("stagebook-control-individual-v1")}}}>Reset demo data</button></article>:section==="Artists"?<ArtistDirectory bookings={rows} query={query} onBooking={id=>{const b=rows.find(row=>row.id===id);if(b)openBooking(b)}}/>:section==="Documents"?<article><h2>Demo document register</h2>{visible.filter(b=>b.signed).map(b=><p key={b.id}><button onClick={()=>openBooking(b)}>{b.id} · {b.act}</button> — simulated signed agreement (no file)</p>)}</article>:<><div className={styles.listHead}><h2>{section==="Calendar"?"Running order":section==="Contracts"?"Agreement register":"Booking register"}</h2><span>{visible.length} records · {selected.length} selected</span>{section==="Payments"&&<button disabled={!selected.some(id=>rows.some(b=>b.id===id&&status(b)==="Ready to pay"))} onClick={settle}>Record demo payments</button>}</div>{section==="Calendar"&&calendarMode==="Month"?calendar:layout==="board"||section==="Calendar"?<div className={styles.board}>{Array.from(new Set(visible.map(b=>section==="Calendar"?b.date:status(b)))).map(group=><article key={group}><h3>{group}</h3>{visible.filter(b=>(section==="Calendar"?b.date:status(b))===group).map(b=><button key={b.id} onClick={()=>openBooking(b)}><small>{b.time} · {b.id}</small><b>{b.act}</b><span>{money(b.fee)} · {status(b)}</span></button>)}</article>)}</div>:table(visible)}</>}
- </main>{draft&&<div className={styles.overlay}><form className={styles.drawer} onSubmit={e=>{e.preventDefault();save()}}><header><h2>Booking details</h2><button type="button" onClick={()=>setDraft(null)}>Close</button></header><small>{draft.id} · DEMO</small><div className={styles.detailTabs}>{["Overview","Lineup","Contracts","Finance","Activity"].map(t=><button type="button" key={t} aria-pressed={detailTab===t} onClick={()=>setDetailTab(t)}>{t}</button>)}</div>{detailTab==="Activity"&&<p>Current demo status: {status(draft)}. No external actions or audit events recorded.</p>}{detailTab==="Finance"&&<p>Actual paid date: {draft.paid||"Not recorded"}</p>}{(["act","date","time","members","registered","fee","note"] as const).filter(k=>detailTab==="Overview"?["act","date","time","note"].includes(k):detailTab==="Lineup"?["members","registered"].includes(k):detailTab==="Finance"?k==="fee":false).map(k=><label key={k}>{k}<input required={k!=="note"} type={k==="date"?"date":k==="time"?"time":["members","registered","fee"].includes(k)?"number":"text"} min={k==="members"?1:0} value={draft[k]} onChange={e=>setDraft({...draft,[k]:["members","registered","fee"].includes(k)?Number(e.target.value):e.target.value})}/></label>)}{detailTab==="Lineup"&&<label><input type="checkbox" checked={draft.attendance} onChange={e=>setDraft({...draft,attendance:e.target.checked,signed:e.target.checked&&draft.signed,paid:e.target.checked?draft.paid:""})}/> Attendance confirmed (demo)</label>}{detailTab==="Contracts"&&<label><input type="checkbox" disabled={!draft.attendance||draft.registered!==draft.members} checked={draft.signed} onChange={e=>setDraft({...draft,signed:e.target.checked,paid:e.target.checked?draft.paid:""})}/> Signed (demo)</label>}<button className={styles.primary} type="submit">Save demo booking</button></form></div>}</div>
+
+export const dynamic = "force-dynamic";
+
+function Gate({ title, children }: { title: string; children: ReactNode }) {
+  return <div className={styles.shell} data-control-workspace="">
+    <aside><strong>stagebook<span>.</span></strong><small>CONTROL / SANDBOX</small></aside>
+    <main><header><h1>{title}</h1></header><article>{children}</article></main>
+  </div>;
+}
+
+export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[] }> }) {
+  if (!controlDevelopment()) notFound();
+  if (!controlAuthConfigured()) return <Gate title="Control setup pending"><p>Neon Auth is awaiting configuration for this preview.</p></Gate>;
+  let actor: string | null;
+  try { actor = await controlActor(); }
+  catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }
+  if (!actor) return <Gate title="Sign in to Control"><ControlSignIn /></Gate>;
+  let memberships;
+  try { memberships = await listMemberships(actor); }
+  catch { return <Gate title="Workspace unavailable"><p>Could not load venue memberships. Try again or contact the preview administrator.</p><ControlSignOut /></Gate>; }
+  const { venue } = await searchParams;
+  const active = venue === undefined ? memberships[0] : venueIdSchema.safeParse(venue).success && memberships.find(item => item.id === String(venue).toLowerCase());
+  if (!active) return <Gate title="Venue access required">
+    <p>{memberships.length ? "Choose a venue assigned to your account." : "Ask the preview administrator to assign your account to a venue."}</p>
+    {memberships.length > 0 && <a href="/control">Open your assigned venue</a>}
+    <ControlSignOut />
+  </Gate>;
+  const scope = createHash("sha256").update(JSON.stringify([actor, active.id])).digest("hex");
+  return <Workspace key={scope} scope={scope} activeVenue={active} memberships={memberships} />;
 }
