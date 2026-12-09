@@ -13,11 +13,11 @@ const band = { kind: "band", create: true, id: "00000000-0000-4000-8000-00000000
 
 function fixture() {
   const exports = {} as Record<"GET" | "POST", (req: Request) => Promise<Response>>;
-  const identity = { preview: true, subject: null as string | null, role: "admin", authBroken: false };
+  const identity = { preview: true, subject: null as string | null, role: "admin", authBroken: false, productionOrigin: null as string | null };
   const calls: unknown[] = [];
   runInNewContext(code, { exports, URL, Response, require: (id: string) => {
     if (id === "../directory-model") return { controlPermissions, directoryChange, venueIdSchema };
-    if (id === "../environment") return { controlDevelopment: () => identity.preview };
+    if (id === "../environment") return { controlAvailable: () => identity.preview, controlProductionOrigin: () => identity.productionOrigin };
     if (id === "../auth") return { controlActor: async () => {
       if (identity.authBroken) throw Error("Synthetic configuration error");
       return identity.subject;
@@ -41,7 +41,7 @@ function fixture() {
     "https://example.test/control/directory?venue=" + selected,
     { method: "POST", headers: { origin }, body: JSON.stringify(body) },
   ));
-  return { identity, calls, get, post };
+  return { identity, calls, get, post, handler: exports };
 }
 
 test("the directory denies anonymous and non-preview requests before using PostgreSQL", async () => {
@@ -79,4 +79,19 @@ test("admin and booker can write, finance can only read, staff cannot enter", as
     assert.equal((await f.post(band)).status, role === "admin" || role === "booker" ? 204 : 403);
   }
   assert.equal(f.calls.filter(([operation]: any) => operation === "write").length, 2);
+});
+
+
+test("the production directory supports the configured host behind a proxy", async () => {
+  const f = fixture();
+  f.identity.subject = "fictional-user";
+  f.identity.productionOrigin = "https://stagebook.example.test";
+  const url = "http://server.internal/control/directory?venue=" + venue;
+  assert.equal((await f.handler.GET(new Request(url, { headers: { Host: "other.example.test" } }))).status, 404);
+  assert.equal((await f.handler.GET(new Request(url, { headers: { Host: "stagebook.example.test" } }))).status, 200);
+  assert.equal((await f.handler.POST(new Request(url, {
+    method: "POST",
+    headers: { Host: "stagebook.example.test", Origin: "https://stagebook.example.test" },
+    body: JSON.stringify(band),
+  }))).status, 204);
 });

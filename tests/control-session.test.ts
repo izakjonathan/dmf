@@ -30,7 +30,7 @@ test("Control resolves an immutable subject only from a current Neon session", a
   } }, require: (id: string) => {
     if (id === "@neondatabase/auth/server") return neon;
     if (id === "next/headers") return { headers: async () => request };
-    if (id === "./environment") return { controlDevelopment: () => true };
+    if (id === "./environment") return { controlAvailable: () => true, controlDevelopment: () => true };
     if (id === "server-only" || id === "@neondatabase/auth/next/server") return {};
     throw Error(id);
   } });

@@ -21,6 +21,7 @@ test("Control requests a sign-in link on the same permitted preview", async () =
   runInNewContext(compile("../app/control/actions.ts"), { exports, URL, process: { env: { VERCEL_BRANCH_URL: new URL(preview).hostname } }, require: (id: string) => {
     if (id === "next/headers") return { headers: async () => new Headers({ origin }) };
     if (id === "next/navigation") return {};
+    if (id === "./environment") return { controlLinkOrigin: (origin: string) => origin === preview ? origin : null };
     if (id === "zod") return { z };
     if (id === "./auth") return { controlAuth: () => ({ signIn: { magicLink: async (data: unknown) => {
       calls.push(data);
@@ -30,7 +31,7 @@ test("Control requests a sign-in link on the same permitted preview", async () =
   } });
   const form = new FormData();
   form.set("email", "account@example.test");
-  assert.match(await exports.sendControlLink("", form), /development preview/);
+  assert.match(await exports.sendControlLink("", form), /Control link/);
   assert.deepEqual(calls, []);
   origin = preview;
   const success = await exports.sendControlLink("", form);
@@ -47,6 +48,7 @@ test("Control finishes an SDK link exchange without carrying the verifier into t
   runInNewContext(compile("../app/control/auth/callback/route.ts"), { exports, URL, Response, require: (id: string) => {
     if (id === "@neondatabase/auth/server") return neon;
     if (id === "next/server") return { NextResponse };
+    if (id === "../../environment") return { controlProductionOrigin: () => null };
     if (id === "../../auth") return { controlAuth: () => enabled && ({ middleware: () => async () => new Response(null, {
       headers: accepted ? { "Set-Cookie": `${neon.NEON_AUTH_SESSION_COOKIE_NAME}=fictional-session; HttpOnly; Secure` } : {},
     }) }) };

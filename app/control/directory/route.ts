@@ -1,5 +1,5 @@
 import { controlActor } from "../auth";
-import { controlDevelopment } from "../environment";
+import { controlAvailable, controlProductionOrigin } from "../environment";
 import { controlPermissions, directoryChange, venueIdSchema } from "../directory-model";
 import { DirectoryConflict, listMemberships, readDirectory, saveDirectoryEntry } from "../runtime-db";
 
@@ -7,12 +7,13 @@ const headers = { "Cache-Control": "private, no-store" };
 const error = (message: string, status: number) => Response.json({ error: message }, { status, headers });
 
 async function directoryRequest(req: Request, write: boolean) {
-  if (!controlDevelopment()) return error("Not found.", 404);
+  const url = new URL(req.url);
+  const productionOrigin = controlProductionOrigin();
+  if (!controlAvailable() || (productionOrigin && req.headers.get("host") !== new URL(productionOrigin).host)) return error("Not found.", 404);
   try {
     const actor = await controlActor();
     if (!actor) return error("Sign in to Stagebook Control.", 401);
-    const url = new URL(req.url);
-    if (write && req.headers.get("origin") !== url.origin) return error("Invalid request origin.", 403);
+    if (write && req.headers.get("origin") !== (productionOrigin || url.origin)) return error("Invalid request origin.", 403);
     const parsedVenue = venueIdSchema.safeParse(url.searchParams.get("venue"));
     if (!parsedVenue.success) return error("Choose a venue.", 400);
     const membership = (await listMemberships(actor)).find(item => item.id === parsedVenue.data.toLowerCase());

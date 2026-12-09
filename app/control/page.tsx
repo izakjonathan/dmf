@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { controlActor, controlAuthConfigured } from "./auth";
-import { controlDevelopment } from "./environment";
+import { controlAvailable, controlProductionOrigin } from "./environment";
 import { venueIdSchema } from "./directory-model";
 import { listMemberships } from "./runtime-db";
 import { ControlSignIn, ControlSignOut } from "./SessionForms";
@@ -19,8 +20,10 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[] }> }) {
-  if (!controlDevelopment()) notFound();
-  if (!controlAuthConfigured()) return <Gate title="Control setup pending"><p>Neon Auth is awaiting configuration for this preview.</p></Gate>;
+  if (!controlAvailable()) notFound();
+  const productionOrigin = controlProductionOrigin();
+  if (productionOrigin && (await headers()).get("host") !== new URL(productionOrigin).host) notFound();
+  if (!controlAuthConfigured()) return <Gate title="Control setup pending"><p>Neon Auth is awaiting configuration for this deployment.</p></Gate>;
   let actor: string | null;
   try { actor = await controlActor(); }
   catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }

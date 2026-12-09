@@ -5,12 +5,13 @@ import {
   parseCookieValue, resolveNeonAuthLogging,
 } from "@neondatabase/auth/server";
 import { headers } from "next/headers";
-import { controlDevelopment } from "./environment";
+import { controlAvailable, controlDevelopment } from "./environment";
 
 function configuration() {
-  if (!controlDevelopment()) return null;
-  const baseUrl = process.env.NEON_AUTH_BASE_URL;
-  const secret = process.env.NEON_AUTH_COOKIE_SECRET;
+  if (!controlAvailable()) return null;
+  const preview = controlDevelopment();
+  const baseUrl = preview ? process.env.NEON_AUTH_BASE_URL : process.env.CONTROL_AUTH_BASE_URL;
+  const secret = preview ? process.env.NEON_AUTH_COOKIE_SECRET : process.env.CONTROL_AUTH_COOKIE_SECRET;
   if (!baseUrl || !secret || secret.length < 32) return null;
   const url = URL.parse(baseUrl);
   if (url?.protocol !== "https:" || !url.hostname.endsWith(".neon.tech") || url.username || url.password || url.port) return null;

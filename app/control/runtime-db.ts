@@ -1,11 +1,11 @@
 import "server-only";
-import { controlDevelopment } from "./environment";
+import { controlAvailable } from "./environment";
 import { controlRole, type Directory, type DirectoryChange, type VenueMembership } from "./directory-model";
 import { directoryQueries, directoryScope, directoryWriteQueries, membershipsQuery, type ControlQuery } from "./directory-queries";
 
 type QueryResult = { rows?: string[][] };
 function configuration() {
-  if (!controlDevelopment()) throw new Error("Control runtime disabled");
+  if (!controlAvailable()) throw new Error("Control runtime disabled");
   const connection = process.env.CONTROL_DATABASE_URL;
   if (!connection) throw new Error("Control runtime unavailable");
   const url = new URL(connection);
