@@ -11,12 +11,14 @@ async function check(): Promise<string> {
   const response = await fetch("https://" + url.hostname + "/sql", {
    method: "POST",
    headers: {"Content-Type":"application/json","Neon-Connection-String":connection,"Neon-Raw-Text-Output":"true","Neon-Array-Mode":"true"},
-   body: JSON.stringify({query:"SELECT 1 AS connectivity_check",params:[]}),
+   body: JSON.stringify({query:"SELECT 1, (SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'stagebook_control' AND rowsecurity), (SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'stagebook_control'), (SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='stagebook_control' AND c.relkind='r' AND c.relforcerowsecurity)",params:[]}),
    cache:"no-store", redirect:"error", signal:AbortSignal.timeout(8000)
   });
   if (!response.ok) return "Database connection failed.";
   const result = await response.json();
-  return String(result?.rows?.[0]?.[0]) === "1" ? "Database connection verified." : "Unexpected database response.";
+  const row = result?.rows?.[0];
+  if (String(row?.[0]) !== "1") return "Unexpected database response.";
+  return Number(row[1]) === 10 && Number(row[2]) === 11 && Number(row[3]) === 10 ? "Database connection and schema checks verified." : "Database connected; schema or policy checks incomplete.";
  } catch { return "Database connection failed."; }
 }
 export default async function DatabaseCheck() {
