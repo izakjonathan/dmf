@@ -51,8 +51,10 @@ export default function ArtistDirectory({ bookings, directory, editable, query, 
   return <article className={styles.directory}>
     <div className={styles.listHead}>
       <h2>Artist directory</h2>
-      <button onClick={() => { setMode("Musicians"); setBand(""); }}>Musicians ({musicians.length})</button>
-      <button onClick={() => { setMode("Bands"); setBand(""); }}>Bands ({bands.length})</button>
+      <div className={styles.segments} aria-label="Directory view">
+        <button aria-pressed={mode === "Musicians"} onClick={() => { setMode("Musicians"); setBand(""); }}>Musicians ({musicians.length})</button>
+        <button aria-pressed={mode === "Bands"} onClick={() => { setMode("Bands"); setBand(""); }}>Bands ({bands.length})</button>
+      </div>
       {editable && <button className={styles.primary} onClick={() => open(mode === "Bands"
         ? { kind: "band", create: true, id: crypto.randomUUID(), name: "" }
         : { kind: "musician", create: true, id: crypto.randomUUID(), name: "", instrument: "", bandIds: band ? [band] : [], note: "" })}>
@@ -69,13 +71,13 @@ export default function ArtistDirectory({ bookings, directory, editable, query, 
       </article>)}
       {!bands.length && <p>No bands saved for this venue.</p>}
     </div> : <>
-      <label>Band filter <select value={band} onChange={event => setBand(event.target.value)}>
+      <label className={styles.toolbar}>Band filter <select value={band} onChange={event => setBand(event.target.value)}>
         <option value="">All bands</option>{bands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <div className={styles.tableWrap}><table>
         <thead><tr><th>Musician</th><th>Instrument</th><th>Band memberships</th><th>Related bookings</th></tr></thead>
         <tbody>{filtered.map(profile => <tr key={profile.id}>
-          <td><button className={styles.act} onClick={() => open({ ...profile, kind: "musician", create: false })}>{profile.name}<small>{profile.id}</small></button></td>
+          <td><button className={styles.act} onClick={() => open({ ...profile, kind: "musician", create: false })}>{profile.name}</button></td>
           <td>{profile.instrument}</td><td>{bandNames(profile).join(", ") || "Independent"}</td><td>{related(bandNames(profile)).length}</td>
         </tr>)}</tbody>
       </table>{!filtered.length && <p>No matching musicians.</p>}</div>

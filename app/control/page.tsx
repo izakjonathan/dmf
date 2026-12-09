@@ -14,9 +14,9 @@ import styles from "./control.module.css";
 export const dynamic = "force-dynamic";
 
 function Gate({ title, children }: { title: string; children: ReactNode }) {
-  return <div className={styles.shell} data-control-workspace="">
-    <aside><strong>stagebook<span>.</span></strong><small>CONTROL / SANDBOX</small></aside>
-    <main><header><h1>{title}</h1></header><article>{children}</article></main>
+  return <div className={`${styles.shell} ${styles.gate}`} data-control-workspace="">
+    <header className={styles.identity}><strong className={styles.wordmark}>stagebook<span>.</span></strong><span>Control Center</span></header>
+    <main className={styles.gateMain}><h1>{title}</h1><article>{children}</article></main>
   </div>;
 }
 
