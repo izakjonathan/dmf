@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceHref } from "./WorkspaceSurface";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -36,6 +37,7 @@ export default function BookingReview({
   id: string;
   onSigned?: () => void;
 }) {
+  const href = useWorkspaceHref();
   const [review, setReview] = useState<Review>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -107,7 +109,7 @@ export default function BookingReview({
 
   return (
     <section className="booking-form contract-review" aria-labelledby="approval-heading">
-      <a href={"/?booking=" + id}>Back to booking</a>
+      <a href={href("/?booking=" + encodeURIComponent(id))}>Back to booking</a>
       <h2 id="approval-heading">
         {review?.countersign
           ? "Countersign completed performance"

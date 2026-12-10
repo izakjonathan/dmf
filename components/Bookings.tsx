@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceHref } from "./WorkspaceSurface";
 import { BookingContractProgress, BookingPaymentSplit, displayWorkflowPaymentAmount } from "./ContractPaymentProgress";
 import { excludedFromPayment, paymentProgress, readyToReviewContract } from "@/lib/contract-payment-view";
 import { RevealSensitive } from "./RevealSensitive";
@@ -84,6 +85,7 @@ export default function Bookings({
   onViewContract?: (id: string) => void;
   viewingContract?: boolean;
 }) {
+  const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
   const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
@@ -414,7 +416,7 @@ export default function Bookings({
       if (action === "pay" && focused) label = "Open payment queue";
       if (action === "sign" && focused && booking.artistFirst && !booking.companyFirst) label = "Review and countersign";
       return <a className={"button " + (action === "confirm" && !focused ? "secondary" : "action-primary")}
-        href={bookingDestination(booking.id, action)}>{label}</a>;
+        href={href(bookingDestination(booking.id, action))}>{label}</a>;
     }
     return null;
   }
@@ -817,7 +819,7 @@ export default function Bookings({
             </p>
 
             {!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm" &&
-              <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
+              <a className="action-quiet" href={href(bookingDestination(booking.id, "confirm"))}>
                 {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
               </a>}
           </details>
@@ -916,7 +918,7 @@ export default function Bookings({
       aria-label={payments ? "Pending payments" : "Bookings"}
     >
       {singleBookingLink && (
-        <a className="performance-back" href={workspacePath("Bookings")}>
+        <a className="performance-back" href={href(workspacePath("Bookings"))}>
           <span aria-hidden="true">←</span> Bookings
         </a>
       )}
@@ -933,9 +935,9 @@ export default function Bookings({
       {linkedBooking && !singleBookingLink && (
         <p className="booking-focus-links">
           {payments && focusedDate && (
-            <a href={bookingDestination(focusBooking)}>Back to this booking</a>
+            <a href={href(bookingDestination(focusBooking))}>Back to this booking</a>
           )}
-          <a href={workspacePath("Bookings")}>
+          <a href={href(workspacePath("Bookings"))}>
             {payments && focusedDate ? "All bookings" : "Back to all bookings"}
           </a>
         </p>
@@ -954,12 +956,12 @@ export default function Bookings({
               const canSign = !booking.sourceError && booking.workflow.action === "sign";
               return (
                 <BookingContractProgress key={booking.id} booking={booking}>
-                  {canSign && <a className="button action-primary contract-card-button" href={bookingDestination(booking.id, "sign")}>
+                  {canSign && <a className="button action-primary contract-card-button" href={href(bookingDestination(booking.id, "sign"))}>
                     {bookingActionLabels.sign}
                   </a>}
                   {canIssue && <button className={(canSign ? "secondary" : "action-primary") + " contract-card-button"} type="button" disabled={busy}
                     onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
-                  {!canSign && !canIssue && <a className="action-quiet contract-card-button" href={bookingDestination(booking.id)}>
+                  {!canSign && !canIssue && <a className="action-quiet contract-card-button" href={href(bookingDestination(booking.id))}>
                     Open booking
                   </a>}
                 </BookingContractProgress>

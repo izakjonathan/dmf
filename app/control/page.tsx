@@ -7,7 +7,9 @@ import { controlAvailable, controlProductionOrigin } from "./environment";
 import { venueIdSchema } from "./directory-model";
 import { listMemberships } from "./runtime-db";
 import { ControlSignIn, ControlSignOut } from "./SessionForms";
-import Workspace from "./Workspace";
+import ControlDirectory from "./ControlDirectory";
+import Dashboard from "@/components/Dashboard";
+import { ControlSurface } from "@/components/WorkspaceSurface";
 import { controlCodeCookie, controlCodeEmail } from "./sign-in-state";
 import styles from "./control.module.css";
 
@@ -20,7 +22,7 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
   </div>;
 }
 
-export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; link?: string | string[]; step?: string | string[]; error?: string | string[] }> }) {
+export default async function ControlPage({ searchParams }: { searchParams: Promise<{ venue?: string | string[]; directory?: string | string[]; link?: string | string[]; step?: string | string[]; error?: string | string[] }> }) {
   if (!controlAvailable()) notFound();
   const productionOrigin = controlProductionOrigin();
   if (productionOrigin && (await headers()).get("host") !== new URL(productionOrigin).host) notFound();
@@ -28,7 +30,7 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
   let actor: string | null;
   try { actor = await controlActor(); }
   catch { return <Gate title="Sign-in unavailable"><p>Could not check your session. Refresh and try again.</p></Gate>; }
-  const { venue, link, step, error } = await searchParams;
+  const { venue, directory, link, step, error } = await searchParams;
   if (!actor) {
     const codeStep = step === "code" && controlCodeEmail.safeParse((await cookies()).get(controlCodeCookie)?.value).success;
     const message = (step === "code" && !codeStep) || link === "expired" ? "expired" : typeof error === "string" ? error : undefined;
@@ -46,5 +48,11 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
     <ControlSignOut />
   </Gate>;
   const scope = createHash("sha256").update(JSON.stringify([actor, active.id])).digest("hex");
-  return <Workspace key={scope} scope={scope} activeVenue={active} memberships={memberships} />;
+  if (directory === "1") return <ControlDirectory key={scope} activeVenue={active} memberships={memberships} />;
+  return <ControlSurface key={scope} venue={active.id}>
+    <Dashboard control={{
+      directoryHref: "/control?directory=1&venue=" + encodeURIComponent(active.id),
+      account: <ControlSignOut />,
+    }} />
+  </ControlSurface>;
 }

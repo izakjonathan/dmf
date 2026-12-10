@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceHref } from "./WorkspaceSurface";
 import { controlCenter } from "@/lib/control-center";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -16,6 +17,7 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
   paid: number;
   onNavigate: (page: WorkspacePage) => void;
 }) {
+  const href = useWorkspaceHref();
   const day = today();
   const status = controlCenter(snapshot.bookings, day);
 
@@ -26,7 +28,7 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
         <h2>{status.today.length ? `${status.today.length} ${status.today.length === 1 ? "act" : "acts"} today`
           : status.next ? shortDate(status.next.date) : "No shows scheduled"}</h2>
         {status.next && <span>{[status.next.performance?.start, status.next.act].filter(Boolean).join(" · ")}</span>}
-        <a href={workspacePath("Calendar")} className="control-link" onClick={(event) => {
+        <a href={href(workspacePath("Calendar"))} className="control-link" onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); onNavigate("Calendar");
         }}>Open Calendar <WorkspaceIcon name="arrow" /></a>
@@ -34,7 +36,7 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
       <article className="control-month">
         <p>Net paid this month</p>
         <h2>{money(paid)}</h2>
-        <a href={workspacePath("Reports")} className="control-link" onClick={(event) => {
+        <a href={href(workspacePath("Reports"))} className="control-link" onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); onNavigate("Reports");
         }}>Payment totals <WorkspaceIcon name="arrow" /></a>
@@ -44,14 +46,14 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
     <section className="control-section" aria-labelledby="control-actions">
       <header>
         <h2 id="control-actions">Needs your attention <span>{status.nextActions.length}</span></h2>
-        <a href={workspacePath("Bookings")} className="action-quiet" onClick={(event) => {
+        <a href={href(workspacePath("Bookings"))} className="action-quiet" onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); onNavigate("Bookings");
         }}>All bookings <WorkspaceIcon name="arrow" /></a>
       </header>
       {status.priority.length ? <ul>
         {status.priority.map((item) => <li key={item.booking.id}>
-          <a href={item.href} className="control-row">
+          <a href={href(item.href)} className="control-row">
             <span><strong>{item.booking.act}</strong><small>{shortDate(item.booking.date)} · {item.title}</small></span>
             <span>{item.cta}<WorkspaceIcon name="arrow" /></span>
           </a>
@@ -67,7 +69,7 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
           { page: "Reports", title: "Payment totals", description: "Filter by musician or act and download grouped totals." },
           { page: "Tax reporting", title: "Honorarium review & eIndkomst", description: "Review paid honoraria or prepare a supported upload file." },
         ] as const).map(({ page, title, description }) => <li key={page}>
-          <a className="control-row" href={workspacePath(page)} onClick={(event) => {
+          <a className="control-row" href={href(workspacePath(page))} onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault(); onNavigate(page);
           }}><span><strong>{title}</strong><small>{description}</small></span><WorkspaceIcon name="arrow" /></a>

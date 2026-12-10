@@ -28,6 +28,7 @@ import { paymentTotalsCsv } from "@/lib/control-center";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
+import { useWorkspaceHref } from "./WorkspaceSurface";
 import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
@@ -125,10 +126,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </label>
   );
 }
-export default function Dashboard() {
+export default function Dashboard({ control }: {
+  control?: { directoryHref: string; account: ReactNode };
+} = {}) {
+  const href = useWorkspaceHref();
+  const defaultPage = control ? "Overview" : "Calendar";
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
-  const [page, setPage] = useState<Page>("Calendar");
+  const [page, setPage] = useState<Page>(defaultPage);
   const [deskView, setDeskView] = useState(0);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [contractView, setContractView] = useState<ContractView>("review");
@@ -215,7 +220,7 @@ export default function Dashboard() {
   }, [signedIn, refreshQuietly]);
   useEffect(() => {
     const readLocation = () => {
-      const current = workspaceLocation(location.search, location.hash);
+      const current = workspaceLocation(location.search, location.hash, defaultPage);
       setPage(current.page);
       setReviewId(current.review);
       setFocusBooking(current.booking);
@@ -226,7 +231,7 @@ export default function Dashboard() {
     window.addEventListener("popstate", readLocation);
     void start();
     return () => window.removeEventListener("popstate", readLocation);
-  }, [start]);
+  }, [start, defaultPage]);
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => setNotice(""), 4500);
@@ -240,7 +245,7 @@ export default function Dashboard() {
   }, [modal]);
   function go(next: Page) {
     if (next !== page || reviewId || focusBooking) {
-      window.history.pushState(null, "", workspacePath(next));
+      window.history.pushState(null, "", href(workspacePath(next)));
       setReviewId("");
       setFocusBooking("");
     }
@@ -386,8 +391,8 @@ export default function Dashboard() {
       <main className="gate sign-in compact-sign-in">
         <ViewportTheme />
         <div className="gate-inner">
-          <Brand />
-          <h1 className="auth-title">{mode === "login" ? "Sign in" : "Venue workspace"}</h1>
+          {control ? <a className="brand" href={href("/")}>Stagebook Control</a> : <Brand />}
+          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to the booking workbook" : "Sign in") : "Venue workspace"}</h1>
           {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
             <p className="error" role="alert">
@@ -481,6 +486,12 @@ export default function Dashboard() {
               </button>
             </form>
           )}
+          {control && (
+            <div className="control-gate-links">
+              <a href={control.directoryHref}>Artist directory</a>
+              {control.account}
+            </div>
+          )}
         </div>
       </main>
     );
@@ -511,7 +522,7 @@ export default function Dashboard() {
       status={booking.registrationExpired ? "Expired" : booking.registrationClosed ? "Closed" : "Open"}
       detail={booking.performance ? `${booking.members.length} of ${booking.expectedMembers} registered` : "Lineup pending"}>
       {!booking.registrationClosed && !booking.registrationExpired &&
-        <a className="button secondary contract-card-button" href={`/?booking=${encodeURIComponent(booking.id)}#booking-details`}>
+        <a className="button secondary contract-card-button" href={href(`/?booking=${encodeURIComponent(booking.id)}#booking-details`)}>
           Booking details
         </a>}
     </ContractCard>
@@ -540,7 +551,7 @@ export default function Dashboard() {
         }
       }}
     >
-      <WorkspaceIcon name="logout" /> <span>Sign out</span>
+      <WorkspaceIcon name="logout" /> <span>{control ? "Disconnect workbook" : "Sign out"}</span>
     </button>
   );
   const navButton = (item: Page) => (
@@ -556,31 +567,53 @@ export default function Dashboard() {
     </button>
   );
   return (
-    <div className="shell workspace-shell">
+    <div className={control ? "shell workspace-shell control-desk" : "shell workspace-shell"}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      <nav className="workspace-nav workspace-dock" aria-label="Workspace">
-        {pages.map(navButton)}
-        <button type="button" className="workspace-nav-button workspace-more-toggle"
-          popoverTarget="workspace-more" aria-haspopup="true"
-          data-active={adminPages.includes(page) || undefined}>
-          <WorkspaceIcon name="more" /> <span>More</span>
-        </button>
-      </nav>
-      <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
-        <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
-        <nav aria-label="Administration">
-          {adminPages.map(navButton)}
-          <button type="button" className="workspace-nav-button"
-            onClick={() => {
-              navigation.current?.hidePopover();
-              setStudioOpen(true);
-            }}>
-            <WorkspaceIcon name="palette" /> <span>UI Studio</span>
-          </button>
-          {!snapshot.demo && signOut}
-        </nav>
-      </div>
+      {control ? (
+        <aside className="control-desk-sidebar">
+          <div className="control-desk-brand"><strong>stagebook<span>.</span></strong><small>Control Center</small></div>
+          <nav aria-label="Operations">
+            {(["Overview", ...pages] as Page[]).map(navButton)}
+          </nav>
+          <nav aria-label="Reporting">
+            {(["Reports", "Tax reporting"] as Page[]).map(navButton)}
+          </nav>
+          <nav aria-label="Administration">
+            {(["Musicians", "Venue"] as Page[]).map(navButton)}
+            <a className="workspace-nav-button" href={control.directoryHref}><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
+          </nav>
+          <footer>
+            {!snapshot.demo && signOut}
+            {control.account}
+          </footer>
+        </aside>
+      ) : (
+        <>
+          <nav className="workspace-nav workspace-dock" aria-label="Workspace">
+            {pages.map(navButton)}
+            <button type="button" className="workspace-nav-button workspace-more-toggle"
+              popoverTarget="workspace-more" aria-haspopup="true"
+              data-active={adminPages.includes(page) || undefined}>
+              <WorkspaceIcon name="more" /> <span>More</span>
+            </button>
+          </nav>
+          <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
+            <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
+            <nav aria-label="Administration">
+              {adminPages.map(navButton)}
+              <button type="button" className="workspace-nav-button"
+                onClick={() => {
+                  navigation.current?.hidePopover();
+                  setStudioOpen(true);
+                }}>
+                <WorkspaceIcon name="palette" /> <span>UI Studio</span>
+              </button>
+              {!snapshot.demo && signOut}
+            </nav>
+          </div>
+        </>
+      )}
       <main id="workspace-content" className="main" tabIndex={-1}>
         {page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
@@ -1534,6 +1567,7 @@ function VenueForm({
   );
 }
 function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
+  const href = useWorkspaceHref();
   const [period, setPeriod] = useState<"month" | "week" | "year">("month");
   const [musician, setMusician] = useState("");
   const [band, setBand] = useState("");
@@ -1595,7 +1629,7 @@ function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; on
           a.href = url; a.download = "stagebook-payment-totals-" + period + ".csv"; a.click();
           setTimeout(() => URL.revokeObjectURL(url), 30000);
         }}>Download totals CSV</button>
-        <a className="button secondary" href={workspacePath("Tax reporting")} onClick={(event) => {
+        <a className="button secondary" href={href(workspacePath("Tax reporting"))} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           event.preventDefault();
           onTaxReporting();
