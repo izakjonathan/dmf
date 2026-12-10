@@ -1,7 +1,8 @@
-import { controlActor } from "../auth";
+import { admin, demoEnabled, RequestError } from "@/lib/server";
+import { workbookDirectoryBinding, workbookDirectoryMembership } from "../workbook-directory";
 import { controlAvailable, controlProductionOrigin } from "../environment";
 import { controlPermissions, directoryChange, venueIdSchema } from "../directory-model";
-import { DirectoryConflict, listMemberships, readDirectory, saveDirectoryEntry } from "../runtime-db";
+import { DirectoryConflict, readDirectory, saveDirectoryEntry } from "../runtime-db";
 
 const headers = { "Cache-Control": "private, no-store" };
 const error = (message: string, status: number) => Response.json({ error: message }, { status, headers });
@@ -11,20 +12,23 @@ async function directoryRequest(req: Request, write: boolean) {
   const productionOrigin = controlProductionOrigin();
   if (!controlAvailable() || (productionOrigin && req.headers.get("host") !== new URL(productionOrigin).host)) return error("Not found.", 404);
   try {
-    const actor = await controlActor();
-    if (!actor) return error("Sign in to Stagebook Control.", 401);
+    await admin();
+    const binding = demoEnabled() ? null : workbookDirectoryBinding();
+    if (!binding) return error("A venue directory hasn’t been linked.", 503);
     if (write && req.headers.get("origin") !== (productionOrigin || url.origin)) return error("Invalid request origin.", 403);
     const parsedVenue = venueIdSchema.safeParse(url.searchParams.get("venue"));
     if (!parsedVenue.success) return error("Choose a venue.", 400);
-    const membership = (await listMemberships(actor)).find(item => item.id === parsedVenue.data.toLowerCase());
+    if (parsedVenue.data.toLowerCase() !== binding.venue) return error("You do not have permission for this action.", 403);
+    const membership = await workbookDirectoryMembership(binding);
     if (!membership || (write && !controlPermissions(membership.role).editDirectory)) return error("You do not have permission for this action.", 403);
-    if (!write) return Response.json(await readDirectory(actor, membership.id), { headers });
+    if (!write) return Response.json(await readDirectory(binding.actor, membership.id), { headers });
     const body = await req.json().catch(() => null);
     const change = directoryChange.safeParse(body);
     if (!change.success) return error("Check the directory fields and try again.", 400);
-    await saveDirectoryEntry(actor, membership.id, { ...change.data, id: change.data.id.toLowerCase() });
+    await saveDirectoryEntry(binding.actor, membership.id, { ...change.data, id: change.data.id.toLowerCase() });
     return new Response(null, { status: 204, headers });
   } catch (issue) {
+    if (issue instanceof RequestError && issue.status === 401) return error("Sign in to Stagebook Control.", 401);
     if (issue instanceof DirectoryConflict) return error(issue.message, 409);
     return error("The directory is temporarily unavailable.", 503);
   }

@@ -32,8 +32,7 @@ export function workspacePath(page: WorkspacePage) {
   return "/?view=" + workspaceSlugs[page];
 }
 
-export function controlWorkspaceHref(path: string, venue: string) {
+export function controlWorkspaceHref(path: string) {
   const url = new URL(path, "https://stagebook.invalid");
-  url.searchParams.set("venue", venue);
   return "/control" + url.search + url.hash;
 }

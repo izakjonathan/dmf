@@ -128,7 +128,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 export default function Dashboard({ control }: {
-  control?: { directoryHref: string; account: ReactNode };
+  control?: boolean;
 } = {}) {
   const href = useWorkspaceHref();
   const defaultPage = control ? "Overview" : "Calendar";
@@ -409,7 +409,7 @@ export default function Dashboard({ control }: {
         <ViewportTheme />
         <div className="gate-inner">
           {control ? <a className="brand" href={href("/")}>Stagebook Control</a> : <Brand />}
-          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to the booking workbook" : "Sign in") : "Venue workspace"}</h1>
+          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to Stagebook Control" : "Sign in") : "Venue workspace"}</h1>
           {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
             <p className="error" role="alert">
@@ -503,12 +503,6 @@ export default function Dashboard({ control }: {
               </button>
             </form>
           )}
-          {control && (
-            <div className="control-gate-links">
-              <a href={control.directoryHref}>Artist directory</a>
-              {control.account}
-            </div>
-          )}
         </div>
       </main>
     );
@@ -568,7 +562,7 @@ export default function Dashboard({ control }: {
         }
       }}
     >
-      <WorkspaceIcon name="logout" /> <span>{control ? "Disconnect workbook" : "Sign out"}</span>
+      <WorkspaceIcon name="logout" /> <span>Sign out</span>
     </button>
   );
   function openBookingDesk(entry: { query?: string; create?: boolean }) {
@@ -607,11 +601,10 @@ export default function Dashboard({ control }: {
           <nav aria-label="Administration">
             <span className="control-desk-group">Administration</span>
             {(["Musicians", "Venue"] as Page[]).map(navButton)}
-            <a className="workspace-nav-button" href={control.directoryHref}><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
+            <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
           </nav>
           <footer>
             {!snapshot.demo && signOut}
-            {control.account}
           </footer>
         </aside>
       ) : (

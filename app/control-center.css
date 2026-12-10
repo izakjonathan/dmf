@@ -103,14 +103,6 @@
   .control-desk-sidebar footer { display: flex; align-items: center; flex-wrap: wrap; }
 }
 
-.control-gate-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
-}
-
 /* Control Center has its own desktop density and layout. */
 .control-desk {
   grid-template-columns: 215px minmax(0, 1fr);

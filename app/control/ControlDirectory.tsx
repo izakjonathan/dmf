@@ -3,15 +3,11 @@
 import { useEffect, useState } from "react";
 import { WorkspaceIcon } from "@/components/WorkspaceChrome";
 import ArtistDirectory from "./ArtistDirectory";
-import { ControlSignOut } from "./SessionForms";
+import { signOutWorkbook } from "./workbook-actions";
 import { controlPermissions, type Directory, type DirectoryChange, type VenueMembership } from "./directory-model";
 import styles from "./control.module.css";
 
-export default function ControlDirectory({ activeVenue, memberships }: {
-  activeVenue: VenueMembership;
-  memberships: VenueMembership[];
-}) {
-  const overviewHref = "/control?venue=" + encodeURIComponent(activeVenue.id);
+export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMembership }) {
   const directoryUrl = "/control/directory?venue=" + encodeURIComponent(activeVenue.id);
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [directoryError, setDirectoryError] = useState("");
@@ -72,17 +68,11 @@ export default function ControlDirectory({ activeVenue, memberships }: {
           <span>Control Center</span>
         </div>
         <footer className={styles.sidebarFooter}>
-          {memberships.length > 1 ? (
-            <label>
-              Venue
-              <select aria-label="Venue" value={activeVenue.id} onChange={(event) => {
-                location.assign("/control?directory=1&venue=" + encodeURIComponent(event.target.value));
-              }}>
-                {memberships.map((venue) => <option value={venue.id} key={venue.id}>{venue.name}</option>)}
-              </select>
-            </label>
-          ) : <strong>{activeVenue.name}</strong>}
-          <div><a href={overviewHref}>Back to Control Center <WorkspaceIcon name="arrow" /></a><ControlSignOut /></div>
+          <strong>{activeVenue.name}</strong>
+          <div>
+            <a href="/control">Back to Control Center <WorkspaceIcon name="arrow" /></a>
+            <form action={signOutWorkbook}><button>Sign out</button></form>
+          </div>
         </footer>
       </aside>
       <main className={styles.main}>

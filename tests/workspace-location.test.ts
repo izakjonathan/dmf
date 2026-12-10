@@ -17,8 +17,7 @@ test("existing sheet, payment and contract links keep their destinations", () =>
   assert.deepEqual(workspaceLocation("?review=item"), {page:"Contracts",booking:"",review:"item"});
 });
 
-test("Control opens on Overview and keeps the selected venue on booking actions and reports", () => {
-  const venue = "test-venue";
+test("Control opens on Overview and keeps booking actions and reports in Control", () => {
   assert.equal(workspaceLocation("", "", "Overview").page, "Overview");
   for (const [path, destination] of [
     ["/?booking=booking-id#confirm-performance", "Calendar"],
@@ -26,9 +25,8 @@ test("Control opens on Overview and keeps the selected venue on booking actions 
     ["/?bookingPayments=booking-id", "Payments"],
     [workspacePath("Tax reporting"), "Tax reporting"],
   ]) {
-    const url = new URL(controlWorkspaceHref(path, venue), "https://stagebook.test");
+    const url = new URL(controlWorkspaceHref(path), "https://stagebook.test");
     assert.equal(url.pathname, "/control");
-    assert.equal(url.searchParams.get("venue"), venue);
     assert.equal(workspaceLocation(url.search, url.hash, "Overview").page, destination);
   }
 });

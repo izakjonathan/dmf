@@ -6,9 +6,9 @@ import { createContext, useContext, type ReactNode } from "react";
 type WorkspaceHref = (path: string) => string;
 const WorkspaceSurface = createContext<WorkspaceHref>((path) => path);
 
-export function ControlSurface({ venue, children }: { venue: string; children: ReactNode }) {
+export function ControlSurface({ children }: { children: ReactNode }) {
   return (
-    <WorkspaceSurface.Provider value={(path) => controlWorkspaceHref(path, venue)}>
+    <WorkspaceSurface.Provider value={controlWorkspaceHref}>
       {children}
     </WorkspaceSurface.Provider>
   );
