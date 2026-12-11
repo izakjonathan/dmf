@@ -347,9 +347,10 @@ export async function probeContractEmail() {
 }
 
 function bookingSigningSecret() {
-  // At cutover copy the existing signing key to the new server-only name.
-  // Never generate a replacement key for already issued booking links.
-  return postgresWorkspaceEnabled() ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET : process.env.GOOGLE_SCRIPT_SECRET;
+  // Keep the installed key for old links. Only the Google data adapter uses it for Apps Script calls.
+  return postgresWorkspaceEnabled()
+    ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET || process.env.GOOGLE_SCRIPT_SECRET
+    : process.env.GOOGLE_SCRIPT_SECRET;
 }
 export function bookingToken(id: string) {
   return sign("stagebook-booking:" + id, demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!);
