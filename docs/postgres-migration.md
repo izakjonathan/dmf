@@ -6,7 +6,7 @@ The migration separates an immutable, encrypted source archive from the operatio
 
 ## Prepare a staging database
 
-Apply the three numbered migrations in `db/workspace/` as a schema administrator in an isolated database. Create non-owner login roles for the archive import, operational seed, and runtime. Map each login to the approved venue in its scope table. Grant `stagebook_migration_import` to the archive importer, `stagebook_workspace_seed` to a login named `stagebook_workspace_seed_<scope>`, and `stagebook_workspace_access` to a login named `stagebook_workspace_runtime_<scope>`. Keep the archive and seed logins outside Vercel.
+Apply the numbered migrations in `db/workspace/` as a schema administrator in an isolated database. Create non-owner login roles for the archive import, operational seed, and runtime. Map each login to the approved venue in its scope table. Grant `stagebook_migration_import` to the archive importer, `stagebook_workspace_seed` to a login named `stagebook_workspace_seed_<scope>`, and `stagebook_workspace_access` to a login named `stagebook_workspace_runtime_<scope>`. Keep the archive and seed logins outside Vercel.
 
 Set the operational encryption keys `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_KEY` to distinct random 32-byte hex values and retain them in the venue's protected backup. Configure the runtime with `STAGEBOOK_WORKSPACE_DATABASE_URL`. Keep the current `AUTH_SECRET`. Keep the existing booking signing key in Vercel. PostgreSQL mode reads it from `STAGEBOOK_BOOKING_SIGNING_SECRET` when configured, or reuses the already-installed `GOOGLE_SCRIPT_SECRET` to validate prior links. Existing login hashes, booking UUIDs, verification records, and signed links come from the snapshot.
 
@@ -49,6 +49,16 @@ The seeder inserts the state and payout rows atomically. It compares all decrypt
 5. Switch Vercel to the prepared environment and verify the shared login, calendar, outstanding artist links, receipts, and payment reports. Start the new worker after confirming the old mail automation is disabled. A rollback after PostgreSQL accepts new writes requires reconciling those transactions before reopening the Sheet.
 
 ## Reporting workbook parity
+
+Control → Reports → Historical reports downloads six CSVs from the migrated reporting ledger. The archive is encrypted with the payout key and scoped to the venue. Staff sign in with the normal Stagebook account. The export audit records only the report type, year, venue and time. The reporting ledger preserves the imported review and filing fields. Newly recorded Stagebook payments need their own reporting classification workflow before they can feed these reports.
+
+Use [the reporting migration](../db/workspace/004_reporting_archive.sql) to install the tables. With Python and openpyxl available, extract the reporting ledger from the protected snapshot. Validate the six formats before using the restricted seed login and operational encryption keys to import. A retry verifies the same data. The seed login can insert an archive and the runtime can read it. Neither can overwrite the import.
+
+```sh
+python3 scripts/prepare-workspace-reporting.py /protected/snapshot.json /protected/reporting-ledger.json
+node scripts/import-workspace-reporting.mjs /protected/reporting-ledger.json --check
+node scripts/import-workspace-reporting.mjs /protected/reporting-ledger.json
+```
 
 The reporting workbook covers more than the payment ledger. Preserve the honorarium ledger, its review and filing fields, and source contract and payment IDs before linking records to a database booking. Preserve dated invoice fields, tax receipt and filing state, the selected payer SE number, and municipality case references from the reporting source. The raw workbook archive also preserves its formulas and layout.
 

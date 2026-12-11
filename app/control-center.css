@@ -179,6 +179,13 @@
 .desk-inspector-actions a { min-height: 36px; font-size: .76rem; }
 .desk-authority-reports { margin-block-start: 14px; }
 .desk-authority-reports a { display: block; padding: 10px 14px; border-block-start: 1px solid var(--rule); }
+.desk-workbook-year { display: flex; align-items: center; gap: 8px; font-size: .75rem; }
+.desk-workbook-year select { width: auto; min-height: 36px; }
+.desk-workbook-note { margin: 0 14px 12px; color: var(--card-muted); font-size: .8rem; }
+.desk-workbook-list { padding: 0; margin: 0; list-style: none; }
+.desk-workbook-list a { display: flex; justify-content: space-between; gap: 12px; }
+.desk-workbook-list a:hover { background: var(--surface); }
+.desk-workbook-list small { white-space: nowrap; color: var(--card-muted); }
 @media (max-width: 1050px) { .desk-overview-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 800px) {
   .control-desk { grid-template-columns: minmax(0, 1fr); }

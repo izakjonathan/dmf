@@ -35,6 +35,7 @@ import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
 import { DayCardContent } from "./DayCard";
 import TaxReporting from "./TaxReporting";
+import WorkbookReports from "./WorkbookReports";
 import { ViewportTheme } from "./ViewportTheme";
 import { ThemeStudio } from "./ThemeStudio";
 import { BankFields } from "./BankFields";
@@ -788,6 +789,7 @@ export default function Dashboard({ control }: {
           )}
           {page === "Reports" && <>
             <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
+            {control && <WorkbookReports />}
             {control && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
               <header><div><h2 id="desk-authority-title">Authority templates</h2><p>Official blank forms and filing guidance</p></div></header>
               <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer">Copenhagen half-year and final-settlement workbooks ↗</a>
