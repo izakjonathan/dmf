@@ -10,7 +10,7 @@ Apply the three numbered migrations in `db/workspace/` as a schema administrator
 
 Set the operational encryption keys `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_KEY` to distinct random 32-byte hex values and retain them in the venue's protected backup. Configure the runtime with `STAGEBOOK_WORKSPACE_DATABASE_URL`. Keep the current `AUTH_SECRET`. Copy the existing booking signing key to `STAGEBOOK_BOOKING_SIGNING_SECRET` without changing the value. Existing login hashes, booking UUIDs, verification records, and signed links come from the snapshot.
 
-Set `STAGEBOOK_MAIL_API_KEY` and `STAGEBOOK_MAIL_FROM` for a verified Resend sender. Use `STAGEBOOK_MAIL_TEST_RECIPIENTS` to explicitly allow the staging inboxes. Schedule authenticated GET requests to `/api/workspace-mail` with `Authorization: Bearer <CRON_SECRET>` to process the outbox and reminders. Test the sender, the DMF attachment, delivery to actual staging inboxes, and worker cadence before switching production.
+For iCloud, set `STAGEBOOK_MAIL_PROVIDER=icloud`, set `STAGEBOOK_MAIL_FROM` to the iCloud mailbox address, and store its Apple app-specific password in the Vercel secret `STAGEBOOK_ICLOUD_APP_PASSWORD`. SMTP uses Apple's port 587 with required STARTTLS. Alternatively, set `STAGEBOOK_MAIL_PROVIDER=resend`, `STAGEBOOK_MAIL_API_KEY`, and `STAGEBOOK_MAIL_FROM` for a verified Resend sender. Use `STAGEBOOK_MAIL_TEST_RECIPIENTS` to explicitly allow the staging inboxes. Schedule authenticated GET requests to `/api/workspace-mail` with `Authorization: Bearer <CRON_SECRET>` to process the outbox and reminders. Test the sender, the DMF attachment, delivery to actual staging inboxes, and worker cadence before switching production.
 
 ## Source and verification
 

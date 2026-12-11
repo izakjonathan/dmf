@@ -5,12 +5,15 @@ import {
 } from "./bookings.ts";
 import { dmfConditionsVersion, today, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
+import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 
 const manualPrefix = "manual-contract:";
 const unknown = "The mail provider did not confirm delivery. Check the original request before resending.";
 const conflict = (issue: unknown) => issue instanceof WorkspaceDatabaseError && issue.code === "WORKSPACE_CONFLICT";
 
 export function workspaceMailConfigured() {
+  if (process.env.STAGEBOOK_MAIL_PROVIDER === "icloud") return Boolean(icloudMailConfig());
+  if (process.env.STAGEBOOK_MAIL_PROVIDER && process.env.STAGEBOOK_MAIL_PROVIDER !== "resend") return false;
   return Boolean(process.env.STAGEBOOK_MAIL_API_KEY && process.env.STAGEBOOK_MAIL_FROM);
 }
 
@@ -57,6 +60,9 @@ async function sendMail(venue: string, state: Workspace, mail: BookingMail, atta
     if (!allowed.includes(mail.to.toLowerCase()))
       return { status: "failed" as const, error: "The recipient is outside the configured staging test inboxes." };
   }
+  if (process.env.STAGEBOOK_MAIL_PROVIDER === "icloud") return sendIcloudMail({
+    to: mail.to, replyTo: state.venue.email || undefined, subject: mail.subject, text: mail.body, attachment,
+  });
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
