@@ -8,6 +8,7 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { ScheduledDayContent } from "./DayCard";
+import DesktopCalendar from "./DesktopCalendar";
 
 const employeeKey = "stagebook-employee";
 export default function BookingCalendar({
@@ -15,11 +16,13 @@ export default function BookingCalendar({
   accept,
   refresh,
   focusBooking,
+  desktop = false,
 }: {
   snapshot: WorkspaceView & { checkedAt: number };
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
+  desktop?: boolean;
 }) {
   const [employee, setEmployee] = useState("");
   useEffect(() => {
@@ -127,10 +130,20 @@ export default function BookingCalendar({
   }
 
   return (
-    <section ref={root} className="calendar-page" data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
-      <h1 className="sr-only">Calendar</h1>
+    <section ref={root} className={desktop ? "desk-calendar" : "calendar-page"} data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
+      <h1 className={desktop ? "desk-ledger-title" : "sr-only"}>Calendar</h1>
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
+      {desktop ? <DesktopCalendar days={days} today={date} targetDay={targetDay} key={focusBooking}
+        onConfirm={(booking, button) => {
+          openingButton.current = button;
+          setNotice("");
+          setDialogId(booking.id);
+        }} onConfirmDate={(date, acts, button) => {
+          openingButton.current = button;
+          setNotice("");
+          setDateReview({ date, acts });
+        }} /> : <>
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
       {sections.filter((section) => section.days.length).map((section) => (
         <section key={section.id} className="calendar-period" data-period={section.id}
@@ -175,6 +188,7 @@ export default function BookingCalendar({
           </div>
         </section>
       ))}
+      </>}
       {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
         onClose={close} onSave={async (data) => {
           await save({ action: "attendance", id: current.id, data }, data.by);

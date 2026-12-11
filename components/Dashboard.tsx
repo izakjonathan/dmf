@@ -664,8 +664,8 @@ export default function Dashboard({ control }: {
               </button>}
             </div>
           )}
-          {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} />}
-          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
+          {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />}
+          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}

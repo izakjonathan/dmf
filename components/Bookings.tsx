@@ -18,6 +18,7 @@ import {
 } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
 import { BookingRecord } from "./BookingRecord";
+import DesktopBookings from "./DesktopBookings";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
@@ -77,6 +78,7 @@ export default function Bookings({
   viewingContract = false,
   initialQuery = "",
   initialCreate = false,
+  desktop = false,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -88,6 +90,7 @@ export default function Bookings({
   viewingContract?: boolean;
   initialQuery?: string;
   initialCreate?: boolean;
+  desktop?: boolean;
 }) {
   const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
@@ -95,6 +98,7 @@ export default function Bookings({
   const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
   const [bookingQuery, setBookingQuery] = useState(initialQuery);
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
+  const [createdBookingId, setCreatedBookingId] = useState("");
   const [past, setPast] = useState(false);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");
@@ -246,8 +250,14 @@ export default function Bookings({
               ],
             }
           : await request({ action, id, data });
-      if (action === "createBooking") bookingRequest.current = "";
-      if (result.bookingDate) {
+      if (action === "createBooking") {
+        if (desktop) {
+          setCreatedBookingId(bookingRequest.current);
+          setBookingQuery("");
+        }
+        bookingRequest.current = "";
+      }
+      if (result.bookingDate && !desktop) {
         setPast(result.bookingDate < today());
         chooseDate(result.bookingDate);
         setWorkbenchView("dates");
@@ -917,6 +927,7 @@ export default function Bookings({
           ? "booking-workspace"
           : "booking-workspace bookings-screen"
       }
+      data-desktop-bookings={desktop && !linkedBooking || undefined}
       data-record-link={singleBookingLink || undefined}
       data-workbench-dates={workbenchView === "dates" || undefined}
       aria-label={payments ? "Pending payments" : "Bookings"}
@@ -977,10 +988,11 @@ export default function Bookings({
       ) : !payments ? (
         <>
           {!linkedBooking && <>
-            <h1 className="sr-only">Bookings</h1>
+            {!desktop && <h1 className="sr-only">Bookings</h1>}
             <div className="booking-controls">
+              {desktop && <h1 className="desk-ledger-title">Bookings</h1>}
               <div className="booking-strip" role="group" aria-label="Booking controls">
-                <label className="booking-masthead-search">
+                {!desktop && <label className="booking-masthead-search">
                   <WorkspaceIcon name="search" />
                   <input type="search" aria-label="Find an active booking"
                     placeholder="Search" value={bookingQuery}
@@ -997,10 +1009,10 @@ export default function Bookings({
                         setBookingQuery("");
                       }
                     }} />
-                </label>
+                </label>}
                 <button type="button" className="action-primary booking-strip-new" aria-expanded={newBookingOpen}
                   aria-controls="new-booking-form" onClick={() => setNewBookingOpen(!newBookingOpen)}>
-                  New booking
+                  {desktop && newBookingOpen ? "Close form" : "New booking"}
                 </button>
                 <button
                   type="button"
@@ -1017,14 +1029,14 @@ export default function Bookings({
                   className="booking-options"
                   popover="auto"
                 >
-                  <button type="button" popoverTarget="booking-options" popoverTargetAction="hide"
+                  {!desktop && <button type="button" popoverTarget="booking-options" popoverTargetAction="hide"
                     onClick={() => {
                       chooseDate("");
                       setBookingQuery("");
                       setWorkbenchView(workbenchView === "dates" ? "queue" : "dates");
                     }}>
                     {workbenchView === "dates" ? "Open work queue" : "Browse by date"}
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     popoverTarget="booking-options"
@@ -1068,7 +1080,7 @@ export default function Bookings({
                       if (saved) {
                         form.reset();
                         setNewBookingOpen(false);
-                        focusDesk(".booking-strip-new");
+                        focusDesk(desktop ? ".desk-ledger-select[aria-pressed=true], .booking-options-toggle" : ".booking-strip-new");
                         setFeeDraft({ date: "", fee: 0 });
                       }
                     });
@@ -1156,9 +1168,20 @@ export default function Bookings({
               </div>
             </div>
           </>}
-          {showQueue && (
-            <BookingsWorkbench bookings={bookings} query={bookingQuery} renderAct={renderAct} />
-          )}
+          {showQueue && (desktop ? (
+            <DesktopBookings key={createdBookingId} initialSelection={createdBookingId} bookings={bookings} query={bookingQuery} clearQuery={() => setBookingQuery("")}
+              renderActions={(booking) => {
+                const next = bookingNext(booking, true);
+                return <>
+                  {(next.text || next.primary) && <div className="desk-ledger-next">
+                    <h3>Next step</h3>
+                    {next.text && <p>{next.text}</p>}
+                    {next.primary}
+                  </div>}
+                  {renderBookingTools(booking, next.tool)}
+                </>;
+              }} />
+          ) : <BookingsWorkbench bookings={bookings} query={bookingQuery} renderAct={renderAct} />)}
           {datesVisible && !focusBooking && (
             <div className="booking-toolbar">
               <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
