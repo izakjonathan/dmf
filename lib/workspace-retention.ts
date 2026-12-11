@@ -41,6 +41,10 @@ export function workspaceRetentionPlan(state: Workspace, cutoffYear: number) {
     (!latest.has(emailKey(profile.email)) || expired(emailKey(profile.email))));
   const candidateFamilies = new Set(eligible.map(family));
   const held = new Set<string>();
+  const pendingPayments = new Set(state.paymentReporting?.batches.flatMap(batch =>
+    !batch.discardedAt && !batch.receipt ? batch.paymentIds : []));
+  for (const payment of state.payments)
+    if (pendingPayments.has(payment.id)) held.add(family(profiles.get(payment.musicianId)));
   for (const booking of state.bookings ?? []) {
     if (booking.cancelled || !booking.members.some(member => !member.exceptionResolution && !member.paymentId &&
         !candidateFamilies.has(family(profiles.get(member.musicianId))))) continue;

@@ -40,6 +40,7 @@ import {
 } from "@/lib/model";
 import { bookingSigningEligible } from "@/lib/bookings";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
+import { reservedFiling } from "@/lib/payment-reporting";
 export const maxDuration = 60;
 
 // An authenticated visit needs one trip to Apps Script, not metadata followed
@@ -409,6 +410,8 @@ export async function POST(req: Request) {
           (item) => item.id === input.data.id && !item.voidReason,
         );
         if (!payment) throw new RequestError("Payment not found.", 404);
+        if (reservedFiling(state, payment.id))
+          throw new RequestError("This payment belongs to an eIndkomst batch. Reconcile the original filing before correcting the payment.", 409);
         const balance = state.payments
           .filter(
             (item) =>

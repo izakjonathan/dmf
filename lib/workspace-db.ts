@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
-import type { Workspace } from "./model.ts";
+import type { Payment, Workspace } from "./model.ts";
+import { reportingCprTarget } from "./payment-reporting.ts";
 import { workspaceDatabase } from "./workspace-db-http.ts";
 import { workspaceAuditChanges } from "./workspace-db-audit.ts";
 import {
@@ -164,5 +165,20 @@ export function operationalDatabase() {
     return { records };
   }
 
-  return { metadata, read, current, write, sensitiveView, audit };
+  async function reportingCprs(state: Workspace, venue: string, payments: readonly Payment[]) {
+    const targets = payments.map(payment => ({ payment, ref: reportingCprTarget(state, payment) }));
+    const rows = await lookup(venue, targets.flatMap(({ ref }) => ref ? [ref] : []));
+    const cprs = new Map<string, string>();
+    for (const { payment, ref } of targets) {
+      if (!ref) continue;
+      const row = rows.get(ref);
+      if (!row) throw Error("The referenced payout record is unavailable.");
+      // An older booking snapshot can still reference a merged profile.
+      if (row.musicianId !== payment.musicianId) continue;
+      if (row.details.cpr) cprs.set(payment.id, row.details.cpr);
+    }
+    return cprs;
+  }
+
+  return { metadata, read, current, write, sensitiveView, audit, reportingCprs };
 }

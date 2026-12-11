@@ -6,6 +6,7 @@ import { createHash, createHmac } from "node:crypto";
 import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as privacy from "../lib/privacy.ts";
+import * as paymentReporting from "../lib/payment-reporting.ts";
 import * as bookingModel from "../lib/bookings.ts";
 import { bookingInvitationProgress } from "../lib/workflow-copy.ts";
 import { syntheticBookingGoogle } from "./synthetic-booking-google.ts";
@@ -208,6 +209,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
         if (name === "@/lib/privacy") return privacy;
+        if (name === "@/lib/payment-reporting") return paymentReporting;
         if (name === "@/lib/bookings" || name === "./bookings") return bookingModel;
         if (name === "./model") return model;
         if (name === "./server") return server;

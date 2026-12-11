@@ -24,7 +24,8 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     etag.current = tag;
     // Keep only the redacted projection, not mutation messages or copied links.
     const { workspace, bookings, sheet, demo, publicTest } = view;
-    latest.current = { workspace, bookings, sheet, demo, publicTest, checkedAt: Date.now() };
+    const database = view.database ?? latest.current?.database;
+    latest.current = { workspace, bookings, sheet, demo, publicTest, database, checkedAt: Date.now() };
     setSnapshot(latest.current);
   }, []);
 

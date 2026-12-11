@@ -33,7 +33,7 @@ function domesticCpr(value: string) {
     throw Error("Enter a valid-format 10-digit Danish CPR number for every selected recipient.");
   return clean;
 }
-function seNumber(value: string) {
+export function eindkomstSeNumber(value: string) {
   const clean = digits(value);
   if (!/^\d{8}$/.test(clean) || clean === "00000000")
     throw Error("Enter the registered 8-digit reporting numbers from TastSelv.");
@@ -47,17 +47,18 @@ async function fingerprint(input: readonly string[], tag: string) {
 }
 
 export async function makeEindkomstFile({
-  payer, reporter, mode, entries, today,
+  payer, reporter, mode, entries, today, attempt,
 }: {
   payer: string;
   reporter: string;
   mode: FilingMode;
   entries: readonly EindkomstPayment[];
   today: string;
+  attempt?: string;
 }) {
   if (mode !== "T" && mode !== "P") throw Error("Choose Test or Production.");
-  const reportingEntity = seNumber(reporter || payer);
-  const payingEntity = seNumber(payer);
+  const reportingEntity = eindkomstSeNumber(reporter || payer);
+  const payingEntity = eindkomstSeNumber(payer);
   if (!entries.length || entries.length > 9998)
     throw Error("Select between 1 and 9,998 payment records.");
   const ids = new Set<string>();
@@ -98,12 +99,13 @@ export async function makeEindkomstFile({
 
   const sorted = [...groups.entries()].sort(([, a], [, b]) =>
     a.dates[2].localeCompare(b.dates[2]) || a.dates[0].localeCompare(b.dates[0]) || a.dates[1].localeCompare(b.dates[1]));
-  const batch = await fingerprint([reportingEntity, payingEntity, mode,
+  const attemptKey = attempt ? [attempt] : [];
+  const batch = await fingerprint([reportingEntity, payingEntity, mode, ...attemptKey,
     ...sorted.flatMap(([key, group]) => [key, ...group.ids.sort()])], "SB");
   const lines = [eindkomstFields.join(";")];
   for (const [key, group] of sorted) {
     // Keep re-downloads stable while giving independent payments for these dates their own ID.
-    const groupId = await fingerprint([payingEntity, mode, key, ...group.ids], "SG");
+    const groupId = await fingerprint([payingEntity, mode, ...attemptKey, key, ...group.ids], "SG");
     let firstInGroup = true;
     for (const [cpr, amount] of [...group.sums.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const firstInFile = lines.length === 1;

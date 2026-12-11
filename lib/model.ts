@@ -1,3 +1,4 @@
+import type { PaymentReporting } from "./payment-reporting.ts";
 import { copenhagenDateTime, isIsoDate, isoDatePattern } from "./civil-date.ts";
 import type { Booking, BookingMail, BookingVerification } from "./bookings.ts";
 import { z } from "zod";
@@ -293,6 +294,7 @@ export type Workspace = {
   venue: Venue;
   musicians: Musician[];
   payments: Payment[];
+  paymentReporting?: PaymentReporting;
   invites: Invite[];
   contracts?: SignedContract[];
   bookings?: Booking[];

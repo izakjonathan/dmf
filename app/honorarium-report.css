@@ -101,3 +101,8 @@
 .eindkomst-confirm { display: flex; align-items: flex-start; gap: 8px; }
 .eindkomst-confirm input { flex: 0 0 auto; }
 .eindkomst-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; }
+
+.payment-reporting-review { grid-column: 1 / -1; margin-block-start: 2px; padding-block-start: 8px; border-block-start: 1px solid var(--rule); }
+.payment-reporting-edit { justify-self: start; padding-inline: 0; }
+.honorarium-report #honorarium-entries .eindkomst-panel { margin-block-start: 12px; }
+.honorarium-report .eindkomst-panel + .honorarium-entries { margin-block-start: 16px; }

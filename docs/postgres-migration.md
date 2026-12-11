@@ -50,7 +50,7 @@ The seeder inserts the state and payout rows atomically. It compares all decrypt
 
 ## Reporting workbook parity
 
-Control → Reports → Historical reports downloads six CSVs from the migrated reporting ledger. The archive is encrypted with the payout key and scoped to the venue. Staff sign in with the normal Stagebook account. The export audit records only the report type, year, venue and time. The reporting ledger preserves the imported review and filing fields. Newly recorded Stagebook payments need their own reporting classification workflow before they can feed these reports.
+Control → Reports → Historical reports downloads six CSVs from the migrated reporting ledger. The archive is encrypted with the payout key and scoped to the venue. Staff sign in with the normal Stagebook account. The export audit records only the report type, year, venue and time. The reporting ledger preserves the imported review and filing fields. New payments have a separate classification and eIndkomst filing workflow in Control → Tax reporting. The historical CSVs preserve the original workbook rows.
 
 Use [the reporting migration](../db/workspace/004_reporting_archive.sql) to install the tables. With Python and openpyxl available, extract the reporting ledger from the protected snapshot. Validate the six formats before using the restricted seed login and operational encryption keys to import. A retry verifies the same data. The seed login can insert an archive and the runtime can read it. Neither can overwrite the import.
 

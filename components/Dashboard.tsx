@@ -796,7 +796,7 @@ export default function Dashboard({ control }: {
               <a href="https://www.kunst.dk/kunststoette/afrapportering-og-kreditering/honorarstoette" target="_blank" rel="noreferrer">Statens Kunstfond settlement workbook ↗</a>
             </section>}
           </>}
-          {page === "Tax reporting" && <TaxReporting payments={data.payments} />}
+          {page === "Tax reporting" && <TaxReporting payments={data.payments} control={Boolean(control)} database={snapshot.database} />}
           {page === "Venue" && (
             <VenueForm
               venue={data.venue}
