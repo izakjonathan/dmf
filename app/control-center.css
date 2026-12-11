@@ -195,3 +195,16 @@
   .desk-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .control-desk-appbar form { order: 1; width: 100%; }
 }
+
+.copenhagen-content { display: grid; gap: 12px; padding: 0 14px 14px; }
+.copenhagen-content h3, .copenhagen-content p { margin: 0; }
+.copenhagen-content p { color: var(--card-muted); font-size: .82rem; }
+.copenhagen-content .copenhagen-guidance { justify-self: start; padding: 0; border: 0; }
+.copenhagen-downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+.copenhagen-downloads button { display: grid; gap: 3px; text-align: start; }
+.copenhagen-downloads small, .copenhagen-concert small { color: var(--card-muted); font-size: .73rem; }
+.copenhagen-concert { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) auto; align-items: start; gap: 12px; }
+.copenhagen-concert > div { min-width: 0; overflow-wrap: anywhere; }
+.copenhagen-concert small { display: block; margin-block-start: 3px; }
+.copenhagen-form .eindkomst-confirm { margin-block-start: 10px; }
+@media (max-width: 630px) { .copenhagen-concert { grid-template-columns: repeat(2, minmax(0, 1fr)); } .copenhagen-concert > :last-child { grid-column: 1 / -1; } }
