@@ -9,16 +9,8 @@ export function icloudMailConfig() {
   return { address, password };
 }
 
-export async function sendIcloudMail(message: {
-  to: string;
-  subject: string;
-  text: string;
-  replyTo?: string;
-  attachment?: string;
-}) {
-  const config = icloudMailConfig();
-  if (!config) return { status: "failed" as const, error: "The iCloud mail sender has not been configured." };
-  const transport = nodemailer.createTransport({
+function icloudTransport(config: NonNullable<ReturnType<typeof icloudMailConfig>>) {
+  return nodemailer.createTransport({
     host: "smtp.mail.me.com",
     port: 587,
     secure: false,
@@ -28,6 +20,33 @@ export async function sendIcloudMail(message: {
     greetingTimeout: 5000,
     socketTimeout: 8000,
   });
+}
+
+export async function verifyIcloudMail() {
+  const config = icloudMailConfig();
+  if (!config) return { authenticated: false as const, reason: "configuration" };
+  const transport = icloudTransport(config);
+  try {
+    await transport.verify();
+    return { authenticated: true as const };
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    return { authenticated: false as const, reason: code === "EAUTH" ? "credentials" : "connection" };
+  } finally {
+    transport.close();
+  }
+}
+
+export async function sendIcloudMail(message: {
+  to: string;
+  subject: string;
+  text: string;
+  replyTo?: string;
+  attachment?: string;
+}) {
+  const config = icloudMailConfig();
+  if (!config) return { status: "failed" as const, error: "The iCloud mail sender has not been configured." };
+  const transport = icloudTransport(config);
   try {
     const result = await transport.sendMail({
       from: { name: "Stagebook", address: config.address },

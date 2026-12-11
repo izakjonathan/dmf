@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import nodemailer from "nodemailer";
-import { icloudMailConfig, sendIcloudMail } from "../lib/workspace-icloud-mail.ts";
+import { icloudMailConfig, sendIcloudMail, verifyIcloudMail } from "../lib/workspace-icloud-mail.ts";
 
 test("iCloud mail requires an Apple address and app password and uses authenticated STARTTLS", async (t) => {
   const priorFrom = process.env.STAGEBOOK_MAIL_FROM;
@@ -23,8 +23,14 @@ test("iCloud mail requires an Apple address and app password and uses authentica
 
   let outcome: "sent" | "auth" | "timeout" = "sent";
   let closed = 0;
+  let sends = 0;
   const create = t.mock.method(nodemailer, "createTransport", () => ({
+    verify: async () => {
+      if (outcome === "auth") throw Object.assign(Error("mock credential error"), { code: "EAUTH" });
+      return true;
+    },
     sendMail: async (message: { from: { address: string }; to: { address: string }; attachments: { content: Buffer }[] }) => {
+      sends++;
       assert.equal(message.from.address, "fixture@icloud.com");
       assert.equal(message.to.address, "booking@example.test");
       assert.equal(message.attachments[0].content.toString(), "fixture PDF");
@@ -52,5 +58,10 @@ test("iCloud mail requires an Apple address and app password and uses authentica
   const result = await sendIcloudMail(message);
   assert.equal(result.status, "uncertain");
   assert.doesNotMatch(result.error ?? "", /mock socket timeout/);
-  assert.equal(closed, 3);
+  outcome = "sent";
+  assert.deepEqual(await verifyIcloudMail(), { authenticated: true });
+  outcome = "auth";
+  assert.deepEqual(await verifyIcloudMail(), { authenticated: false, reason: "credentials" });
+  assert.equal(sends, 3);
+  assert.equal(closed, 5);
 });
