@@ -1037,7 +1037,7 @@ export default function Bookings({
                     }}>
                     {workbenchView === "dates" ? "Open work queue" : "Browse by date"}
                   </button>}
-                  <button
+                  {!snapshot.database && <button
                     type="button"
                     popoverTarget="booking-options"
                     popoverTargetAction="hide"
@@ -1045,7 +1045,7 @@ export default function Bookings({
                     disabled={busy}
                   >
                     Sync from Google Sheet
-                  </button>
+                  </button>}
                   {sheet && (
                     <a href={sheet} target="_blank" rel="noreferrer">
                       Open booking sheet

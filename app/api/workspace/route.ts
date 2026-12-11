@@ -45,6 +45,8 @@ export const maxDuration = 60;
 // An authenticated visit needs one trip to Apps Script, not metadata followed
 // by independent reads for the dashboard and the booking desk.
 async function deskResponse(req: Request) {
+  if (!configured() && process.env.STAGEBOOK_STORAGE === "postgres")
+    throw new RequestError("The database workspace configuration is incomplete.", 503);
   if (!configured()) return json({ mode: "connect" });
   try {
     await admin();

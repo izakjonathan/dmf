@@ -10,6 +10,8 @@ import { ZodError } from "zod";
 import { empty, type Workspace } from "./model";
 import { demoEnabled, demoSecret, demoSheets, publicTestEnabled } from "./demo-store";
 import { runPublicTestOperation } from "./public-test-store";
+import { postgresWorkspaceEnabled, postgresWorkspaceOperation } from "./workspace-postgres";
+import { WorkspaceDatabaseError } from "./workspace-db";
 
 export { demoEnabled };
 
@@ -29,14 +31,17 @@ export function appOrigin() {
 }
 
 export const configured = () =>
-  demoEnabled() || Boolean(
+  postgresWorkspaceEnabled() ? Boolean(
+    process.env.STAGEBOOK_WORKSPACE_DATABASE_URL && process.env.STAGEBOOK_WORKSPACE_KEY &&
+    process.env.STAGEBOOK_PAYOUT_KEY && bookingSigningSecret() && process.env.SETUP_TOKEN && process.env.AUTH_SECRET
+  ) : demoEnabled() || Boolean(
     process.env.GOOGLE_SCRIPT_URL &&
       process.env.GOOGLE_SCRIPT_SECRET &&
       process.env.AUTH_SECRET &&
       process.env.SETUP_TOKEN,
   );
 export const spreadsheet = () =>
-  !demoEnabled() && /^[\w-]+$/.test(process.env.GOOGLE_SPREADSHEET_ID || "")
+  !postgresWorkspaceEnabled() && !demoEnabled() && /^[\w-]+$/.test(process.env.GOOGLE_SPREADSHEET_ID || "")
     ? "https://docs.google.com/spreadsheets/d/" +
       process.env.GOOGLE_SPREADSHEET_ID +
       "/edit"
@@ -74,19 +79,23 @@ export const json = (body: unknown, status = 200, headers?: Record<string, strin
 export function fail(error: unknown) {
   if (error instanceof ZodError)
     return json({ error: error.issues[0]?.message }, 400);
-  if (error instanceof RequestError)
+  if (error instanceof RequestError || error instanceof WorkspaceDatabaseError)
     return json({ error: error.message, ...(error.code && { code: error.code }) }, error.status);
   return json(
     {
       error:
-        "The request could not be completed. Check the Google Sheet connection and try again.",
+        postgresWorkspaceEnabled() ? "The database request could not be completed. Try again."
+          : "The request could not be completed. Check the Google Sheet connection and try again.",
     },
     502,
   );
 }
 export async function sheets(action: string, data: object = {}) {
   if (!configured())
-    throw new RequestError("Connect the Google Sheet first.", 503);
+    throw new RequestError(postgresWorkspaceEnabled() ? "The database workspace is unavailable." : "Connect the Google Sheet first.", 503);
+  if (postgresWorkspaceEnabled()) {
+    return postgresWorkspaceOperation(action, data, id => appOrigin() + "/b/" + bookingToken(id));
+  }
   if (demoEnabled()) {
     const run = (store?: { state: Workspace }) =>
       demoSheets(action, data, (id) => appOrigin() + "/b/" + bookingToken(id), store);
@@ -310,6 +319,10 @@ export function findInvite(state: Workspace, raw: string) {
 }
 
 export async function probeContractEmail() {
+  if (postgresWorkspaceEnabled()) {
+    const { workspaceMailConfigured } = await import("./workspace-db-mail");
+    return { mail: workspaceMailConfigured() ? "database-configured" : "database-unavailable" };
+  }
   if (demoEnabled()) return { mail: "test" };
   const deployment =
     process.env.GOOGLE_SCRIPT_URL?.match(/\/([\w-]+)\/exec$/)?.[1].slice(-8);
@@ -333,15 +346,20 @@ export async function probeContractEmail() {
   }
 }
 
+function bookingSigningSecret() {
+  // At cutover copy the existing signing key to the new server-only name.
+  // Never generate a replacement key for already issued booking links.
+  return postgresWorkspaceEnabled() ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET : process.env.GOOGLE_SCRIPT_SECRET;
+}
 export function bookingToken(id: string) {
-  return sign("stagebook-booking:" + id, demoEnabled() ? testSigningSecret() : process.env.GOOGLE_SCRIPT_SECRET!);
+  return sign("stagebook-booking:" + id, demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!);
 }
 export function bookingContractToken(id: string) {
   return sign(
     "stagebook-booking-contract:" + id,
-    demoEnabled() ? testSigningSecret() : process.env.GOOGLE_SCRIPT_SECRET!,
+    demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!,
   );
 }
-export async function dispatchBookingMail() {
-  return sheets("bookingMail");
+export async function dispatchBookingMail(bookingId?: string) {
+  return sheets("bookingMail", postgresWorkspaceEnabled() ? { bookingId } : {});
 }

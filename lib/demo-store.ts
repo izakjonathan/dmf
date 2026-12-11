@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { contactBookingId, isCurrentBookingMail, type Booking } from "./bookings.ts";
 import { demoWorkspace, today, type Workspace } from "./model.ts";
 
-export const publicTestEnabled = () => process.env.STAGEBOOK_PUBLIC_TEST === "1";
+export const publicTestEnabled = () => process.env.STAGEBOOK_STORAGE !== "postgres" && process.env.STAGEBOOK_PUBLIC_TEST === "1";
 
 export function demoEnabled() {
+  if (process.env.STAGEBOOK_STORAGE === "postgres") return false;
   return publicTestEnabled() || (process.env.STAGEBOOK_DEMO === "1" && process.env.VERCEL_ENV !== "production" &&
     !process.env.GOOGLE_SCRIPT_URL && !process.env.GOOGLE_SCRIPT_SECRET &&
     !process.env.GOOGLE_SPREADSHEET_ID && !process.env.BLOB_READ_WRITE_TOKEN);

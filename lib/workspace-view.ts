@@ -23,7 +23,11 @@ export function bookingView(state: Workspace) {
 }
 
 export function workspaceView(state: Workspace) {
-  return { workspace: clientWorkspace(state), ...bookingView(state), ...(demoEnabled() && { demo: true, publicTest: publicTestEnabled() }) };
+  return {
+    workspace: clientWorkspace(state), ...bookingView(state),
+    ...(demoEnabled() && { demo: true, publicTest: publicTestEnabled() }),
+    ...(process.env.STAGEBOOK_STORAGE === "postgres" && { database: true }),
+  };
 }
 
 export type WorkspaceView = ReturnType<typeof workspaceView>;

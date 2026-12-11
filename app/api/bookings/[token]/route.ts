@@ -221,7 +221,7 @@ export async function POST(req: Request, context: Context) {
       });
       await writeState(state);
       try {
-        const result = await dispatchBookingMail();
+        const result = await dispatchBookingMail(booking.id);
         const mail = result.state.bookingMail?.find(
           (m: { id: string }) => m.id === verificationMailId,
         );
@@ -436,7 +436,7 @@ export async function POST(req: Request, context: Context) {
       booking.artistFirst ? { sheetBookingId: booking.id } : undefined,
     );
     try {
-      await dispatchBookingMail();
+      await dispatchBookingMail(booking.id);
     } catch {
       /* The saved outbox is retried by booking automation. */
     }

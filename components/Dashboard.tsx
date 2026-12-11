@@ -42,6 +42,8 @@ import { RevealSensitive, type SensitiveDetails } from "./RevealSensitive";
 import { ContractReceipt, PaymentContractFields } from "./Contract";
 
 const emailChecks: Record<string, string> = {
+  "database-configured": "The database email sender is configured. Check a booking’s delivery status to confirm sending.",
+  "database-unavailable": "The database email sender has not been configured.",
   quota: "No email quota remains today. The queue will retry.",
   connected:
     "The deployed script reached Google MailApp. You can retry a signing email.",
@@ -179,7 +181,7 @@ export default function Dashboard({ control }: {
   const refreshQuietly = useCallback((force = false) => {
     void refresh(force)
       .then(() => setRefreshError(""))
-      .catch(() => setRefreshError("Could not refresh from Google Sheets. Showing the last loaded data."));
+      .catch(() => setRefreshError("Could not refresh Stagebook. Showing the last loaded data."));
   }, [refresh]);
 
   async function updateGoogleSheet() {
@@ -188,7 +190,7 @@ export default function Dashboard({ control }: {
     try {
       await refresh(true);
       setRefreshError("");
-      setNotice("Refreshed from Google Sheets.");
+      setNotice(snapshot?.database ? "Stagebook refreshed." : "Refreshed from Google Sheets.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -305,7 +307,7 @@ export default function Dashboard({ control }: {
                 "Google did not confirm the email. Copy the signing link to share it manually."),
           );
         } else setNotice(`${sent} signing email(s) sent.`);
-      } else setNotice("Saved to Google Sheets.");
+      } else setNotice(snapshot?.database ? "Saved to Stagebook." : "Saved to Google Sheets.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -831,7 +833,7 @@ export default function Dashboard({ control }: {
                     {data.invites.filter((invite) => invite.paymentId || invite.bookingId).map((invite) => {
                       const active = !invite.revoked && !invite.signedAt && invite.expiresAt.slice(0, 10) >= today();
                       const status = invite.signedAt ? "Signed" : invite.revoked ? "Revoked" : !active ? "Expired"
-                        : invite.emailSentAt ? "Sent by Google" : "Email unconfirmed";
+                        : invite.emailSentAt ? (snapshot.database ? "Email sent" : "Sent by Google") : "Email unconfirmed";
                       return <ContractCard key={invite.id} title={invite.performerEmail || "Signing request"}
                         date={invite.performanceDate} status={status} attention={active && !invite.emailSentAt}>
                         {active && <details className="contract-card-options quiet-disclosure">
@@ -886,7 +888,7 @@ export default function Dashboard({ control }: {
                   disabled={sheetUpdating}
                   onClick={() => void updateGoogleSheet()}
                 >
-                  {sheetUpdating ? "Refreshing…" : "Refresh from Google Sheet"}
+                  {sheetUpdating ? "Refreshing…" : snapshot.database ? "Refresh Stagebook" : "Refresh from Google Sheet"}
                 </button>
               </details>
 

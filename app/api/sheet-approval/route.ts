@@ -147,7 +147,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const secret = demoEnabled() ? undefined : process.env.GOOGLE_SCRIPT_SECRET;
+    const secret = demoEnabled() || process.env.STAGEBOOK_STORAGE === "postgres" ? undefined : process.env.GOOGLE_SCRIPT_SECRET;
     const raw = await req.text();
     const fromScript = req.headers.has("x-stagebook-signature");
     let legacy = false;

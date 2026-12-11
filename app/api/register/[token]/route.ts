@@ -207,9 +207,9 @@ export async function POST(req: Request, context: Context) {
         state,
         booking?.artistFirst ? { sheetBookingId: booking.id } : undefined,
       );
-      if (receiptSource && !invite.bookingId) {
+      if (receiptSource && (!invite.bookingId || process.env.STAGEBOOK_STORAGE === "postgres")) {
         try {
-          await dispatchBookingMail();
+          await dispatchBookingMail(receiptSource);
         } catch {
           /* The saved outbox can retry. */
         }

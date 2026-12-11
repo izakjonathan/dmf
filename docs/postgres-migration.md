@@ -1,0 +1,90 @@
+# Stagebook PostgreSQL migration
+
+Desktop and Mobile share the existing Stagebook session. The PostgreSQL workspace is selected with `STAGEBOOK_STORAGE=postgres`. With that setting Stagebook fails closed if the operational database is unavailable. The Artist Directory continues to use its existing restricted connection.
+
+The migration separates an immutable, encrypted source archive from the operational workspace. The operational row preserves the workspace format and revision used by booking and reporting logic. Payout records use a separate key and table. Revision checks commit updates, new payout references, and audit events together.
+
+## Prepare a staging database
+
+Apply the three numbered migrations in `db/workspace/` as a schema administrator in an isolated database. Create non-owner login roles for the archive import, operational seed, and runtime. Map each login to the approved venue in its scope table. Grant `stagebook_migration_import` to the archive importer, `stagebook_workspace_seed` to a login named `stagebook_workspace_seed_<scope>`, and `stagebook_workspace_access` to a login named `stagebook_workspace_runtime_<scope>`. Keep the archive and seed logins outside Vercel.
+
+Set the operational encryption keys `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_KEY` to distinct random 32-byte hex values and retain them in the venue's protected backup. Configure the runtime with `STAGEBOOK_WORKSPACE_DATABASE_URL`. Keep the current `AUTH_SECRET`. Copy the existing booking signing key to `STAGEBOOK_BOOKING_SIGNING_SECRET` without changing the value. Existing login hashes, booking UUIDs, verification records, and signed links come from the snapshot.
+
+Set `STAGEBOOK_MAIL_API_KEY` and `STAGEBOOK_MAIL_FROM` for a verified Resend sender. Use `STAGEBOOK_MAIL_TEST_RECIPIENTS` to explicitly allow the staging inboxes. Schedule authenticated GET requests to `/api/workspace-mail` with `Authorization: Bearer <CRON_SECRET>` to process the outbox and reminders. Test the sender, the DMF attachment, delivery to actual staging inboxes, and worker cadence before switching production.
+
+## Source and verification
+
+Prepare one JSON object with the following fields from a consistent point in time.
+
+- `workspace` is the canonical Stagebook state, with its revision and original booking, payment, contract, invite, musician, and member IDs. Include settings, password hash, mail state, and historical or voided entries.
+- `payoutRecords` holds the restricted payout tab's rows. Map the original reference, musician ID, and parsed Details to `reference`, `musicianId`, and `details`. The detail fields are strings named `cpr`, `registration`, `account`, `iban`, and `mobilePayNumber`. Preserve leading zeroes, empty values, and historical versions. The importer refuses missing or misassigned references and inline legacy payout values. If the source has inline values, rehearse their existing separation procedure on an owner-only copy first.
+- `archive.auditRows` holds the existing audit rows. `archive.reportTemplates` holds the original workbook or template bytes as `{ filename, bytesBase64 }`. Include each template the venue actually uses, even if it is stored outside the booking workbook.
+
+Apply [the migration SQL](../db/workspace/001_migration_baselines.sql) on an isolated PostgreSQL database. The database administrator grants `stagebook_migration_import` to a dedicated non-owner login whose name starts with `stagebook_workspace_import_`, then inserts its single venue mapping into `stagebook_migration.import_scope`. Keep that login and the migration keys outside Vercel's app runtime. Use independent 32-byte keys encoded as hex.
+
+With `STAGEBOOK_IMPORT_DATABASE_URL`, `STAGEBOOK_MIGRATION_KEY`, and `STAGEBOOK_PAYOUT_MIGRATION_KEY` supplied through protected configuration, run:
+
+```sh
+node scripts/import-workspace-baseline.mjs APPROVED_VENUE_ID /path/to/protected-source.json
+```
+
+A retry compares the existing immutable baseline to the same input. A different snapshot requires a separate rehearsal database. The importer never prints the source, database response, identifiers, or key material.
+
+### Seed the operational workspace
+
+After creating the archive, use the same validated snapshot with `STAGEBOOK_SEED_DATABASE_URL` and the operational encryption keys.
+
+```sh
+node scripts/seed-workspace-postgres.mjs APPROVED_VENUE_ID /path/to/protected-source.json
+```
+
+The seeder inserts the state and payout rows atomically. It compares all decrypted values to the input. It will refuse a different pre-existing workspace.
+
+## Production cutover
+
+1. Reconcile any unresolved source rows, archive the reporting workbook and original templates, and check that all payout references resolve. Rehearse exports for the venue's actual filing templates in staging. Reconcile counts, dates, fees, payment totals, and legacy signing links in a protected environment.
+2. Rehearse retention on a disposable copy using the venue’s current retention interval. Map a separate `stagebook_workspace_retention_<scope>` login to the venue and grant `stagebook_workspace_retention`. Configure its connection in `STAGEBOOK_RETENTION_DATABASE_URL`, with a separate `STAGEBOOK_RETENTION_SECRET`. An authenticated GET to `/api/workspace-retention` returns only dry-run counts. An authenticated POST applies the plan only with `STAGEBOOK_RETENTION_ENABLED=1`. The usual app database role cannot delete payout records. Agree on protected archive and backup retention separately.
+3. At the agreed cutover, pause booking writes in the app and workbook, disable the old mail and edit automations, and reconcile any uncertain mail. The workbook owner can run [the snapshot helper](../scripts/export-workspace-cutover.gs) from the current bound Apps Script project. Set its archive IDs to include the active reporting workbook and other original templates. Keep the owner-only file in an approved protected transfer location.
+4. Import the final source into the isolated production database schema and compare state, payout, and archive to that snapshot. Keep the protected source and prior deployment available for recovery.
+5. Switch Vercel to the prepared environment and verify the shared login, calendar, outstanding artist links, receipts, and payment reports. Start the new worker after confirming the old mail automation is disabled. A rollback after PostgreSQL accepts new writes requires reconciling those transactions before reopening the Sheet.
+
+## Reporting workbook parity
+
+The reporting workbook covers more than the payment ledger. Preserve the honorarium ledger, its review and filing fields, and source contract and payment IDs before linking records to a database booking. Preserve dated invoice fields, tax receipt and filing state, the selected payer SE number, and municipality case references from the reporting source. The raw workbook archive also preserves its formulas and layout.
+
+| Existing workbook view | Stagebook migration status |
+| --- | --- |
+| SKAT - Månedlig | CSV counterpart preserves the ten columns, actual payment month, and the reviewed, pending CPR B-income selection. Dates are ISO text in the CSV. |
+| SKAT - Årsoversigt | CSV counterpart preserves reporting year and groups approved positive B-income by recipient ID and musician name, including already reported payments. |
+| KK - Halvår and KK - Årsafregning | CSV counterparts preserve the eight columns and original eligibility, using the concert date, approved clips, and paid amounts linked by source contract ID. January through June is the first half used by the current workbook. |
+| Honorarklip and Revisor | CSV counterparts preserve grant totals and the difference between concert and musician clips, plus the 18 accountant columns. The accountant report includes every row with a source contract, including unpaid and corrected entries. |
+| eIndkomst | Existing official upload generator remains separate. It requires explicitly reviewed eligible payments and retains the actual payment date and period. |
+
+The two SKAT CSVs are working reports. Their CSV headers and selection logic match the workbook views. The formatter intentionally rejects malformed CPRs and invalid calendar dates in the monthly view. The spreadsheet layout, formatting, and formulas remain in the archived workbook. Neither CSV is an eIndkomst upload.
+
+The authenticated reporting workflow must supply the fields below after migration. Do not infer tax category, approval, or filing status from an amount or ID. For an isolated fixture or authorized private export, the read-only converter accepts a JSON array with these columns mapped from `Honorarer`.
+
+| Input field | Source heading |
+| --- | --- |
+| contractId | Kontrakt-ID |
+| musicianName | Musikernavn |
+| recipientId, recipientIdType | CPR/CVR, ID-type |
+| paymentCategory | Betalingstype |
+| paidOn, paidAmountMinor | Udbetalingsdato, Betalt beløb (convert DKK to integer øre) |
+| incomePeriodFrom, incomePeriodTo | Indkomstperiode fra, Indkomstperiode til |
+| reportingSeNumber | SE-nr. til eIndkomst |
+| reportingStatus, reviewStatus | Indberetningsstatus, Kontrolstatus |
+
+Run `node scripts/export-skat-workbook.mjs monthly 2026 /protected/input.json /protected/monthly.csv` or change the view to `annual`. Keep the inputs and outputs in a restricted location. The converter creates a new file without overwriting an existing export.
+
+
+### Copenhagen grant reports
+
+The converters use the source `Kontrakter` and `Honorarer` records. The concert mapping includes contract ID (column A), performance date, band, venue, ticket price, entrance income, number of musicians, held status, and approved clips. The honorarium mapping uses contract ID and actual paid amount. The grant report follows the concert date and sums the signed paid amounts against each qualifying source contract, regardless of payment date. A missing ticket price or entrance income stays blank. Zero remains zero, so free entry can be distinguished from missing data. Per-musician amounts are rounded to the nearest øre, with ties rounded away from zero.
+
+For a protected JSON input containing `{ concerts, honoraria }` (see `scripts/export-kk-workbook.mjs` for exactly named inputs), run `node scripts/export-kk-workbook.mjs first-half 2026 /protected/input.json /protected/kk-half.csv` or change the view to `annual`. The output is a CSV counterpart of the worksheet, with the original workbook layout kept in the archive. Duplicate qualifying source contract IDs are rejected to prevent paying the same amount into two report lines.
+
+
+### Reporting rehearsal
+
+Run `node scripts/rehearse-report-exports.mjs /path/to/new/demo-directory` to generate one fictional dataset and all 11 report files. The script checks the two SKAT reports, two Copenhagen reports, the Honorarklip summary, Revisor, honorarium review, eIndkomst Test file, and weekly, monthly and yearly payment totals. The report fixtures cover unpaid items, invoices, a tagged record, a refund, a void, a concert and payment date in different months, and a clip reconciliation difference. The eIndkomst file is a local format rehearsal with deliberately fictional identifiers.

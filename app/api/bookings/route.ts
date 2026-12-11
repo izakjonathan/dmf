@@ -146,6 +146,12 @@ export async function POST(req: Request) {
         })
         .parse(input.data);
       const result = await sheets("createBooking", { booking: data });
+      if (process.env.STAGEBOOK_STORAGE === "postgres") {
+        try {
+          const mailed = await dispatchBookingMail(data.requestId);
+          return json({ ...project(mailed.state), bookingDate: data.date, delivery: mailed.delivery });
+        } catch { /* The saved invitation remains available to the delivery worker. */ }
+      }
       return json({
         ...project(result.state),
         bookingDate: data.date,
@@ -450,9 +456,10 @@ export async function POST(req: Request) {
       state,
       rowChecks.size ? { sheetBookingIds: [...rowChecks] } : undefined,
     );
-    if (["approve", "retry", "reissue"].includes(input.action)) {
+    if (["approve", "retry", "reissue"].includes(input.action) ||
+        (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {
-        const result = await dispatchBookingMail();
+        const result = await dispatchBookingMail(input.id);
         return json({ ...project(result.state), delivery: result.delivery });
       } catch {
         return json({
