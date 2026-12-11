@@ -24,6 +24,7 @@ import {
 
 import Bookings from "./Bookings";
 import ControlCenter from "./ControlCenter";
+import DesktopOverview from "./DesktopOverview";
 import { paymentTotalsCsv } from "@/lib/control-center";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
@@ -135,6 +136,8 @@ export default function Dashboard({ control }: {
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>(defaultPage);
   const [deskView, setDeskView] = useState(0);
+  const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
+  const deskSearch = useRef<HTMLInputElement>(null);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
@@ -222,6 +225,7 @@ export default function Dashboard({ control }: {
     const readLocation = () => {
       const current = workspaceLocation(location.search, location.hash, defaultPage);
       setPage(current.page);
+      setDeskEntry({});
       setReviewId(current.review);
       setFocusBooking(current.booking);
       if (current.page === "Payments") setPaymentView("queue");
@@ -243,7 +247,20 @@ export default function Dashboard({ control }: {
       dialog.current.querySelector<HTMLElement>("#workspace-dialog-title")?.focus({ preventScroll: true });
     }
   }, [modal]);
+  useEffect(() => {
+    if (!control) return;
+    const searchShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        deskSearch.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", searchShortcut);
+    return () => window.removeEventListener("keydown", searchShortcut);
+  }, [control]);
+
   function go(next: Page) {
+    if (control) setDeskEntry({});
     if (next !== page || reviewId || focusBooking) {
       window.history.pushState(null, "", href(workspacePath(next)));
       setReviewId("");
@@ -554,6 +571,11 @@ export default function Dashboard({ control }: {
       <WorkspaceIcon name="logout" /> <span>{control ? "Disconnect workbook" : "Sign out"}</span>
     </button>
   );
+  function openBookingDesk(entry: { query?: string; create?: boolean }) {
+    go("Bookings");
+    setDeskEntry(entry);
+    setDeskView(current => current + 1);
+  }
   const navButton = (item: Page) => (
     <button
       type="button"
@@ -573,13 +595,17 @@ export default function Dashboard({ control }: {
       {control ? (
         <aside className="control-desk-sidebar">
           <div className="control-desk-brand"><strong>stagebook<span>.</span></strong><small>Control Center</small></div>
+          <div className="control-desk-venue"><strong>{data.venue?.name || "Your venue"}</strong><small>Venue workspace</small></div>
           <nav aria-label="Operations">
-            {(["Overview", ...pages] as Page[]).map(navButton)}
+            <span className="control-desk-group">Operations</span>
+            {(["Overview", "Bookings", "Calendar", "Contracts"] as Page[]).map(navButton)}
           </nav>
           <nav aria-label="Reporting">
-            {(["Reports", "Tax reporting"] as Page[]).map(navButton)}
+            <span className="control-desk-group">Finance</span>
+            {(["Payments", "Reports", "Tax reporting"] as Page[]).map(navButton)}
           </nav>
           <nav aria-label="Administration">
+            <span className="control-desk-group">Administration</span>
             {(["Musicians", "Venue"] as Page[]).map(navButton)}
             <a className="workspace-nav-button" href={control.directoryHref}><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
           </nav>
@@ -615,7 +641,21 @@ export default function Dashboard({ control }: {
         </>
       )}
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
+        {control && (
+          <header className="control-desk-appbar">
+            <span>Control Center / <strong>{page}</strong></span>
+            <form role="search" onSubmit={(event) => {
+              event.preventDefault();
+              const query = deskSearch.current?.value.trim();
+              if (query) openBookingDesk({ query });
+            }}>
+              <input ref={deskSearch} aria-label="Search bookings" placeholder="Search bookings" type="search" />
+              <button type="submit" className="action-quiet" aria-label="Submit booking search"><WorkspaceIcon name="search" /></button>
+            </form>
+            <button type="button" className="action-primary" onClick={() => openBookingDesk({ create: true })}>+ New booking</button>
+          </header>
+        )}
+        {page !== "Calendar" && page !== "Bookings" && !(control && page === "Overview") && <h1 className="sr-only">{page}</h1>}
         <section className="content">
           {snapshot.demo && <p className="workspace-refresh-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
           {error && !modal && (
@@ -633,9 +673,11 @@ export default function Dashboard({ control }: {
           )}
           {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
+            initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
-          {page === "Overview" && (
+          {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} />}
+          {!control && page === "Overview" && (
             <>
               <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />
               <section className="panel">
@@ -749,7 +791,14 @@ export default function Dashboard({ control }: {
               )}
             </section>
           )}
-          {page === "Reports" && <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />}
+          {page === "Reports" && <>
+            <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
+            {control && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
+              <header><div><h2 id="desk-authority-title">Authority templates</h2><p>Official blank forms and filing guidance</p></div></header>
+              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer">Copenhagen half-year and final-settlement workbooks ↗</a>
+              <a href="https://www.kunst.dk/kunststoette/afrapportering-og-kreditering/honorarstoette" target="_blank" rel="noreferrer">Statens Kunstfond settlement workbook ↗</a>
+            </section>}
+          </>}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} />}
           {page === "Venue" && (
             <VenueForm

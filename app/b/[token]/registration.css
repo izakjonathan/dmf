@@ -169,3 +169,93 @@
   }
   .booking-registration .guest-show-times > div { background: white; }
 }
+
+.booking-registration .guest-agreed-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+}
+.booking-registration .guest-agreed-terms dt {
+  color: var(--muted);
+  font-size: .8rem;
+}
+.booking-registration .guest-agreed-terms dd {
+  margin: 3px 0 0;
+  font-weight: 650;
+}
+.booking-registration .guest-checklist {
+  display: grid;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.booking-registration .guest-checklist > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 10px;
+}
+.booking-registration .guest-checklist > li + li { border-top: 1px solid var(--rule); }
+.booking-registration .guest-checklist > li:last-child { padding-bottom: 0; }
+.booking-registration .guest-checklist .guest-progress { margin-top: 4px; }
+.booking-registration .guest-checklist .guest-share-actions { margin-top: 0; }
+.booking-registration .guest-checklist :is(.booking-manual-link, .workflow-copy-result) { flex-basis: 100%; }
+@media print {
+  .booking-registration .guest-agreed-terms { display: none; }
+}
+
+.booking-registration .guest-registration-status .guest-progress {
+  margin-block-start: 4px;
+}
+.booking-registration .guest-registration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-block-start: 12px;
+}
+.booking-registration .guest-registration-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.booking-registration #musician-details,
+.booking-registration #musician-private-link {
+  scroll-margin-block-start: 16px;
+}
+
+.booking-registration .registration-intro {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--card-ink);
+  border: 1px solid var(--rule);
+}
+.booking-registration .registration-intro .brand { color: var(--card-ink); cursor: default; }
+.booking-registration .registration-intro,
+.booking-registration .registration-content { max-width: 1080px; }
+.booking-registration .registration-intro { width: min(calc(100% - 2 * var(--public-gutter)), 1080px); }
+.booking-registration .registration-content { width: min(100%, 1080px); }
+.booking-registration .guest-portal-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+.booking-registration .guest-portal-work { display: grid; gap: 12px; min-width: 0; }
+.booking-registration .guest-portal-reference { position: sticky; top: 16px; min-width: 0; }
+.booking-registration .guest-timeline ol { list-style: none; padding: 0; margin: 8px 0 0; }
+.booking-registration .guest-timeline li { padding: 9px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 20px minmax(0, 1fr) max-content; align-items: start; gap: 7px; }
+.booking-registration .guest-timeline li > small { font-size: .73rem; color: var(--muted); }
+.booking-registration .guest-step-dot { border: 1px solid var(--field-edge); border-radius: 50%; display: grid; place-items: center; width: 18px; height: 18px; font-size: .72rem; color: var(--muted); }
+.booking-registration .guest-timeline li[data-done=true] .guest-step-dot { color: var(--success); border-color: var(--success); }
+@media screen and (max-width: 760px) {
+  .booking-registration .guest-portal-layout { display: flex; flex-direction: column; }
+  .booking-registration .guest-portal-work { display: contents; }
+  .booking-registration .guest-portal-layout > *, .booking-registration .guest-portal-work > * { min-width: 0; width: 100%; }
+  .booking-registration .guest-portal-work > * { order: 2; }
+  .booking-registration .guest-portal-work > :is(.guest-registration-status, .guest-progress-card) { order: 0; }
+  .booking-registration .guest-portal-reference { order: 1; position: static; }
+  .booking-registration .guest-portal-work > .guest-timeline { order: 3; }
+}
+@media print {
+  .booking-registration:has(.guest-show-plan) .registration-content > .guest-portal-layout { display: block !important; }
+  .booking-registration .guest-portal-work { display: none !important; }
+  .booking-registration .guest-portal-reference { position: static; }
+}

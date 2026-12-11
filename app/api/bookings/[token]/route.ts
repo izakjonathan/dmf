@@ -81,6 +81,9 @@ function publicDetails(state: Workspace, booking: Booking) {
       registered: booking.members.length,
       performance: booking.performance,
       approved: bookingRegistrationClosed(booking),
+      venueSigned: booking.approvedVersion === booking.version,
+      attendanceRecorded: Boolean(booking.confirmedAt),
+      companyFirst: booking.companyFirst,
       registrationExpired: bookingRegistrationExpired(booking),
       artistFirst: booking.artistFirst,
       venueFee: Boolean(booking.artistFirst && booking.fee),
@@ -99,7 +102,12 @@ function publicDetails(state: Workspace, booking: Booking) {
 function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
   const isContact = equals(bookingToken(contactBookingId(booking)), raw) ||
     Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
-  return { isContact, promotion: isContact ? booking.promotion : undefined };
+  if (!isContact) return { isContact };
+  const price = booking.operations?.ticketPrice;
+  const ticketPrice = typeof price === "number" && Number.isFinite(price) && price >= 0
+    ? Math.round(price * 100)
+    : undefined;
+  return { isContact, promotion: booking.promotion, ticketPrice };
 }
 export async function GET(req: Request, context: Context) {
   try {
@@ -170,8 +178,9 @@ export async function POST(req: Request, context: Context) {
           m.bookingId === booking.id &&
           Date.parse(m.createdAt) > now - 3600000,
       );
+      const bookingLimit = Math.max(30, Math.min(300, booking.expectedMembers * 3));
       if (
-        recent.length >= 30 ||
+        recent.length >= bookingLimit ||
         recent.filter((m) => m.to === email).length >= 3
       )
         throw new RequestError(
@@ -300,6 +309,7 @@ export async function POST(req: Request, context: Context) {
           .parse(body.promotion),
       });
     } else if (body.action === "register") {
+      if (!proof) throw new RequestError("Open your private email link to submit your details.", 403);
       const privacyAcknowledgement = acknowledgePrivacy(
         body.privacyAcknowledged,
       );
@@ -307,29 +317,17 @@ export async function POST(req: Request, context: Context) {
       const paymentType = z
         .enum(["Cash", "Bank transfer", "Mobilepay"])
         .parse(candidate.preferredPaymentType);
-      if (proof && candidate.email !== proof.email)
+      if (candidate.email !== proof.email)
         throw new RequestError("Use your verified email address.", 403);
-      // A shared booking link may create a profile, but never retrieve or
-      // overwrite a previously saved musician's private/payment information.
       const member = booking.members.find((m) => m.email === candidate.email);
-      const existing = proof
-        ? state.musicians.find(
-            (m) =>
-              m.email.toLowerCase() === proof.email &&
-              !m.deletedAt &&
-              m.id !== member?.musicianId,
-          ) || state.musicians.find((m) => m.id === member?.musicianId)
-        : undefined;
+      const existing = state.musicians.find(
+        (m) => m.email.toLowerCase() === proof.email && !m.deletedAt && m.id !== member?.musicianId,
+      ) || state.musicians.find((m) => m.id === member?.musicianId);
       const savedMethod = existing?.preferredPaymentType || "Bank transfer";
       const input =
         existing?.sensitiveRef && savedMethod === paymentType
           ? candidate
           : musicianSchema.parse(body.profile);
-      if (member && !proof)
-        throw new RequestError(
-          "Details have already been submitted for this email. Contact the venue for changes.",
-          409,
-        );
       if (
         !member &&
         booking.members.length >=
@@ -445,7 +443,7 @@ export async function POST(req: Request, context: Context) {
     return json({
       ok: true,
       ...publicDetails(state, booking),
-      ...(body.action === "act" ? contactDetails(booking, raw, proof?.email) : {}),
+      ...contactDetails(booking, raw, body.action === "act" ? proof?.email : undefined),
     });
   } catch (error) {
     return fail(error);

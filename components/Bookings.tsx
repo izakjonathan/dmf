@@ -75,6 +75,8 @@ export default function Bookings({
   refresh,
   onViewContract,
   viewingContract = false,
+  initialQuery = "",
+  initialCreate = false,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -84,13 +86,15 @@ export default function Bookings({
   refresh: (force?: boolean) => Promise<void>;
   onViewContract?: (id: string) => void;
   viewingContract?: boolean;
+  initialQuery?: string;
+  initialCreate?: boolean;
 }) {
   const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
   const [selectedDate, setSelectedDate] = useState("");
   const [workbenchView, setWorkbenchView] = useState<"queue" | "dates">("queue");
-  const [bookingQuery, setBookingQuery] = useState("");
-  const [newBookingOpen, setNewBookingOpen] = useState(false);
+  const [bookingQuery, setBookingQuery] = useState(initialQuery);
+  const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
   const [past, setPast] = useState(false);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");

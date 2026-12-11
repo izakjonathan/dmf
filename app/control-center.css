@@ -110,3 +110,89 @@
   gap: 12px;
   margin-top: 20px;
 }
+
+/* Control Center has its own desktop density and layout. */
+.control-desk {
+  grid-template-columns: 215px minmax(0, 1fr);
+}
+.control-desk .main,
+.control-desk:has(.desk-layout) .main {
+  width: 100%;
+  max-width: 1680px;
+}
+.control-desk-sidebar { background: color-mix(in srgb, var(--paper) 73%, var(--background)); }
+.control-desk-group { padding: .2rem .5rem; color: var(--muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; }
+.control-desk-venue { display: grid; padding: 8px; border: 1px solid var(--rule); border-radius: 8px; }
+.control-desk-venue small { color: var(--muted); }
+.control-desk-appbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; margin-block-end: 15px; border-block-end: 1px solid var(--rule); }
+.control-desk-appbar > span { flex: 1; color: var(--muted); font-size: .83rem; }
+.control-desk-appbar > span strong { color: var(--ink); }
+.control-desk-appbar form { display: flex; align-items: center; width: min(230px, 100%); border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.control-desk-appbar form input { min-width: 0; height: 36px; border: 0; background: transparent; padding: 6px 9px; }
+.control-desk-appbar form button { flex: 0 0 32px; width: 32px; height: 36px; min-height: 36px; padding: 0; }
+.control-desk-appbar form svg { width: 16px; }
+.control-desk-appbar > button { border-radius: 8px; min-height: 36px; font-size: .78rem; }
+.desk-overview { display: grid; gap: 14px; min-width: 0; }
+.desk-overview h1 { margin: 0; font: 400 clamp(36px, 5vw, 65px)/1.02 var(--show-display); text-transform: uppercase; color: var(--ink); }
+.desk-overview h2 { margin: 0; font: 680 1.12rem/1.2 var(--sans); color: var(--card-ink); letter-spacing: -.025em; }
+.desk-overview p, .desk-overview small { color: var(--muted); }
+.desk-overview-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; }
+.desk-overview-heading p { font-size: .85rem; margin: .35rem 0 0; }
+.desk-period { min-width: min(9rem, 40%); font-size: .68rem; color: var(--muted); }
+.desk-period select { margin: 3px 0 0; min-height: 34px; border-radius: 8px; font-size: .8rem; }
+.desk-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.desk-metrics > * { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; color: var(--card-ink); text-align: start; min-width: 0; }
+.desk-metrics > :first-child { border-block-start-color: var(--accent); }
+.desk-metrics span, .desk-metrics small { display: block; font-size: .73rem; color: var(--muted); }
+.desk-metrics strong { display: block; font: 670 clamp(19px, 2.5vw, 31px)/1.2 var(--sans); letter-spacing: -.05em; margin: 4px 0; overflow-wrap: anywhere; }
+.desk-metrics button:hover { border-color: var(--accent); }
+.desk-overview-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.9fr) minmax(244px, 1fr); align-items: start; }
+.desk-overview-column { display: grid; gap: 12px; min-width: 0; }
+.desk-portal-card { min-width: 0; background: var(--paper); color: var(--card-ink); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.desk-portal-card > header { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 12px 14px; }
+.desk-portal-card > header p { margin: 3px 0 0; font-size: .76rem; }
+.desk-portal-card > header .action-quiet { min-height: 28px; padding: 3px; white-space: nowrap; font-size: .74rem; }
+.desk-queue-filters, .desk-pipeline { display: flex; gap: 5px; padding: 0 14px 10px; overflow: auto; }
+.desk-queue-filters button { border-radius: 6px; white-space: nowrap; padding: 5px 8px; min-height: 30px; color: var(--card-muted); background: transparent; border: 0; font-size: .76rem; }
+.desk-queue-filters button[aria-pressed=true] { color: var(--card-ink); background: var(--surface); }
+.desk-table-overflow { overflow: auto; max-height: 430px; }
+.desk-action-table { width: 100%; min-width: 440px; border-collapse: collapse; }
+.desk-action-table :is(th,td) { text-align: start; padding: 8px; border-block-start: 1px solid var(--rule); font-size: .77rem; }
+.desk-action-table :is(th,td):first-child { padding-inline-start: 13px; }
+.desk-action-table th { position: sticky; top: 0; background: var(--surface); color: var(--card-muted); font-size: .63rem; text-transform: uppercase; letter-spacing: .07em; }
+.desk-action-table strong, .desk-action-table small { display: block; }
+.desk-action-table small { font-size: .68rem; }
+.desk-action-table tr[data-selected=true] { background: var(--accent-tint); }
+.desk-record-select { padding: 2px 0; border: 0; min-height: 34px; background: transparent; color: var(--card-ink); text-align: start; border-radius: 3px; }
+.desk-action-link { color: var(--accent); font-weight: 650; white-space: nowrap; }
+.desk-status { display: inline-block; font-size: .68rem; padding: 3px 5px; border-radius: 5px; background: var(--surface); }
+.desk-status[data-tone=late] { color: var(--danger); }
+.desk-status[data-tone=today] { color: var(--warning); }
+.desk-empty { padding: 0 14px 14px; }
+.desk-pipeline button { flex: 1; text-align: start; padding: 5px 3px; color: var(--card-ink); border: 0; border-radius: 0; background: transparent; border-block-start: 2px solid var(--accent); font-size: .71rem; }
+.desk-pipeline button:nth-child(odd) { border-block-start-color: var(--warning); }
+.desk-pipeline :is(strong,span) { display: block; }
+.desk-pipeline strong { font-size: 1.15rem; }
+.desk-schedule { list-style: none; padding: 0; margin: 0; }
+.desk-schedule button, .desk-report-links button { width: 100%; border: 0; border-block-start: 1px solid var(--rule); border-radius: 0; padding: 9px 13px; color: var(--card-ink); background: transparent; text-align: start; font-size: .79rem; }
+.desk-schedule button { display: grid; align-items: center; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 7px; }
+.desk-schedule time, .desk-schedule small, .desk-report-links small { font-size: .69rem; }
+.desk-schedule :is(strong, small), .desk-report-links :is(strong, small) { display: block; }
+.desk-schedule button:hover, .desk-report-links button:hover { background: var(--surface); }
+.desk-inspector dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0 14px 10px; }
+.desk-inspector dt { color: var(--card-muted); font-size: .7rem; }
+.desk-inspector dd { margin: 0; font-size: .8rem; }
+.desk-inspector .desk-inspector-detail { margin: 0 14px; font-size: .77rem; }
+.desk-inspector-actions { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px 11px; }
+.desk-inspector-actions a { min-height: 36px; font-size: .76rem; }
+.desk-authority-reports { margin-block-start: 14px; }
+.desk-authority-reports a { display: block; padding: 10px 14px; border-block-start: 1px solid var(--rule); }
+@media (max-width: 1050px) { .desk-overview-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) {
+  .control-desk { grid-template-columns: minmax(0, 1fr); }
+  .control-desk-group, .control-desk-venue { display: none; }
+}
+@media (max-width: 600px) {
+  .desk-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-desk-appbar form { order: 1; width: 100%; }
+}

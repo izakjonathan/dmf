@@ -330,53 +330,42 @@ test("booking API completes registration, signatures, attendance and payment wit
   ).json();
   assert.equal(publicResult.profile, undefined);
   assert.equal(publicResult.email, undefined);
-  // The shared invitation must accept details immediately, without an email round trip.
+  // The shared booking link is read-only for personal details.
   const beforeDirectRegistration = structuredClone(state);
-  const unchecked = await artist.POST(
-    post({ action: "register", profile: contact }),
-    context,
-  );
+  const anonymous = await artist.POST(post({
+    action: "register", privacyAcknowledged: "on",
+    profile: { ...contact, preferredPaymentType: "Bank transfer" },
+  }), context);
+  assert.equal(anonymous.status, 403);
+  assert.equal(state.bookings![0].members.length, 0);
+  function seedPersonalLink(email: string) {
+    const verification = createHash("sha256").update(crypto.randomUUID()).digest("hex");
+    (state.bookingVerifications ??= []).push({
+      id: crypto.randomUUID(), bookingId: state.bookings![0].id, email,
+      hash: hash(verification), expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+    return verification;
+  }
+  const personal = seedPersonalLink(contact.email);
+  const unrelatedBooking = { ...state.bookings![0], id: crypto.randomUUID(), members: [] };
+  state.bookings!.push(unrelatedBooking);
+  const unrelatedToken = server.bookingToken(unrelatedBooking.id);
+  const unrelatedContext = { params: Promise.resolve({ token: unrelatedToken }) };
+  assert.equal((await artist.GET(new Request("https://example.com/api/bookings/" + unrelatedToken + "?verify=" + personal), unrelatedContext)).status, 403);
+  state.bookings!.pop();
+  const unchecked = await artist.POST(post({ action: "register", verification: personal, profile: contact }), context);
   assert.equal(unchecked.status, 400);
   assert.match((await unchecked.json()).error, /privacy notice/i);
   assert.equal(state.bookings![0].members.length, 0);
-
-  const direct = await artist.POST(
-    post({
-      action: "register",
-      privacyAcknowledged: "on",
-      profile: {
-        ...contact,
-        account: "1234567890",
-        preferredPaymentType: "Bank transfer",
-      },
-    }),
-    context,
-  );
-  assert.equal(direct.status, 200);
-  assert.equal(state.bookings![0].members.length, 1);
-  assert.equal(
-    state.bookingMail?.filter((m) => m.kind === "verification").length || 0,
-    0,
-  );
-  assert.equal(
-    state.musicians.find((m) => m.id === contact.id)!.account,
-    contact.account,
-  );
-  assert.notEqual(state.bookings![0].members[0].musicianId, contact.id);
-  assert.equal((await direct.json()).profile, undefined);
-  assert.equal(
-    (
-      await artist.POST(
-        post({
-          action: "register",
-          privacyAcknowledged: "on",
-          profile: { ...contact, preferredPaymentType: "Cash" },
-        }),
-        context,
-      )
-    ).status,
-    409,
-  );
+  const registerFromVerifiedEmail = (verification: string) => artist.POST(post({
+    action: "register", verification, privacyAcknowledged: "on",
+    profile: { ...contact, preferredPaymentType: "Bank transfer" },
+  }), context);
+  const submittedFromLink = await registerFromVerifiedEmail(personal);
+  assert.equal(submittedFromLink.status, 200);
+  assert.equal(state.bookings![0].members[0].musicianId, contact.id);
+  assert.equal((await submittedFromLink.json()).profile, undefined);
+  assert.equal((await registerFromVerifiedEmail(personal)).status, 403);
   const shared = await (
     await artist.GET(
       new Request("https://example.com/api/bookings/" + bookingToken),
@@ -429,7 +418,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   // as soon as the last registration is saved, without a separate scheduled job.
   state.bookings![0].date = relativeDay(-6);
   const lastRegistration = await artist.POST(post({
-    action: "register", privacyAcknowledged: "on",
+    action: "register", privacyAcknowledged: "on", verification: seedPersonalLink(musician.email),
     profile: { ...musician, preferredPaymentType: "Bank transfer" },
   }), context);
   assert.equal(lastRegistration.status, 200);
@@ -834,6 +823,11 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(state.invites.length, 0);
   const savedPromotion = { bio: "A synthetic duo", photoUrl: "https://example.test/photo.jpg", website: "" };
   assert.deepEqual((await started.json()).promotion, savedPromotion);
+  state.bookings![0].operations = { ...state.bookings![0].operations, ticketPrice: 0 };
+  const contactView = await (await artist.GET(
+    new Request("https://example.com/api/bookings/" + links[0]), contactContext,
+  )).json();
+  assert.equal(contactView.ticketPrice, 0);
   const proofForContact = hash("synthetic-contact-proof");
   const proofForMusician = hash("synthetic-musician-proof");
   state.bookingVerifications = [
@@ -848,9 +842,11 @@ test("booking API completes registration, signatures, attendance and payment wit
     const view = await (await getRegistration(verification)).json();
     assert.equal(view.isContact, false);
     assert.equal("promotion" in view, false);
+    assert.equal("ticketPrice" in view, false);
   }
   const verifiedContact = await (await getRegistration(proofForContact)).json();
   assert.equal(verifiedContact.isContact, true);
+  assert.equal(verifiedContact.ticketPrice, 0);
   assert.deepEqual(verifiedContact.promotion, savedPromotion);
   const saveSchedule = (promotion?: unknown) => artist.POST(post({
     action: "act", verification: proofForContact, privacyAcknowledged: "on",
@@ -867,7 +863,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   const existingArtistFirstState = structuredClone(state);
   for (const person of [contact, musician]) {
     const registered = await artist.POST(post({
-      action: "register", privacyAcknowledged: "on",
+      action: "register", privacyAcknowledged: "on", verification: person === contact ? proofForContact : proofForMusician,
       profile: { ...person, preferredPaymentType: "Bank transfer" },
     }), sharedContext);
     assert.equal(registered.status, 200);
@@ -929,6 +925,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       post({
         action: "register",
         privacyAcknowledged: "on",
+        verification: person === contact ? proofForContact : proofForMusician,
         profile: { ...person, preferredPaymentType: "Bank transfer" },
       }),
       sharedContext,

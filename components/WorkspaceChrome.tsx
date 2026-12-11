@@ -85,7 +85,8 @@ export function WorkspaceIcon({ name }: { name: keyof typeof icons }) {
   );
 }
 
-export function Brand() {
+export function Brand({ linked = true }: { linked?: boolean } = {}) {
+  if (!linked) return <span className="brand"><StageMark /> <span>Stagebook</span></span>;
   return (
     <a className="brand" href="/">
       <StageMark /> <span>Stagebook</span>
