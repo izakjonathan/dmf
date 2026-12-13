@@ -22,7 +22,7 @@ test("the published palette accepts only known tokens and hex values", () => {
 });
 
 test("show palette uses black canvas, charcoal cards and readable green actions", () => {
-  const css = ["style", "interface", "running-order", "theme-studio", "bento"]
+  const css = ["foundation", "screens"]
     .map((file) => readFileSync(new URL(`../app/${file}.css`, import.meta.url), "utf8"))
     .join("\n");
   const browser = readFileSync(new URL("../components/ViewportTheme.tsx", import.meta.url), "utf8");

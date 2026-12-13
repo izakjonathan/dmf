@@ -1,3 +1,43 @@
+/* ===== tokens ===== */
+/* Shared design tokens. Imported first so every other stylesheet can use them.
+   Breakpoints (media queries cannot read custom properties, so keep these in sync by hand):
+   narrow 480px, phone 640px, tablet 820px, desktop 1100px. */
+:root {
+  --text-xs: 0.75rem;   /* smallest permitted text, 12px */
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+
+  --z-sticky: 10;
+  --z-dock: 20;
+  --z-dropdown: 40;
+  --z-overlay: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== style ===== */
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("/fonts/BricolageGrotesque-variable.woff2") format("woff2");
@@ -1105,3 +1145,696 @@ input[type="time"]::-webkit-date-and-time-value {
   .booking-registration .registration-content,
   .musician-signing .registration-content { padding-top: 8px; }
 }
+
+/* ===== interface ===== */
+/* Palette note: the violet values below are the print and no-theme fallback. The on-screen
+   default (black, lime) is defined in bento.css; theme-studio overrides arrive as --sb-* tokens. */
+/* Stagebook / After Hours: violet stock, lilac type, acid-green signals. */
+:root {
+  --background: var(--sb-canvas, #21113e);
+  --paper: var(--sb-panel, #2d1951);
+  --canvas: var(--background);
+  --ink: var(--sb-text, #f1ddff);
+  --muted: var(--sb-muted, #c6aedc);
+  --rule: var(--sb-line, #674f86);
+  --field-edge: var(--sb-field, #a48aba);
+  --surface: var(--sb-raised, #38235e);
+  --accent: var(--sb-accent, #c7fc58);
+  --accent-tint: var(--sb-selected, #362051);
+  --danger: var(--sb-danger, #ffafca);
+  --success: var(--sb-success, #a8edbd);
+  --warning: var(--sb-warning, #ffd593);
+  --sans: var(--font-geist-sans), system-ui, sans-serif;
+  --display: "Bricolage Grotesque", var(--sans);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --app-gutter: clamp(16px, 5vw, 72px);
+  --nav-inset: calc(60px + env(safe-area-inset-bottom, 0px));
+  --poster: var(--sb-poster, #5222c6);
+  --poster-type: var(--sb-poster-text, #f5dcff);
+  --signal-ink: var(--sb-action-text, #35144e);
+  --signal-hover: var(--sb-action-hover, #dbff96);
+  --control-radius: 2px;
+  --control-height: 44px;
+}
+
+body {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+html,
+.shell,
+.registration {
+  color-scheme: dark;
+}
+html:has(.workspace-shell) {
+  scroll-padding-bottom: var(--nav-inset);
+}
+h2 {
+  font-size: 1.125rem;
+  font-weight: 610;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+:is(
+  button,
+  .button,
+  .secondary,
+  summary,
+  a,
+  input,
+  select,
+  textarea
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:where(.workspace-shell, .gate, .night-shift) :is(button, .button, .secondary) {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+:where(.workspace-shell, .gate, .night-shift) :is(input, select, textarea) {
+  border-radius: var(--control-radius);
+  border-color: var(--field-edge);
+  background: var(--paper);
+  color-scheme: dark;
+}
+:where(.workspace-shell, .gate, .night-shift) label {
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 530;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+}
+.secondary {
+  border-color: var(--field-edge);
+  background: var(--paper);
+}
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  .button:hover {
+    opacity: 1;
+  }
+  .button:not(.secondary):hover,
+  .sign-in .auth button:not(:disabled):hover,
+  .booking-job-button:not(:disabled):hover {
+    background: var(--signal-hover);
+    color: var(--signal-ink);
+  }
+  :is(.secondary, .booking-segments > button):not(:disabled):hover {
+    background: var(--surface);
+  }
+  .link:hover {
+    color: var(--accent);
+  }
+}
+
+.stage-mark {
+  flex: 0 0 auto;
+  color: var(--accent);
+  width: 23px;
+  height: 23px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 730 1.5625rem/1 var(--display);
+  letter-spacing: -0.057em;
+}
+.workspace-skip {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 20;
+  padding: 10px 15px;
+  border: 1px solid var(--rule);
+  border-radius: var(--control-radius);
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateY(-160%);
+}
+.workspace-skip:focus {
+  transform: none;
+}
+.workspace-shell {
+  min-height: 100dvh;
+  background: var(--background);
+}
+.workspace-venue {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font: 500 0.75rem/1.35 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.workspace-nav-button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.workspace-nav-button svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+.workspace-nav {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: var(--nav-inset);
+  padding: 0 max(6px, env(safe-area-inset-right, 0px))
+    calc(4px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--rule);
+  background: var(--background);
+}
+.workspace-nav > .workspace-nav-button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 1px;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.workspace-nav > :is([aria-current="page"], [data-active="true"]) {
+  border-top-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 680;
+}
+.workspace-nav [aria-current="page"] > svg {
+  stroke-width: 2;
+}
+.workspace-more {
+  position: fixed;
+  inset: auto max(12px, env(safe-area-inset-right, 0px))
+    calc(var(--nav-inset) + 10px) auto;
+  margin: 0;
+  width: min(250px, calc(100vw - 24px));
+  padding: 5px;
+  border: 1px solid var(--field-edge);
+  border-radius: var(--control-radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.workspace-more nav {
+  display: grid;
+  gap: 2px;
+}
+.workspace-more .workspace-nav-button {
+  justify-content: flex-start;
+}
+.workspace-more .workspace-nav-button:is(:hover, [aria-current="page"]) {
+  background: var(--surface);
+}
+.workspace-shell .main {
+  width: min(100%, 1240px);
+  padding: clamp(22px, 4vw, 52px) var(--app-gutter)
+    calc(var(--nav-inset) + 28px);
+}
+.workspace-shell .main:focus {
+  outline: none;
+}
+.workspace-shell .toast {
+  bottom: calc(var(--nav-inset) + 12px);
+  z-index: 6;
+  border-radius: var(--control-radius);
+}
+.workspace-shell .content > .panel,
+.workspace-shell .payment-booking {
+  padding-block: 14px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+.workspace-shell .content > .panel + .panel {
+  margin-block-start: 14px;
+}
+.workspace-shell .dialog {
+  background: var(--paper);
+  border-radius: var(--control-radius);
+}
+
+@media (min-width: 760px) {
+  :root { --nav-inset: 0px; }
+  .workspace-venue { grid-column: 3; grid-row: 1; text-align: end; }
+  .workspace-nav {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+  }
+  .workspace-nav > .workspace-nav-button {
+    flex-direction: row;
+    gap: 4px;
+    padding-inline: clamp(12px, 1.7vw, 24px);
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 0.8125rem;
+  }
+  .workspace-nav > .workspace-nav-button:not(.workspace-more-toggle) > svg { display: none; }
+  .workspace-nav > :is([aria-current="page"], [data-active="true"]) {
+    border-bottom-color: var(--accent);
+  }
+  .workspace-nav-button:hover { color: var(--accent); }
+  .workspace-more { inset: 64px max(16px, calc(50% - 190px)) auto auto; }
+}
+/* Bookings puts the next real action first. Record rows are the links. */
+.bookings-screen {
+  --booking-card: var(--paper);
+  --booking-edge: var(--rule);
+}
+.booking-create > summary > span {
+  font-size: 1.0625rem;
+}
+.booking-create > form {
+  border-radius: var(--control-radius);
+  border-color: var(--rule);
+}
+.booking-options {
+  border-radius: var(--control-radius);
+  border-color: var(--field-edge);
+  box-shadow: none;
+}
+.booking-segments:not(.booking-workbench-controls) {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--surface);
+  border-radius: var(--control-radius);
+}
+.booking-segments:not(.booking-workbench-controls) > button {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  white-space: nowrap;
+}
+.booking-queue {
+  max-width: 1050px;
+  margin-block-start: 12px;
+}
+.booking-queue-empty {
+  padding-block: 12px 17px;
+}
+.booking-status,
+.booking-status[data-action] {
+  --status-color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-width: 0;
+  padding: 2px 0;
+  border-radius: 0;
+  color: var(--status-color);
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.booking-status::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-color);
+}
+.booking-status[data-action="details"] {
+  --status-color: var(--danger);
+}
+.booking-status[data-action="issue"] {
+  --status-color: var(--warning);
+}
+.booking-status:is([data-action="confirm"], [data-action="sign"]) {
+  --status-color: var(--accent);
+}
+.booking-status[data-action="pay"] {
+  --status-color: var(--success);
+}
+.bookings-screen
+  :is(.booking-act-card, .booking-staff-access, .booking-day-list > li) {
+  border-radius: var(--control-radius);
+  border-color: var(--rule);
+  box-shadow: none;
+}
+.workflow-hint {
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  background: var(--accent-tint);
+}
+:is(.error, .sign-in .error) {
+  border-color: var(--sb-error-line, #b46591);
+  border-radius: var(--control-radius);
+  background: var(--sb-error-panel, #4a214e);
+  color: var(--danger);
+}
+.banner {
+  border-color: var(--sb-success-line, #589b81);
+  border-radius: var(--control-radius);
+  background: var(--sb-success-panel, #243a48);
+  color: var(--success);
+}
+
+/* Private links use the same type and rules, without admin navigation. */
+.sign-in {
+  --background: var(--sb-canvas, var(--paper));
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  padding: 0;
+}
+.sign-in .gate-inner {
+  width: min(100%, 530px);
+  justify-self: center;
+  padding: clamp(26px, 5vw, 65px) var(--app-gutter) 40px;
+}
+.sign-in .auth-title {
+  margin-bottom: 10px;
+  font: 690 clamp(3rem, 7vw, 5.375rem)/.93 var(--display);
+  letter-spacing: -.06em;
+}
+.sign-in .auth button { margin-top: 10px; }
+.workspace-loading { text-align: start; }
+.auth-intro { margin-block-end: 22px; }
+@media (min-width: 760px) {
+  .sign-in {
+    grid-template-columns: 1.08fr 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .sign-in .gate-inner { align-self: center; }
+}
+.registration-intro {
+  background: var(--poster);
+  color: var(--poster-type);
+  border-bottom: 1px solid var(--ink);
+}
+.registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) {
+  color: inherit;
+}
+.registration-intro :is(a, button):focus-visible {
+  outline-color: var(--accent);
+}
+.registration .gate-inner {
+  width: min(100%, 790px);
+}
+.registration-intro .gate-inner {
+  padding-block: clamp(16px, 4vw, 34px) 16px;
+}
+.registration-intro header {
+  margin-bottom: clamp(18px, 3vw, 28px);
+}
+.registration-intro h1 {
+  font: 680 clamp(2.125rem, 6vw, 4.1875rem)/.99 var(--display);
+  letter-spacing: -0.055em;
+  white-space: normal;
+}
+.registration .registration-content {
+  padding-top: clamp(15px, 3vw, 26px);
+}
+.registration .registration-content .panel + .panel {
+  margin-block-start: 13px;
+}
+@media print {
+  html,
+  body,
+  .workspace-shell,
+  .registration,
+  .workspace-shell .dialog {
+    background: #fff;
+    color: #000;
+  }
+  .workspace-shell {
+    display: block;
+  }
+  .registration .registration-content .panel,
+  .workspace-shell .dialog {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+}
+
+/* Flat text tabs and full-width records replace grouped cards. */
+.workspace-shell :is(.booking-create > .button, .payment-review-link):hover {
+  background: var(--signal-hover);
+}
+.workspace-shell .main { background: var(--background); }
+.booking-queue,
+.payments-page {
+  max-width: none;
+}
+.payment-groups {
+  border-block: 1px solid var(--rule);
+}
+.payment-groups:empty {
+  display: none;
+}
+.payments-page .booking-focus-links {
+  margin-block: 12px;
+}
+.payment-summary {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  padding: clamp(14px, 3vw, 34px);
+  background: var(--accent);
+  color: var(--signal-ink);
+}
+.payment-summary .payment-ready-filter {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.payment-ready-filter strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.payment-ready-filter strong svg {
+  width: 15px;
+  height: 15px;
+}
+.payment-ready-filter:hover strong {
+  text-decoration: underline;
+}
+.payment-summary span {
+  font-size: 0.75rem;
+  font-weight: 570;
+}
+.payment-summary strong {
+  font: 675 clamp(2.125rem, 6.5vw, 4.5rem)/.96 var(--display);
+  letter-spacing: -0.065em;
+  font-variant-numeric: tabular-nums;
+}
+.payment-summary p {
+  color: inherit;
+  font-size: 0.75rem;
+}
+.payment-history-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 13px 8px;
+}
+.payment-lineup-note,
+.payment-empty {
+  margin: 0 0 9px;
+  font-size: 0.8125rem;
+}
+.payment-groups + .payment-lineup-note {
+  margin-top: 9px;
+}
+.payment-missing {
+  margin-block: 6px 9px;
+}
+.payment-missing > summary {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: var(--accent);
+}
+.payment-booking-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 72px;
+  padding: 11px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.payment-booking-summary::-webkit-details-marker {
+  display: none;
+}
+.payment-booking-amount {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.payment-booking-content {
+  padding: 1px 12px 12px;
+}
+.payment-booking-content > .row {
+  gap: 4px 14px;
+}
+.payment-booking-content .link {
+  padding-inline: 0;
+  color: var(--accent);
+}
+.payment-person .check {
+  margin: 0;
+}
+.payment-person .section-title {
+  align-items: start;
+}
+.payment-person .section-title > strong:last-child {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+.payment-person .section-title > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.payment-person-meta {
+  font-size: 0.75rem;
+}
+.payment-empty {
+  padding-block-start: 5px;
+}
+.payment-history-tools .search {
+  margin: 0;
+  flex: 1 1 155px;
+}
+.payment-history-tools > button {
+  flex: 0 0 auto;
+}
+.payment-review-link {
+  margin-block-start: 12px;
+}
+.payment-confirm {
+  margin-block-start: 14px;
+  scroll-margin-top: 14px;
+}
+.payment-confirm > p {
+  margin-block: 8px;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.payment-booking-summary:hover { background: var(--surface); }
+.payment-summary .payment-ready-filter:focus-visible { outline-color: var(--signal-ink); }
+.payment-summary .payment-ready-filter[aria-pressed="true"] > span { text-decoration: underline; }
+.workspace-shell .content > .panel { background: transparent; }
+.bookings-screen :is(.booking-act-card, .booking-staff-access, .booking-day-list > li) { background: transparent; }
+@media print {
+  .workspace-nav { display: none; }
+  .registration-intro { background: white; color: black; }
+}
+
+.workspace-more-toggle { anchor-name: --stagebook-more; }
+@supports (position-anchor: --stagebook-more) {
+  @media (min-width: 760px) {
+    .workspace-more {
+      position-anchor: --stagebook-more;
+      inset: anchor(bottom) anchor(right) auto auto;
+      margin-block-start: 6px;
+    }
+  }
+}
+
+/* ===== desk ===== */
+/* Working layouts: the list is an index, not the detail surface. */
+.workspace-shell:has(.desk-layout) .main {
+  width: min(100%, 1500px);
+  padding-top: clamp(16px, 3vw, 35px);
+}
+.payment-record {
+  padding: clamp(16px, 3vw, 32px);
+}
+.desk-record-title {
+  color: var(--ink);
+  margin: 8px 0 15px;
+  font: 680 clamp(1.875rem, 4.5vw, 3.75rem)/.98 var(--display);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.payment-desk .payment-summary {
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.payment-desk .payment-summary strong {
+  color: var(--accent);
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+.payment-desk .payment-summary .payment-ready-filter:focus-visible {
+  outline-color: var(--accent);
+}
+.payment-desk .payment-booking-summary {
+  width: 100%;
+  justify-items: start;
+  text-align: start;
+  padding-inline: 12px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  border-radius: 0;
+  overflow: hidden;
+}
+.payment-desk .payment-booking-summary + .payment-booking-summary {
+  border-top: 1px solid var(--rule);
+}
+.payment-desk .payment-booking-summary:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.payment-desk .payment-booking-content {
+  padding: 0;
+}
+.payment-desk .payment-confirm {
+  margin: 0;
+  padding: clamp(16px, 3vw, 32px);
+  border: 0;
+}
+.payment-desk-footer {
+  position: sticky;
+  bottom: var(--nav-inset);
+  align-self: end;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+  background: var(--background);
+}
+.payment-desk-footer .payment-review-link { margin: 0; }
+.payment-desk-footer .payment-review-link svg { width: 16px; height: 16px; }
