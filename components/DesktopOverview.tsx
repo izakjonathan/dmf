@@ -61,6 +61,19 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
   const reportingSeason = monthDay >= 25 || monthDay <= 5 || ["01", "07"].includes(day.slice(5, 7));
   const pipeline = filters.slice(1).map(label => ({ label, count: listed.filter(item => area(item) === label).length }));
 
+  const toneOf = (item: (typeof queue)[number]) => { const rank = urgency(item, day); return rank === 0 ? "late" : rank === 1 ? "today" : "normal"; };
+  const todayRows = tonight.map(booking => {
+    const item = queue.find(entry => entry.booking.id === booking.id);
+    return { booking, item, tone: item ? toneOf(item) : "ok" };
+  });
+  const otherRows = visible.map(item => ({ booking: item.booking, item, tone: toneOf(item) }));
+  const inboxGroups = [
+    { label: "Today", rows: todayRows },
+    { label: "Overdue", rows: otherRows.filter(row => row.tone === "late") },
+    { label: "Due today", rows: otherRows.filter(row => row.tone === "today") },
+    { label: "Upcoming", rows: otherRows.filter(row => row.tone === "normal") },
+  ].filter(group => group.rows.length);
+
   return <section className="desk-overview" aria-label="Venue overview">
     <header className="desk-overview-heading">
       <p className="desk-overview-date">{fullDate.format(dateValue(day))} · {workspace.venue?.name || "Your venue"}</p>
@@ -68,58 +81,40 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
         {months.map(m => <option key={m} value={m}>{monthFormat.format(dateValue(m + "-01"))}</option>)}
       </select></label>
     </header>
-    <section className="desk-portal-card desk-today" aria-labelledby="desk-today">
-      <header>
-        <div><h2 id="desk-today">{tonight.length ? `Today · ${tonight.length} ${tonight.length === 1 ? "act" : "acts"}` : "No shows today"}</h2>
-          <p>{tonight.length ? "What each act is waiting on" : nextShow ? `Next up: ${shortDate(nextShow.date)} · ${nextShow.act}` : "Nothing is scheduled"}</p></div>
-        <button type="button" className="action-quiet" onClick={() => navigate("Calendar")}>Calendar →</button>
-      </header>
-      {tonight.length > 0 && <ul className="desk-today-list">{tonight.map(booking => {
-        const item = queue.find(entry => entry.booking.id === booking.id);
-        return <li key={booking.id}>
-          <time>{booking.performance?.start || "–"}</time>
-          <span className="desk-today-act"><strong>{booking.act}</strong>
-            <small>{item ? (item.detail || item.title) : "Nothing blocking"}</small></span>
-          <span className="desk-status" data-tone={item ? (urgency(item, day) === 0 ? "late" : "today") : "ok"}>{booking.workflow.label}</span>
-          {item ? <a className="desk-action-link" href={href(item.href)}>{item.cta || "Review booking"} →</a>
-            : <a className="desk-action-link" href={href(bookingDestination(booking.id))}>Open →</a>}
-        </li>;
-      })}</ul>}
-    </section>
-    <div className="desk-metrics">
-      <article><span>Needs a venue action</span><strong>{queue.length}</strong><small>{oldestDays > 0 ? `Oldest overdue ${oldestDays} ${oldestDays === 1 ? "day" : "days"}` : `${waiting} waiting on a reply or show date`}</small></article>
-      <button type="button" onClick={() => navigate("Calendar")}><span>Shows today</span><strong>{showsToday.length}</strong><small>Open Calendar →</small></button>
-      <button type="button" onClick={() => navigate("Payments")}><span>Ready to pay</span><strong>{money(readyAmount)}</strong><small>{ready.length} {ready.length === 1 ? "fee" : "fees"} ready →</small></button>
-      <button type="button" onClick={() => navigate("Reports")}><span>Net paid · {monthFormat.format(dateValue(period + "-01"))}</span><strong>{money(paid)}</strong><small>{trend === null ? "By actual payment date" : `${trend >= 0 ? "▲" : "▼"} ${Math.abs(trend)}% vs ${monthFormat.format(dateValue(previousMonth + "-01"))}`} →</small></button>
-    </div>
-    <div className="desk-overview-grid">
-      <div className="desk-overview-column">
-        <section className="desk-portal-card" aria-labelledby="desk-attention">
-          <header><div><h2 id="desk-attention">{todayIds.size ? "Other actions" : "Needs attention"}</h2><p>{todayIds.size ? "Everything outside today’s shows" : "Next actions for the venue"}</p></div><button type="button" className="action-quiet" onClick={() => navigate("Bookings")}>All bookings →</button></header>
+    <div className="inbox-grid">
+      <div className="inbox-main">
+        <section className="desk-portal-card inbox" aria-labelledby="desk-attention">
+          <header>
+            <div><h2 id="desk-attention">To do</h2>
+              <p>{queue.length ? `${queue.length} ${queue.length === 1 ? "booking needs" : "bookings need"} the venue${tonight.length ? ` · ${tonight.length} ${tonight.length === 1 ? "act" : "acts"} tonight` : ""}` : tonight.length ? `${tonight.length} ${tonight.length === 1 ? "act" : "acts"} tonight, nothing blocking` : nextShow ? `All clear. Next show ${shortDate(nextShow.date)} · ${nextShow.act}` : "All clear"}</p></div>
+            <button type="button" className="action-quiet" onClick={() => navigate("Bookings")}>All bookings →</button>
+          </header>
           <div className="desk-queue-filters" aria-label="Action filters">
             {filters.map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
           </div>
-          {visible.length ? <div className="desk-table-overflow"><table className="desk-action-table">
-            <thead><tr><th scope="col">Booking</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Next action</th></tr></thead>
-            <tbody>{visible.map(item => {
-              const due = dueOn(item);
-              const rank = urgency(item, day);
-              const tone = rank === 0 ? "late" : rank === 1 ? "today" : "normal";
-              return <tr key={item.booking.id} data-selected={selectedId === item.booking.id || undefined}>
-                <td><button className="desk-record-select" type="button" aria-pressed={selectedId === item.booking.id} onClick={() => setSelectedId(item.booking.id)}><strong>{item.booking.act}</strong><small>{shortDate(item.booking.date)}{item.booking.performance?.start && " · " + item.booking.performance.start}</small></button></td>
-                <td><span className="desk-status" data-tone={tone}>{item.title}</span></td>
-                <td>{tone === "late" ? "Overdue" : tone === "today" ? "Today" : shortDate(due)}</td>
-                <td><a className="desk-action-link" href={href(item.href)}>{item.cta || "Review booking"} →</a></td>
-              </tr>;
-            })}</tbody>
-          </table></div> : <p className="desk-empty">{queue.length > listed.length ? "Nothing else needs the venue. Today’s acts are listed above." : "No venue action is due in this view."}</p>}
-        </section>
-        <section className="desk-portal-card" aria-labelledby="desk-pipeline">
-          <header><div><h2 id="desk-pipeline">Booking pipeline</h2><p>Venue actions by stage</p></div></header>
-          <div className="desk-pipeline">{pipeline.map(({ label, count }) => <button key={label} type="button" onClick={() => setFilter(label)}><strong>{count}</strong><span>{label}</span></button>)}</div>
+          {inboxGroups.length ? inboxGroups.map(group => <section className="inbox-group" key={group.label} aria-label={group.label}>
+            <h3>{group.label}<span>{group.rows.length}</span></h3>
+            <ul className="inbox-list">{group.rows.map(({ booking, item, tone }) => <li key={booking.id} className="inbox-row" data-tone={tone}
+              data-selected={selectedId === booking.id || undefined}>
+              <time dateTime={booking.date}>{group.label === "Today" ? (booking.performance?.start || "–") : shortDate(booking.date)}</time>
+              <button className="desk-record-select" type="button" aria-pressed={selectedId === booking.id} onClick={() => setSelectedId(booking.id)}>
+                <strong>{booking.act}</strong>
+                <small>{item ? (item.detail || item.title) : "Nothing blocking"}</small>
+              </button>
+              <span className="desk-status" data-tone={tone === "normal" ? undefined : tone}>{item ? item.title : booking.workflow.label}</span>
+              <a className="row-action-link" data-kind={tone === "late" ? "alert" : undefined}
+                href={href(item ? item.href : bookingDestination(booking.id))}>{item ? (item.cta || "Review booking") : "Open"}</a>
+            </li>)}</ul>
+          </section>) : <p className="desk-empty">Nothing needs the venue in this view.</p>}
         </section>
       </div>
-      <div className="desk-overview-column">
+      <div className="inbox-rail">
+        <div className="desk-metrics">
+          <article><span>Needs a venue action</span><strong>{queue.length}</strong><small>{oldestDays > 0 ? `Oldest overdue ${oldestDays} ${oldestDays === 1 ? "day" : "days"}` : `${waiting} waiting on a reply or show date`}</small></article>
+          <button type="button" onClick={() => navigate("Calendar")}><span>Shows today</span><strong>{showsToday.length}</strong><small>Open Calendar →</small></button>
+          <button type="button" onClick={() => navigate("Payments")}><span>Ready to pay</span><strong>{money(readyAmount)}</strong><small>{ready.length} {ready.length === 1 ? "fee" : "fees"} ready →</small></button>
+          <button type="button" onClick={() => navigate("Reports")}><span>Net paid · {monthFormat.format(dateValue(period + "-01"))}</span><strong>{money(paid)}</strong><small>{trend === null ? "By actual payment date" : `${trend >= 0 ? "▲" : "▼"} ${Math.abs(trend)}% vs ${monthFormat.format(dateValue(previousMonth + "-01"))}`} →</small></button>
+        </div>
         {snapshot.mailQueue && <EmailDelivery status={snapshot.mailQueue} accept={accept} />}
         {selection ? <section className="desk-portal-card desk-inspector" aria-label="Booking inspector">
           <header><div><small>Booking details</small><h2>{selection.act}</h2></div><button type="button" className="action-quiet" aria-label="Close booking inspector" onClick={() => setSelectedId("")}>×</button></header>

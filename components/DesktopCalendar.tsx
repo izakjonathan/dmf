@@ -47,7 +47,7 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
           <thead><tr><th scope="col">Show date</th><th scope="col">Running time</th><th scope="col">Acts</th><th scope="col">Attendance</th></tr></thead>
           <tbody>{visible.map(day => {
             const recorded = day.acts.filter(act => !act.cancelled && act.confirmedAt).length;
-            return <tr key={day.date} data-selected={selected?.date === day.date || undefined}>
+            return <tr key={day.date} data-selected={selected?.date === day.date || undefined} onClick={() => setDay(day.date)}>
               <th scope="row"><button id={"calendar-day-" + day.date} type="button" className="desk-ledger-select"
                 aria-pressed={selected?.date === day.date} aria-controls="desktop-running-order" onClick={() => setDay(day.date)}>
                 {dateLabel(day.date)}{day.date && <small>{day.date === today ? "Today" : weekday.format(dateValue(day.date))}</small>}

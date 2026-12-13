@@ -1170,6 +1170,7 @@ export default function Bookings({
                     <th scope="col">Status</th>
                     <th scope="col" className="num" aria-sort={contractSort === "signed" ? (contractDir === "asc" ? "ascending" : "descending") : "none"}>
                       <button type="button" className="sort-button" onClick={() => sortContracts("signed")}>Signed <span aria-hidden="true">{contractSort === "signed" ? (contractDir === "asc" ? "▲" : "▼") : ""}</span></button></th>
+                    <th scope="col"><span className="sr-only">Action</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1196,6 +1197,11 @@ export default function Bookings({
                         <td>{queueDateLabel(booking.date)}</td>
                         <td><span className="desk-status" data-tone={attention ? "today" : canSign ? "ok" : undefined}>{canSign ? "Ready to sign" : canIssue ? "Ready to issue" : booking.contractStatus}</span></td>
                         <td className="num">{booking.members.length ? signed + " / " + booking.members.length : "—"}</td>
+                        <td className="row-action">
+                          {canSign ? <a className="row-action-link" href={href(bookingDestination(booking.id, "sign"))} onClick={(event) => event.stopPropagation()}>{bookingActionLabels.sign}</a>
+                            : canIssue ? <button type="button" className="row-action-link" disabled={busy}
+                              onClick={(event) => { event.stopPropagation(); void act("issueContracts", booking.id); }}>Issue requests</button> : null}
+                        </td>
                       </tr>
                     );
                   })}
@@ -1204,6 +1210,7 @@ export default function Bookings({
                   <tfoot><tr>
                     <th scope="row" colSpan={3}>{sortedContracts.length} {sortedContracts.length === 1 ? "contract" : "contracts"} to review</th>
                     <td className="num">{contractRows.reduce((n, r) => n + r.signed, 0)} / {contractRows.reduce((n, r) => n + r.booking.members.length, 0)}</td>
+                    <td />
                   </tr></tfoot>
                 )}
               </table>
@@ -1260,7 +1267,7 @@ export default function Bookings({
           {!linkedBooking && <>
             {!desktop && <h1 className="sr-only">Bookings</h1>}
             <div className="booking-controls">
-
+              
               <div className="booking-strip" role="group" aria-label="Booking controls">
                 {!desktop && <label className="booking-masthead-search">
                   <WorkspaceIcon name="search" />
@@ -1605,6 +1612,7 @@ export default function Bookings({
                       <th scope="col" aria-sort={ariaSort("due")}><button type="button" className="sort-button" onClick={() => sortPayments("due")}>Due <span aria-hidden="true">{sortMark("due")}</span></button></th>
                       <th scope="col">Status</th>
                       <th scope="col" className="num" aria-sort={ariaSort("amount")}><button type="button" className="sort-button" onClick={() => sortPayments("amount")}>Amount <span aria-hidden="true">{sortMark("amount")}</span></button></th>
+                      <th scope="col"><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1633,6 +1641,15 @@ export default function Bookings({
                             </span>
                           </td>
                           <td className="num">{rows.length ? money(groupAmount(rows)) : "—"}</td>
+                          <td className="row-action">{ready > 0 && <button type="button" className="row-action-link" disabled={busy}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              paymentReturn.current = event.currentTarget;
+                              setSelected(rows.filter(({ member }) => member.status === "Ready to pay").map(({ key }) => key));
+                              setPaymentSelection(booking.id);
+                              setReviewingPayments(true);
+                              focusDesk("[data-review-heading]");
+                            }}>Record payment</button>}</td>
                         </tr>
                       );
                     })}
@@ -1642,6 +1659,7 @@ export default function Bookings({
                       <tr>
                         <th scope="row" colSpan={3}>{groups.length} {groups.length === 1 ? "booking" : "bookings"} in this view</th>
                         <td className="num">{money(visibleTotal)}</td>
+                        <td />
                       </tr>
                     </tfoot>
                   )}
@@ -1836,10 +1854,10 @@ export default function Bookings({
     </section>
   );
 }
-const draftKey = "stagebook-new-booking-draft";
 export function clearBookingDraft() {
   try { window.sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
 }
+const draftKey = "stagebook-new-booking-draft";
 const draftFields = ["date", "act", "contactName", "booker", "fee"] as const;
 const queueDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",

@@ -629,13 +629,15 @@ export default function Dashboard({ control }: {
     setDeskView(current => current + 1);
   }
   const counts = control ? navCounts(snapshot.bookings, today()) : {};
+  const navGroup = (current: Page): Page =>
+    current === "Contracts" ? "Bookings" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
   const navButton = (item: Page) => {
     const badge = counts[item as keyof typeof counts];
     return (
       <button
         type="button"
         className="workspace-nav-button"
-        aria-current={page === item || (control && item === "Reports" && page === "Tax reporting") ? "page" : undefined}
+        aria-current={page === item || (control && navGroup(page) === item) ? "page" : undefined}
         key={item}
         onClick={() => go(item)}
       >
@@ -681,11 +683,11 @@ export default function Dashboard({ control }: {
           <div className="control-desk-venue"><strong>{data.venue?.name || "Your venue"}</strong><small>Venue workspace</small></div>
           <nav aria-label="Operations">
             <span className="control-desk-group">Operations</span>
-            {(["Overview", "Bookings", "Calendar", "Contracts"] as Page[]).map(navButton)}
+            {(["Overview", "Bookings", "Calendar"] as Page[]).map(navButton)}
           </nav>
           <nav aria-label="Reporting">
             <span className="control-desk-group">Finance</span>
-            {(["Payments", "Reports"] as Page[]).map(navButton)}
+            {(["Payments"] as Page[]).map(navButton)}
           </nav>
           <nav aria-label="Administration">
             <span className="control-desk-group">Administration</span>
@@ -944,10 +946,14 @@ export default function Dashboard({ control }: {
               )}
             </section>
           )}
-          {control && (page === "Reports" || page === "Tax reporting") && (
-            <div className="control-subtabs" role="group" aria-label="Reporting views">
-              <button type="button" aria-pressed={page === "Reports"} onClick={() => go("Reports")}>Reports</button>
-              <button type="button" aria-pressed={page === "Tax reporting"} onClick={() => go("Tax reporting")}>Tax reporting</button>
+          {control && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+            <div className="control-subtabs" role="group" aria-label="Views">
+              {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
+                const badge = counts[tab as keyof typeof counts];
+                return <button key={tab} type="button" aria-pressed={page === tab} onClick={() => go(tab as Page)}>
+                  {tab}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
+                </button>;
+              })}
             </div>
           )}
           {page === "Reports" && <>

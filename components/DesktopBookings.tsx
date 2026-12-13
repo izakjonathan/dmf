@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { isIsoDate } from "@/lib/civil-date";
 import { money } from "@/lib/model";
-import { bookingDestination } from "@/lib/workflow-copy";
+import { bookingActionLabels, bookingDestination } from "@/lib/workflow-copy";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
@@ -55,12 +55,17 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
           <thead><tr><th scope="col">Artist / band</th><th scope="col">Performance</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
           <tbody>{visible.map(booking => {
             const item = byId.get(booking.id);
-            return <tr key={booking.id} data-selected={selection?.id === booking.id || undefined}>
+            const action = booking.workflow.action as keyof typeof bookingActionLabels;
+            const labelled = Object.hasOwn(bookingActionLabels, action) && !booking.cancelled;
+            return <tr key={booking.id} data-selected={selection?.id === booking.id || undefined} onClick={() => setSelectedId(booking.id)}>
               <th scope="row"><button className="desk-ledger-select" type="button" aria-pressed={selection?.id === booking.id}
                 aria-controls="desktop-booking-detail" onClick={() => setSelectedId(booking.id)}>{booking.act}</button></th>
               <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{booking.performance?.start && <small>{booking.performance.start}</small>}</td>
               <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}</span></td>
-              <td className="desk-ledger-step">{item?.title || "—"}</td>
+              <td className="desk-ledger-step row-action">{labelled
+                ? <a className="row-action-link" data-kind={action === "details" ? "alert" : undefined}
+                    href={href(bookingDestination(booking.id, action))} onClick={(event) => event.stopPropagation()}>{bookingActionLabels[action]}</a>
+                : item?.title || "—"}</td>
             </tr>;
           })}</tbody>
         </table>
