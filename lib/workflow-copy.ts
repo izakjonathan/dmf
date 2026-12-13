@@ -11,7 +11,7 @@ type VenueBooking = {
 
 export function venueNextStep(booking: VenueBooking) {
   const { action, label, reason } = booking.workflow;
-  if (label === "Complete" || label === "Cancelled") return null;
+  if (label === "Cancelled" || (label === "Complete" && action === "none")) return null;
   if (action === "details")
     return {
       title: "Venue: review this booking",
@@ -267,7 +267,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
 ) {
   const visible = bookings.flatMap((booking) => {
     const { action, label, reason } = booking.workflow;
-    if (["Complete", "Cancelled"].includes(label)) return [];
+    if (label === "Cancelled" || (label === "Complete" && action === "none")) return [];
     const key = Object.hasOwn(bookingActionLabels, action)
       ? (action as BookingAction)
       : "none";

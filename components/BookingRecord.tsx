@@ -55,7 +55,7 @@ export function BookingRecord({
       <div className="booking-record-grid">
         <section className="booking-record-workflow" aria-label="Booking workflow" data-state={booking.workflow.action}
           data-complete={complete || undefined}>
-          <h2 className="booking-record-status">{booking.workflow.label}</h2>
+          <h2 className="booking-record-status">{booking.workflow.label}{"payment" in booking.workflow && booking.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</h2>
           {workflowText && <p>{workflowText}</p>}
           {complete && latestPayment && <p className="booking-record-paid-date">
             {paidDates.size > 1 ? "Last payment recorded " : "Paid "}

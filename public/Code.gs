@@ -2232,8 +2232,22 @@ function deriveBookingStage(f) {
         f.confirmed &&
         f.paymentStates.length > 0 &&
         f.paymentStates.every((s) => s === "Paid" || s === "Exception resolved");
+    // A booking is complete once the contracts are signed and the performance is
+    // confirmed. Payment is tracked separately: it never holds a booking open.
+    const contractsDone = f.venueSigned &&
+        f.confirmed &&
+        f.issued &&
+        f.signatureTarget > 0 &&
+        f.signed >= f.signatureTarget &&
+        f.paymentStates.length > 0 &&
+        f.paymentStates.every((s) => ["Paid", "Exception resolved", "Ready to pay"].includes(s));
+    if (contractsDone && !f.mailIssue) {
+        return complete
+            ? { label: "Complete", action: "none", payment: "Paid" }
+            : { label: "Complete", action: "pay", payment: "Awaiting payment" };
+    }
     if (complete && !f.mailIssue)
-        return { label: "Complete", action: "none" };
+        return { label: "Complete", action: "none", payment: "Paid" };
     if (!f.scheduled || f.registered !== f.expected) {
         if (f.mailIssue)
             return {

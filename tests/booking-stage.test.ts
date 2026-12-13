@@ -39,3 +39,24 @@ test("after attendance, signatures and countersignature still gate payment", () 
   assert.equal(deriveBookingStage({ ...attended, signed: 2 }).action, "sign");
   assert.equal(deriveBookingStage({ ...attended, signed: 2, venueSigned: true, paymentStates: ["Ready to pay"] }).action, "pay");
 });
+
+test("a booking is complete once signed and confirmed, with payment tracked separately", () => {
+  const done = { ...eligible, venueSigned: true, confirmed: true, signed: 2, companyFirst: true };
+  const unpaid = deriveBookingStage({ ...done, paymentStates: ["Ready to pay", "Ready to pay"] });
+  assert.equal(unpaid.label, "Complete");
+  assert.equal(unpaid.action, "pay");
+  assert.equal("payment" in unpaid && unpaid.payment, "Awaiting payment");
+  const partly = deriveBookingStage({ ...done, paymentStates: ["Paid", "Ready to pay"] });
+  assert.equal(partly.label, "Complete");
+  assert.equal(partly.action, "pay");
+  const paid = deriveBookingStage({ ...done, paymentStates: ["Paid", "Paid"] });
+  assert.equal(paid.label, "Complete");
+  assert.equal(paid.action, "none");
+  assert.equal("payment" in paid && paid.payment, "Paid");
+});
+
+test("a booking with a missing signature or an exception is not complete", () => {
+  const done = { ...eligible, venueSigned: true, confirmed: true, signed: 2, companyFirst: true };
+  assert.notEqual(deriveBookingStage({ ...done, signed: 1, paymentStates: ["Paid", "Artist signature needed"] }).label, "Complete");
+  assert.notEqual(deriveBookingStage({ ...done, paymentStates: ["Ready to pay", "Performance exception"] }).label, "Complete");
+});

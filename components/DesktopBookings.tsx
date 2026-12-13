@@ -61,7 +61,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
               <th scope="row"><button className="desk-ledger-select" type="button" aria-pressed={selection?.id === booking.id}
                 aria-controls="desktop-booking-detail" onClick={() => setSelectedId(booking.id)}>{booking.act}</button></th>
               <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{booking.performance?.start && <small>{booking.performance.start}</small>}</td>
-              <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}</span></td>
+              <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}{"payment" in booking.workflow && booking.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span></td>
               <td className="desk-ledger-step row-action">{labelled
                 ? <a className="row-action-link" data-kind={action === "details" ? "alert" : undefined}
                     href={href(bookingDestination(booking.id, action))} onClick={(event) => event.stopPropagation()}>{bookingActionLabels[action]}</a>
@@ -72,7 +72,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
         {!visible.length && <p className="desk-ledger-empty" role="status">{search ? "No bookings match this search and status." : "No bookings in this view."}</p>}
       </div>
       {selection && <aside id="desktop-booking-detail" className="desk-ledger-detail" aria-label="Selected booking">
-        <header><span className="desk-ledger-status" data-tone={byId.get(selection.id)?.group}>{selection.workflow.label}</span>
+        <header><span className="desk-ledger-status" data-tone={byId.get(selection.id)?.group}>{selection.workflow.label}{"payment" in selection.workflow && selection.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span>
           <h2>{selection.act}</h2>
           <p>{showDate(selection.date)}{selection.performance?.start && " · " + selection.performance.start}</p>
         </header>
