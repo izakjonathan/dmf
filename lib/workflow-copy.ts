@@ -155,11 +155,12 @@ export function bookingMailStatus(
   mail: Pick<BookingMail, "kind" | "status" | "error">,
 ) {
   const title = mailKinds[mail.kind];
+  const bookingNotice = mail.kind === "amendment" || mail.kind === "cancellation";
   const uncertain = mail.status === "uncertain";
   const label = uncertain
     ? "Send unconfirmed"
     : mail.status === "sent"
-      ? "Sent by Google"
+      ? (bookingNotice ? "Sent" : "Sent by Google")
       : mail.status === "superseded"
         ? "No longer current"
         : mail.status === "failed"
@@ -168,7 +169,7 @@ export function bookingMailStatus(
             ? "Waiting to send"
             : "Queued";
   const detail = uncertain
-    ? mailErrors.MAIL_UNCERTAIN
+    ? (bookingNotice ? "Check with the recipient before resending." : mailErrors.MAIL_UNCERTAIN)
     : mailIssueText(mail.error);
   return { title, label, detail };
 }

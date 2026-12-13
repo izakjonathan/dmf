@@ -46,9 +46,19 @@ export function bookingChangeBlocker(booking: Booking) {
     return "This booking already has a recorded payment.";
 }
 
+function ticketValue(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  if (typeof value === "string" && /^\d+(?:[.,]\d{1,2})?$/.test(value.trim()))
+    return Number(value.trim().replace(",", "."));
+}
+
+export function bookingTicketPrice(booking: Booking) {
+  return ticketValue(booking.operations?.ticketPrice);
+}
+
 export function bookingHasTicketSales(booking: Booking) {
   const operations = booking.operations;
-  return [operations?.ticketsSold, operations?.entranceIncome].some(value => Number(value) > 0);
+  return (operations?.ticketsSold ?? 0) > 0 || (ticketValue(operations?.entranceIncome) ?? 0) > 0;
 }
 
 export function changeBooking(
@@ -75,8 +85,8 @@ export function changeBooking(
   const previousAct = booking.act;
   const fields: string[] = [];
   const newTicketPrice = terms?.ticketPrice === undefined ? undefined : terms.ticketPrice / 100;
-  if (bookingHasTicketSales(booking) && (!terms || terms.date !== booking.date ||
-    (newTicketPrice !== undefined && newTicketPrice !== booking.operations?.ticketPrice)))
+  const ticketPriceChanged = newTicketPrice !== undefined && newTicketPrice !== bookingTicketPrice(booking);
+  if (bookingHasTicketSales(booking) && (!terms || terms.date !== booking.date || ticketPriceChanged))
     throw new BookingChangeError("Ticket sales are already recorded. Reconcile them before changing the date or ticket price, or cancelling.");
 
   let performance = booking.performance;
@@ -97,7 +107,7 @@ export function changeBooking(
     if (terms.dueOn !== booking.dueOn) fields.push("Payment due date");
     if (terms.contactName !== (booking.contactName ?? "") || terms.contactEmail !== booking.contactEmail ||
         terms.contactPhone !== (booking.contactPhone ?? "")) fields.push("Booking contact");
-    if (newTicketPrice !== undefined && newTicketPrice !== booking.operations?.ticketPrice) fields.push("Ticket price");
+    if (ticketPriceChanged) fields.push("Ticket price");
     if (!fields.length) throw new BookingChangeError("Change at least one booking detail before saving.");
   }
 
@@ -112,7 +122,7 @@ export function changeBooking(
     if (terms.contactEmail !== booking.contactEmail) delete booking.contactPrivacyAcknowledgement;
     const { act, date, dueOn, fee, contactName, contactEmail, contactPhone } = terms;
     Object.assign(booking, { act, date, dueOn, fee, contactName, contactEmail, contactPhone, performance, venueFeeAgreed: true });
-    if (newTicketPrice !== undefined) booking.operations = { ...booking.operations, ticketPrice: newTicketPrice };
+    if (ticketPriceChanged) booking.operations = { ...booking.operations, ticketPrice: newTicketPrice };
   } else {
     booking.cancelled = true;
   }
@@ -128,7 +138,7 @@ export function changeBooking(
       mail.error = undefined;
     }
   }
-  if (!details.notify) return;
+  if (!details.notify) return false;
 
   const contact = booking.contactEmail.trim().toLowerCase();
   const recipients = new Set([contact, ...booking.members.map(member => member.email.trim().toLowerCase())]);
@@ -151,4 +161,5 @@ export function changeBooking(
       body: summary + shared + privateContact,
     });
   }
+  return recipients.size > 0;
 }

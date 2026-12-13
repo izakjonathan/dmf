@@ -105,10 +105,12 @@ test("cancellation and amendments guard against stale data, invalid schedules, a
   state.payments.push({ ...recorded, bookingId: booking.id });
   assert.throws(() => changeBooking(state, booking.id, "amendment", data, link, true), /recorded payment/);
   state.payments.pop();
-  booking.operations!.ticketsSold = 2;
+  booking.operations!.entranceIncome = "150,50";
+  booking.operations!.ticketPrice = "75,00";
   assert.throws(() => changeBooking(state, booking.id, "amendment", data, link, true), /Ticket sales/);
   assert.throws(() => changeBooking(state, booking.id, "cancellation", { ...data, confirmed: true }, link, true), /Ticket sales/);
   changeBooking(state, booking.id, "amendment", { ...data, date, notify: false }, link, true);
-  assert.equal(booking.operations?.ticketsSold, 2);
+  assert.equal(booking.operations?.entranceIncome, "150,50");
+  assert.equal(booking.operations?.ticketPrice, "75,00");
   assert.equal(state.bookingMail!.length, 2);
 });

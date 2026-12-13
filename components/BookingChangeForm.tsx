@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { bookingChangeBlocker, bookingHasTicketSales, nextPaymentDay } from "@/lib/booking-changes";
+import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
 import { date, today } from "@/lib/model";
 import type { Booking } from "@/lib/bookings";
 
@@ -22,7 +22,7 @@ export function BookingChangeForm({ booking, busy, onChange }: {
   const [due, setDue] = useState(booking.dueOn);
   const blocker = bookingChangeBlocker(booking);
   const ticketSales = bookingHasTicketSales(booking);
-  const ticketPrice = booking.operations?.ticketPrice;
+  const ticketPrice = bookingTicketPrice(booking);
   const performance = booking.performance;
   const originalDay = date.safeParse(booking.date).success ? booking.date : today();
   const earliest = originalDay < today() ? originalDay : today();
@@ -66,7 +66,7 @@ export function BookingChangeForm({ booking, busy, onChange }: {
             <label>End time<input type="time" name="end" required defaultValue={performance.end} /></label>
           </>}
           <label>Fee per musician (DKK)<input type="number" name="fee" required min="0.01" max="1000000" step="0.01" defaultValue={booking.fee > 0 ? booking.fee / 100 : ""} /></label>
-          <label>Ticket price (DKK)<input type="number" name="ticketPrice" min="0" max="1000000" step="0.01" readOnly={ticketSales} defaultValue={typeof ticketPrice === "number" ? ticketPrice : ""} /></label>
+          <label>Ticket price (DKK)<input type="number" name="ticketPrice" min="0" max="1000000" step="0.01" readOnly={ticketSales} defaultValue={ticketPrice ?? ""} /></label>
         </div>
         <label>Booking contact<input name="contactName" defaultValue={booking.contactName ?? ""} required maxLength={300} /></label>
         <div className="booking-change-grid">

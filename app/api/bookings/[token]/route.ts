@@ -1,3 +1,4 @@
+import { bookingTicketPrice } from "@/lib/booking-changes";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { z } from "zod";
 import {
@@ -104,10 +105,8 @@ function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
   const isContact = bookingTokenMatches(contactBookingId(booking), raw, booking.linkKeyVersion) ||
     Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
   if (!isContact) return { isContact };
-  const price = booking.operations?.ticketPrice;
-  const ticketPrice = typeof price === "number" && Number.isFinite(price) && price >= 0
-    ? Math.round(price * 100)
-    : undefined;
+  const price = bookingTicketPrice(booking);
+  const ticketPrice = price === undefined ? undefined : Math.round(price * 100);
   return { isContact, promotion: booking.promotion, ticketPrice };
 }
 export async function GET(req: Request, context: Context) {

@@ -283,6 +283,7 @@ export async function POST(req: Request) {
       approveBooking(state, input.id, input.data, bookingSigningCredentials);
     }
     const rowChecks = new Set<string>();
+    let bookingNoticeQueued = false;
     if (input.action === "technicalSchedule") {
       const booking = activeBooking(state, input.id || "");
       if (
@@ -315,7 +316,7 @@ export async function POST(req: Request) {
     if (input.action === "amendBooking" || input.action === "cancelBooking") {
       if (process.env.STAGEBOOK_STORAGE !== "postgres" || !input.id)
         throw new RequestError("Choose a database booking.", 409);
-      changeBooking(state, input.id, input.action === "amendBooking" ? "amendment" : "cancellation",
+      bookingNoticeQueued = changeBooking(state, input.id, input.action === "amendBooking" ? "amendment" : "cancellation",
         input.data, id => appOrigin() + "/b/" + bookingToken(id), Boolean(process.env.STAGEBOOK_BOOKING_SIGNING_SECRET));
     }
     if (input.action === "reissue") {
@@ -466,8 +467,6 @@ export async function POST(req: Request) {
       state,
       rowChecks.size ? { sheetBookingIds: [...rowChecks] } : undefined,
     );
-    const bookingNoticeQueued = (input.action === "amendBooking" || input.action === "cancelBooking") &&
-      (input.data as { notify: boolean }).notify;
     if (bookingNoticeQueued || ["approve", "retry", "reissue"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {
