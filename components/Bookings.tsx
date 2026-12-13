@@ -17,6 +17,7 @@ import {
   type BookingMail,
 } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
+import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
 import DesktopBookings from "./DesktopBookings";
 import { PerformanceOverview } from "./PerformanceOverview";
@@ -285,6 +286,8 @@ export default function Bookings({
             (result.delivery?.failed
               ? "Saved. Check Email status for deliveries that need attention."
               : {
+                  amendBooking: "Booking updated. Review the amended terms before signing.",
+                  cancelBooking: "Booking cancelled.",
                   correctBooking:
                     "Booking reopened. Review the corrected terms before issuing new contracts.",
                   issueContracts:
@@ -445,13 +448,14 @@ export default function Bookings({
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     return (
       <div className="booking-act-tools" role="group" aria-label={"Booking tools for " + booking.act}>
-        {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== primaryTool && (key !== "correction" || canCorrect)).map((key) => (
+        {(Object.keys(bookingToolLabels) as BookingTool[]).filter((key) => key !== primaryTool && (key !== "correction" || canCorrect) &&
+          (key !== "changes" || (desktop && snapshot.database && !booking.retentionArchived))).map((key) => (
           <button key={key} type="button" className="booking-tool-button" aria-haspopup="dialog"
             id={key === "details" && focusBooking === booking.id ? "booking-details" : undefined}
             onBlur={(event) => clearPointerReturn(event.currentTarget)}
             onKeyDown={(event) => clearPointerReturn(event.currentTarget)}
             onClick={(event) => openBookingTool(booking.id, key, event.currentTarget)}>
-            {bookingToolLabels[key]}
+            {key === "changes" && booking.cancelled ? "Change history" : bookingToolLabels[key]}
             {key === "email" && booking.mail.some(needsEmailAttention) && <>
               <span className="booking-mail-marker" aria-hidden="true" />
               <span className="sr-only"> (needs attention)</span>
@@ -838,6 +842,8 @@ export default function Bookings({
               </a>}
           </details>
         </>}
+        {tool === "changes" && <BookingChangeForm key={booking.version} booking={booking} busy={busy}
+          onChange={(action, data) => void act(action, booking.id, data)} />}
         {tool === "correction" && (
           canCorrect ? <form className="booking-form booking-correction-form"
             onSubmit={(event) => {

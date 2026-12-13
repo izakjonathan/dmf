@@ -1,0 +1,102 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { bookingChangeBlocker, bookingHasTicketSales, nextPaymentDay } from "@/lib/booking-changes";
+import { date, today } from "@/lib/model";
+import type { Booking } from "@/lib/bookings";
+
+function ChangeReason({ notice }: { notice: string }) {
+  return <>
+    <label>Recorded by<input name="by" required minLength={2} maxLength={300} /></label>
+    <label>Reason for venue records<textarea name="reason" rows={2} required minLength={5} maxLength={500} /></label>
+    <label className="booking-change-check"><input type="checkbox" name="notify" />{notice}</label>
+  </>;
+}
+
+export function BookingChangeForm({ booking, busy, onChange }: {
+  booking: Booking;
+  busy: boolean;
+  onChange: (action: "amendBooking" | "cancelBooking", data: object) => void;
+}) {
+  const [day, setDay] = useState(booking.date);
+  const [due, setDue] = useState(booking.dueOn);
+  const blocker = bookingChangeBlocker(booking);
+  const ticketSales = bookingHasTicketSales(booking);
+  const ticketPrice = booking.operations?.ticketPrice;
+  const performance = booking.performance;
+  const originalDay = date.safeParse(booking.date).success ? booking.date : today();
+  const earliest = originalDay < today() ? originalDay : today();
+
+  function submit(event: FormEvent<HTMLFormElement>, action: "amendBooking" | "cancelBooking") {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const value = (key: string) => String(form.get(key) ?? "");
+    const common = { version: booking.version, by: value("by"), reason: value("reason"), notify: form.has("notify") };
+    if (action === "cancelBooking") {
+      onChange(action, { ...common, confirmed: form.has("confirmed") });
+      return;
+    }
+    const start = value("start");
+    const end = value("end");
+    const schedule = performance && (start !== performance.start || end !== performance.end)
+      ? { start, end, expectedStart: performance.start, expectedEnd: performance.end } : undefined;
+    onChange(action, {
+      ...common, act: value("act"), date: day, dueOn: due, fee: Math.round(Number(value("fee")) * 100),
+      contactName: value("contactName"), contactEmail: value("contactEmail"), contactPhone: value("contactPhone"),
+      ticketPrice: !ticketSales && value("ticketPrice") !== "" ? Math.round(Number(value("ticketPrice")) * 100) : undefined,
+      schedule,
+    });
+  }
+
+  return <>
+    {blocker ? <p>{blocker}</p> : <>
+      <p className="fine">Saving changes reopens approval and replaces the registration links. Previously signed contracts remain available in the records.</p>
+      <form className="booking-change-form" onSubmit={event => submit(event, "amendBooking")}>
+        <label>Artist or band<input name="act" defaultValue={booking.act} required maxLength={300} /></label>
+        <div className="booking-change-grid">
+          <label>Performance date<input type="date" name="date" required min={earliest} value={day} readOnly={ticketSales} onChange={event => {
+            const next = event.target.value;
+            setDay(next);
+            if (next === booking.date) setDue(booking.dueOn);
+            else if (date.safeParse(next).success) setDue(nextPaymentDay(next));
+          }} /></label>
+          <label>Payment due<input type="date" name="dueOn" required min={day} value={due} onChange={event => setDue(event.target.value)} /></label>
+          {performance && <>
+            <label>Start time<input type="time" name="start" required defaultValue={performance.start} /></label>
+            <label>End time<input type="time" name="end" required defaultValue={performance.end} /></label>
+          </>}
+          <label>Fee per musician (DKK)<input type="number" name="fee" required min="0.01" max="1000000" step="0.01" defaultValue={booking.fee > 0 ? booking.fee / 100 : ""} /></label>
+          <label>Ticket price (DKK)<input type="number" name="ticketPrice" min="0" max="1000000" step="0.01" readOnly={ticketSales} defaultValue={typeof ticketPrice === "number" ? ticketPrice : ""} /></label>
+        </div>
+        <label>Booking contact<input name="contactName" defaultValue={booking.contactName ?? ""} required maxLength={300} /></label>
+        <div className="booking-change-grid">
+          <label>Contact email<input type="email" name="contactEmail" defaultValue={booking.contactEmail} required maxLength={254} /></label>
+          <label>Contact phone<input type="tel" name="contactPhone" defaultValue={booking.contactPhone ?? ""} maxLength={50} /></label>
+        </div>
+        <ChangeReason notice="Email the updated booking to the current contact and registered musicians" />
+        <button type="submit" className="action-primary" disabled={busy}>Save booking changes</button>
+      </form>
+      {ticketSales ? <p className="fine">Reconcile recorded ticket sales before changing the performance date or ticket price, or cancelling.</p>
+        : <details className="booking-tool-secondary quiet-disclosure">
+          <summary>Cancel this booking</summary>
+          <form className="booking-change-form" onSubmit={event => submit(event, "cancelBooking")}>
+            <p className="fine">Cancellation closes registration and outstanding signing requests.</p>
+            <ChangeReason notice="Email the cancellation to the current contact and registered musicians" />
+            <label className="booking-change-check"><input type="checkbox" name="confirmed" required />Confirm cancellation</label>
+            <button type="submit" className="secondary" disabled={busy}>Cancel booking</button>
+          </form>
+        </details>}
+    </>}
+    {Boolean(booking.changes?.length) && <details className="booking-tool-secondary quiet-disclosure" open={Boolean(booking.cancelled)}>
+      <summary>Change history</summary>
+      <ul className="booking-change-history">
+        {booking.changes?.slice().reverse().map(change => <li key={change.at + change.kind}>
+          <strong>{change.kind === "cancellation" ? "Cancelled" : change.fields.join(", ")}</strong>
+          {change.previousDate !== change.date && <span>{change.previousDate} → {change.date}</span>}
+          <span>{change.by} · <time dateTime={change.at}>{change.at.slice(0, 10)}</time></span>
+          <p>{change.reason}</p>
+        </li>)}
+      </ul>
+    </details>}
+  </>;
+}

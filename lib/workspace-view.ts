@@ -1,4 +1,4 @@
-import { bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
+import { bookingGuestId, bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
 import { clientWorkspace, type Workspace } from "./model";
 import { bookingToken, demoEnabled, spreadsheet } from "./server";
 import { publicTestEnabled } from "./demo-store";
@@ -14,7 +14,7 @@ export function bookingView(state: Workspace) {
         ...booking,
         registrationExpired,
         registrationClosed,
-        link: available ? "/b/" + bookingToken(booking.id) : undefined,
+        link: available ? "/b/" + bookingToken(bookingGuestId(booking)) : undefined,
         contactLink: available ? "/b/" + bookingToken(contactBookingId(booking)) : undefined,
       };
     }),

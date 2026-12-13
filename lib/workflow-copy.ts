@@ -123,6 +123,8 @@ const mailKinds: Record<BookingMail["kind"], string> = {
   verification: "Private verification link",
   contract: "Contract to sign",
   reminder: "Reminder",
+  amendment: "Booking amendment",
+  cancellation: "Booking cancellation",
   approval: "Venue review request",
   receipt: "Signed contract",
   tariff: "Fee reminder",

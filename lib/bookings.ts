@@ -48,6 +48,8 @@ export type BookingMember = {
 export type Booking = {
   id: string;
   linkKeyVersion?: 2;
+  guestLinkVersion?: number;
+  venueFeeAgreed?: boolean;
   date: string;
   act: string;
   contactEmail: string;
@@ -74,6 +76,15 @@ export type Booking = {
   confirmedBy?: string;
   attendanceNote?: string;
   correction?: { reason: string; at: string };
+  changes?: {
+    kind: "amendment" | "cancellation";
+    at: string;
+    by: string;
+    reason: string;
+    previousDate: string;
+    date: string;
+    fields: string[];
+  }[];
   inviteSentAt?: string;
   reminderAt?: string;
   sourceError?: string;
@@ -107,6 +118,8 @@ export type BookingMail = {
     | "contract"
     | "reminder"
     | "approval"
+    | "amendment"
+    | "cancellation"
     | "receipt"
     | "tariff";
   status: "pending" | "sent" | "failed" | "uncertain" | "superseded";
@@ -127,6 +140,9 @@ export function activeBooking(state: Workspace, id: string) {
   if (!booking || booking.cancelled || booking.retentionArchived)
     throw Error("This booking is unavailable or cancelled.");
   return booking;
+}
+export function bookingGuestId(booking: Pick<Booking, "id" | "guestLinkVersion">) {
+  return booking.guestLinkVersion ? `guest:${booking.id}:${booking.guestLinkVersion}` : booking.id;
 }
 export function contactBookingId(
   booking: Pick<Booking, "id" | "sourceVersion">,
@@ -861,7 +877,7 @@ export function bookingStage(state: Workspace, booking: Booking) {
   );
   const issue = mail.find(
     (m) =>
-      ["invitation", "contract", "receipt"].includes(m.kind) &&
+      ["invitation", "amendment", "contract", "receipt"].includes(m.kind) &&
       ["pending", "failed", "uncertain"].includes(m.status) &&
       (m.error || m.status !== "pending") &&
       (m.kind !== "contract" ||
@@ -897,7 +913,7 @@ export function bookingStage(state: Workspace, booking: Booking) {
       (expiredRequest
         ? "A signing link has expired or been revoked."
         : undefined),
-    invited: mail.some((m) => m.kind === "invitation" && m.status === "sent"),
+    invited: mail.some((m) => (m.kind === "invitation" || (m.kind === "amendment" && m.to === booking.contactEmail)) && m.status === "sent"),
     registered: booking.members.length,
     expected: booking.expectedMembers,
     scheduled: Boolean(booking.performance),

@@ -25,6 +25,7 @@ import {
   writeState,
 } from "@/lib/server";
 import {
+  bookingGuestId,
   bookingRegistrationClosed,
   bookingRegistrationExpired,
   contactBookingId,
@@ -38,7 +39,7 @@ function findBooking(state: Workspace, raw: string) {
     throw new RequestError("Invalid booking link.", 404);
   const booking = state.bookings?.find(
     (b) =>
-      bookingTokenMatches(b.id, raw, b.linkKeyVersion) ||
+      bookingTokenMatches(bookingGuestId(b), raw, b.linkKeyVersion) ||
       bookingTokenMatches(contactBookingId(b), raw, b.linkKeyVersion),
   );
   if (
@@ -86,7 +87,7 @@ function publicDetails(state: Workspace, booking: Booking) {
       companyFirst: booking.companyFirst,
       registrationExpired: bookingRegistrationExpired(booking),
       artistFirst: booking.artistFirst,
-      venueFee: Boolean(booking.artistFirst && booking.fee),
+      venueFee: Boolean((booking.artistFirst || booking.venueFeeAgreed) && booking.fee),
       fee: booking.fee,
       paymentType: booking.paymentType,
       dueOn: booking.dueOn,
@@ -114,7 +115,7 @@ export async function GET(req: Request, context: Context) {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
-    const sharedPath = "/b/" + bookingToken(booking.id);
+    const sharedPath = "/b/" + bookingToken(bookingGuestId(booking));
     const proofToken = new URL(req.url).searchParams.get("verify");
     if (!proofToken)
       return json({
@@ -221,7 +222,7 @@ export async function POST(req: Request, context: Context) {
           " on " +
           booking.date +
           ".\n\n" + appOrigin() + "/b/" +
-          bookingToken(booking.id) +
+          bookingToken(bookingGuestId(booking)) +
           "?verify=" +
           secret +
           "\n\nThis link expires in 30 minutes. Please keep it private. Every musician must register before playing.",
@@ -289,14 +290,17 @@ export async function POST(req: Request, context: Context) {
         .positive()
         .max(100000000)
         .parse(body.fee);
-      const source = booking.sourceSignature
+      const source = booking.sourceSignature && !booking.venueFeeAgreed
         ? JSON.parse(booking.sourceSignature)
         : null;
+      const venueFee = booking.venueFeeAgreed ||
+        (process.env.STAGEBOOK_STORAGE === "postgres" && booking.companyFirst && booking.fee > 0)
+        ? booking.fee : source?.fee;
       Object.assign(booking, {
         contactPrivacyAcknowledgement,
         performance,
         expectedMembers: expected,
-        fee: source?.fee > 0 ? source.fee : proposedFee,
+        fee: venueFee > 0 ? venueFee : proposedFee,
         promotion: body.promotion === undefined ? booking.promotion : z
           .object({
             bio: z.string().trim().max(4000).default(""),

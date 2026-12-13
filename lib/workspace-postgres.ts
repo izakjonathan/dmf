@@ -1,4 +1,5 @@
-import { contactBookingId, type Booking } from "./bookings.ts";
+import { bookingGuestId, contactBookingId, type Booking } from "./bookings.ts";
+import { nextPaymentDay } from "./booking-changes.ts";
 import { today, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { dispatchDatabaseMail, queueDatabaseInvitations, workspaceMailConfigured } from "./workspace-db-mail.ts";
@@ -7,13 +8,6 @@ type CreateBooking = {
   requestId: string; date: string; act: string; contactName: string; contactEmail: string;
   contactPhone?: string; booker: string; fee: number; ticketPrice: number;
 };
-
-function nextPaymentDay(day: string) {
-  const date = new Date(day + "T12:00:00Z");
-  do { date.setUTCDate(date.getUTCDate() + 1); }
-  while (date.getUTCDay() === 0 || date.getUTCDay() === 6);
-  return date.toISOString().slice(0, 10);
-}
 
 export const postgresWorkspaceEnabled = () => process.env.STAGEBOOK_STORAGE === "postgres";
 
@@ -63,7 +57,7 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
       date: fields.date, dueOn: nextPaymentDay(fields.date), act: fields.act, fee: fields.fee,
       contactName: fields.contactName, contactEmail: fields.contactEmail, contactPhone: fields.contactPhone,
       expectedMembers: 1, members: [], paymentType: "Bank transfer",
-      version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true,
+      version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true, venueFeeAgreed: true,
       operations: { booker: fields.booker, ticketPrice: fields.ticketPrice / 100 },
     };
     state.bookings.push(booking);
@@ -73,7 +67,7 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
       to: booking.contactEmail, kind: "invitation", status: "pending", createdAt: new Date().toISOString(),
       subject: "Complete your booking for " + booking.act,
       body: "Add the show details using your private contact link:\n" + bookingUrl(contactBookingId(booking)) +
-        "\n\nShare this booking link with the musicians:\n" + bookingUrl(booking.id),
+        "\n\nShare this booking link with the musicians:\n" + bookingUrl(bookingGuestId(booking)),
     });
   } else if (action === "ticketSales" && Number.isInteger(data.sold) && data.sold! >= 0) {
     const booking = state.bookings?.find(entry => entry.id === data.id);

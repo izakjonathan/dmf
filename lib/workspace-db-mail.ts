@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
-  bookingSigningEligible, contactBookingId, isCurrentBookingMail, type BookingMail,
+  bookingGuestId, bookingSigningEligible, contactBookingId, isCurrentBookingMail, type BookingMail,
 } from "./bookings.ts";
 import { dmfConditionsVersion, today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
@@ -33,8 +33,10 @@ function checkMail(state: Workspace, mail: BookingMail) {
     return contract ? { attachment: contract.offer.conditionsVersion === dmfConditionsVersion } : { obsolete: true };
   }
   const booking = state.bookings?.find(entry => entry.id === mail.bookingId);
-  if (!booking || booking.cancelled || booking.retentionArchived || booking.sourceError || !isCurrentBookingMail(mail, booking))
+  if (!booking || booking.retentionArchived || booking.sourceError || !isCurrentBookingMail(mail, booking))
     return { obsolete: true };
+  if (mail.kind === "cancellation") return booking.cancelled ? { booking } : { obsolete: true };
+  if (booking.cancelled) return { obsolete: true };
   if (mail.kind === "verification" && Date.now() - Date.parse(mail.createdAt) >= 30 * 60_000)
     return { obsolete: true };
   if (mail.kind === "approval" &&
@@ -213,7 +215,7 @@ export async function queueDatabaseReminders(links: {
       queue({
         id: "reminder:" + booking.id + ":" + version + ":" + day, bookingId: booking.id, sourceVersion: version,
         to: booking.contactEmail, subject: "Registration reminder · " + booking.act + " · " + booking.date,
-        body: "Share this booking with the musicians:\n" + links.booking(booking.id) +
+        body: "Share this booking with the musicians:\n" + links.booking(bookingGuestId(booking)) +
           "\n\nComplete the show details using your private contact link:\n" + links.booking(contactBookingId(booking)),
       });
       continue;

@@ -18,6 +18,7 @@ import {
 import {
   approveBooking,
   activeBooking,
+  bookingGuestId,
   bookingRegistrationClosed,
   bookingRegistrationExpired,
   registrationMail,
@@ -40,6 +41,7 @@ import {
   date,
   today,
 } from "@/lib/model";
+import { BookingChangeError, changeBooking } from "@/lib/booking-changes";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
 export const maxDuration = 60;
 const staffLinksRetired = () =>
@@ -104,6 +106,8 @@ const actionSchema = z.object({
     "resendInvitation",
     "reissue",
     "correctBooking",
+    "amendBooking",
+    "cancelBooking",
     "technicalSchedule",
     "staffLink",
     "revokeStaff",
@@ -190,7 +194,7 @@ export async function POST(req: Request) {
           bookingToken(
             input.action === "contactLink"
               ? contactBookingId(booking)
-              : booking.id,
+              : bookingGuestId(booking),
           ),
       });
     }
@@ -307,6 +311,12 @@ export async function POST(req: Request) {
     if (input.action === "correctBooking") {
       if (!input.id) throw new RequestError("Choose a booking.");
       reopenBooking(state, input.id, input.data);
+    }
+    if (input.action === "amendBooking" || input.action === "cancelBooking") {
+      if (process.env.STAGEBOOK_STORAGE !== "postgres" || !input.id)
+        throw new RequestError("Choose a database booking.", 409);
+      changeBooking(state, input.id, input.action === "amendBooking" ? "amendment" : "cancellation",
+        input.data, id => appOrigin() + "/b/" + bookingToken(id), Boolean(process.env.STAGEBOOK_BOOKING_SIGNING_SECRET));
     }
     if (input.action === "reissue") {
       const value = z
@@ -427,7 +437,7 @@ export async function POST(req: Request) {
           bookingToken(contactBookingId(booking)) +
           "\n\nForward this registration form to every musician:\n" +
           root +
-          bookingToken(booking.id),
+          bookingToken(bookingGuestId(booking)),
       });
     }
     if (input.action === "retry") {
@@ -456,7 +466,9 @@ export async function POST(req: Request) {
       state,
       rowChecks.size ? { sheetBookingIds: [...rowChecks] } : undefined,
     );
-    if (["approve", "retry", "reissue"].includes(input.action) ||
+    const bookingNoticeQueued = (input.action === "amendBooking" || input.action === "cancelBooking") &&
+      (input.data as { notify: boolean }).notify;
+    if (bookingNoticeQueued || ["approve", "retry", "reissue"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {
         const result = await dispatchBookingMail(input.id);
@@ -471,6 +483,7 @@ export async function POST(req: Request) {
     }
     return json(project(saved));
   } catch (error) {
+    if (error instanceof BookingChangeError) return json({ error: error.message }, 409);
     if (error instanceof Error && !("status" in error) && !("issues" in error))
       return json({ error: error.message }, 400);
     return fail(error);

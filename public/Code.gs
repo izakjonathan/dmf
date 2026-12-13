@@ -2361,7 +2361,7 @@ function bookingSigningEligible(booking, memberId) {
 }
 function bookingStage(state, booking) {
     const mail = (state.bookingMail || []).filter((m) => m.bookingId === booking.id && currentBookingMail(m, booking));
-    const issue = mail.find((m) => ["invitation", "contract", "receipt"].includes(m.kind) &&
+    const issue = mail.find((m) => ["invitation", "amendment", "contract", "receipt"].includes(m.kind) &&
         ["pending", "failed", "uncertain"].includes(m.status) &&
         (m.error || m.status !== "pending") &&
         (m.kind !== "contract" ||
@@ -2384,7 +2384,7 @@ function bookingStage(state, booking) {
             (expiredRequest
                 ? "A signing link has expired or been revoked."
                 : undefined),
-        invited: mail.some((m) => m.kind === "invitation" && m.status === "sent"),
+        invited: mail.some((m) => (m.kind === "invitation" || (m.kind === "amendment" && m.to === booking.contactEmail)) && m.status === "sent"),
         registered: booking.members.length,
         expected: booking.expectedMembers,
         scheduled: Boolean(booking.performance),

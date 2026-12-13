@@ -37,3 +37,46 @@
   .workspace-shell .booking-attendance-report > .booking-attendance-note { white-space: pre-wrap; }
   .workspace-shell .booking-attendance-resolved { padding-inline-start: 18px; }
 }
+
+.booking-change-form, .booking-change-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.booking-change-form > :is(p, label), .booking-change-grid > label {
+  min-width: 0;
+  margin: 0;
+}
+.booking-change-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+}
+.booking-change-form :is(input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.booking-change-form .booking-change-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.booking-change-check input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  margin: 3px 0 0;
+  flex: none;
+}
+.booking-change-history {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+.booking-change-history li {
+  display: grid;
+  gap: 3px;
+}
+.booking-change-history :is(span, p) {
+  margin: 0;
+  font-size: 13px;
+}

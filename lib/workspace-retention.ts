@@ -103,6 +103,7 @@ export function anonymizeWorkspace(state: Workspace, plan: ReturnType<typeof wor
     delete booking.promotion;
     delete booking.attendanceNote;
     delete booking.correction;
+    delete booking.changes;
     delete booking.approvedBy;
     if (booking.performance) {
       booking.performance.requests = "";
