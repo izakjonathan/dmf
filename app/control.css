@@ -963,7 +963,7 @@ kbd {
 .shell.workspace-shell.control-desk .desk-ledger-table .desk-ledger-select { background: transparent; box-shadow: none; border-radius: 0; }
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[data-selected] :is(th, td) { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[data-selected] .desk-ledger-select { background: transparent; }
-.shell.workspace-shell.control-desk button.action-quiet.booking-options-toggle { border: 1px solid transparent; background: transparent; color: var(--cd-muted); min-height: 32px; padding-inline: 8px; }
+.shell.workspace-shell.control-desk button.action-quiet.booking-options-toggle { border: 1px solid var(--cd-line); background: transparent; color: var(--cd-ink); min-height: 32px; padding-inline: 12px; border-radius: var(--radius-sm); }
 .shell.workspace-shell.control-desk button.action-quiet.booking-options-toggle:hover { color: var(--cd-ink); background: var(--cd-hover); border-color: var(--cd-line); }
 .shell.workspace-shell.control-desk .desk-metrics > * { text-align: left; justify-items: start; align-content: start; }
 .shell.workspace-shell.control-desk table.desk-ledger-table tbody tr > :is(th, td) { background: transparent; }

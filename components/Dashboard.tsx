@@ -785,6 +785,16 @@ export default function Dashboard({ control }: {
               </button>}
             </div>
           )}
+          {control && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+            <div className="control-subtabs" role="group" aria-label="Views">
+              {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
+                const badge = counts[tab as keyof typeof counts];
+                return <button key={tab} type="button" aria-pressed={page === tab} onClick={() => go(tab as Page)}>
+                  {tab}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
+                </button>;
+              })}
+            </div>
+          )}
           {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
@@ -964,16 +974,6 @@ export default function Dashboard({ control }: {
                 </section>
               )}
             </section>
-          )}
-          {control && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
-            <div className="control-subtabs" role="group" aria-label="Views">
-              {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
-                const badge = counts[tab as keyof typeof counts];
-                return <button key={tab} type="button" aria-pressed={page === tab} onClick={() => go(tab as Page)}>
-                  {tab}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
-                </button>;
-              })}
-            </div>
           )}
           {page === "Reports" && <>
             <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
