@@ -324,17 +324,6 @@ export const empty = (): Workspace => ({
   payments: [],
   invites: [],
 });
-// Erases everything operational and keeps only the venue details and the admin login.
-// Used once, to clear test data before real use; the payout rows live in their own table.
-export function clearOperationalData(state: Workspace) {
-  state.musicians = [];
-  state.payments = [];
-  state.invites = [];
-  for (const key of [
-    "paymentReporting", "copenhagenCases", "contracts", "bookings", "bookingMail",
-    "bookingVerifications", "nightAccess", "attempts",
-  ] as const) delete state[key];
-}
 export const today = () => copenhagenDateTime().date;
 export const money = (øre: number) =>
   new Intl.NumberFormat("da-DK", {
