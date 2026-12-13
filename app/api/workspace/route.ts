@@ -22,6 +22,7 @@ import {
   writeState,
 } from "@/lib/server";
 import {
+  clearOperationalData,
   clientWorkspace,
   publicMusician,
   paymentContractSchema,
@@ -245,6 +246,10 @@ const request = z.discriminatedUnion("action", [
     data: z.object({ id: z.string().min(1).max(128), originalPaymentId: z.string().min(1).max(128) }),
   }),
   z.object({
+    action: z.literal("resetTestData"),
+    data: z.object({ confirm: z.literal("ERASE ALL TEST DATA") }),
+  }),
+  z.object({
     action: z.literal("void"),
     data: z.object({
       id: z.string(),
@@ -361,6 +366,11 @@ async function handlePost(req: Request) {
         }
         return deliver(state, [invite], project);
       }
+      case "resetTestData":
+        if (process.env.STAGEBOOK_STORAGE !== "postgres")
+          throw new RequestError("Resetting is only available on the database workspace.", 409);
+        clearOperationalData(state);
+        break;
       case "deleteMusician":
       case "restoreMusician": {
         const error = setMusicianDeleted(

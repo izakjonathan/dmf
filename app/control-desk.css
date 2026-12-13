@@ -761,3 +761,10 @@ kbd {
    The row itself gets the same quiet tint everywhere (Calendar, Payments, Contracts, Musicians). */
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[data-selected],
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[aria-selected="true"] { background: transparent; box-shadow: none; }
+
+/* One-time reset card on the Venue page */
+.shell.workspace-shell.control-desk .reset-test-data { margin-top: 24px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--cd-line)); display: grid; gap: 12px; max-width: 640px; }
+.shell.workspace-shell.control-desk .reset-test-data h2 { margin: 0; font: 700 1.125rem/1.3 var(--sans); }
+.shell.workspace-shell.control-desk .reset-test-data p { margin: 0; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .reset-test-data .danger { justify-self: start; background: var(--danger); color: #fff; border: 0; }
+.shell.workspace-shell.control-desk .reset-test-data .danger:disabled { opacity: 0.4; }
