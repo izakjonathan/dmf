@@ -18,6 +18,8 @@ const icons = {
       <path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Zm0 0v6h6M9 13h6m-6 4h6" />
     </>
   ),
+  list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6m-6 4h6m-6 4h3" />,
   overview: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />

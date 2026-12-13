@@ -67,16 +67,23 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
           <strong className={styles.wordmark}>stagebook<span>.</span></strong>
           <span>Control Center</span>
         </div>
-        <footer className={styles.sidebarFooter}>
+        <div className={styles.venueCard}>
           <strong>{activeVenue.name}</strong>
-          <div>
-            <a href="/control">Back to Control Center <WorkspaceIcon name="arrow" /></a>
-            <form action={signOutWorkbook}><button>Sign out</button></form>
-          </div>
+          <small>{activeVenue.role === "admin" ? "Administrator" : activeVenue.role === "booker" ? "Booker" : "Finance"}</small>
+        </div>
+        <nav aria-label="Control Center">
+          <a href="/control"><WorkspaceIcon name="overview" /> Back to Control Center</a>
+          <a href="/control?directory=1" aria-current="page"><WorkspaceIcon name="people" /> Artist directory</a>
+        </nav>
+        <footer className={styles.sidebarFooter}>
+          <form action={signOutWorkbook}><button><WorkspaceIcon name="logout" /> Sign out</button></form>
         </footer>
       </aside>
       <main className={styles.main}>
-        <h1>Artist directory</h1>
+        <header className={styles.pagehead}>
+          <h1>Artist directory</h1>
+          <p>Musicians and bands saved for this venue.</p>
+        </header>
         <div className={styles.toolbar}>
           <label className={styles.search}>
             <WorkspaceIcon name="search" />

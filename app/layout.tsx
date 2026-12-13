@@ -18,6 +18,7 @@ import "./show-workspace.css";
 import "./stagebook.css";
 import "./control-center.css";
 import "./desktop-ledger.css";
+import "./control-desk.css";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",
   description:

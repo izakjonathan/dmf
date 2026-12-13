@@ -1,0 +1,430 @@
+/* Control Center desktop design. Scoped to .shell.workspace-shell.control-desk so the phone workspace is unchanged.
+   Colours come from the active theme tokens (--accent, --paper, --rule ...), so the
+   theme studio still applies. Imported last so it wins over the shared workspace sheets. */
+.shell.workspace-shell.control-desk {
+  --cd-side: 248px;
+  --cd-pad: clamp(24px, 3vw, 48px);
+  --cd-max: 1480px;
+  --cd-ink: var(--ink);
+  --cd-muted: var(--muted);
+  --cd-radius: 12px;
+  --cd-radius-sm: 8px;
+  --cd-line: color-mix(in srgb, var(--rule) 80%, transparent);
+  --cd-card: var(--paper);
+  --cd-hover: color-mix(in srgb, var(--surface) 70%, transparent);
+  display: grid;
+  grid-template-columns: var(--cd-side) minmax(0, 1fr);
+  align-items: start;
+  min-height: 100svh;
+  background: var(--background);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.shell.workspace-shell.control-desk :is(h1, h2, h3) { text-transform: none; letter-spacing: -0.015em; }
+
+/* ---------- Sidebar ---------- */
+.shell.workspace-shell.control-desk .control-desk-sidebar {
+  position: sticky; top: 0; align-self: start;
+  display: flex; flex-direction: column; gap: 4px;
+  height: 100svh; overflow-y: auto;
+  padding: 22px 14px 16px;
+  background: color-mix(in srgb, var(--paper) 55%, var(--background));
+  border-right: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk .control-desk-brand { display: grid; gap: 3px; padding: 2px 10px 18px; }
+.shell.workspace-shell.control-desk .control-desk-brand strong { font: 800 1.375rem/1 var(--sans); letter-spacing: -0.06em; color: var(--ink); }
+.shell.workspace-shell.control-desk .control-desk-brand small { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.02em; }
+.shell.workspace-shell.control-desk .control-desk-venue {
+  display: grid; gap: 1px; margin: 0 0 14px; padding: 10px 12px;
+  border: 1px solid var(--cd-line); border-radius: var(--cd-radius-sm);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+.shell.workspace-shell.control-desk .control-desk-venue strong { font-size: 0.875rem; line-height: 1.3; color: var(--ink); }
+.shell.workspace-shell.control-desk .control-desk-venue small { font-size: 0.75rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .control-desk-sidebar nav { display: grid; gap: 2px; padding: 0; margin: 0 0 14px; border: 0; }
+.shell.workspace-shell.control-desk .control-desk-sidebar nav + nav { border: 0; padding-top: 0; }
+.shell.workspace-shell.control-desk .control-desk-group {
+  padding: 4px 10px 6px; font-size: 0.75rem; font-weight: 650;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button {
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 11px;
+  width: 100%; min-height: 36px; padding: 6px 10px;
+  border: 0; border-radius: var(--cd-radius-sm); background: transparent;
+  color: var(--muted); font: 560 0.875rem/1.2 var(--sans); text-decoration: none; text-align: start;
+  letter-spacing: 0; cursor: pointer; transition: background-color 0.12s, color 0.12s;
+}
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button span { font: inherit; }
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button svg { width: 18px; height: 18px; opacity: 0.85; }
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button:hover { background: var(--cd-hover); color: var(--ink); }
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button[aria-current="page"] {
+  background: var(--accent-tint); color: var(--ink);
+}
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button[aria-current="page"] svg { color: var(--accent); opacity: 1; }
+.shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button[aria-current="page"]::before {
+  content: ""; position: absolute; inset-block: 8px; inset-inline-start: -14px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.shell.workspace-shell.control-desk .control-desk-sidebar footer {
+  margin-top: auto; display: grid; gap: 6px; padding: 12px 0 0; border-top: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk .control-desk-env {
+  justify-self: start; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
+/* ---------- Main column ---------- */
+.shell.workspace-shell.control-desk .main {
+  width: 100%; max-width: none; min-width: 0; margin: 0; padding: 0;
+}
+.shell.workspace-shell.control-desk .main > * { min-width: 0; }
+.shell.workspace-shell.control-desk .content { width: 100%; max-width: var(--cd-max); margin: 0; padding: 0 var(--cd-pad) 72px; }
+
+.shell.workspace-shell.control-desk .control-desk-appbar {
+  position: sticky; top: 0; z-index: var(--z-sticky, 10);
+  display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  height: 60px; margin: 0; padding: 0 var(--cd-pad);
+  border-bottom: 1px solid var(--cd-line);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.shell.workspace-shell.control-desk .control-desk-crumb { flex: 1; font-size: 0.8125rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .control-desk-crumb i { margin: 0 6px; font-style: normal; opacity: 0.5; }
+.shell.workspace-shell.control-desk .control-desk-crumb strong { color: var(--ink); font-weight: 650; }
+.shell.workspace-shell.control-desk .control-desk-appbar form {
+  display: flex; align-items: center; width: 320px; max-width: 34vw;
+  border: 1px solid var(--cd-line); border-radius: var(--cd-radius-sm);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.shell.workspace-shell.control-desk .control-desk-appbar form:focus-within {
+  border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.shell.workspace-shell.control-desk .control-desk-appbar form input {
+  flex: 1; min-width: 0; height: 34px; min-height: 0; padding: 0 0 0 12px;
+  border: 0; background: transparent; font: 450 0.8125rem/1 var(--sans); outline: 0;
+}
+.shell.workspace-shell.control-desk .control-desk-appbar form button {
+  flex: 0 0 34px; width: 34px; height: 34px; min-height: 0; padding: 0;
+  border: 0; background: transparent; color: var(--muted); display: grid; place-items: center;
+}
+.shell.workspace-shell.control-desk .control-desk-appbar form svg { width: 16px; height: 16px; }
+.shell.workspace-shell.control-desk .control-desk-appbar > button {
+  height: 34px; min-height: 0; padding: 0 14px; border-radius: var(--cd-radius-sm);
+  font: 650 0.8125rem/1 var(--sans);
+}
+
+.shell.workspace-shell.control-desk .control-desk-pagehead { padding: 28px var(--cd-pad) 20px; max-width: calc(var(--cd-max)); }
+.shell.workspace-shell.control-desk .control-desk-pagehead h1 {
+  margin: 0; font: 680 1.75rem/1.15 var(--sans); letter-spacing: -0.03em; color: var(--ink);
+}
+.shell.workspace-shell.control-desk .control-desk-pagehead p { margin: 6px 0 0; max-width: 62ch; font-size: 0.875rem; color: var(--muted); }
+
+.shell.workspace-shell.control-desk .workspace-refresh-note {
+  display: inline-flex; margin: 0 0 18px; padding: 4px 12px;
+  border: 0; border-radius: 999px; font-size: 0.75rem; line-height: 1.5; color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+
+/* ---------- Cards, buttons, form controls ---------- */
+.shell.workspace-shell.control-desk :is(.desk-portal-card, .report-total, .report-rows, .desk-ledger-detail, .payment-summary, .contract-card, .calendar-day, .panel, .card) {
+  background: var(--cd-card); border: 1px solid var(--cd-line); border-radius: var(--cd-radius);
+  box-shadow: none; color: var(--card-ink, var(--ink));
+}
+.shell.workspace-shell.control-desk :is(button, .button, a.button) { border-radius: var(--cd-radius-sm); }
+.shell.workspace-shell.control-desk :is(.action-primary, button.primary) {
+  min-height: 34px; padding: 0 14px; font: 650 0.8125rem/1 var(--sans);
+  background: var(--accent); color: var(--signal-ink, #0c0b10); border: 1px solid var(--accent);
+}
+.shell.workspace-shell.control-desk :is(.action-primary, button.primary):hover:not(:disabled) { background: var(--signal-hover, var(--accent)); filter: brightness(1.06); }
+.shell.workspace-shell.control-desk :is(.button.secondary, .secondary, .action-quiet) {
+  min-height: 34px; padding: 0 12px; font: 600 0.8125rem/1 var(--sans);
+  background: transparent; color: var(--ink); border: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk .action-quiet { border-color: transparent; color: var(--muted); }
+.shell.workspace-shell.control-desk :is(.button.secondary, .secondary, .action-quiet):hover { background: var(--cd-hover); color: var(--ink); }
+.shell.workspace-shell.control-desk :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 36px; border-radius: var(--cd-radius-sm); border: 1px solid var(--cd-line);
+  background: color-mix(in srgb, var(--surface) 40%, transparent); color: var(--ink);
+  padding: 6px 10px; font: 450 0.875rem/1.3 var(--sans);
+}
+.shell.workspace-shell.control-desk :is(input, select, textarea):focus-visible {
+  outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.shell.workspace-shell.control-desk label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.shell.workspace-shell.control-desk input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* Segmented controls: tabs, filters and view switches share one look. */
+.shell.workspace-shell.control-desk :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters, .desk-queue-filters) {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%;
+  padding: 3px; margin: 0 0 16px; border: 1px solid var(--cd-line); border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+}
+.shell.workspace-shell.control-desk :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters, .desk-queue-filters) > :is(button, a) {
+  flex: 0 0 auto; width: auto; min-height: 30px; padding: 0 14px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); font: 600 0.8125rem/1 var(--sans); box-shadow: none;
+}
+.shell.workspace-shell.control-desk :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters, .desk-queue-filters) > :is(button, a):hover { color: var(--ink); }
+.shell.workspace-shell.control-desk :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters, .desk-queue-filters) > :is([aria-pressed="true"], [aria-selected="true"], [aria-current], .active, [data-active]) {
+  background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--cd-line) inset;
+}
+.shell.workspace-shell.control-desk .desk-ledger-filters { margin-bottom: 0; }
+.shell.workspace-shell.control-desk .desk-ledger-filters button span { margin-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.75rem; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.shell.workspace-shell.control-desk .desk-ledger-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.shell.workspace-shell.control-desk .desk-ledger-zone { font-size: 0.75rem; color: var(--muted); }
+
+/* ---------- Overview ---------- */
+.shell.workspace-shell.control-desk .desk-overview { gap: 18px; }
+.shell.workspace-shell.control-desk .desk-overview-heading { align-items: center; justify-content: space-between; }
+.shell.workspace-shell.control-desk .desk-overview-date { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-period { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.75rem; }
+.shell.workspace-shell.control-desk .desk-period select { margin: 0; min-height: 34px; }
+.shell.workspace-shell.control-desk .desk-metrics { gap: 14px; }
+.shell.workspace-shell.control-desk .desk-metrics > * {
+  display: grid; align-content: start; gap: 2px; padding: 16px 18px;
+  background: var(--cd-card); border: 1px solid var(--cd-line); border-radius: var(--cd-radius);
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.shell.workspace-shell.control-desk .desk-metrics > :first-child { border-block-start: 1px solid var(--cd-line); }
+.shell.workspace-shell.control-desk .desk-metrics > :first-child strong { color: var(--accent); }
+.shell.workspace-shell.control-desk .desk-metrics > button:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--cd-line)); background: color-mix(in srgb, var(--surface) 55%, var(--paper)); }
+.shell.workspace-shell.control-desk .desk-metrics span { order: -1; font: 600 0.8125rem/1.3 var(--sans); color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-metrics > :first-child span { order: 0; }
+.shell.workspace-shell.control-desk .desk-metrics strong {
+  margin: 4px 0 2px; font: 680 2rem/1.1 var(--sans); letter-spacing: -0.04em; color: var(--ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.shell.workspace-shell.control-desk .desk-metrics small { font-size: 0.75rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-overview-grid { grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); gap: 18px; }
+.shell.workspace-shell.control-desk .desk-overview-column { gap: 18px; }
+.shell.workspace-shell.control-desk .desk-portal-card > header { padding: 16px 18px 12px; align-items: center; }
+.shell.workspace-shell.control-desk .desk-portal-card > header h2 { font: 650 1rem/1.25 var(--sans); }
+.shell.workspace-shell.control-desk .desk-portal-card > header p { font-size: 0.75rem; margin: 2px 0 0; color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-queue-filters { margin: 0 18px 12px; }
+.shell.workspace-shell.control-desk .desk-pipeline { padding: 0 18px 18px; gap: 10px; }
+.shell.workspace-shell.control-desk .desk-pipeline button {
+  display: grid; gap: 2px; padding: 12px; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-sm);
+  background: transparent; border-block-start: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk .desk-pipeline button:hover { background: var(--cd-hover); }
+.shell.workspace-shell.control-desk .desk-pipeline strong { font: 680 1.5rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.shell.workspace-shell.control-desk .desk-pipeline span { font-size: 0.75rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-schedule button, .shell.workspace-shell.control-desk .desk-report-links button {
+  padding: 12px 18px; border-block-start: 1px solid var(--cd-line); font-size: 0.8125rem;
+}
+.shell.workspace-shell.control-desk .desk-schedule time { font-weight: 650; color: var(--accent); font-size: 0.75rem; }
+.shell.workspace-shell.control-desk .desk-empty { padding: 4px 18px 18px; }
+
+/* ---------- Tables ---------- */
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table, .report-rows table) { width: 100%; border-collapse: collapse; }
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table, .report-rows table) :is(th, td) {
+  padding: 12px 14px; text-align: start; font-size: 0.8125rem; vertical-align: middle;
+  border-block-start: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table, .report-rows table) th {
+  position: sticky; top: 0; padding-block: 9px; border-block-start: 0;
+  font: 650 0.75rem/1.2 var(--sans); letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--muted); background: color-mix(in srgb, var(--surface) 55%, var(--paper));
+  border-bottom: 1px solid var(--cd-line);
+}
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table) tbody tr { transition: background-color 0.1s; }
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table) tbody tr:hover { background: var(--cd-hover); }
+.shell.workspace-shell.control-desk :is(.desk-action-table, .desk-ledger-table) tr[data-selected], .shell.workspace-shell.control-desk .desk-ledger-table tr[aria-selected="true"] {
+  background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent);
+}
+.shell.workspace-shell.control-desk .desk-ledger-table-wrap { border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-card); overflow-x: auto; }
+.shell.workspace-shell.control-desk .desk-table-overflow { max-height: 460px; }
+.shell.workspace-shell.control-desk .desk-action-table strong, .shell.workspace-shell.control-desk .desk-ledger-table strong { font-weight: 650; color: var(--ink); }
+.shell.workspace-shell.control-desk .desk-action-link { color: var(--accent); font-weight: 650; text-decoration: none; }
+.shell.workspace-shell.control-desk .desk-action-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.shell.workspace-shell.control-desk .desk-status, .shell.workspace-shell.control-desk .status-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink);
+}
+.shell.workspace-shell.control-desk .desk-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+.shell.workspace-shell.control-desk .desk-status[data-tone="late"] { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.shell.workspace-shell.control-desk .desk-status[data-tone="today"] { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+
+/* ---------- Ledger (Bookings, Calendar) ---------- */
+.shell.workspace-shell.control-desk .desk-ledger-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+.shell.workspace-shell.control-desk .desk-ledger-detail { position: sticky; top: 76px; padding: 20px; max-height: calc(100svh - 96px); overflow: auto; }
+.shell.workspace-shell.control-desk .desk-ledger-detail h2 { font: 680 1.25rem/1.2 var(--sans); margin: 4px 0 12px; }
+.shell.workspace-shell.control-desk .desk-ledger-detail h3 { font: 650 0.9375rem/1.3 var(--sans); }
+.shell.workspace-shell.control-desk .desk-ledger-detail :is(dt) { font-size: 0.75rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .desk-ledger-detail :is(dd) { margin: 0; font-weight: 600; }
+.shell.workspace-shell.control-desk .desk-ledger-detail .button, .shell.workspace-shell.control-desk .desk-ledger-detail button:not(.action-primary) { min-height: 34px; }
+.shell.workspace-shell.control-desk .desk-calendar-acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.shell.workspace-shell.control-desk .desk-calendar-acts > li { padding: 16px 0; border-block-start: 1px solid var(--cd-line); }
+
+/* ---------- Payments, Contracts, Reports, Musicians, Venue ---------- */
+.shell.workspace-shell.control-desk .payments-page, .shell.workspace-shell.control-desk .contracts-screen { display: grid; gap: 4px; }
+.shell.workspace-shell.control-desk .payment-summary { padding: 20px 22px; margin-bottom: 16px; background: var(--cd-card); }
+.shell.workspace-shell.control-desk .payment-ready-filter {
+  display: grid; gap: 2px; width: 100%; padding: 0; border: 0; background: transparent; text-align: start; color: var(--ink);
+}
+.shell.workspace-shell.control-desk .payment-ready-filter span { font: 600 0.8125rem/1.3 var(--sans); color: var(--muted); }
+.shell.workspace-shell.control-desk .payment-ready-filter strong { font: 680 2rem/1.1 var(--sans); letter-spacing: -0.04em; color: var(--accent); }
+.shell.workspace-shell.control-desk .payment-summary p { margin: 4px 0 0; font-size: 0.8125rem; color: var(--muted); }
+.shell.workspace-shell.control-desk .payment-groups, .shell.workspace-shell.control-desk .contract-card-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.shell.workspace-shell.control-desk .contract-card-list { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.shell.workspace-shell.control-desk .contract-card { padding: 18px 20px; display: grid; gap: 12px; align-content: start; }
+.shell.workspace-shell.control-desk .contract-card h2, .shell.workspace-shell.control-desk .contract-card h3 { font: 650 1rem/1.3 var(--sans); }
+.shell.workspace-shell.control-desk .contract-card .contract-card-actions { margin-top: 4px; }
+.shell.workspace-shell.control-desk .contract-card .button { width: fit-content; }
+.shell.workspace-shell.control-desk .calendar-day { overflow: hidden; }
+.shell.workspace-shell.control-desk .calendar-day > summary { padding: 14px 18px; }
+
+.shell.workspace-shell.control-desk .report-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 18px; }
+.shell.workspace-shell.control-desk .report-tools .filters { display: flex; flex-wrap: wrap; gap: 12px; flex: 1; }
+.shell.workspace-shell.control-desk .report-tools label { display: grid; gap: 4px; min-width: 180px; }
+.shell.workspace-shell.control-desk .report-total { display: grid; gap: 2px; padding: 20px 22px; margin-bottom: 18px; }
+.shell.workspace-shell.control-desk .report-total span { font: 600 0.8125rem/1.3 var(--sans); color: var(--muted); }
+.shell.workspace-shell.control-desk .report-total strong { font: 680 2rem/1.1 var(--sans); letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.shell.workspace-shell.control-desk .report-rows { padding: 0; overflow: hidden; margin-bottom: 18px; }
+.shell.workspace-shell.control-desk .report-rows h2 { padding: 16px 18px 10px; font: 650 1rem/1.25 var(--sans); text-transform: none; }
+.shell.workspace-shell.control-desk .desk-authority-reports > header h2, .shell.workspace-shell.control-desk section h2 { text-transform: none; }
+.shell.workspace-shell.control-desk .desk-authority-reports { padding: 0; }
+.shell.workspace-shell.control-desk .desk-authority-reports > a { display: block; padding: 14px 18px; border-block-start: 1px solid var(--cd-line); color: var(--accent); font-weight: 600; }
+
+.shell.workspace-shell.control-desk .directory-tools { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.shell.workspace-shell.control-desk .directory-tools .search { width: 340px; max-width: 100%; }
+.shell.workspace-shell.control-desk .musician-list {
+  list-style: none; margin: 0; padding: 0; border: 1px solid var(--cd-line); border-radius: var(--cd-radius);
+  background: var(--cd-card); overflow: hidden;
+}
+.shell.workspace-shell.control-desk .musician-list li + li { border-block-start: 1px solid var(--cd-line); }
+.shell.workspace-shell.control-desk .musician-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  padding: 12px 18px; border: 0; border-radius: 0; background: transparent; text-align: start; color: var(--ink);
+}
+.shell.workspace-shell.control-desk .musician-row:hover { background: var(--cd-hover); }
+.shell.workspace-shell.control-desk .musician-name { display: grid; gap: 1px; }
+.shell.workspace-shell.control-desk .musician-name strong { font-weight: 650; }
+
+.shell.workspace-shell.control-desk form.venue-form, .shell.workspace-shell.control-desk .content > form { max-width: 760px; }
+.shell.workspace-shell.control-desk :is(.content > section, .content > form) h2 { font: 650 1.0625rem/1.25 var(--sans); }
+
+/* Narrower desktops: keep the sidebar, stack the detail panes. */
+@media (max-width: 1180px) {
+  .shell.workspace-shell.control-desk .desk-overview-grid, .shell.workspace-shell.control-desk .desk-ledger-grid { grid-template-columns: minmax(0, 1fr); }
+  .shell.workspace-shell.control-desk .desk-ledger-detail { position: static; max-height: none; }
+  .shell.workspace-shell.control-desk .desk-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .shell.control-desk { --cd-side: 208px; }
+  .shell.workspace-shell.control-desk .control-desk-appbar form { width: 220px; }
+}
+
+@media (max-width: 800px) {
+  .shell.workspace-shell.control-desk { grid-template-columns: minmax(0, 1fr); }
+  .shell.workspace-shell.control-desk .control-desk-sidebar {
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    min-width: 0;
+    padding: 14px var(--cd-pad);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--cd-line);
+  }
+  .shell.workspace-shell.control-desk .control-desk-sidebar nav { display: flex; overflow-x: auto; margin-bottom: 4px; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar nav > * { flex-shrink: 0; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button { width: auto; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button[aria-current="page"]::before { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-appbar { position: static; height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 10px; }
+  .shell.workspace-shell.control-desk .control-desk-appbar form { flex: 1; width: auto; max-width: none; }
+  .shell.workspace-shell.control-desk .control-desk-crumb { flex: 1 0 100%; }
+  .shell.workspace-shell.control-desk .desk-metrics strong { font-size: clamp(1.25rem, 5vw, 1.75rem); white-space: normal; }
+}
+
+/* Alignment and contrast fixes found while reviewing each page. */
+.shell.workspace-shell.control-desk .desk-metrics > * { text-align: start; justify-items: start; }
+.shell.workspace-shell.control-desk .desk-metrics > * :is(span, strong, small) { text-align: start; }
+.shell.workspace-shell.control-desk .payment-summary :is(span, p, small) { color: var(--muted); }
+.shell.workspace-shell.control-desk .payment-summary .payment-ready-filter strong { color: var(--accent); }
+.shell.workspace-shell.control-desk .payment-summary { background: var(--cd-card); }
+
+/* Legacy phone rules repaint some cards with a light stock and a dark --muted; keep the desktop palette. */
+.shell.workspace-shell.control-desk :is(.payment-summary, .payout-masthead, .report-total, .contract-review-heading) {
+  --muted: var(--cd-muted); --ink: var(--cd-ink); color: var(--cd-ink);
+  background: var(--cd-card); border-radius: var(--cd-radius);
+}
+.shell.workspace-shell.control-desk :is(.payment-summary, .report-total) strong { font-family: var(--sans); text-transform: none; }
+.shell.workspace-shell.control-desk .report-rows table :is(th, td):last-child { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* New booking form and booking toolbar */
+.shell.workspace-shell.control-desk .booking-create {
+  margin: 0 0 20px; padding: 20px 22px; max-width: 880px; width: 100%;
+  background: var(--cd-card); border: 1px solid var(--cd-line); border-radius: var(--cd-radius);
+}
+.shell.workspace-shell.control-desk .booking-create form { display: grid; gap: 14px; margin: 0; padding: 0; }
+.shell.workspace-shell.control-desk .show-create-heading {
+  margin: 0 0 4px; padding: 0 0 12px; border-bottom: 1px solid var(--cd-line);
+  font: 650 1.0625rem/1.25 var(--sans); text-transform: none; letter-spacing: -0.01em; color: var(--ink);
+}
+.shell.workspace-shell.control-desk .booking-create .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.shell.workspace-shell.control-desk .booking-create label { display: grid; gap: 4px; }
+.shell.workspace-shell.control-desk .booking-create button[type="submit"], .shell.workspace-shell.control-desk .booking-create > form > button { justify-self: start; }
+.shell.workspace-shell.control-desk .booking-strip { display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-bottom: 14px; }
+.shell.workspace-shell.control-desk .booking-create form { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.shell.workspace-shell.control-desk .booking-create .grid { row-gap: 12px; margin: 0; }
+.shell.workspace-shell.control-desk .booking-create label { margin: 0; }
+.shell.workspace-shell.control-desk .booking-create :is(input, select) { margin: 0; }
+
+/* ---------- Control sign-in ---------- */
+.control-gate.gate.sign-in {
+  display: grid; grid-template-columns: minmax(360px, 5fr) minmax(0, 6fr); grid-template-rows: auto;
+  align-content: stretch; justify-content: stretch; align-items: stretch;
+  min-height: 100svh; padding: 0; background: var(--background);
+}
+.control-gate .control-gate-intro {
+  display: flex; flex-direction: column; justify-content: center; gap: 22px;
+  padding: clamp(40px, 6vw, 96px); border-right: 1px solid var(--rule);
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%),
+    color-mix(in srgb, var(--paper) 55%, var(--background));
+}
+.control-gate .control-gate-mark { font: 800 2.25rem/1 var(--sans); letter-spacing: -0.06em; color: var(--ink); }
+.control-gate .control-gate-mark span { color: var(--accent); }
+.control-gate .control-gate-lede { margin: 0; max-width: 28ch; font: 650 1.75rem/1.25 var(--sans); letter-spacing: -0.02em; color: var(--ink); }
+.control-gate .control-gate-intro ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; color: var(--muted); font-size: 0.9375rem; }
+.control-gate .control-gate-intro li { display: flex; align-items: center; gap: 12px; }
+.control-gate .control-gate-intro li::before {
+  content: ""; flex: 0 0 18px; height: 18px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 18px var(--accent);
+}
+.control-gate.gate.sign-in > .gate-inner {
+  align-self: center; justify-self: center; width: min(100%, 420px); height: auto;
+  padding: 0 24px; background: transparent; border: 0;
+}
+.control-gate .gate-inner .brand { display: none; }
+.control-gate .auth-title { margin: 0 0 6px; font: 680 1.75rem/1.15 var(--sans); letter-spacing: -0.03em; text-transform: none; color: var(--ink); }
+.control-gate .auth-intro { margin: 0 0 24px; color: var(--muted); font-size: 0.9375rem; }
+.control-gate .panel.auth { display: grid; gap: 16px; padding: 0; border: 0; background: transparent; }
+.control-gate .panel.auth label { display: grid; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.control-gate .panel.auth :is(input) {
+  min-height: 42px; width: 100%; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--surface) 40%, transparent); color: var(--ink); font: 450 0.9375rem var(--sans);
+}
+.control-gate .panel.auth input:focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.control-gate .panel.auth button {
+  min-height: 42px; margin-top: 4px; border-radius: 8px; border: 0; background: var(--accent); color: var(--signal-ink, #0c0b10);
+  font: 680 0.9375rem var(--sans); cursor: pointer;
+}
+.control-gate .panel.auth button:disabled { opacity: 0.6; cursor: progress; }
+.control-gate .panel.auth small { color: var(--muted); font-size: 0.75rem; }
+.control-gate .error { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; font-size: 0.8125rem; color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); border: 0; }
+.control-gate .workspace-loading { color: var(--muted); }
+@media (max-width: 900px) {
+  .control-gate.gate.sign-in { grid-template-columns: minmax(0, 1fr); }
+  .control-gate .control-gate-intro { display: none; }
+}
+.control-gate.gate.sign-in { width: 100%; max-width: none; margin: 0; }
+.control-gate .control-gate-intro {
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--paper) 55%, var(--background));
+}
+.control-gate.gate.sign-in > .gate-inner { background: transparent; }
+.control-gate .panel.auth > h2 { margin: 0 0 4px; font: 450 0.9375rem/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }

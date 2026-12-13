@@ -131,7 +131,7 @@ export default function BookingCalendar({
 
   return (
     <section ref={root} className={desktop ? "desk-calendar" : "calendar-page"} data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
-      <h1 className={desktop ? "desk-ledger-title" : "sr-only"}>Calendar</h1>
+      {!desktop && <h1 className="sr-only">Calendar</h1>}
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {desktop ? <DesktopCalendar days={days} today={date} targetDay={targetDay} key={focusBooking}

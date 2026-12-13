@@ -996,7 +996,7 @@ export default function Bookings({
           {!linkedBooking && <>
             {!desktop && <h1 className="sr-only">Bookings</h1>}
             <div className="booking-controls">
-              {desktop && <h1 className="desk-ledger-title">Bookings</h1>}
+
               <div className="booking-strip" role="group" aria-label="Booking controls">
                 {!desktop && <label className="booking-masthead-search">
                   <WorkspaceIcon name="search" />

@@ -96,6 +96,18 @@ const pageIcons = {
   "Tax reporting": "file",
   Venue: "settings",
 } as const;
+const controlIcons = { ...pageIcons, Bookings: "list", "Tax reporting": "receipt" } as const;
+const controlHeadings: Record<Page, [string, string]> = {
+  Overview: ["Overview", "What needs the venue’s attention, and how money and shows are moving."],
+  Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
+  Calendar: ["Calendar", "Running order for each show date, in Copenhagen time."],
+  Contracts: ["Contracts", "Review, sign and follow up on musician agreements."],
+  Payments: ["Payments", "Fees due, ready to pay and already paid."],
+  Reports: ["Reports", "Payment totals and grant reporting by period, musician or band."],
+  "Tax reporting": ["Tax reporting", "Review paid honoraria and prepare the eIndkomst upload file."],
+  Musicians: ["Musicians", "Registered musicians and their payment details."],
+  Venue: ["Venue", "Organizer details used on contracts and payments."],
+};
 const contractViews = [
   ["review", "Review", "Review contracts"],
   ["copies", "Copies", "Contract copies"],
@@ -409,11 +421,20 @@ export default function Dashboard({ control }: {
 
   if (!snapshot || !data)
     return (
-      <main className="gate sign-in compact-sign-in">
+      <main className={control ? "gate sign-in compact-sign-in control-gate" : "gate sign-in compact-sign-in"}>
         <ViewportTheme />
+        {control && <aside className="control-gate-intro" aria-hidden="true">
+          <strong className="control-gate-mark">stagebook<span>.</span></strong>
+          <p className="control-gate-lede">Bookings, contracts and musician payments for your venue, in one place.</p>
+          <ul>
+            <li>Track every booking from request to payment</li>
+            <li>Send and sign DMF contracts</li>
+            <li>Prepare payment and grant reports</li>
+          </ul>
+        </aside>}
         <div className="gate-inner">
           {control ? <a className="brand" href={href("/")}>Stagebook Control</a> : <Brand />}
-          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to Stagebook Control" : "Sign in") : "Venue workspace"}</h1>
+          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to Stagebook Control" : "Sign in") : control && mode === "setup" ? "Set up Stagebook Control" : "Venue workspace"}</h1>
           {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
           {error && (
             <p className="error" role="alert">
@@ -582,7 +603,7 @@ export default function Dashboard({ control }: {
       key={item}
       onClick={() => go(item)}
     >
-      <WorkspaceIcon name={pageIcons[item]} />
+      <WorkspaceIcon name={control ? controlIcons[item] : pageIcons[item]} />
       <span>{item}</span>
     </button>
   );
@@ -608,6 +629,7 @@ export default function Dashboard({ control }: {
             <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
           </nav>
           <footer>
+            {snapshot.demo && <span className="control-desk-env">Test workspace</span>}
             {!snapshot.demo && signOut}
           </footer>
         </aside>
@@ -640,7 +662,7 @@ export default function Dashboard({ control }: {
       <main id="workspace-content" className="main" tabIndex={-1}>
         {control && (
           <header className="control-desk-appbar">
-            <span>Control Center / <strong>{page}</strong></span>
+            <span className="control-desk-crumb">Control Center <i aria-hidden="true">/</i> <strong>{page}</strong></span>
             <form role="search" onSubmit={(event) => {
               event.preventDefault();
               const query = deskSearch.current?.value.trim();
@@ -652,7 +674,9 @@ export default function Dashboard({ control }: {
             <button type="button" className="action-primary" onClick={() => openBookingDesk({ create: true })}>+ New booking</button>
           </header>
         )}
-        {page !== "Calendar" && page !== "Bookings" && !(control && page === "Overview") && <h1 className="sr-only">{page}</h1>}
+        {control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
+          <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
+        </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
           {snapshot.demo && <p className="workspace-refresh-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
           {error && !modal && (

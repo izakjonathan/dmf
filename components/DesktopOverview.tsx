@@ -64,7 +64,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
 
   return <section className="desk-overview" aria-label="Venue overview">
     <header className="desk-overview-heading">
-      <div><h1>Venue overview</h1><p>{fullDate.format(dateValue(day))} · {workspace.venue?.name || "Your venue"}</p></div>
+      <p className="desk-overview-date">{fullDate.format(dateValue(day))} · {workspace.venue?.name || "Your venue"}</p>
       <label className="desk-period">Payment month<select value={period} onChange={(e) => setPeriod(e.target.value)}>
         {months.map(m => <option key={m} value={m}>{monthFormat.format(dateValue(m + "-01"))}</option>)}
       </select></label>
