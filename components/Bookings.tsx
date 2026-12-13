@@ -1,7 +1,7 @@
 "use client";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 import { BookingContractProgress, BookingPaymentSplit, displayWorkflowPaymentAmount } from "./ContractPaymentProgress";
-import { excludedFromPayment, paymentProgress, readyToReviewContract } from "@/lib/contract-payment-view";
+import { contractProgress, excludedFromPayment, paymentProgress, readyToReviewContract } from "@/lib/contract-payment-view";
 import { RevealSensitive } from "./RevealSensitive";
 import {
   useEffect,
@@ -35,6 +35,7 @@ import {
 import { date, money, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { workspacePath } from "@/lib/workspace-location";
+import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import { attendanceReview, bookingQueueItems, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
 function bookingDate(date: string) {
@@ -100,6 +101,24 @@ export default function Bookings({
   const [bookingQuery, setBookingQuery] = useState(initialQuery);
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
   const [createdBookingId, setCreatedBookingId] = useState("");
+  useEffect(() => {
+    if (!desktop || !newBookingOpen) return;
+    document.querySelector<HTMLInputElement>("#new-booking-form input")?.focus();
+    try {
+      const draft = JSON.parse(window.sessionStorage.getItem(draftKey) || "{}") as Record<string, string>;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      for (const name of draftFields) {
+        const input = document.querySelector<HTMLInputElement>(`#new-booking-form [name="${name}"]`);
+        if (input && typeof draft[name] === "string" && !input.value) {
+          setter?.call(input, draft[name]);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    } catch { /* storage unavailable */ }
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setNewBookingOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [desktop, newBookingOpen]);
   const [past, setPast] = useState(false);
   const [employee, setEmployee] = useState("");
   const [error, setError] = useState("");
@@ -116,6 +135,15 @@ export default function Bookings({
   const [reviewingPayments, setReviewingPayments] = useState(false);
   const desk = useRef<HTMLElement>(null);
   const paymentReturn = useRef<HTMLElement>(null);
+  const paymentFilters = ["Pending", "Ready to pay", "Needs attention", "Overdue", "Paid"] as const;
+  const paymentSorts = ["due", "act", "amount"] as const;
+  const [paymentSort, setPaymentSort] = useState<string>("due");
+  const [paymentDir, setPaymentDir] = useState<SortDir>("asc");
+  const tableStateReady = useRef(false);
+  const [contractSort, setContractSort] = useState("date");
+  const [contractDir, setContractDir] = useState<SortDir>("asc");
+  const [contractSelection, setContractSelection] = useState("");
+  const contractUrlReady = useRef(false);
 
   function focusDesk(selector: string, fallback?: HTMLElement | null) {
     requestAnimationFrame(() => {
@@ -414,9 +442,162 @@ export default function Bookings({
   const reviewOpen = reviewingPayments && selected.length > 0;
 
   useEffect(() => {
+    if (!payments || !desktop) return;
+    const saved = readTableState(window.location.search, "p", { filters: paymentFilters, sorts: paymentSorts });
+    if (saved.filter) setFilter(saved.filter);
+    if (saved.sort) setPaymentSort(saved.sort);
+    if (saved.dir) setPaymentDir(saved.dir);
+    if (saved.selected && !linkedBooking) setPaymentSelection(saved.selected);
+    tableStateReady.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payments, desktop]);
+  useEffect(() => {
+    if (!payments || !desktop || !tableStateReady.current) return;
+    const search = writeTableState(window.location.search, "p", {
+      filter: filter === "Pending" ? "" : filter,
+      sort: paymentSort === "due" ? "" : paymentSort,
+      dir: paymentDir === "asc" ? "" : paymentDir,
+      selected: paymentSelection,
+    });
+    if (search !== window.location.search)
+      window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
+  }, [payments, desktop, filter, paymentSort, paymentDir, paymentSelection]);
+
+  function sortPayments(key: string) {
+    if (paymentSort === key) setPaymentDir(paymentDir === "asc" ? "desc" : "asc");
+    else {
+      setPaymentSort(key);
+      setPaymentDir(key === "amount" ? "desc" : "asc");
+    }
+  }
+  const groupAmount = (rows: { member: { amount: number } }[]) => rows.reduce((sum, { member }) => sum + member.amount, 0);
+  const sortedGroups = sortRows(groups, paymentSort, paymentDir, {
+    due: (g) => g.booking.dueOn,
+    act: (g) => g.booking.act,
+    amount: (g) => groupAmount(g.rows),
+  });
+  const visibleTotal = groups.reduce((sum, g) => sum + groupAmount(g.rows), 0);
+  const inspected = groups.find((g) => g.booking.id === paymentSelection);
+
+  function paymentRowKeys(event: React.KeyboardEvent<HTMLElement>, index: number) {
+    if (event.key === "Escape" && paymentSelection) {
+      event.preventDefault();
+      setPaymentSelection("");
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const next = sortedGroups[index + (event.key === "ArrowDown" ? 1 : -1)];
+    if (!next) return;
+    setPaymentSelection(next.booking.id);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`[data-payment-row="${CSS.escape(next.booking.id)}"]`)?.focus();
+    });
+  }
+  const sortMark = (key: string) => paymentSort === key ? (paymentDir === "asc" ? "▲" : "▼") : "";
+  const ariaSort = (key: string) => paymentSort === key ? (paymentDir === "asc" ? "ascending" as const : "descending" as const) : "none" as const;
+
+  useEffect(() => {
+    if (!contracts || !desktop) return;
+    const saved = readTableState(window.location.search, "c", { filters: [], sorts: ["date", "act", "signed"] });
+    if (saved.sort) setContractSort(saved.sort);
+    if (saved.dir) setContractDir(saved.dir);
+    if (saved.selected) setContractSelection(saved.selected);
+    contractUrlReady.current = true;
+  }, [contracts, desktop]);
+  useEffect(() => {
+    if (!contracts || !desktop || !contractUrlReady.current) return;
+    const search = writeTableState(window.location.search, "c", {
+      sort: contractSort === "date" ? "" : contractSort,
+      dir: contractDir === "asc" ? "" : contractDir,
+      selected: contractSelection,
+    });
+    if (search !== window.location.search)
+      window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
+  }, [contracts, desktop, contractSort, contractDir, contractSelection]);
+  const contractRows = contracts ? bookings.filter(readyToReviewContract).map((booking) => {
+    const canIssue = Boolean(!booking.sourceError && booking.artistFirst && !booking.companyFirst &&
+      booking.performance && booking.members.length === booking.expectedMembers && booking.fee > 0 &&
+      booking.contractsVersion !== booking.version);
+    const canSign = !booking.sourceError && booking.workflow.action === "sign";
+    return { booking, canIssue, canSign, signed: booking.members.filter((member) => member.signed).length };
+  }) : [];
+  const sortedContracts = sortRows(contractRows, contractSort, contractDir, {
+    date: (r) => r.booking.date,
+    act: (r) => r.booking.act,
+    signed: (r) => r.booking.members.length ? r.signed / r.booking.members.length : -1,
+  });
+  const issuable = contractRows.filter((r) => r.canIssue);
+  const inspectedContract = contractRows.find((r) => r.booking.id === contractSelection);
+  function sortContracts(key: string) {
+    if (contractSort === key) setContractDir(contractDir === "asc" ? "desc" : "asc");
+    else { setContractSort(key); setContractDir("asc"); }
+  }
+  async function issueAll() {
+    for (const row of issuable) {
+      if (!(await act("issueContracts", row.booking.id))) break;
+    }
+  }
+  useEffect(() => {
     if (!payments || !linkedBooking) return;
     setPaymentSelection(linkedBooking);
   }, [payments, linkedBooking]);
+
+  function renderPaymentRecord(booking: View, rows: { booking: View; member: View["members"][number]; key: string }[]) {
+    const statuses = rows.length ? rows.map(({ member }) => member) : booking.members;
+    const progress = paymentProgress(booking, statuses, filter);
+    const visibleKeys = new Set(rows.map(({ key }) => key));
+    const displayedMembers = [
+      ...statuses,
+      ...booking.members.filter((member) => !statuses.some((item) => item.id === member.id)),
+    ];
+    return (
+<section className="payment-record" aria-label={`Payout details for ${booking.act}`}>
+                    <div className="payment-booking-content">
+                      <p className="workflow-card-blocker" data-attention={progress.attention || undefined}>{progress.subtitle}</p>
+                      <BookingPaymentSplit booking={booking} />
+                      {displayedMembers.map((member) => {
+                        const key = booking.id + ":" + member.id;
+                        return <article className="payment-person" key={key}>
+                          <div className="section-title">
+                            {member.status === "Ready to pay" && visibleKeys.has(key) ? (
+                              <label className="check">
+                                <input
+                                  type="checkbox"
+                                  disabled={busy}
+                                  checked={selected.includes(key)}
+                                  onChange={(e) =>
+                                    setSelected((current) =>
+                                      e.target.checked
+                                        ? [...current, key]
+                                        : current.filter((v) => v !== key),
+                                    )
+                                  }
+                                />
+                                <strong>{member.name}</strong>
+                              </label>
+                            ) : (
+                              <strong>{member.name}</strong>
+                            )}
+                            <strong>
+                              {displayWorkflowPaymentAmount(member)}
+                            </strong>
+                          </div>
+                          <p className="payment-person-meta">
+                            {member.status}
+                            {member.paymentType ? " · " + member.paymentType : ""}
+                            {booking.dueOn < today() &&
+                              member.status !== "Paid" &&
+                              !excludedFromPayment(member) &&
+                              visibleKeys.has(key) &&
+                              " · Overdue"}
+                          </p>
+                        </article>;
+                      })}
+                    </div>
+                  </section>
+    );
+  }
 
   function nextAction(booking: View, focused = false) {
     const { action } = booking.workflow;
@@ -966,7 +1147,90 @@ export default function Bookings({
       {linkedBooking && !linkedRecord && (
         <p className="panel">This booking is unavailable.</p>
       )}
-      {contracts ? (
+      {contracts && desktop ? (
+        <div className="desk-ledger-grid contract-grid">
+          <div>
+            {issuable.length > 1 && (
+              <div className="bulk-bar">
+                <span>{issuable.length} bookings are ready for signing requests.</span>
+                <button type="button" className="action-primary" disabled={busy} onClick={() => void issueAll()}>
+                  Issue all {issuable.length}
+                </button>
+              </div>
+            )}
+            <div className="desk-ledger-table-wrap">
+              <table className="desk-ledger-table contract-table">
+                <caption className="sr-only">Contracts to review. Use arrow keys to move between rows and Escape to close the details.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort={contractSort === "act" ? (contractDir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" className="sort-button" onClick={() => sortContracts("act")}>Booking <span aria-hidden="true">{contractSort === "act" ? (contractDir === "asc" ? "▲" : "▼") : ""}</span></button></th>
+                    <th scope="col" aria-sort={contractSort === "date" ? (contractDir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" className="sort-button" onClick={() => sortContracts("date")}>Show <span aria-hidden="true">{contractSort === "date" ? (contractDir === "asc" ? "▲" : "▼") : ""}</span></button></th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="num" aria-sort={contractSort === "signed" ? (contractDir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" className="sort-button" onClick={() => sortContracts("signed")}>Signed <span aria-hidden="true">{contractSort === "signed" ? (contractDir === "asc" ? "▲" : "▼") : ""}</span></button></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedContracts.map(({ booking, canIssue, canSign, signed }, index) => {
+                    const { attention } = contractProgress(booking);
+                    return (
+                      <tr key={booking.id} tabIndex={0} data-row-id={booking.id}
+                        aria-selected={contractSelection === booking.id}
+                        onClick={() => setContractSelection(contractSelection === booking.id ? "" : booking.id)}
+                        onKeyDown={(event) => {
+                          if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
+                            event.preventDefault();
+                            setContractSelection(booking.id);
+                          } else if (event.key === "Escape") setContractSelection("");
+                          else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                            event.preventDefault();
+                            const next = sortedContracts[index + (event.key === "ArrowDown" ? 1 : -1)];
+                            if (!next) return;
+                            setContractSelection(next.booking.id);
+                            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(next.booking.id)}"]`)?.focus());
+                          }
+                        }}>
+                        <th scope="row"><strong>{booking.act}</strong><small>{contractProgress(booking).subtitle}</small></th>
+                        <td>{queueDateLabel(booking.date)}</td>
+                        <td><span className="desk-status" data-tone={attention ? "today" : canSign ? "ok" : undefined}>{canSign ? "Ready to sign" : canIssue ? "Ready to issue" : booking.contractStatus}</span></td>
+                        <td className="num">{booking.members.length ? signed + " / " + booking.members.length : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                {sortedContracts.length > 0 && (
+                  <tfoot><tr>
+                    <th scope="row" colSpan={3}>{sortedContracts.length} {sortedContracts.length === 1 ? "contract" : "contracts"} to review</th>
+                    <td className="num">{contractRows.reduce((n, r) => n + r.signed, 0)} / {contractRows.reduce((n, r) => n + r.booking.members.length, 0)}</td>
+                  </tr></tfoot>
+                )}
+              </table>
+              {!sortedContracts.length && <p className="compact-empty">No booking contracts to review.</p>}
+            </div>
+          </div>
+          <aside className="desk-ledger-detail contract-inspector" aria-label="Contract details">
+            {inspectedContract ? (
+              <>
+                <button type="button" className="action-quiet inspector-close" onClick={() => setContractSelection("")}>Close <kbd>Esc</kbd></button>
+                {desktop && snapshot.database && !inspectedContract.booking.retentionArchived && <button type="button" className="action-quiet" aria-haspopup="dialog"
+                      onClick={(event) => openBookingTool(inspectedContract.booking.id, "changes", event.currentTarget)}>Change history</button>}
+                <ul className="contract-card-list">
+                  <BookingContractProgress booking={inspectedContract.booking}>
+                    {inspectedContract.canSign && <a className="button action-primary contract-card-button" href={href(bookingDestination(inspectedContract.booking.id, "sign"))}>{bookingActionLabels.sign}</a>}
+                    {inspectedContract.canIssue && <button className={(inspectedContract.canSign ? "secondary" : "action-primary") + " contract-card-button"} type="button" disabled={busy}
+                      onClick={() => void act("issueContracts", inspectedContract.booking.id)}>Issue signing requests</button>}
+                    {!inspectedContract.canSign && !inspectedContract.canIssue && <a className="action-quiet contract-card-button" href={href(bookingDestination(inspectedContract.booking.id))}>Open booking</a>}
+                  </BookingContractProgress>
+                </ul>
+              </>
+            ) : (
+              <p className="inspector-empty">Select a contract to see who has signed. <kbd>↑</kbd> <kbd>↓</kbd> moves between rows.</p>
+            )}
+          </aside>
+        </div>
+      ) : contracts ? (
         <ul className="contract-card-list" aria-label="Contracts to review">
           {bookings
             .filter(readyToReviewContract)
@@ -1069,7 +1333,18 @@ export default function Bookings({
                   {updated && <small>Updated {updated}</small>}
                 </div>
               </div>
-              <div className="booking-create" id="new-booking-form" hidden={!newBookingOpen}>
+              <div className="booking-create" id="new-booking-form" hidden={!newBookingOpen}
+                onInput={(event) => {
+                  if (!desktop) return;
+                  try {
+                    const form = (event.target as HTMLElement).closest("form");
+                    if (!form) return;
+                    const data = new FormData(form);
+                    const draft: Record<string, string> = {};
+                    for (const name of draftFields) draft[name] = String(data.get(name) ?? "");
+                    window.sessionStorage.setItem(draftKey, JSON.stringify(draft));
+                  } catch { /* storage unavailable */ }
+                }}>
                 <form
                   onSubmit={(event) => {
                     const form = event.currentTarget;
@@ -1084,6 +1359,7 @@ export default function Bookings({
                       ),
                     }).then((saved) => {
                       if (saved) {
+                        if (desktop) clearBookingDraft();
                         form.reset();
                         setNewBookingOpen(false);
                         focusDesk(desktop ? ".desk-ledger-select[aria-pressed=true], .booking-options-toggle" : ".booking-strip-new");
@@ -1092,7 +1368,8 @@ export default function Bookings({
                     });
                   }}
                 >
-                  <p className="show-create-heading">New booking</p>
+                  <p className="show-create-heading">New booking{desktop && <button type="button" className="action-quiet"
+                    onClick={() => setNewBookingOpen(false)}>Close</button>}</p>
                   <div className="grid">
                     <label>
                       Performance date
@@ -1317,7 +1594,74 @@ export default function Bookings({
                 onClick={() => changePaymentFilter(value)}>{label}</button>
             ))}
           </div>
-          <ul className="payment-groups">
+          {desktop && (
+            <div className="desk-ledger-grid payment-grid">
+              <div className="desk-ledger-table-wrap">
+                <table className="desk-ledger-table payment-table">
+                  <caption className="sr-only">Payments, {filter}. Use arrow keys to move between rows and Escape to close the details.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" aria-sort={ariaSort("act")}><button type="button" className="sort-button" onClick={() => sortPayments("act")}>Booking <span aria-hidden="true">{sortMark("act")}</span></button></th>
+                      <th scope="col" aria-sort={ariaSort("due")}><button type="button" className="sort-button" onClick={() => sortPayments("due")}>Due <span aria-hidden="true">{sortMark("due")}</span></button></th>
+                      <th scope="col">Status</th>
+                      <th scope="col" className="num" aria-sort={ariaSort("amount")}><button type="button" className="sort-button" onClick={() => sortPayments("amount")}>Amount <span aria-hidden="true">{sortMark("amount")}</span></button></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedGroups.map(({ booking, rows }, index) => {
+                      const members = rows.length ? rows.map(({ member }) => member) : booking.members;
+                      const progress = paymentProgress(booking, members, filter);
+                      const overdue = rows.some(({ member }) => member.status !== "Paid" && !excludedFromPayment(member)) && booking.dueOn < today();
+                      const ready = rows.filter(({ member }) => member.status === "Ready to pay").length;
+                      return (
+                        <tr key={booking.id} tabIndex={0} data-payment-row={booking.id}
+                          aria-selected={paymentSelection === booking.id}
+                          data-selected={paymentSelection === booking.id || undefined}
+                          onClick={(event) => { paymentReturn.current = event.currentTarget; setReviewingPayments(false); setPaymentSelection(paymentSelection === booking.id ? "" : booking.id); }}
+                          onKeyDown={(event) => {
+                            if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
+                              event.preventDefault();
+                              setReviewingPayments(false);
+                              setPaymentSelection(booking.id);
+                            } else paymentRowKeys(event, index);
+                          }}>
+                          <th scope="row"><strong>{booking.act}</strong><small>{progress.subtitle}</small></th>
+                          <td>{queueDateLabel(booking.dueOn)}</td>
+                          <td>
+                            <span className="desk-status" data-tone={overdue ? "late" : progress.attention ? "today" : ready ? "ok" : undefined}>
+                              {overdue ? "Overdue" : progress.attention ? "Needs attention" : ready ? ready + " ready" : filter === "Paid" ? "Paid" : "Pending"}
+                            </span>
+                          </td>
+                          <td className="num">{rows.length ? money(groupAmount(rows)) : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  {groups.length > 0 && (
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colSpan={3}>{groups.length} {groups.length === 1 ? "booking" : "bookings"} in this view</th>
+                        <td className="num">{money(visibleTotal)}</td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+              <aside className="desk-ledger-detail payment-inspector" aria-label="Payout details">
+                {inspected ? (
+                  <>
+                    <button type="button" className="action-quiet inspector-close" onClick={() => setPaymentSelection("")}>Close <kbd>Esc</kbd></button>
+                    {desktop && snapshot.database && !inspected.booking.retentionArchived && <button type="button" className="action-quiet" aria-haspopup="dialog"
+                      onClick={(event) => openBookingTool(inspected.booking.id, "changes", event.currentTarget)}>Change history</button>}
+                    {renderPaymentRecord(inspected.booking, inspected.rows)}
+                  </>
+                ) : (
+                  <p className="inspector-empty">Select a booking to see who is owed what. <kbd>↑</kbd> <kbd>↓</kbd> moves between rows.</p>
+                )}
+              </aside>
+            </div>
+          )}
+          {!desktop && <ul className="payment-groups">
             {groups.map(({ booking, rows }) => {
               const expanded = paymentSelection === booking.id;
               const dated = /^\d{4}-\d{2}-\d{2}$/.test(booking.dueOn) &&
@@ -1340,54 +1684,11 @@ export default function Bookings({
                     <DayCardContent date={booking.dueOn} title={booking.act} due
                       meta={progress.subtitle + (!dated ? " · Due date pending" : "")} />
                   </summary>
-                  {expanded && <section className="payment-record" aria-label={`Payout details for ${booking.act}`}>
-                    <div className="payment-booking-content">
-                      <p className="workflow-card-blocker" data-attention={progress.attention || undefined}>{progress.subtitle}</p>
-                      <BookingPaymentSplit booking={booking} />
-                      {displayedMembers.map((member) => {
-                        const key = booking.id + ":" + member.id;
-                        return <article className="payment-person" key={key}>
-                          <div className="section-title">
-                            {member.status === "Ready to pay" && visibleKeys.has(key) ? (
-                              <label className="check">
-                                <input
-                                  type="checkbox"
-                                  disabled={busy}
-                                  checked={selected.includes(key)}
-                                  onChange={(e) =>
-                                    setSelected((current) =>
-                                      e.target.checked
-                                        ? [...current, key]
-                                        : current.filter((v) => v !== key),
-                                    )
-                                  }
-                                />
-                                <strong>{member.name}</strong>
-                              </label>
-                            ) : (
-                              <strong>{member.name}</strong>
-                            )}
-                            <strong>
-                              {displayWorkflowPaymentAmount(member)}
-                            </strong>
-                          </div>
-                          <p className="payment-person-meta">
-                            {member.status}
-                            {member.paymentType ? " · " + member.paymentType : ""}
-                            {booking.dueOn < today() &&
-                              member.status !== "Paid" &&
-                              !excludedFromPayment(member) &&
-                              visibleKeys.has(key) &&
-                              " · Overdue"}
-                          </p>
-                        </article>;
-                      })}
-                    </div>
-                  </section>}
+                  {expanded && renderPaymentRecord(booking, rows)}
                 </details>
               </li>;
             })}
-          </ul>
+          </ul>}
           {!groups.length && !showUnregistered && (
             <p className="payment-empty">
               {filter === "Ready to pay"
@@ -1535,6 +1836,11 @@ export default function Bookings({
     </section>
   );
 }
+const draftKey = "stagebook-new-booking-draft";
+export function clearBookingDraft() {
+  try { window.sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+}
+const draftFields = ["date", "act", "contactName", "booker", "fee"] as const;
 const queueDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",

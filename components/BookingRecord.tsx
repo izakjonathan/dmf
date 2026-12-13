@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { money } from "@/lib/model";
+import { money, today } from "@/lib/model";
+import { lifecycleSteps } from "@/lib/lifecycle";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { PerformanceOverview, PerformanceTime } from "./PerformanceOverview";
 
@@ -42,6 +43,15 @@ export function BookingRecord({
   return (
     <article className="booking-act-card performance-record booking-record-page">
       <PerformanceOverview booking={booking} titleAs="h1" showTime={false} />
+      <ol className="lifecycle" aria-label="Booking progress">
+        {lifecycleSteps(booking, today()).map((step) => (
+          <li key={step.label} data-state={step.state} aria-current={step.state === "current" ? "step" : undefined}>
+            <span className="lifecycle-dot" aria-hidden="true">{step.state === "done" ? "✓" : ""}</span>
+            {step.label}
+            {step.state === "done" && <span className="sr-only"> (done)</span>}
+          </li>
+        ))}
+      </ol>
       <div className="booking-record-grid">
         <section className="booking-record-workflow" aria-label="Booking workflow" data-state={booking.workflow.action}
           data-complete={complete || undefined}>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { EmailDelivery } from "./EmailDelivery";
 import { controlCenter } from "@/lib/control-center";
+import { queueAreas, queueArea as area, queueDueOn as dueOn, queueUrgency as urgency, type QueueItem } from "@/lib/control-nav";
 import { isIsoDate } from "@/lib/civil-date";
 import { money, net, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -9,29 +10,12 @@ import { bookingDestination } from "@/lib/workflow-copy";
 import type { WorkspacePage } from "@/lib/workspace-location";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
-const filters = ["All", "Intake", "Show day", "Contracts", "Finance"] as const;
+const filters = ["All", ...queueAreas] as const;
 const dateFormat = new Intl.DateTimeFormat("en-DK", { day: "numeric", month: "short", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-DK", { dateStyle: "full", timeZone: "UTC" });
 const monthFormat = new Intl.DateTimeFormat("en-DK", { month: "long", year: "numeric", timeZone: "UTC" });
 const dateValue = (day: string) => new Date(day + "T12:00:00Z");
 const shortDate = (day: string) => isIsoDate(day) ? dateFormat.format(dateValue(day)) : "Date pending";
-
-type QueueItem = ReturnType<typeof controlCenter>["nextActions"][number];
-function area(item: QueueItem): (typeof filters)[number] {
-  if (item.attendance?.needsAttention || item.booking.workflow.action === "confirm") return "Show day";
-  if (item.booking.workflow.action === "sign" || item.booking.workflow.action === "issue") return "Contracts";
-  if (item.booking.workflow.action === "pay") return "Finance";
-  return "Intake";
-}
-
-function dueOn(item: QueueItem) {
-  return item.booking.workflow.action === "pay" ? item.booking.dueOn : item.booking.date;
-}
-
-function urgency(item: QueueItem, day: string) {
-  const due = dueOn(item);
-  return !isIsoDate(due) ? 3 : due < day ? 0 : due === day ? 1 : 2;
-}
 
 export default function DesktopOverview({ snapshot, navigate, accept }: {
   snapshot: WorkspaceView;
@@ -49,18 +33,33 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
     return urgency(a, day) - urgency(b, day) || Number(b.group === "blockers") - Number(a.group === "blockers") ||
       dueOn(a).localeCompare(dueOn(b)) || a.booking.act.localeCompare(b.booking.act);
   });
-  const visible = filter === "All" ? queue : queue.filter(item => area(item) === filter);
+  const todayIds = new Set(showsToday.map(booking => booking.id));
+  const listed = queue.filter(item => !todayIds.has(item.booking.id));
+  const visible = filter === "All" ? listed : listed.filter(item => area(item) === filter);
   const active = bookings.filter(b => !b.cancelled && !b.retentionArchived);
   const ready = active.flatMap(booking => booking.members.filter(member => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
   const paid = workspace.payments.filter(payment => payment.paidOn.startsWith(period))
     .reduce((sum, payment) => sum + net(payment), 0);
   const months = [...new Set([day.slice(0, 7), ...workspace.payments.map(p => p.paidOn.slice(0, 7)).filter(m => isIsoDate(m + "-01"))])].sort().reverse();
-  const upcoming = active.filter(b => isIsoDate(b.date) && b.date >= day).sort((a, b) =>
+  const upcoming = active.filter(b => isIsoDate(b.date) && b.date > day).sort((a, b) =>
     a.date.localeCompare(b.date) || (a.performance?.start || "99:99").localeCompare(b.performance?.start || "99:99")).slice(0, 4);
   const selection = active.find(b => b.id === selectedId);
   const currentAction = queue.find(item => item.booking.id === selectedId);
-  const pipeline = filters.slice(1).map(label => ({ label, count: queue.filter(item => area(item) === label).length }));
+  const previousMonth = (() => {
+    const [year, month] = period.split("-").map(Number);
+    return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+  })();
+  const paidBefore = workspace.payments.filter(payment => payment.paidOn.startsWith(previousMonth))
+    .reduce((sum, payment) => sum + net(payment), 0);
+  const trend = paidBefore > 0 ? Math.round(((paid - paidBefore) / paidBefore) * 100) : null;
+  const dated = queue.filter(item => isIsoDate(dueOn(item)) && dueOn(item) < day).map(item => dueOn(item)).sort()[0];
+  const oldestDays = dated ? Math.round((dateValue(day).getTime() - dateValue(dated).getTime()) / 86_400_000) : 0;
+  const tonight = [...showsToday].sort((a, b) => (a.performance?.start || "99:99").localeCompare(b.performance?.start || "99:99"));
+  const nextShow = upcoming[0];
+  const monthDay = Number(day.slice(8, 10));
+  const reportingSeason = monthDay >= 25 || monthDay <= 5 || ["01", "07"].includes(day.slice(5, 7));
+  const pipeline = filters.slice(1).map(label => ({ label, count: listed.filter(item => area(item) === label).length }));
 
   return <section className="desk-overview" aria-label="Venue overview">
     <header className="desk-overview-heading">
@@ -69,16 +68,34 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
         {months.map(m => <option key={m} value={m}>{monthFormat.format(dateValue(m + "-01"))}</option>)}
       </select></label>
     </header>
+    <section className="desk-portal-card desk-today" aria-labelledby="desk-today">
+      <header>
+        <div><h2 id="desk-today">{tonight.length ? `Today · ${tonight.length} ${tonight.length === 1 ? "act" : "acts"}` : "No shows today"}</h2>
+          <p>{tonight.length ? "What each act is waiting on" : nextShow ? `Next up: ${shortDate(nextShow.date)} · ${nextShow.act}` : "Nothing is scheduled"}</p></div>
+        <button type="button" className="action-quiet" onClick={() => navigate("Calendar")}>Calendar →</button>
+      </header>
+      {tonight.length > 0 && <ul className="desk-today-list">{tonight.map(booking => {
+        const item = queue.find(entry => entry.booking.id === booking.id);
+        return <li key={booking.id}>
+          <time>{booking.performance?.start || "–"}</time>
+          <span className="desk-today-act"><strong>{booking.act}</strong>
+            <small>{item ? (item.detail || item.title) : "Nothing blocking"}</small></span>
+          <span className="desk-status" data-tone={item ? (urgency(item, day) === 0 ? "late" : "today") : "ok"}>{booking.workflow.label}</span>
+          {item ? <a className="desk-action-link" href={href(item.href)}>{item.cta || "Review booking"} →</a>
+            : <a className="desk-action-link" href={href(bookingDestination(booking.id))}>Open →</a>}
+        </li>;
+      })}</ul>}
+    </section>
     <div className="desk-metrics">
-      <article><span>Needs a venue action</span><strong>{queue.length}</strong><small>{waiting} waiting on a reply or show date</small></article>
+      <article><span>Needs a venue action</span><strong>{queue.length}</strong><small>{oldestDays > 0 ? `Oldest overdue ${oldestDays} ${oldestDays === 1 ? "day" : "days"}` : `${waiting} waiting on a reply or show date`}</small></article>
       <button type="button" onClick={() => navigate("Calendar")}><span>Shows today</span><strong>{showsToday.length}</strong><small>Open Calendar →</small></button>
       <button type="button" onClick={() => navigate("Payments")}><span>Ready to pay</span><strong>{money(readyAmount)}</strong><small>{ready.length} {ready.length === 1 ? "fee" : "fees"} ready →</small></button>
-      <button type="button" onClick={() => navigate("Reports")}><span>Net paid · {monthFormat.format(dateValue(period + "-01"))}</span><strong>{money(paid)}</strong><small>By actual payment date →</small></button>
+      <button type="button" onClick={() => navigate("Reports")}><span>Net paid · {monthFormat.format(dateValue(period + "-01"))}</span><strong>{money(paid)}</strong><small>{trend === null ? "By actual payment date" : `${trend >= 0 ? "▲" : "▼"} ${Math.abs(trend)}% vs ${monthFormat.format(dateValue(previousMonth + "-01"))}`} →</small></button>
     </div>
     <div className="desk-overview-grid">
       <div className="desk-overview-column">
         <section className="desk-portal-card" aria-labelledby="desk-attention">
-          <header><div><h2 id="desk-attention">Needs attention</h2><p>Next actions for the venue</p></div><button type="button" className="action-quiet" onClick={() => navigate("Bookings")}>All bookings →</button></header>
+          <header><div><h2 id="desk-attention">{todayIds.size ? "Other actions" : "Needs attention"}</h2><p>{todayIds.size ? "Everything outside today’s shows" : "Next actions for the venue"}</p></div><button type="button" className="action-quiet" onClick={() => navigate("Bookings")}>All bookings →</button></header>
           <div className="desk-queue-filters" aria-label="Action filters">
             {filters.map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
           </div>
@@ -95,7 +112,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
                 <td><a className="desk-action-link" href={href(item.href)}>{item.cta || "Review booking"} →</a></td>
               </tr>;
             })}</tbody>
-          </table></div> : <p className="desk-empty">No venue action is due in this view.</p>}
+          </table></div> : <p className="desk-empty">{queue.length > listed.length ? "Nothing else needs the venue. Today’s acts are listed above." : "No venue action is due in this view."}</p>}
         </section>
         <section className="desk-portal-card" aria-labelledby="desk-pipeline">
           <header><div><h2 id="desk-pipeline">Booking pipeline</h2><p>Venue actions by stage</p></div></header>
@@ -113,18 +130,18 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
             <a className="action-quiet" href={href(bookingDestination(selection.id))}>Full booking →</a>
           </div>
         </section> : <section className="desk-portal-card" aria-labelledby="desk-schedule">
-          <header><div><h2 id="desk-schedule">Next on stage</h2><p>Copenhagen time</p></div><button type="button" className="action-quiet" onClick={() => navigate("Calendar")}>Calendar →</button></header>
+          <header><div><h2 id="desk-schedule">Coming up</h2><p>Copenhagen time</p></div><button type="button" className="action-quiet" onClick={() => navigate("Calendar")}>Calendar →</button></header>
           {upcoming.length ? <ul className="desk-schedule">{upcoming.map(booking => <li key={booking.id}><button type="button" onClick={() => setSelectedId(booking.id)}>
             <time dateTime={booking.date}>{shortDate(booking.date)}</time><span><strong>{booking.act}</strong><small>{booking.performance?.start || "Time pending"} · {booking.workflow.label}</small></span><span aria-hidden="true">→</span>
           </button></li>)}</ul> : <p className="desk-empty">No upcoming shows.</p>}
         </section>}
-        <section className="desk-portal-card" aria-labelledby="desk-reporting">
+        {reportingSeason && <section className="desk-portal-card" aria-labelledby="desk-reporting">
           <header><div><h2 id="desk-reporting">Reporting to review</h2><p>Review before filing</p></div></header>
           <div className="desk-report-links">
             <button type="button" onClick={() => navigate("Tax reporting")}><strong>eIndkomst</strong><small>Review recorded honoraria and prepare an upload file</small></button>
             <button type="button" onClick={() => navigate("Reports")}><strong>Payment and grant reports</strong><small>Reconcile payments and review authority templates</small></button>
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   </section>;

@@ -1,4 +1,9 @@
 "use client";
+import { bookingDestination } from "@/lib/workflow-copy";
+import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
+import CommandPalette from "./CommandPalette";
+import { navCounts } from "@/lib/control-nav";
+import type { CommandItem } from "@/lib/command-search";
 import {
   useCallback,
   useEffect,
@@ -22,7 +27,7 @@ import {
   type Venue,
 } from "@/lib/model";
 
-import Bookings from "./Bookings";
+import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
 import DesktopOverview from "./DesktopOverview";
 import { paymentTotalsCsv } from "@/lib/control-center";
@@ -154,6 +159,7 @@ export default function Dashboard({ control }: {
   const [deskView, setDeskView] = useState(0);
   const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
   const deskSearch = useRef<HTMLInputElement>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
@@ -167,6 +173,28 @@ export default function Dashboard({ control }: {
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
   const [showDeletedMusicians, setShowDeletedMusicians] = useState(false);
+  const [musicianSort, setMusicianSort] = useState("name");
+  const [musicianDir, setMusicianDir] = useState<SortDir>("asc");
+  const musicianUrlReady = useRef(false);
+  useEffect(() => {
+    if (!control || page !== "Musicians") return;
+    const saved = readTableState(window.location.search, "m", { filters: ["deleted"], sorts: ["name", "band", "paid"] });
+    if (saved.filter) setShowDeletedMusicians(true);
+    if (saved.sort) setMusicianSort(saved.sort);
+    if (saved.dir) setMusicianDir(saved.dir);
+    musicianUrlReady.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [control, page === "Musicians"]);
+  useEffect(() => {
+    if (!control || page !== "Musicians" || !musicianUrlReady.current) return;
+    const search = writeTableState(window.location.search, "m", {
+      filter: showDeletedMusicians ? "deleted" : "",
+      sort: musicianSort === "name" ? "" : musicianSort,
+      dir: musicianDir === "asc" ? "" : musicianDir,
+    });
+    if (search !== window.location.search)
+      window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
+  }, [control, page, showDeletedMusicians, musicianSort, musicianDir]);
   const [signingUrl, setSigningUrl] = useState("");
   const [emailCheck, setEmailCheck] = useState<{
     mail: string;
@@ -180,6 +208,7 @@ export default function Dashboard({ control }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
+    if (control) clearBookingDraft();
     setModal(null);
     setStudioOpen(false);
     setSigningUrl("");
@@ -188,7 +217,7 @@ export default function Dashboard({ control }: {
     setSearch("");
     setError("");
     setMode(gate);
-  }, []);
+  }, [control]);
   const { snapshot, accept, refresh, clear } = useWorkspace(enterGate);
   const data = snapshot?.workspace;
   const [refreshError, setRefreshError] = useState("");
@@ -267,6 +296,10 @@ export default function Dashboard({ control }: {
     if (!control) return;
     const searchShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      } else if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey &&
+        !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) {
         event.preventDefault();
         deskSearch.current?.focus();
       }
@@ -442,7 +475,7 @@ export default function Dashboard({ control }: {
             </p>
           )}
           {mode === "loading" ? (
-            <p className="workspace-loading">Opening workspace…</p>
+            <div className="workspace-loading" role="status" aria-live="polite">{control ? <div className="desk-skeleton" aria-hidden="true"><i /><i /><i /><i /></div> : null}<span>Opening workspace…</span></div>
           ) : mode === "offline" ? (
             <button type="button" onClick={() => void start()}>Try again</button>
           ) : mode === "connect" ? (
@@ -595,18 +628,49 @@ export default function Dashboard({ control }: {
     setDeskEntry(entry);
     setDeskView(current => current + 1);
   }
-  const navButton = (item: Page) => (
-    <button
-      type="button"
-      className="workspace-nav-button"
-      aria-current={page === item ? "page" : undefined}
-      key={item}
-      onClick={() => go(item)}
-    >
-      <WorkspaceIcon name={control ? controlIcons[item] : pageIcons[item]} />
-      <span>{item}</span>
-    </button>
-  );
+  const counts = control ? navCounts(snapshot.bookings, today()) : {};
+  const navButton = (item: Page) => {
+    const badge = counts[item as keyof typeof counts];
+    return (
+      <button
+        type="button"
+        className="workspace-nav-button"
+        aria-current={page === item || (control && item === "Reports" && page === "Tax reporting") ? "page" : undefined}
+        key={item}
+        onClick={() => go(item)}
+      >
+        <WorkspaceIcon name={control ? controlIcons[item] : pageIcons[item]} />
+        <span>{item}</span>
+        {badge && <em className="nav-badge" data-tone={badge.tone}
+          aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
+      </button>
+    );
+  };
+  function openBooking(id: string) {
+    window.history.pushState(null, "", href(bookingDestination(id)));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    window.scrollTo(0, 0);
+  }
+  const paletteItems: CommandItem[] = control ? [
+    { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
+    ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
+      ({ id: "page:" + name, group: "Pages", label: name, hint: controlHeadings[name][1] })),
+    { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
+    ...snapshot.bookings.filter((b) => !b.cancelled && !b.retentionArchived).map((b): CommandItem => ({
+      id: "booking:" + b.id, group: "Bookings", label: b.act,
+      hint: [/^\d{4}-\d{2}-\d{2}$/.test(b.date) ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(b.date + "T12:00:00Z")) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
+    })),
+    ...data.musicians.map((m): CommandItem => ({ id: "musician:" + m.id, group: "Musicians", label: m.name, hint: m.band || "Independent" })),
+  ] : [];
+  function runCommand(id: string) {
+    const [kind, ...rest] = id.split(":");
+    const value = rest.join(":");
+    if (kind === "action" && value === "new-booking") openBookingDesk({ create: true });
+    else if (kind === "page" && value === "directory") window.location.assign("/control?directory=1");
+    else if (kind === "page") go(value as Page);
+    else if (kind === "booking") openBooking(value);
+    else if (kind === "musician") { go("Musicians"); void editMusician(value); }
+  }
   return (
     <div className={control ? "shell workspace-shell control-desk" : "shell workspace-shell"}>
       <ViewportTheme />
@@ -621,7 +685,7 @@ export default function Dashboard({ control }: {
           </nav>
           <nav aria-label="Reporting">
             <span className="control-desk-group">Finance</span>
-            {(["Payments", "Reports", "Tax reporting"] as Page[]).map(navButton)}
+            {(["Payments", "Reports"] as Page[]).map(navButton)}
           </nav>
           <nav aria-label="Administration">
             <span className="control-desk-group">Administration</span>
@@ -659,6 +723,7 @@ export default function Dashboard({ control }: {
           </div>
         </>
       )}
+      {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
         {control && (
           <header className="control-desk-appbar">
@@ -671,6 +736,13 @@ export default function Dashboard({ control }: {
               <input ref={deskSearch} aria-label="Search bookings" placeholder="Search bookings" type="search" />
               <button type="submit" className="action-quiet" aria-label="Submit booking search"><WorkspaceIcon name="search" /></button>
             </form>
+            <button type="button" className="control-sync" onClick={() => refreshQuietly(true)} disabled={busy}
+              title="Check for changes now">
+              <i aria-hidden="true" />Synced {new Date(snapshot.checkedAt).toLocaleTimeString("en-DK", { hour: "2-digit", minute: "2-digit" })}
+            </button>
+            <button type="button" className="control-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
+              Jump to… <kbd>Ctrl K</kbd>
+            </button>
             <button type="button" className="action-primary" onClick={() => openBookingDesk({ create: true })}>+ New booking</button>
           </header>
         )}
@@ -734,7 +806,63 @@ export default function Dashboard({ control }: {
                 Show deleted musicians
               </label>
               </div>
-              <ul className="musician-list">
+              {control ? (() => {
+                const rows = sortRows(matching, musicianSort, musicianDir, {
+                  name: (m) => m.name,
+                  band: (m) => m.band || "",
+                  paid: (m) => paidByMusician.get(m.id) ?? 0,
+                });
+                const total = rows.reduce((sum, m) => sum + (paidByMusician.get(m.id) ?? 0), 0);
+                const sortBy = (key: string) => {
+                  if (musicianSort === key) setMusicianDir(musicianDir === "asc" ? "desc" : "asc");
+                  else { setMusicianSort(key); setMusicianDir(key === "paid" ? "desc" : "asc"); }
+                };
+                const mark = (key: string) => musicianSort === key ? (musicianDir === "asc" ? "▲" : "▼") : "";
+                const aria = (key: string) => musicianSort === key ? (musicianDir === "asc" ? "ascending" as const : "descending" as const) : "none" as const;
+                return rows.length > 0 && (
+                  <div className="desk-ledger-table-wrap">
+                    <table className="desk-ledger-table musician-table">
+                      <caption className="sr-only">Musicians. Select a row to open the profile.</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" aria-sort={aria("name")}><button type="button" className="sort-button" onClick={() => sortBy("name")}>Musician <span aria-hidden="true">{mark("name")}</span></button></th>
+                          <th scope="col" aria-sort={aria("band")}><button type="button" className="sort-button" onClick={() => sortBy("band")}>Band <span aria-hidden="true">{mark("band")}</span></button></th>
+                          <th scope="col">Email</th>
+                          <th scope="col" className="num" aria-sort={aria("paid")}><button type="button" className="sort-button" onClick={() => sortBy("paid")}>Paid out <span aria-hidden="true">{mark("paid")}</span></button></th>
+                          <th scope="col"><span className="sr-only">Action</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((m) => (
+                          <tr key={m.id} tabIndex={0} data-row-id={m.id} aria-disabled={busy || undefined}
+                            onClick={() => { if (!busy) void editMusician(m.id); }}
+                            onKeyDown={(event) => {
+                              if ((event.key === "Enter" || event.key === " ") && !busy) { event.preventDefault(); void editMusician(m.id); }
+                              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                                event.preventDefault();
+                                const sibling = event.key === "ArrowDown" ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling;
+                                (sibling as HTMLElement | null)?.focus();
+                              }
+                            }}>
+                            <th scope="row"><strong>{m.name}</strong></th>
+                            <td>{m.band || "Independent"}</td>
+                            <td>{m.email || "—"}</td>
+                            <td className="num">{money(paidByMusician.get(m.id) ?? 0)}</td>
+                            <td className="row-action">{m.deletedAt ? "Restore" : "Edit"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th scope="row" colSpan={3}>{rows.length} {rows.length === 1 ? "musician" : "musicians"}</th>
+                          <td className="num">{money(total)}</td>
+                          <td />
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                );
+              })() :               <ul className="musician-list">
                 {matching.map((m) => (
                   <li key={m.id}>
                     <button
@@ -753,7 +881,7 @@ export default function Dashboard({ control }: {
                     </button>
                   </li>
                 ))}
-              </ul>
+              </ul>}
               {!matching.length && (
                 <div className="compact-empty">
                   {showDeletedMusicians
@@ -776,6 +904,7 @@ export default function Dashboard({ control }: {
                   key={deskView}
                   {...bookingProps}
                   payments
+                  desktop={control}
                   focusBooking={focusBooking}
                 />
               ) : (
@@ -815,6 +944,12 @@ export default function Dashboard({ control }: {
               )}
             </section>
           )}
+          {control && (page === "Reports" || page === "Tax reporting") && (
+            <div className="control-subtabs" role="group" aria-label="Reporting views">
+              <button type="button" aria-pressed={page === "Reports"} onClick={() => go("Reports")}>Reports</button>
+              <button type="button" aria-pressed={page === "Tax reporting"} onClick={() => go("Tax reporting")}>Tax reporting</button>
+            </div>
+          )}
           {page === "Reports" && <>
             <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
             {control && snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
@@ -841,7 +976,7 @@ export default function Dashboard({ control }: {
                 ))}
               </div>
 
-              {contractView === "review" && <Bookings {...bookingProps} contracts />}
+              {contractView === "review" && <Bookings {...bookingProps} contracts desktop={control} />}
 
               {contractView === "copies" && <section aria-label="Contract copies">
                 {data.contracts.length ? (
