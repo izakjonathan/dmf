@@ -13,8 +13,11 @@ export function managedMailQueueEnabled() {
     process.env.STAGEBOOK_STORAGE === "postgres" && Boolean(process.env.CRON_SECRET);
 }
 
+// The wake-up proof uses a key derived from CRON_SECRET, not CRON_SECRET itself, so the
+// scheduler credential is never reused as a signing key.
 function proofFor(purpose: Wake["purpose"], until: number, secret: string) {
-  return createHmac("sha256", secret).update(`stagebook-mail-queue:${purpose}:${until}`).digest();
+  const key = createHmac("sha256", secret).update("stagebook-mail-queue-key-v1").digest();
+  return createHmac("sha256", key).update(`stagebook-mail-queue:${purpose}:${until}`).digest();
 }
 
 export async function publishMailWake(purpose: Wake["purpose"], delaySeconds = 0) {

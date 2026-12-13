@@ -18,6 +18,19 @@ export class WorkspaceDatabaseError extends Error {
   }
 }
 
+// A save needs the stored state it replaces, to find edited payout details and audit
+// events. A route has normally just read that same revision, and a revision never
+// changes content, so the sealed text of recent reads is kept briefly and reused
+// instead of fetching and decrypting the whole workspace again.
+const recentReads = new Map<number, { venue: string; envelope: string; at: number }>();
+const recentWindowMs = 30_000;
+function rememberRead(revision: number, venue: string, envelope: string) {
+  const now = Date.now();
+  for (const [key, entry] of recentReads) if (now - entry.at > recentWindowMs) recentReads.delete(key);
+  recentReads.set(revision, { venue, envelope, at: now });
+  while (recentReads.size > 3) recentReads.delete(recentReads.keys().next().value!);
+}
+
 export function operationalDatabase() {
   const keys = workspaceEncryptionKeys();
   const query = workspaceDatabase(process.env.STAGEBOOK_WORKSPACE_DATABASE_URL, "runtime");
@@ -39,8 +52,9 @@ export function operationalDatabase() {
     const revision = Number(row[1]);
     if (row[2] === null && revision === ifRevision) return { venue, unchanged: true as const };
     if (!row[2]) throw Error("Database workspace payload is missing.");
-    const state = openRecord<Workspace>(JSON.parse(row[2]), keys.workspace, stateContext(venue, revision));
+    const state = openRecord<Workspace>(JSON.parse(row[2]), keys.workspaceRing, stateContext(venue, revision));
     if (state.revision !== revision) throw Error("Database workspace revision did not match.");
+    rememberRead(revision, venue, row[2]);
     return { venue, state };
   }
 
@@ -63,7 +77,7 @@ export function operationalDatabase() {
       if (!reference || !musicianId || !envelope) throw Error("Invalid payout record.");
       rows.set(reference, {
         musicianId,
-        details: openRecord(JSON.parse(envelope), keys.payout, payoutContext(venue, reference, musicianId)),
+        details: openRecord(JSON.parse(envelope), keys.payoutRing, payoutContext(venue, reference, musicianId)),
       });
     }
     return rows;
@@ -138,7 +152,15 @@ export function operationalDatabase() {
   async function write(state: Workspace, expected: number) {
     if (!Number.isSafeInteger(expected) || expected < 0 || state.revision !== expected + 1)
       throw new WorkspaceDatabaseError("The workspace revision has changed. Refresh and retry.", 409, "WORKSPACE_CONFLICT");
-    const { venue, state: previous } = await current();
+    const cached = recentReads.get(expected);
+    let known: { venue: string; state: Workspace } | undefined;
+    if (cached && Date.now() - cached.at <= recentWindowMs) {
+      try {
+        const state = openRecord<Workspace>(JSON.parse(cached.envelope), keys.workspaceRing, stateContext(cached.venue, expected));
+        if (state.revision === expected) known = { venue: cached.venue, state };
+      } catch { /* Fall back to the stored copy. */ }
+    }
+    const { venue, state: previous } = known ?? await current();
     if (previous.revision !== expected)
       throw new WorkspaceDatabaseError("The workspace changed while saving. Refresh and retry.", 409, "WORKSPACE_CONFLICT");
     const next = structuredClone(state);

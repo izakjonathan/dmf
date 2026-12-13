@@ -65,7 +65,7 @@
   color: var(--preview-action-text);
   border-radius: var(--action-radius);
   padding: 4px 8px;
-  font-size: .75rem;
+  font-size: 0.75rem;
 }
 .studio-group { margin: 0; border-top: 1px solid var(--rule); }
 .studio-group:first-of-type { margin-top: 9px; }
@@ -103,7 +103,7 @@
   font: 500 1rem/1 var(--mono);
 }
 .studio-color input[aria-invalid="true"] { outline: 1px solid var(--danger); }
-.studio-color .action-quiet { padding-inline: 3px; font-size: .6875rem; }
+.studio-color .action-quiet { padding-inline: 3px; font-size: 0.75rem; }
 .studio-actions {
   position: sticky;
   bottom: 0;

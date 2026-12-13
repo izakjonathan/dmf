@@ -1,0 +1,43 @@
+name: Workspace PostgreSQL schema
+on:
+  pull_request:
+    paths: ['db/workspace/**', '.github/workflows/workspace-postgres.yml']
+  push:
+    branches: [main, stagebook-control-production, stagebook-control-m1]
+    paths: ['db/workspace/**', '.github/workflows/workspace-postgres.yml']
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: sandbox-only
+          POSTGRES_DB: workspace_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: sandbox-only
+      PGDATABASE: workspace_test
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the workspace migrations in order
+        run: |
+          for f in db/workspace/00*.sql; do
+            echo "Applying $f"
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Verify isolation, compare-and-swap commits, append-only audit and throttles
+        run: psql -v ON_ERROR_STOP=1 -f db/workspace/test_workspace.sql

@@ -2,7 +2,7 @@ name: Stagebook checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, stagebook-control-production, stagebook-control-m1]
 
 permissions:
   contents: read

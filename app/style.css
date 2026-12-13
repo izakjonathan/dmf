@@ -23,7 +23,7 @@ body {
   margin: 0;
   min-width: 0;
   color: var(--ink);
-  font: 400 15px/1.35 var(--sans);
+  font: 400 0.9375rem/1.35 var(--sans);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
@@ -42,7 +42,7 @@ p {
 }
 
 h1 {
-  font: 400 40px/0.94 var(--display);
+  font: 400 2.5rem/0.94 var(--display);
   font-synthesis: none;
   letter-spacing: -0.055em;
   overflow-wrap: anywhere;
@@ -50,7 +50,7 @@ h1 {
 
 h2 {
   margin-bottom: 12px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 620;
   letter-spacing: -0.055em;
   line-height: 1.05;
@@ -168,7 +168,7 @@ button:disabled {
 label,
 th {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 560;
   letter-spacing: 0.065em;
   line-height: 1.15;
@@ -221,7 +221,7 @@ th {
 
 .stat strong {
   margin-top: auto;
-  font-size: clamp(16px, 4.8vw, 24px);
+  font-size: clamp(1rem, 4.8vw, 1.5rem);
   font-weight: 680;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.055em;
@@ -242,7 +242,7 @@ th {
 
 .section-title .link {
   flex: none;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .payment-list,
@@ -274,7 +274,7 @@ th {
 .musician-name small {
   display: block;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .payment-value {
@@ -285,7 +285,7 @@ th {
 .payment-value .link {
   min-height: 32px;
   padding-inline: 3px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .void-amount {
@@ -305,7 +305,7 @@ th {
 .musician-edit {
   color: var(--ink);
   text-align: right;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .musician-edit small {
@@ -351,7 +351,7 @@ textarea {
   border-radius: 10px;
   background: var(--background);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
   letter-spacing: -0.01em;
   text-transform: none;
@@ -389,7 +389,7 @@ label {
 label small {
   display: block;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
   letter-spacing: normal;
   line-height: 1.35;
@@ -401,7 +401,7 @@ label small {
   align-items: center;
   gap: 10px;
   margin: 12px 0 20px;
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -432,7 +432,7 @@ label small {
   gap: 8px;
   padding: 10px 0;
   border-top: 1px solid var(--rule);
-  font-size: 13px;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 
@@ -458,7 +458,7 @@ label small {
   min-height: 44px;
   padding-inline: 10px;
   border-color: transparent;
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.65;
 }
 
@@ -555,7 +555,7 @@ label small {
   width: 44px;
   border: 0;
   padding: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .band-total {
@@ -584,7 +584,7 @@ label small {
 }
 
 .brand {
-  font: 400 27px/1 var(--display);
+  font: 400 1.6875rem/1 var(--display);
   font-synthesis: none;
   letter-spacing: -0.045em;
   text-decoration: none;
@@ -592,7 +592,7 @@ label small {
 
 .gate h1 {
   margin-bottom: clamp(15px, 4vw, 32px);
-  font-size: clamp(39px, 10vw, 78px);
+  font-size: clamp(2.4375rem, 10vw, 4.875rem);
   line-height: 1;
   letter-spacing: -0.045em;
 }
@@ -601,7 +601,7 @@ label small {
   max-width: 33ch;
   margin-bottom: clamp(18px, 4vw, 32px);
   color: var(--ink);
-  font-size: clamp(16px, 4.2vw, 22px);
+  font-size: clamp(1rem, 4.2vw, 1.375rem);
   line-height: 1.125;
   letter-spacing: -0.025em;
 }
@@ -633,7 +633,7 @@ label small {
 
 .registration-intro h1 {
   margin-bottom: 10px;
-  font-size: clamp(25px, 8.5vw, 56px);
+  font-size: clamp(1.5625rem, 8.5vw, 3.5rem);
   white-space: nowrap;
 }
 
@@ -668,7 +668,7 @@ label small {
 
 .fine {
   margin: 4px 0 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 @media (min-width: 560px) {
@@ -820,7 +820,7 @@ input[type="time"]::-webkit-date-and-time-value {
   gap: 6px;
 }
 .booking-filters button {
-  font-size: 12px;
+  font-size: 0.75rem;
   min-height: 36px;
 }
 .payment-confirm {
@@ -861,7 +861,7 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 .night-members-label {
   margin-bottom: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .night-members {
@@ -881,7 +881,7 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 .night-registration {
   margin: 14px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .night-registration.missing {
   color: var(--ink);
@@ -891,7 +891,7 @@ input[type="time"]::-webkit-date-and-time-value {
   margin-bottom: 6px;
   text-transform: none;
   letter-spacing: normal;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .night-contract {
   margin: 16px 0;
@@ -917,7 +917,7 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 .booking-toolbar .check {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -953,7 +953,7 @@ input[type="time"]::-webkit-date-and-time-value {
   background: var(--surface);
 }
 .booking-day-summary strong {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 650;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
@@ -963,7 +963,7 @@ input[type="time"]::-webkit-date-and-time-value {
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -976,7 +976,7 @@ input[type="time"]::-webkit-date-and-time-value {
   color: var(--muted);
 }
 .booking-day-meta small {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .card-chevron {
   display: inline-block;
@@ -1027,14 +1027,14 @@ input[type="time"]::-webkit-date-and-time-value {
   display: none;
 }
 .act-card-summary strong {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 620;
   line-height: 1.25;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 .act-card-meta time {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .act-card-body {
@@ -1045,14 +1045,14 @@ input[type="time"]::-webkit-date-and-time-value {
   margin-bottom: 0;
 }
 .night-members {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .night-contract summary {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 .booking-day-acts {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 @media (max-width: 380px) {
@@ -1091,19 +1091,19 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 .booking-member-identity strong {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .booking-member-identity small {
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 .booking-member-status {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 .booking-member-status .link {
@@ -1191,7 +1191,7 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 
 .booking-create > summary > span {
-  font-size: 19px;
+  font-size: 1.1875rem;
   line-height: 1;
 }
 
@@ -1212,7 +1212,7 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 
 .booking-options-toggle > span {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 0.7;
 }
 
@@ -1254,7 +1254,7 @@ input[type="time"]::-webkit-date-and-time-value {
 .booking-options > small {
   display: block;
   padding: 6px 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .bookings-screen .booking-toolbar {
@@ -1282,7 +1282,7 @@ input[type="time"]::-webkit-date-and-time-value {
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .booking-segments > button[aria-pressed="true"] {
@@ -1295,7 +1295,7 @@ input[type="time"]::-webkit-date-and-time-value {
 .booking-tonight {
   flex: none;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .bookings-screen .booking-day-list > li {
@@ -1330,18 +1330,18 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .booking-date-heading h2 {
   margin: 0 0 3px;
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 
 .booking-date-heading p {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .booking-date-back {
   margin-left: -2px;
   padding-inline: 2px 8px;
   border: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .bookings-screen .booking-day-body {
@@ -1361,7 +1361,7 @@ input[type="time"]::-webkit-date-and-time-value {
 .booking-staff-access > summary {
   padding-block: 12px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .bookings-screen .booking-act-card {
@@ -1387,7 +1387,7 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .booking-act-heading h3 {
   margin: 0;
-  font-size: clamp(19px, 4.8vw, 24px);
+  font-size: clamp(1.1875rem, 4.8vw, 1.5rem);
   letter-spacing: -0.035em;
   line-height: 1.17;
   overflow-wrap: anywhere;
@@ -1399,7 +1399,7 @@ input[type="time"]::-webkit-date-and-time-value {
   border-radius: 8px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1428,19 +1428,19 @@ input[type="time"]::-webkit-date-and-time-value {
 .booking-act-facts dt {
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 .booking-act-facts dd {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 620;
   font-variant-numeric: tabular-nums;
 }
 
 .booking-act-facts dd small {
   display: inline-block;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 450;
 }
 
@@ -1509,7 +1509,7 @@ input[type="time"]::-webkit-date-and-time-value {
   min-height: 44px;
   padding: 10px 16px;
   border-top: 1px solid var(--booking-edge);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -1538,7 +1538,7 @@ input[type="time"]::-webkit-date-and-time-value {
 
 .workflow-hint > p {
   margin: .2rem 0 0;
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 
 .booking-act-next .workflow-hint {
@@ -1610,7 +1610,7 @@ input[type="time"]::-webkit-date-and-time-value {
   font-variant-numeric: tabular-nums;
 }
 .night-job-schedule > strong { font-size: 1.15rem; }
-.night-job-schedule small { margin-inline-start: 6px; font-size: .75rem; }
+.night-job-schedule small { margin-inline-start: 6px; font-size: 0.75rem; }
 .night-job-meta {
   margin: 3px 0 0;
   color: var(--muted);
@@ -1649,7 +1649,7 @@ input[type="time"]::-webkit-date-and-time-value {
   .booking-job-form select,
   .booking-job-form textarea,
   .booking-manual-link input {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .booking-job-button,
   .night-job-actions button { width: 100%; }

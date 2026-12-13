@@ -129,7 +129,7 @@ export async function readReportingArchive() {
     "SELECT venue_id, envelope FROM stagebook_workspace.reporting_archive WHERE venue_id = stagebook_workspace.venue()",
   );
   if (!venue || !envelope) return null;
-  return reportingArchive.parse(openRecord(JSON.parse(envelope), workspaceEncryptionKeys().payout, reportingContext(venue)));
+  return reportingArchive.parse(openRecord(JSON.parse(envelope), workspaceEncryptionKeys().payoutRing, reportingContext(venue)));
 }
 
 export async function recordReportExport(report: WorkbookReport, year: string | null) {

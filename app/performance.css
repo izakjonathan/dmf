@@ -76,7 +76,7 @@
 .performance-attribution,
 .performance-delivery {
   color: var(--muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
   line-height: 1.43;
 }
 .performance-work { display: grid; gap: 16px; }
@@ -104,13 +104,13 @@
   margin: 0;
   padding: 9px 13px;
   border-radius: 9px;
-  font-size: 16px; /* Prevent Safari zooming when entering a name. */
+  font-size: 1rem; /* Prevent Safari zooming when entering a name. */
 }
 .performance-confirm button[type="submit"] {
   min-height: 46px;
   min-width: 0;
   border-radius: 999px;
-  font-size: .925rem;
+  font-size: 0.925rem;
 }
 .performance-record .performance-text-action {
   min-height: 44px;
@@ -121,7 +121,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
   text-decoration: underline;
   text-underline-offset: .21em;
 }
@@ -137,7 +137,7 @@
   padding: 10px 0;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 .bookings-screen .performance-record > .booking-details > .act-card-body {
   padding-inline: 0;
@@ -184,10 +184,10 @@
 }
 .bookings-screen[data-record-link] .booking-record-page > .booking-act-poster h1 {
   max-width: 30ch;
-  font-size: clamp(32px, 7.5vw, 64px);
+  font-size: clamp(2rem, 7.5vw, 4rem);
 }
 .bookings-screen[data-record-link] .booking-record-page > .booking-act-poster h1[data-name-size="long"] {
-  font-size: clamp(28px, 7vw, 52px);
+  font-size: clamp(1.75rem, 7vw, 3.25rem);
 }
 .booking-record-grid {
   display: grid;
@@ -239,7 +239,7 @@
 .booking-record-lineup > p {
   margin: 0;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -262,14 +262,14 @@
 .booking-record-facts dt,
 .booking-record-member-states dt {
   color: var(--muted);
-  font-size: .75rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 .booking-record-facts dd,
 .booking-record-member-states dd {
   margin: 3px 0 0;
   color: var(--ink);
-  font-size: .875rem;
+  font-size: 0.875rem;
   font-weight: 640;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -279,7 +279,7 @@
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 .booking-record-notes {
@@ -291,7 +291,7 @@
   min-height: 44px;
   padding: 12px 0;
   color: var(--ink);
-  font-size: .875rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .booking-record-notes .booking-record-facts { margin-top: 0; }

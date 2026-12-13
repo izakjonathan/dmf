@@ -14,6 +14,7 @@ import {
   readState,
   sameOrigin,
   sheets,
+  withConflictRetry,
   writeState,
 } from "@/lib/server";
 import {
@@ -116,7 +117,7 @@ const actionSchema = z.object({
   id: z.string().uuid().optional(),
   data: z.unknown(),
 });
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   try {
     sameOrigin(req);
     const params = new URL(req.url).searchParams;
@@ -488,3 +489,5 @@ export async function POST(req: Request) {
     return fail(error);
   }
 }
+
+export const POST = (req: Request) => withConflictRetry(req, handlePost);

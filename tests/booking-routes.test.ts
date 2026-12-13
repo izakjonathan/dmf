@@ -1,4 +1,5 @@
 import * as workspaceMail from "../lib/workspace-db-mail.ts";
+import { withConflictRetry } from "../lib/conflict-retry.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -62,6 +63,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   const receiptTokenFor = (id: string) =>
     google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
   const server = {
+    withConflictRetry,
     configured: () => connected,
     demoEnabled: () => false,
     appOrigin: () => "https://dmf-eta.vercel.app",
@@ -212,6 +214,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
         if (name === "@/lib/privacy") return privacy;
+        if (name === "@/lib/public-limits") return { limitPublic: async () => undefined };
         if (name === "@/lib/payment-reporting") return paymentReporting;
         if (name === "@/lib/workspace-db-mail" || name === "./workspace-db-mail") return workspaceMail;
         if (name === "@/lib/booking-changes") return bookingChanges;

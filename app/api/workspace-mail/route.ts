@@ -1,4 +1,5 @@
 import { cleanExpiredLoginAttempts } from "@/lib/workspace-login-throttle";
+import { cleanExpiredPublicRequests } from "@/lib/workspace-public-throttle";
 import { dispatchDatabaseMail, queueDatabaseReminders } from "@/lib/workspace-db-mail";
 import { icloudMailConfig, sendIcloudMail, verifyIcloudMail } from "@/lib/workspace-icloud-mail";
 import { appOrigin, bookingToken, continueDatabaseMail, equals, fail, json, paymentSigningPath } from "@/lib/server";
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
     const result = await dispatchDatabaseMail(undefined, { maxSteps: 24, maxMs: 35_000 });
     continueDatabaseMail(result);
     await cleanExpiredLoginAttempts().catch(() => undefined);
+    await cleanExpiredPublicRequests().catch(() => undefined);
     return json({ ...result.delivery, morePending: result.morePending });
   } catch (error) {
     continueDatabaseMail({ morePending: true, resumeAfterSeconds: 30 });

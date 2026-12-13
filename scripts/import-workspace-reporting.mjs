@@ -14,7 +14,8 @@ try {
     for (const year of byYear ? summary.years : [null]) archivedReportCsv(archive, report, year);
   }
   if (!option) {
-    const key = workspaceEncryptionKeys().payout;
+    const keys = workspaceEncryptionKeys();
+    const key = keys.payout;
     const query = workspaceDatabase(process.env.STAGEBOOK_SEED_DATABASE_URL, "seed");
     const [[venue] = []] = await query("SELECT stagebook_workspace.venue()");
     if (!venue) throw Error("The importer has no venue scope.");
@@ -24,7 +25,7 @@ try {
       [venue, JSON.stringify(sealRecord(archive, key, context))],
     );
     const [[envelope] = []] = await query("SELECT envelope FROM stagebook_workspace.reporting_archive WHERE venue_id = $1", [venue]);
-    if (!envelope || !isDeepStrictEqual(openRecord(JSON.parse(envelope), key, context), archive))
+    if (!envelope || !isDeepStrictEqual(openRecord(JSON.parse(envelope), keys.payoutRing, context), archive))
       throw Error("The existing reporting archive differs from the intended snapshot.");
   }
   console.log(`Verified ${summary.honoraria} honorarium rows, ${summary.concerts} concert rows and all six report formats.`);

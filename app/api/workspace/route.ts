@@ -18,6 +18,7 @@ import {
   sendContractEmails,
   spreadsheet,
   registrationToken,
+  withConflictRetry,
   writeState,
 } from "@/lib/server";
 import {
@@ -251,7 +252,7 @@ const request = z.discriminatedUnion("action", [
     }),
   }),
 ]);
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   try {
     sameOrigin(req);
     await admin();
@@ -459,3 +460,5 @@ export async function POST(req: Request) {
     return fail(error);
   }
 }
+
+export const POST = (req: Request) => withConflictRetry(req, handlePost);

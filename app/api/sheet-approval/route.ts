@@ -32,6 +32,7 @@ import {
   json,
   RequestError,
   sheets,
+  withConflictRetry,
   writeState,
 } from "@/lib/server";
 
@@ -145,7 +146,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   try {
     const secret = demoEnabled() || process.env.STAGEBOOK_STORAGE === "postgres" ? undefined : process.env.GOOGLE_SCRIPT_SECRET;
     const raw = await req.text();
@@ -359,3 +360,5 @@ export async function POST(req: Request) {
     return fail(error);
   }
 }
+
+export const POST = (req: Request) => withConflictRetry(req, handlePost);

@@ -106,3 +106,17 @@ For a protected JSON input containing `{ concerts, honoraria }` (see `scripts/ex
 ### Reporting rehearsal
 
 Run `node scripts/rehearse-report-exports.mjs /path/to/new/demo-directory` to generate one fictional dataset and all 11 report files. The script checks the two SKAT reports, two Copenhagen reports, the Honorarklip summary, Revisor, honorarium review, eIndkomst Test file, and weekly, monthly and yearly payment totals. The report fixtures cover unpaid items, invoices, a tagged record, a refund, a void, a concert and payment date in different months, and a clip reconciliation difference. The eIndkomst file is a local format rehearsal with deliberately fictional identifiers.
+
+
+## Hardening notes (migration 006 and related changes)
+
+- **Apply `db/workspace/006_public_throttle.sql`** before deploying. It adds the per-venue `public_throttle` table that rate-limits the public registration and booking-link routes (fixed window, keyed by an HMAC of the client address). Booking-code verification is limited strictly: it answers 503 if the client address is unknown.
+- **`STAGEBOOK_BOOKING_SIGNING_SECRET` is required** in PostgreSQL mode. Without it the app reports itself as unconfigured instead of falling back to `GOOGLE_SCRIPT_SECRET`. Old links signed with the legacy secret still open.
+- **Key rotation.** Records carry a short key id (`kid`). To rotate: set the new key as `STAGEBOOK_WORKSPACE_KEY` (or `STAGEBOOK_PAYOUT_KEY`) and move the old one to `*_KEY_PREVIOUS`. Records open with either key and are re-sealed with the new key on their next write. Remove the previous key only after every venue has written once and the retention job has run. Independent workspace and payout keys are enforced.
+- **Write conflicts.** Mutating routes retry up to four times with jitter when two staff members save at once (`WORKSPACE_CONFLICT`), within a 25 s budget, before showing the conflict to the user.
+- **Legacy Google script.** `/Code.gs` answers 404 in PostgreSQL mode, and the Google path is refused in production unless `STAGEBOOK_ALLOW_GOOGLE=1`. The file is still shipped because tests and tooling reference it; delete it together with those references once Google mode is retired.
+- **Mail.** A send whose outcome is unknown is never retried automatically (it could double-send). The staff Retry action reuses the same Resend idempotency key, so it is safe. iCloud SMTP has daily limits; prefer a verified Resend domain for volume.
+- **Retention.** The retention window removes live records; Neon point-in-time history keeps older copies for its own window. Check that window against the five-year policy with the accountant.
+- **Security headers.** `vercel.json` sets a CSP (self only, no framing, no `unsafe-eval`), HSTS, Permissions-Policy and COOP. Check the app in a browser after deploying; the CSP allows inline scripts and styles because Next.js needs them.
+- **State size.** Each venue is one encrypted JSON envelope. Watch its size; if saves get slow, move bookings to relational tables (draft in `db/control`).
+- **CI.** `.github/workflows/workspace-postgres.yml` applies migrations 001-006 on PostgreSQL 16 and runs `db/workspace/test_workspace.sql`.

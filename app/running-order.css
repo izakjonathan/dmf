@@ -32,7 +32,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   border: 0;
   border-radius: 11px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 .workspace-shell .workspace-dock > .workspace-nav-button > svg { display: block; }
 .workspace-dock > :is([aria-current="page"], [data-active="true"]) {
@@ -71,7 +71,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   grid-column: 1 / -1;
   margin: 0;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
 .workspace-shell .desk-page-heading .desk-heading-tabs {
   grid-column: 2;
@@ -86,7 +86,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .workspace-shell .desk-heading-tabs > button {
   min-height: 44px;
   padding: 0 2px 3px;
-  font-size: clamp(12px, 3vw, 14px);
+  font-size: clamp(0.75rem, 3vw, 0.875rem);
 }
 .workspace-shell .desk-heading-tabs > button[aria-pressed="true"]::after {
   inset: auto 0 0;
@@ -163,13 +163,13 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   align-items: baseline;
   gap: 8px;
   color: var(--ink);
-  font: 670 clamp(19px, 3vw, 24px)/1.2 var(--display);
+  font: 670 clamp(1.1875rem, 3vw, 1.5rem)/1.2 var(--display);
   text-transform: none;
   letter-spacing: -.024em;
 }
 .running-index :is(.booking-queue-head h2, .running-waiting h2) > span {
   color: var(--muted);
-  font: 500 11px/1 var(--mono);
+  font: 500 0.75rem/1 var(--mono);
 }
 .running-index .booking-queue-list { border: 0; }
 .running-index .booking-queue-list > li { border: 0; }
@@ -192,18 +192,18 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 .running-index .booking-date-stub b {
   color: var(--ink);
-  font: 630 clamp(25px, 5vw, 35px)/.9 var(--display);
+  font: 630 clamp(1.5625rem, 5vw, 2.1875rem)/.9 var(--display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.045em;
 }
 .running-index .booking-date-stub span {
   color: inherit;
-  font: 500 10px/1.1 var(--mono);
+  font: 500 0.75rem/1.1 var(--mono);
   text-transform: uppercase;
 }
 .running-index .booking-queue-row .booking-queue-title {
   color: var(--ink);
-  font-size: clamp(18px, 4.7vw, 24px);
+  font-size: clamp(1.125rem, 4.7vw, 1.5rem);
   line-height: 1.06;
 }
 .running-index .booking-queue-row .booking-queue-note {
@@ -212,7 +212,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   align-items: flex-start;
   width: auto;
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: 0.8125rem;
   margin-block-start: 4px;
   line-height: 1.25;
 }
@@ -255,16 +255,16 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   align-items: baseline;
   gap: 7px;
   color: inherit;
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 .bookings-screen .performance-heading > time b {
-  font: 650 clamp(25px, 4.8vw, 40px)/.9 var(--display);
+  font: 650 clamp(1.5625rem, 4.8vw, 2.5rem)/.9 var(--display);
   letter-spacing: -.05em;
 }
 .bookings-screen .performance-heading :is(h1,h2) {
   max-width: 24ch;
   color: inherit;
-  font-size: clamp(33px, 8.6vw, 73px);
+  font-size: clamp(2.0625rem, 8.6vw, 4.5625rem);
   line-height: .96;
   text-wrap: pretty;
 }
@@ -280,7 +280,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .bookings-screen .performance-schedule > strong,
 .bookings-screen .performance-schedule > strong > span[aria-hidden],
 .bookings-screen .performance-schedule > p { color: inherit; }
-.bookings-screen .performance-schedule > p { font-size: 12px; }
+.bookings-screen .performance-schedule > p { font-size: 0.75rem; }
 .bookings-screen .performance-work {
   grid-column: 1 / -1;
   gap: 8px;
@@ -289,7 +289,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 .bookings-screen .running-kicker {
   color: var(--muted);
-  font: 500 10px/1.2 var(--mono);
+  font: 500 0.75rem/1.2 var(--mono);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -335,7 +335,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     display: grid;
     gap: 4px;
   }
-  .bookings-screen .performance-heading > time b { font-size: clamp(40px, 7vw, 84px); }
+  .bookings-screen .performance-heading > time b { font-size: clamp(2.5rem, 7vw, 5.25rem); }
   .bookings-screen .performance-heading .performance-schedule { grid-column: 2; }
   .bookings-screen .performance-work {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -372,7 +372,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell .main { padding-bottom: 0; }
 }
 @media (max-width: 350px) {
-  .workspace-shell .running-command .booking-create > summary { padding-inline: 7px; font-size: 12px; }
+  .workspace-shell .running-command .booking-create > summary { padding-inline: 7px; font-size: 0.75rem; }
 }
 
 /* Back-office queues remain distinct from the show-day calendar. */
@@ -380,7 +380,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   margin: 0;
   padding: 10px 0 7px;
   color: var(--muted);
-  font: 500 12px/1.25 var(--sans);
+  font: 500 0.75rem/1.25 var(--sans);
 }
 .running-index .workbench-queue-group + .workbench-queue-group {
   margin-top: 12px;
@@ -403,7 +403,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   gap: 7px;
   padding: 0 0 8px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .running-index .booking-queue-cards :is(.workbench-queue-group h3, .running-waiting h2) > span {
   display: inline-flex;
@@ -441,7 +441,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   border-radius: 7px;
   background: var(--background);
 }
-.running-index .booking-queue-cards .booking-date-stub b { font-size: 24px; }
+.running-index .booking-queue-cards .booking-date-stub b { font-size: 1.5rem; }
 .running-index .booking-queue-cards .booking-queue-row .booking-queue-title { display: block; margin: 0; overflow-wrap: anywhere; }
 .running-index .booking-queue-cards .booking-queue-note { overflow-wrap: anywhere; }
 .running-index .booking-queue-cards .booking-queue-empty {
@@ -464,7 +464,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   margin-block-end: 30px;
 }
 .workspace-shell .booking-masthead .desk-page-heading { display: block; min-height: 0; margin: 0; }
-.workspace-shell .booking-masthead .desk-heading { font-size: clamp(29px, 4vw, 46px); }
+.workspace-shell .booking-masthead .desk-heading { font-size: clamp(1.8125rem, 4vw, 2.875rem); }
 .workspace-shell .booking-masthead .booking-actions { padding: 0; margin: 0; }
 .workspace-shell .booking-masthead .booking-create { padding: 0; }
 .workspace-shell .booking-masthead .booking-create > summary { margin-inline-start: auto; }
@@ -505,7 +505,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .workspace-shell .booking-masthead .booking-options-toggle {
   position: static;
@@ -514,7 +514,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   gap: 5px;
   padding-inline: 8px;
 }
-.workspace-shell .booking-masthead .booking-options-toggle > span { font-size: 13px; }
+.workspace-shell .booking-masthead .booking-options-toggle > span { font-size: 0.8125rem; }
 .workspace-shell .booking-masthead .booking-options {
   position-try-fallbacks: flip-block;
   max-height: calc(100dvh - var(--nav-inset) - 140px);
@@ -533,12 +533,12 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   gap: 9px;
   min-height: 20px;
   margin: 0 0 12px;
-  font: 500 14px/1.2 var(--sans);
+  font: 500 0.875rem/1.2 var(--sans);
   letter-spacing: 0;
 }
-.editorial-queue-heading > span { color: var(--muted); font: 500 12px/1 var(--sans); }
+.editorial-queue-heading > span { color: var(--muted); font: 500 0.75rem/1 var(--sans); }
 .running-index .editorial-queue .booking-queue-row .booking-queue-title {
-  font-size: clamp(16px, 1.7vw, 20px);
+  font-size: clamp(1rem, 1.7vw, 1.25rem);
 }
 @media (min-width: 860px) {
   .editorial-queue-grid { grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); }

@@ -56,7 +56,7 @@
     color: var(--muted);
     text-align: end;
     overflow-wrap: anywhere;
-    font: 500 12px/1.2 var(--sans);
+    font: 500 0.75rem/1.2 var(--sans);
   }
   .workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .bento-masthead {
     display: none;
@@ -64,7 +64,7 @@
 
   .workspace-shell .desk-heading,
   .workspace-shell .calendar-page .desk-heading {
-    font: 400 clamp(44px, 8.3vw, 100px)/.93 var(--display);
+    font: 400 clamp(2.75rem, 8.3vw, 6.25rem)/.93 var(--display);
     letter-spacing: -.075em;
     overflow-wrap: anywhere;
     color: var(--ink);
@@ -145,7 +145,7 @@
   /* A compact date strip: stamp, schedule summary and disclosure all share one row. */
   .workspace-shell:has(.calendar-page) .bento-masthead { margin-block-end: 10px; }
   .workspace-shell .calendar-page .desk-page-heading { margin-block-end: clamp(14px, 2.5vw, 21px); }
-  .workspace-shell .calendar-page .desk-heading { font-size: clamp(37px, 6vw, 62px); }
+  .workspace-shell .calendar-page .desk-heading { font-size: clamp(2.3125rem, 6vw, 3.875rem); }
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
   .workspace-shell .running-index .booking-queue-row:hover { color: var(--card-ink); }
   .registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) { color: var(--poster-type); }
@@ -161,21 +161,21 @@
   .editorial-queue .editorial-queue-results { max-width: none; }
   .running-index .editorial-queue .editorial-queue-heading {
     color: var(--ink);
-    font: 400 clamp(20px, 3vw, 35px)/.99 var(--display);
+    font: 400 clamp(1.25rem, 3vw, 2.1875rem)/.99 var(--display);
     letter-spacing: -.05em;
     align-items: start;
     margin-block-end: 14px;
   }
   .editorial-queue-heading > span {
     color: var(--ink);
-    font: 400 clamp(25px, 4vw, 44px)/.82 var(--display);
+    font: 400 clamp(1.5625rem, 4vw, 2.75rem)/.82 var(--display);
     letter-spacing: -.06em;
   }
   .running-index .editorial-queue .booking-queue-row .booking-queue-title { color: var(--ink); }
   .running-index .editorial-queue .booking-queue-row { border-color: var(--rule); }
   .workspace-shell .booking-command-bar .booking-create > summary { border-radius: 999px; }
   .workspace-shell .booking-command-bar .desk-heading {
-    font: 400 clamp(36px, 7vw, 88px)/.93 var(--display);
+    font: 400 clamp(2.25rem, 7vw, 5.5rem)/.93 var(--display);
     letter-spacing: -.075em;
   }
   .running-index .editorial-queue .booking-queue-row {
@@ -209,7 +209,7 @@
     padding: var(--tile-pad);
     border-radius: var(--tile-radius);
   }
-  .honorarium-totals dd { font-size: clamp(22px, 4vw, 46px); line-height: 1; letter-spacing: -.055em; }
+  .honorarium-totals dd { font-size: clamp(1.375rem, 4vw, 2.875rem); line-height: 1; letter-spacing: -.055em; }
   .honorarium-entries li, .workspace-shell .honorarium-months button { background: var(--surface); }
   .honorarium-guide h2 { color: var(--ink); }
 
@@ -239,15 +239,15 @@
     border-radius: var(--tile-radius);
     background: var(--poster);
     color: var(--poster-type);
-    font: 400 clamp(30px, 5vw, 70px)/.95 var(--display);
+    font: 400 clamp(1.875rem, 5vw, 4.375rem)/.95 var(--display);
     letter-spacing: -.07em;
   }
   .bento-poster-main { grid-column: 1 / -1; }
-  :is(.bento-poster-main, .bento-poster-cell) span { font: 500 11px/1.2 var(--sans); letter-spacing: .06em; }
+  :is(.bento-poster-main, .bento-poster-cell) span { font: 500 0.75rem/1.2 var(--sans); letter-spacing: .06em; }
   .bento-poster-cell {
     background: var(--paper);
     color: var(--ink);
-    font-size: clamp(17px, 2.3vw, 27px);
+    font-size: clamp(1.0625rem, 2.3vw, 1.6875rem);
     letter-spacing: -.045em;
   }
   .bento-poster-main { color: var(--sb-poster-art, #0c0b10); }
@@ -282,7 +282,7 @@
   }
   @media (max-width: 649px) {
     .bento-masthead { margin-block-end: 28px; }
-    .workspace-shell .desk-heading { font-size: clamp(40px, 10.5vw, 62px); }
+    .workspace-shell .desk-heading { font-size: clamp(2.5rem, 10.5vw, 3.875rem); }
   }
   @media (max-width: 759px) {
     .sign-in .press-artwork { grid-row: 3; }

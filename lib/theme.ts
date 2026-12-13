@@ -93,11 +93,12 @@ const pairs = [
   ["warning", "panel", "Warnings inside cards"],
 ] as const;
 
+// Text pairs must meet WCAG AA (4.5:1) before a theme can be published.
 export function criticalContrastWarnings(palette: Palette) {
   const critical = [pairs[0], pairs[2], pairs[3], pairs[5], pairs[6]];
   return critical.filter(([ink, surface]) =>
     (palette[ink] || palette[surface]) && (["venue", "public"] as const).some((scope) =>
-      contrast(colorFor(palette, ink, scope), colorFor(palette, surface, scope)) < 2,
+      contrast(colorFor(palette, ink, scope), colorFor(palette, surface, scope)) < 4.5,
     ),
   ).map(([, , label]) => label);
 }

@@ -35,12 +35,12 @@ async function seed(venue, input) {
   const [stored] = await query(
     "SELECT revision, initialized, envelope FROM stagebook_workspace.state WHERE venue_id=$1", [venue]);
   if (!stored || Number(stored[0]) !== revision || !["t", "true"].includes(stored[1]) ||
-      !isDeepStrictEqual(openRecord(JSON.parse(stored[2]), keys.workspace, stateContext(venue, revision)), source.workspace))
+      !isDeepStrictEqual(openRecord(JSON.parse(stored[2]), keys.workspaceRing, stateContext(venue, revision)), source.workspace))
     throw Error("The existing workspace differs from the intended snapshot.");
   const loaded = await query(
     "SELECT reference, musician_id, envelope FROM stagebook_workspace.payouts WHERE venue_id=$1 ORDER BY reference", [venue]);
   const restored = new Map(loaded.map(([reference, musicianId, envelope]) => [reference, {
-    musicianId, details: openRecord(JSON.parse(envelope), keys.payout, payoutContext(venue, reference, musicianId)),
+    musicianId, details: openRecord(JSON.parse(envelope), keys.payoutRing, payoutContext(venue, reference, musicianId)),
   }]));
   if (restored.size !== source.payoutRecords.length || source.payoutRecords.some(({ reference, musicianId, details }) =>
     !isDeepStrictEqual(restored.get(reference), { musicianId, details })))

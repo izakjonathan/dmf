@@ -2,18 +2,13 @@
 
 A Next.js app for musician registration and payment records. The venue enters its organizer information once. Musicians register from a shareable link. The venue can add a payment directly from a musician’s profile.
 
-The app saves to a dedicated Google Sheet on every successful change. It creates Venue, Musicians, Payments and Summary tabs. Reports use actual payment dates and the band saved with each payment. The app records payments already made.
+The app saves every change to an encrypted PostgreSQL workspace. Reports use actual payment dates and the band saved with each payment. The app records payments already made.
 
-## Connect a Google Sheet
+## Architecture
 
-1. Create a dedicated, private workbook and open **Extensions → Apps Script**.
-2. Paste [Code.gs](public/Code.gs). In **Services**, add **Google Sheets API**.
-3. Run **initialize** and authorize it. In **Project Settings → Script properties**, copy the value of **API_SECRET**.
-4. Deploy a **Web app** that runs as the owner and accepts requests from **Anyone**. The endpoint verifies a server signature on every request. Copy the **/exec** URL.
-5. In the Vercel project, set **GOOGLE_SCRIPT_URL**, **GOOGLE_SCRIPT_SECRET** and **GOOGLE_SPREADSHEET_ID** for Production. Redeploy. **AUTH_SECRET** and **SETUP_TOKEN** must also contain distinct random secrets of at least 32 characters.
-6. Open the app and create your administrator login with the setup token. Enter your own information under **Venue**. For a separate deployment, set `STAGEBOOK_APP_ORIGIN` to the same HTTPS origin in Vercel and Apps Script before creating bookings.
+Stagebook stores each venue's workspace as one AES-256-GCM encrypted envelope in Neon PostgreSQL (`stagebook_workspace.state`), saved with a revision compare-and-swap. CPR and bank details live in a separate `payouts` table under a separate key. The audit table is insert-only, and row-level security scopes every query to one venue. Staff sign in at `/control`. See [docs/postgres-migration.md](docs/postgres-migration.md) for setup, migrations, key rotation and operations, and `.env.example` for the settings. The earlier Google Sheets mode is described in [docs/legacy-google-sheets.md](docs/legacy-google-sheets.md).
 
-Keep both workbooks and the script editor restricted. After the payout migration, the owner-only payout workbook holds CPR and payment details. The hidden state tab in the main workbook holds opaque payout references. Edit records through the app because saves regenerate the workbook tabs. Before collecting CPR, confirm the venue’s need and applicable processing requirements.
+Setup in short: apply `db/workspace/001`-`006` in order, set the variables in `.env.example` (including `STAGEBOOK_BOOKING_SIGNING_SECRET`, `STAGEBOOK_APP_ORIGIN` and the two encryption keys), set `STAGEBOOK_STORAGE=postgres`, and deploy.
 
 ## Contracts and international accounts
 

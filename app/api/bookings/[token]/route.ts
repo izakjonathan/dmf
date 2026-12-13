@@ -1,5 +1,6 @@
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import { acknowledgePrivacy } from "@/lib/privacy";
+import { limitPublic } from "@/lib/public-limits";
 import { z } from "zod";
 import {
   artistPerformanceSubmissionSchema,
@@ -23,6 +24,7 @@ import {
   sameOrigin,
   sheets,
   token,
+  withConflictRetry,
   writeState,
 } from "@/lib/server";
 import {
@@ -111,6 +113,7 @@ function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
 }
 export async function GET(req: Request, context: Context) {
   try {
+    await limitPublic(req, "booking-read", 120, 60);
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
@@ -157,7 +160,7 @@ const emailSchema = z
   .email()
   .max(254)
   .transform((v) => v.toLowerCase());
-export async function POST(req: Request, context: Context) {
+async function handlePost(req: Request, context: Context) {
   try {
     sameOrigin(req);
     const state = await readState();
@@ -459,4 +462,17 @@ export async function POST(req: Request, context: Context) {
   } catch (error) {
     return fail(error);
   }
+}
+
+export async function POST(req: Request, context: Context) {
+  try {
+    // Requesting a verification email sends mail from the venue's account, so it has
+    // a tight per-client limit and refuses to run when the client cannot be identified.
+    const action = await req.clone().json().then((body: { action?: unknown }) => body?.action, () => undefined);
+    if (action === "verify") await limitPublic(req, "booking-verify", 6, 600, true);
+    else await limitPublic(req, "booking-write", 30, 600);
+  } catch (error) {
+    return fail(error);
+  }
+  return withConflictRetry(req, (attempt) => handlePost(attempt, context));
 }

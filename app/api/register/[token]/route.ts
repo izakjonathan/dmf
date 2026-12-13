@@ -1,4 +1,5 @@
 import { acknowledgePrivacy } from "@/lib/privacy";
+import { limitPublic } from "@/lib/public-limits";
 import {
   fail,
   bookingTokenMatches,
@@ -10,6 +11,7 @@ import {
   RequestError,
   sameOrigin,
   sheets,
+  withConflictRetry,
   writeState,
 } from "@/lib/server";
 import {
@@ -44,6 +46,7 @@ function registrationOffer(invite: Invite) {
 
 export async function GET(_req: Request, context: Context) {
   try {
+    await limitPublic(_req, "register-read", 60, 60);
     const state = await readState();
     const token = (await context.params).token;
     if (new URL(_req.url).searchParams.has("receipt")) {
@@ -125,7 +128,7 @@ export async function GET(_req: Request, context: Context) {
     return fail(error);
   }
 }
-export async function POST(req: Request, context: Context) {
+async function handlePost(req: Request, context: Context) {
   try {
     sameOrigin(req);
     const state = await readState();
@@ -289,4 +292,13 @@ export async function POST(req: Request, context: Context) {
   } catch (error) {
     return fail(error);
   }
+}
+
+export async function POST(req: Request, context: Context) {
+  try {
+    await limitPublic(req, "register-write", 20, 600);
+  } catch (error) {
+    return fail(error);
+  }
+  return withConflictRetry(req, (attempt) => handlePost(attempt, context));
 }

@@ -4,12 +4,16 @@ import { workspaceDatabase } from "./workspace-db-http.ts";
 
 const throttleDatabase = () => workspaceDatabase(process.env.STAGEBOOK_WORKSPACE_DATABASE_URL, "runtime");
 
-export async function allowDatabaseLogin(headers: Headers, action: "login" | "setup") {
+export function clientAddress(headers: Headers) {
   const candidates = [
     headers.get("x-vercel-forwarded-for")?.split(",")[0].trim(),
     headers.get("x-real-ip")?.trim(),
   ];
-  const client = process.env.VERCEL ? candidates.find(value => value && isIP(value)) : "local";
+  return process.env.VERCEL ? candidates.find(value => value && isIP(value)) : "local";
+}
+
+export async function allowDatabaseLogin(headers: Headers, action: "login" | "setup") {
+  const client = clientAddress(headers);
   if (!client || !process.env.AUTH_SECRET) return null;
   const key = createHmac("sha256", process.env.AUTH_SECRET).update(JSON.stringify(["stagebook-login", action, client])).digest("hex");
   const rows = await throttleDatabase()(

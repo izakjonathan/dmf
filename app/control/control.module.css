@@ -27,7 +27,7 @@
   background: var(--control-canvas);
   color: var(--control-text);
   color-scheme: dark;
-  font: 400 14px/1.5 var(--sans, sans-serif);
+  font: 400 0.875rem/1.5 var(--sans, sans-serif);
   letter-spacing: normal;
 }
 
@@ -36,29 +36,29 @@
   color: var(--control-text);
 }
 .shell h1 {
-  font: 400 clamp(38px, 5vw, 65px) / 1.02
+  font: 400 clamp(2.375rem, 5vw, 4.0625rem) / 1.02
     var(--show-display, Impact, sans-serif);
   letter-spacing: -0.015em;
   text-transform: uppercase;
 }
 .shell h2 {
-  font: 650 19px/1.22 var(--sans, sans-serif);
+  font: 650 1.1875rem/1.22 var(--sans, sans-serif);
   letter-spacing: -0.025em;
 }
 .shell h3 {
-  font: 650 15px/1.3 var(--sans, sans-serif);
+  font: 650 0.9375rem/1.3 var(--sans, sans-serif);
   letter-spacing: -0.015em;
 }
 .shell :is(small, p) {
   color: var(--control-muted);
 }
 .shell small {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .shell label {
   min-width: 0;
   color: var(--control-muted);
-  font: 550 12px/1.35 var(--sans, sans-serif);
+  font: 550 0.75rem/1.35 var(--sans, sans-serif);
   text-transform: none;
   letter-spacing: normal;
   margin: 0;
@@ -72,7 +72,7 @@
   padding: 8px 12px;
   background: var(--control-panel);
   color: var(--control-text);
-  font: 550 13px/1.25 var(--sans, sans-serif);
+  font: 550 0.8125rem/1.25 var(--sans, sans-serif);
   letter-spacing: normal;
   text-transform: none;
 }
@@ -132,7 +132,7 @@
 }
 .wordmark {
   color: var(--control-text);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 800;
   letter-spacing: -0.07em;
   line-height: 1;
@@ -142,7 +142,7 @@
 }
 .identity > span {
   color: var(--control-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .sidebar nav {
   display: grid;
@@ -194,7 +194,7 @@
   align-items: center;
   gap: 4px;
   color: var(--control-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-decoration: none;
   padding-block: 8px;
 }
@@ -215,7 +215,7 @@
   padding: 5px 6px;
   background: transparent;
   color: var(--control-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .main {
@@ -251,7 +251,7 @@
   color-scheme: dark;
 }
 .monthControl > span {
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 .metrics {
@@ -280,7 +280,7 @@
 }
 .metrics b {
   color: var(--control-text);
-  font-size: clamp(21px, 2.2vw, 35px);
+  font-size: clamp(1.3125rem, 2.2vw, 2.1875rem);
   font-weight: 680;
   line-height: 1.12;
   letter-spacing: -0.055em;
@@ -305,7 +305,7 @@
   padding: 16px;
 }
 .attention > p {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .attention ul {
   display: grid;
@@ -426,7 +426,7 @@
   border: 0;
   background: var(--control-panel);
   text-align: start;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: var(--control-text);
 }
@@ -445,7 +445,7 @@
 .shell th {
   background: var(--control-raised);
   color: var(--control-muted);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 @media (min-width: 541px) {
@@ -476,7 +476,7 @@
 }
 .shell .act {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 650;
   white-space: normal;
   max-width: 30ch;
@@ -485,7 +485,7 @@
 .shell .act small,
 .shell .cellMeta {
   display: block;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 500;
   margin-top: 3px;
 }
@@ -508,7 +508,7 @@
   background: var(--control-raised);
   color: var(--control-muted);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 0.75rem;
   line-height: 1.25;
   font-weight: 650;
 }
@@ -591,14 +591,14 @@
 .monthGrid article > strong {
   display: block;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .shell .monthGrid article button {
   display: block;
   width: 100%;
   min-height: 28px;
   text-align: start;
-  font-size: 11px;
+  font-size: 0.75rem;
   padding: 4px;
   margin-bottom: 4px;
   white-space: normal;
@@ -606,13 +606,13 @@
 }
 .monthGrid button small {
   display: block;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-modal, 200);
   display: flex;
   justify-content: flex-end;
   background: #000a;
@@ -640,7 +640,7 @@
 }
 .drawer header h2 {
   margin-top: 3px;
-  font-size: 25px;
+  font-size: 1.5625rem;
   overflow-wrap: anywhere;
 }
 .drawer label,
@@ -666,7 +666,7 @@
   border-radius: 9px;
   padding: 8px 12px;
   text-decoration: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .reportLink {
   margin-top: 12px;
@@ -696,7 +696,7 @@
 }
 .bookingFacts dt {
   color: var(--control-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .bookingFacts dd {
   margin: 3px 0 0;
@@ -719,7 +719,7 @@
   gap: 18px;
 }
 .gateMain h1 {
-  font-size: clamp(36px, 9.5vw, 51px);
+  font-size: clamp(2.25rem, 9.5vw, 3.1875rem);
 }
 .gateMain article {
   display: grid;
@@ -793,7 +793,7 @@
 @media (max-width: 540px) {
   .shell input:not([type="checkbox"]),
   .shell select {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .pageHeader {
     align-items: start;
@@ -832,18 +832,18 @@
     padding: 3px;
   }
   .shell .monthGrid article button {
-    font-size: 9px;
+    font-size: 0.75rem;
     padding: 2px;
   }
   .monthGrid button small {
-    font-size: 9px;
+    font-size: 0.75rem;
   }
   .mobileTableTools {
     display: flex;
     margin-block: 4px 8px;
   }
   .shell .mobileTableTools select {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .bookingTable {
     overflow: visible;
@@ -901,7 +901,7 @@
   }
   .bookingTable td[data-label] {
     color: var(--control-muted);
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   .bookingTable td[data-label]::before {
     content: attr(data-label) " ";

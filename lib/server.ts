@@ -38,7 +38,10 @@ export const configured = () =>
     process.env.STAGEBOOK_WORKSPACE_DATABASE_URL && process.env.STAGEBOOK_WORKSPACE_KEY &&
     process.env.STAGEBOOK_PAYOUT_KEY && bookingSigningSecret() && process.env.SETUP_TOKEN && process.env.AUTH_SECRET
   ) : demoEnabled() || Boolean(
-    process.env.GOOGLE_SCRIPT_URL &&
+    // Production never falls back to the Google adapter by accident. A deployment that
+    // is still on Google must say so with STAGEBOOK_ALLOW_GOOGLE=1.
+    (process.env.VERCEL_ENV !== "production" || process.env.STAGEBOOK_ALLOW_GOOGLE === "1") &&
+      process.env.GOOGLE_SCRIPT_URL &&
       process.env.GOOGLE_SCRIPT_SECRET &&
       process.env.AUTH_SECRET &&
       process.env.SETUP_TOKEN,
@@ -93,6 +96,7 @@ export function fail(error: unknown) {
     502,
   );
 }
+export { withConflictRetry } from "./conflict-retry";
 export async function sheets(action: string, data: object = {}) {
   if (!configured())
     throw new RequestError(postgresWorkspaceEnabled() ? "The database workspace is unavailable." : "Connect the Google Sheet first.", 503);
@@ -355,9 +359,13 @@ export async function probeContractEmail() {
 }
 
 function bookingSigningSecret() {
-  // Keep the installed key for old links. Only the Google data adapter uses it for Apps Script calls.
+  // The database workspace has its own link-signing key and no longer falls back to the
+  // Google adapter secret: one secret that authenticates the data adapter must not also
+  // mint public links. GOOGLE_SCRIPT_SECRET is kept only to accept links issued earlier
+  // (see legacyBookingSigningSecret). Without the new key the workspace reports itself as
+  // not configured.
   return postgresWorkspaceEnabled()
-    ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET || process.env.GOOGLE_SCRIPT_SECRET
+    ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET
     : process.env.GOOGLE_SCRIPT_SECRET;
 }
 function legacyBookingSigningSecret() {

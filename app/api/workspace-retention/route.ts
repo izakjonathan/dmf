@@ -22,7 +22,7 @@ async function retention(req: Request, apply: boolean) {
     if (!row?.[0] || !row[2]) return json({ error: "No workspace is mapped for retention." }, 503);
     const [venue, storedRevision, envelope] = row;
     const revision = Number(storedRevision);
-    const workspace = openRecord<Workspace>(JSON.parse(envelope), keys.workspace, stateContext(venue, revision));
+    const workspace = openRecord<Workspace>(JSON.parse(envelope), keys.workspaceRing, stateContext(venue, revision));
     if (workspace.revision !== revision) throw Error("Workspace revision did not match.");
     const plan = workspaceRetentionPlan(workspace, Number(today().slice(0, 4)) - years);
     const execute = apply && process.env.STAGEBOOK_RETENTION_ENABLED === "1";
