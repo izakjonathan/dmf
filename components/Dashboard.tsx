@@ -986,11 +986,16 @@ export default function Dashboard({ control }: {
           </>}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} control={Boolean(control)} database={snapshot.database} />}
           {page === "Venue" && (
-            <VenueForm
-              venue={data.venue}
-              busy={busy}
-              save={(v) => void mutate("venue", v)}
-            />
+            <>
+              <VenueForm
+                venue={data.venue}
+                busy={busy}
+                save={(v) => void mutate("venue", v)}
+              />
+              {control && snapshot.database && (
+                <ResetTestData busy={busy} run={() => void mutate("resetTestData", { confirm: "ERASE ALL TEST DATA" })} />
+              )}
+            </>
           )}
           {page === "Contracts" && !reviewId && (
             <section className="contracts-screen" aria-label="Contracts">
@@ -1792,6 +1797,26 @@ function MusicianEditor({
         )}
       </div>
     </form>
+  );
+}
+
+function ResetTestData({ busy, run }: { busy: boolean; run: () => void }) {
+  const [text, setText] = useState("");
+  return (
+    <section className="panel reset-test-data" aria-labelledby="reset-title">
+      <h2 id="reset-title">Erase all test data</h2>
+      <p>
+        Removes every booking, musician, payment, contract and report. Your venue details and login stay.
+        This cannot be undone from here. Type <strong>ERASE ALL TEST DATA</strong> to confirm.
+      </p>
+      <label>
+        <span>Confirmation</span>
+        <input value={text} onChange={(event) => setText(event.target.value)} autoComplete="off" spellCheck={false} />
+      </label>
+      <button type="button" className="danger" disabled={busy || text !== "ERASE ALL TEST DATA"} onClick={run}>
+        Erase all test data
+      </button>
+    </section>
   );
 }
 
