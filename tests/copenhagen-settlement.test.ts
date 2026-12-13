@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { Booking } from "../lib/bookings.ts";
 import { copenhagenWorkbookData, saveCopenhagenCase, saveCopenhagenConcert, settlementView } from "../lib/copenhagen-settlement.ts";
 import { makeCopenhagenWorkbook } from "../lib/copenhagen-xlsx.ts";
-import { clientWorkspace, empty, type Payment } from "../lib/model.ts";
+import { clientWorkspace, empty, linkRefundToPayment, paymentRecord, type Payment } from "../lib/model.ts";
 
 const details = {
   year: "2026", caseNumber: "DEMO-CASE", venueName: "Fictional Venue", projectLead: "Fictional Lead",
@@ -108,4 +108,36 @@ test("Copenhagen workbooks expand with formulas, municipal content and literal v
       assert.match(sheet, /ref="A52:H52"/);
     }
   }
+});
+
+
+test("a refund changes the concert review and the verified net figures", () => {
+  const { state, booking } = fixture();
+  const show = booking("2026-06-30", "Fictional refunded concert");
+  const original = state.payments[0];
+  state.musicians = [{ id: original.musicianId, name: original.name }] as typeof state.musicians;
+  saveCopenhagenCase(state, details);
+  const grant = state.copenhagenCases![0];
+  saveCopenhagenConcert(state, grant, show.id, reviewed);
+  const input = {
+    id: crypto.randomUUID(), musicianId: original.musicianId, kind: "Refund", amount: 2590,
+    paidOn: "2026-07-20", performedOn: original.performedOn, band: original.band, reference: "", notes: "",
+  };
+  assert.throws(() => paymentRecord(state, input, true), /original payment/);
+  const legacy = paymentRecord(state, input);
+  state.payments.push(legacy);
+  assert.throws(() => copenhagenWorkbookData(state, grant, "first-half"), /Link the refund/);
+  const linked = linkRefundToPayment(state.payments, legacy, original.id);
+  assert.equal(linked.bookingId, show.id);
+  assert.equal(linked.memberId, original.memberId);
+  state.payments[1] = linked;
+  assert.equal(settlementView(state, "2026").concerts[0].stale, true);
+  assert.equal(settlementView(state, "2026").concerts[0].paidHonorariaMinor, original.amount - linked.amount);
+  assert.throws(() => copenhagenWorkbookData(state, grant, "first-half"), /changed/);
+  state.payments.push({ ...original, id: crypto.randomUUID(), amount: 10000, bookingId: undefined, memberId: undefined });
+  assert.throws(() => paymentRecord(state, {
+    ...input, id: crypto.randomUUID(), originalPaymentId: original.id, amount: original.amount,
+  }, true), /remaining/);
+  saveCopenhagenConcert(state, grant, show.id, { ...reviewed, paidHonorariaMinor: original.amount - linked.amount });
+  assert.equal(copenhagenWorkbookData(state, grant, "first-half").concerts[0].paidHonorariaMinor, original.amount - linked.amount);
 });

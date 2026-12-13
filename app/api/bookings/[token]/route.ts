@@ -11,9 +11,9 @@ import {
 import {
   appOrigin,
   bookingToken,
+  bookingTokenMatches,
   bookingSigningCredentials,
   dispatchBookingMail,
-  equals,
   fail,
   hash,
   json,
@@ -38,8 +38,8 @@ function findBooking(state: Workspace, raw: string) {
     throw new RequestError("Invalid booking link.", 404);
   const booking = state.bookings?.find(
     (b) =>
-      equals(bookingToken(b.id), raw) ||
-      equals(bookingToken(contactBookingId(b)), raw),
+      bookingTokenMatches(b.id, raw, b.linkKeyVersion) ||
+      bookingTokenMatches(contactBookingId(b), raw, b.linkKeyVersion),
   );
   if (
     !booking ||
@@ -100,7 +100,7 @@ function publicDetails(state: Workspace, booking: Booking) {
   };
 }
 function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
-  const isContact = equals(bookingToken(contactBookingId(booking)), raw) ||
+  const isContact = bookingTokenMatches(contactBookingId(booking), raw, booking.linkKeyVersion) ||
     Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
   if (!isContact) return { isContact };
   const price = booking.operations?.ticketPrice;
@@ -172,6 +172,13 @@ export async function POST(req: Request, context: Context) {
         );
       const email = emailSchema.parse(body.email);
       const now = Date.now();
+      const database = process.env.STAGEBOOK_STORAGE === "postgres";
+      if (database) {
+        const daily = (state.bookingMail ?? []).filter(mail =>
+          mail.kind === "verification" && Date.parse(mail.createdAt) > now - 86_400_000);
+        if (daily.length >= 120 || daily.filter(mail => mail.to === email).length >= 6)
+          throw new RequestError("The verification email limit has been reached. Try later or contact the venue.", 429);
+      }
       const recent = (state.bookingMail || []).filter(
         (m) =>
           m.kind === "verification" &&
@@ -228,7 +235,7 @@ export async function POST(req: Request, context: Context) {
         if (mail?.status === "failed" || mail?.status === "uncertain")
           return json({
             message:
-              "Google could not confirm your verification email. Try again shortly or contact the venue.",
+              "Stagebook could not confirm your verification email. Try again shortly or contact the venue.",
           });
         if (mail?.status !== "sent")
           return json({
@@ -363,6 +370,7 @@ export async function POST(req: Request, context: Context) {
         mobilePayNumber,
       } = profile;
       const payout = {
+        ...(process.env.STAGEBOOK_STORAGE === "postgres" && profile.cpr ? { cpr: profile.cpr } : {}),
         registration,
         account,
         iban,

@@ -221,6 +221,7 @@ export type ContractOffer = Omit<
 
 export type SignedContract = {
   retentionArchived?: boolean;
+  linkKeyVersion?: 2;
   id: string;
   bookingId?: string;
   bookingVersion?: number;
@@ -246,6 +247,7 @@ export const paymentSchema = z.object({
   amount: z.number().int().positive().max(100000000),
   paymentType: z.enum(["Cash", "Bank transfer", "Mobilepay"]).optional(),
   kind: z.enum(["Payment", "Refund"]),
+  originalPaymentId: z.string().min(1).max(128).optional(),
   notes: z.string().trim().max(2000),
 });
 export type Venue = z.infer<typeof venueSchema>;
@@ -371,7 +373,25 @@ export function hasOtherPaymentPath(
       bandKey(p.band) === bandKey(value.band),
   );
 }
-export function paymentRecord(state: Workspace, input: unknown) {
+export function linkRefundToPayment(payments: readonly Payment[], refund: Payment, originalPaymentId: string): Payment {
+  if (refund.kind !== "Refund" || refund.voidReason || refund.originalPaymentId)
+    throw Error("Choose an unlinked, active refund.");
+  const originals = payments.filter(payment => payment.id === originalPaymentId);
+  const original = originals[0];
+  if (originals.length !== 1 || original.kind !== "Payment" || original.voidReason ||
+      original.musicianId !== refund.musicianId || refund.paidOn < original.paidOn)
+    throw Error("Choose an active original payment for this musician, dated on or before the refund.");
+  const refunded = payments.filter(item => !item.voidReason && item.kind === "Refund" && item.originalPaymentId === original.id)
+    .reduce((sum, item) => sum + item.amount, 0);
+  if (refund.amount > original.amount - refunded)
+    throw Error("The refund exceeds the amount remaining on the original payment.");
+  return {
+    ...refund, originalPaymentId: original.id, bookingId: original.bookingId, memberId: original.memberId,
+    performedOn: original.performedOn, band: original.band, venue: original.venue,
+  };
+}
+
+export function paymentRecord(state: Workspace, input: unknown, requireRefundLink = false) {
   const payment = paymentSchema.parse(input);
   const musician = state.musicians.find(
     (item) => item.id === payment.musicianId,
@@ -388,12 +408,11 @@ export function paymentRecord(state: Workspace, input: unknown) {
     .reduce((sum, item) => sum + net(item), 0);
   if (payment.kind === "Refund" && payment.amount > paid)
     throw Error("The refund exceeds this musician’s net payments.");
-  return {
-    ...payment,
-    name: musician.name,
-    venue: state.venue.name,
-    recordedAt: new Date().toISOString(),
-  };
+  const { originalPaymentId, ...details } = payment;
+  const row: Payment = { ...details, name: musician.name, venue: state.venue.name, recordedAt: new Date().toISOString() };
+  if (row.kind === "Refund" && originalPaymentId) return linkRefundToPayment(state.payments, row, originalPaymentId);
+  if (row.kind === "Refund" && requireRefundLink) throw Error("Choose the original payment for this refund.");
+  return row;
 }
 const bandPaymentSchema = paymentSchema.omit({ musicianId: true }).extend({
   target: z.literal("band"),
@@ -405,14 +424,14 @@ const bandPaymentSchema = paymentSchema.omit({ musicianId: true }).extend({
 export const bandKey = (band: string) =>
   band.trim().replace(/\s+/g, " ").toLowerCase();
 
-export function paymentRecords(state: Workspace, input: unknown): Payment[] {
+export function paymentRecords(state: Workspace, input: unknown, requireRefundLink = false): Payment[] {
   if (
     !input ||
     typeof input !== "object" ||
     !("target" in input) ||
     input.target !== "band"
   )
-    return [paymentRecord(state, input)];
+    return [paymentRecord(state, input, requireRefundLink)];
 
   const { id, memberIds, ...details } = bandPaymentSchema.parse(input);
   if (

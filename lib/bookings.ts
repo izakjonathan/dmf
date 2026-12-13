@@ -31,6 +31,7 @@ export type BookingMember = {
   payout?: Partial<
     Pick<
       Musician,
+      | "cpr"
       | "registration"
       | "account"
       | "iban"
@@ -46,6 +47,7 @@ export type BookingMember = {
 };
 export type Booking = {
   id: string;
+  linkKeyVersion?: 2;
   date: string;
   act: string;
   contactEmail: string;

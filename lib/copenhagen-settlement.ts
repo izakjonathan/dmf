@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { isIsoDate } from "./civil-date.ts";
 import type { Booking } from "./bookings.ts";
-import type { Workspace } from "./model.ts";
+import { bandKey, type Workspace } from "./model.ts";
 
 export const settlementYear = z.string().regex(/^20\d{2}$/, "Choose a reporting year.");
 export const settlementPeriod = z.enum(["first-half", "annual"]);
@@ -62,6 +62,9 @@ function sourceConcert(state: Workspace, booking: Booking) {
     payment.kind === "Payment" && payment.id === member.paymentId && payment.memberId === member.id &&
     payment.musicianId === member.musicianId && isIsoDate(payment.paidOn) && Number.isSafeInteger(payment.amount) && payment.amount > 0,
   )).length;
+  const legacyRefunds = state.payments.filter(payment => payment.kind === "Refund" && !payment.voidReason &&
+    !payment.originalPaymentId && !payment.bookingId && payment.performedOn === booking.date &&
+    bandKey(payment.band) === bandKey(booking.act) && members.some(member => member.musicianId === payment.musicianId));
   const total = links.reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
   const paymentsMatch = new Set(links.map(payment => payment.id)).size === links.length &&
     links.every(payment => (payment.kind === "Payment" || payment.kind === "Refund") &&
@@ -83,10 +86,12 @@ function sourceConcert(state: Workspace, booking: Booking) {
   };
   return {
     ...values,
+    unlinkedRefunds: legacyRefunds.length,
     source: createHash("sha256").update(JSON.stringify([
       values,
       members.map(member => [member.id, member.musicianId, member.paymentId]),
       links.map(payment => [payment.id, payment.memberId, payment.musicianId, payment.paidOn, payment.kind, payment.amount]),
+      ...(legacyRefunds.length ? [legacyRefunds.map(payment => payment.id)] : []),
     ])).digest("hex"),
   };
 }
@@ -151,6 +156,8 @@ export function saveCopenhagenConcert(state: Workspace, grant: CopenhagenCase, b
     throw new SettlementError("Choose a confirmed concert from this grant year.", 409);
   if (state.copenhagenCases?.some(item => item.id !== grant.id && item.year === grant.year && item.concerts[bookingId]))
     throw new SettlementError("This concert is already assigned to another Copenhagen grant case.", 409);
+  if (concert.unlinkedRefunds)
+    throw new SettlementError("Link the refund to its original payment in Payment history before reviewing this concert.", 409);
   if (details.usedClips > concert.musicians)
     throw new SettlementError("Copenhagen allows at most one clip per performing musician.");
   if (!details.usedClips && (!details.extraordinary || concert.date.slice(5, 7) >= "07"))
@@ -167,6 +174,8 @@ export function copenhagenWorkbookData(state: Workspace, grant: CopenhagenCase, 
     if (!row || !isIsoDate(row.date) || !row.date.startsWith(grant.year + "-"))
       throw new SettlementError("Review or remove concerts that are no longer in this case's reporting year.", 409);
     if (period === "first-half" && row.date.slice(5, 7) >= "07" && review.performedOn.slice(5, 7) >= "07") return [];
+    if (row.unlinkedRefunds)
+      throw new SettlementError("Link the refund to its original payment in Payment history before downloading.", 409);
     if (!row.eligible || row.source !== review.source)
       throw new SettlementError("One or more included concerts changed. Review those records again before downloading.", 409);
     return [{

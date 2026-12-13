@@ -1,10 +1,9 @@
 import { acknowledgePrivacy } from "@/lib/privacy";
 import {
   fail,
-  bookingToken,
+  bookingTokenMatches,
   dispatchBookingMail,
   bookingReceiptUrl,
-  equals,
   findInvite,
   json,
   readState,
@@ -59,7 +58,7 @@ export async function GET(_req: Request, context: Context) {
             item.offer.organizerSignedAt &&
             Date.parse(item.offer.organizerSignedAt) + 365 * 86400000 >
               Date.now() &&
-            equals(bookingToken("receipt:" + item.id), token),
+            bookingTokenMatches("receipt:" + item.id, token, item.linkKeyVersion),
         );
       if (!contract)
         throw new RequestError(
@@ -171,6 +170,8 @@ export async function POST(req: Request, context: Context) {
         );
       const contract: SignedContract = {
         id: invite.id,
+        ...(process.env.STAGEBOOK_STORAGE === "postgres" &&
+            process.env.STAGEBOOK_BOOKING_SIGNING_SECRET && { linkKeyVersion: 2 as const }),
         paymentId: invite.paymentId,
         bookingId: invite.bookingId,
         bookingVersion: invite.bookingVersion,
@@ -258,6 +259,7 @@ export async function POST(req: Request, context: Context) {
       performance,
       cpr: (state.venue.collectCpr && input.cpr) || existing?.cpr || "",
       id: existing?.id || crypto.randomUUID(),
+      sensitiveRef: existing?.sensitiveRef,
       createdAt: existing?.createdAt || at,
       updatedAt: at,
     };

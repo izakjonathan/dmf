@@ -277,7 +277,8 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
               <div className="copenhagen-concert">
                 <div><strong>{row.act}</strong><small>{row.date} · {row.musicians} performed</small></div>
                 <div><strong>{row.review ? row.review.usedClips + (row.review.usedClips === 1 ? " clip" : " clips") : row.otherCase ? "Assigned to " + row.otherCase : "Awaiting review"}</strong>
-                  {row.review && <small>{row.stale ? "Booking or payment changed" : money(row.review.paidHonorariaMinor) + " honoraria paid"}</small>}
+                  {row.unlinkedRefunds > 0 ? <small>Link the refund in Payment history</small>
+                    : row.review && <small>{row.stale ? "Booking or payment changed" : money(row.review.paidHonorariaMinor) + " honoraria paid"}</small>}
                 </div>
                 <div className="eindkomst-actions">
                   {row.eligible && !row.otherCase && <button type="button" className="action-quiet" disabled={busy}

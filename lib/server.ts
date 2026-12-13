@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { acceptsBookingLink, bookingLinkToken } from "./booking-link-keys";
 import {
   createHmac,
   createHash,
@@ -12,6 +14,7 @@ import { demoEnabled, demoSecret, demoSheets, publicTestEnabled } from "./demo-s
 import { runPublicTestOperation } from "./public-test-store";
 import { postgresWorkspaceEnabled, postgresWorkspaceOperation } from "./workspace-postgres";
 import { WorkspaceDatabaseError } from "./workspace-db";
+import { dispatchDatabaseMail } from "./workspace-db-mail";
 
 export { demoEnabled };
 
@@ -219,9 +222,11 @@ export function paymentSigningPath(invite: {
   hash: string;
   bookingId?: string;
 }) {
-  const raw = invite.bookingId
-    ? bookingContractToken(invite.id)
-    : paymentSigningToken(invite.id);
+  const current = invite.bookingId ? bookingContractToken(invite.id) : paymentSigningToken(invite.id);
+  const oldKey = invite.bookingId && legacyBookingSigningSecret();
+  const raw = oldKey && !equals(hash(current), invite.hash)
+    ? bookingLinkToken(oldKey, "booking-contract", invite.id)
+    : current;
   if (!equals(hash(raw), invite.hash))
     throw new RequestError(
       "This link was issued with a previous signing key. Use the original link.",
@@ -236,12 +241,14 @@ export async function sendContractEmails(
   state: Workspace;
   delivery: { sent: number; failed: number; issues?: string[] };
 }> {
-  return sheets("emailContracts", {
+  const result = await sheets("emailContracts", {
     links: invites.map((invite) => ({
       id: invite.id,
       url: appOrigin() + paymentSigningPath(invite),
     })),
   });
+  continueDatabaseMail(result.morePending);
+  return result;
 }
 
 export async function readState(): Promise<Workspace> {
@@ -352,15 +359,39 @@ function bookingSigningSecret() {
     ? process.env.STAGEBOOK_BOOKING_SIGNING_SECRET || process.env.GOOGLE_SCRIPT_SECRET
     : process.env.GOOGLE_SCRIPT_SECRET;
 }
+function legacyBookingSigningSecret() {
+  return postgresWorkspaceEnabled() && process.env.STAGEBOOK_BOOKING_SIGNING_SECRET
+    ? process.env.GOOGLE_SCRIPT_SECRET
+    : undefined;
+}
+
+function activeBookingSigningKey() {
+  return demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!;
+}
+
 export function bookingToken(id: string) {
-  return sign("stagebook-booking:" + id, demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!);
+  return bookingLinkToken(activeBookingSigningKey(), "booking", id);
 }
+
+export function bookingTokenMatches(id: string, raw: string, keyVersion?: 2) {
+  if (keyVersion === 2 && postgresWorkspaceEnabled() && !process.env.STAGEBOOK_BOOKING_SIGNING_SECRET) return false;
+  return acceptsBookingLink(id, raw, activeBookingSigningKey(), keyVersion === 2 ? undefined : legacyBookingSigningSecret());
+}
+
 export function bookingContractToken(id: string) {
-  return sign(
-    "stagebook-booking-contract:" + id,
-    demoEnabled() && !postgresWorkspaceEnabled() ? testSigningSecret() : bookingSigningSecret()!,
-  );
+  return bookingLinkToken(activeBookingSigningKey(), "booking-contract", id);
 }
+function continueDatabaseMail(morePending: boolean | undefined, bookingId?: string) {
+  if (!postgresWorkspaceEnabled() || !morePending) return;
+  after(async () => {
+    try {
+      await dispatchDatabaseMail(bookingId, { maxSteps: 16, maxMs: 30_000 });
+    } catch { /* Leave the recorded status for the scheduled worker or staff. */ }
+  });
+}
+
 export async function dispatchBookingMail(bookingId?: string) {
-  return sheets("bookingMail", postgresWorkspaceEnabled() ? { bookingId } : {});
+  const result = await sheets("bookingMail", postgresWorkspaceEnabled() ? { bookingId } : {});
+  continueDatabaseMail(result.morePending, bookingId);
+  return result;
 }

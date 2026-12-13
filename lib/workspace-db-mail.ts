@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import {
   bookingSigningEligible, contactBookingId, isCurrentBookingMail, type BookingMail,
 } from "./bookings.ts";
-import { dmfConditionsVersion, today, type Workspace } from "./model.ts";
+import { dmfConditionsVersion, today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 
@@ -88,12 +88,15 @@ async function sendMail(venue: string, state: Workspace, mail: BookingMail, atta
   }
 }
 
-export async function dispatchDatabaseMail(bookingId?: string) {
+export async function dispatchDatabaseMail(bookingId?: string, {
+  maxSteps = 4, maxMs = 30_000,
+}: { maxSteps?: number; maxMs?: number } = {}) {
   if (!workspaceMailConfigured()) throw new WorkspaceDatabaseError("Database email transport is not configured.", 503);
   const db = operationalDatabase();
   const delivery = { sent: 0, failed: 0 };
   const processed = new Set<string>();
-  for (let attempt = 0; attempt < 4; attempt++) {
+  const deadline = Date.now() + maxMs;
+  for (let attempt = 0; attempt < maxSteps && Date.now() < deadline; attempt++) {
     const { state, venue } = await db.current();
     const candidates = (state.bookingMail ?? []).filter(mail =>
       mail.status === "pending" && !processed.has(mail.id) && (!bookingId || mail.bookingId === bookingId));
@@ -132,6 +135,7 @@ export async function dispatchDatabaseMail(bookingId?: string) {
       mail.error = outcome.error;
       if (outcome.status === "sent") {
         mail.sentAt = new Date().toISOString();
+        mail.body = "";
         const booking = current.state.bookings?.find(entry => entry.id === mail.bookingId);
         if (mail.kind === "invitation" && booking && isCurrentBookingMail(mail, booking)) booking.inviteSentAt = mail.sentAt;
         const id = mail.id.startsWith(manualPrefix) ? mail.id.slice(manualPrefix.length) : mail.id.slice("contract:".length);
@@ -147,7 +151,10 @@ export async function dispatchDatabaseMail(bookingId?: string) {
       }
     }
   }
-  return { state: (await db.current()).state, delivery };
+  const { state } = await db.current();
+  const morePending = state.bookingMail?.some(mail => mail.status === "pending" && !processed.has(mail.id) &&
+    (!bookingId || mail.bookingId === bookingId) && !checkMail(state, mail).held) ?? false;
+  return { state, delivery, morePending };
 }
 
 export async function queueDatabaseInvitations(links: { id: string; url: string }[]) {
@@ -177,7 +184,7 @@ export async function queueDatabaseInvitations(links: { id: string; url: string 
 
 export async function queueDatabaseReminders(links: {
   booking: (id: string) => string;
-  contract: (id: string) => string;
+  contract: (invite: Invite) => string;
 }) {
   const db = operationalDatabase();
   const { state } = await db.current();
@@ -219,7 +226,7 @@ export async function queueDatabaseReminders(links: {
       queue({
         id: "sign-reminder:" + invite.id + ":" + day, bookingId: booking.id, memberId: member.id,
         to: member.email, subject: "Please sign your contract · " + booking.act + " · " + booking.date,
-        body: "Please review and sign your agreement by " + invite.offer.returnBy + ".\n\n" + links.contract(invite.id),
+        body: "Please review and sign your agreement by " + invite.offer.returnBy + ".\n\n" + links.contract(invite),
       });
     }
   }

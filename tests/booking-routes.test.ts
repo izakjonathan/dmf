@@ -79,6 +79,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         : id === bookingId
           ? bookingToken
           : hash(id),
+    bookingTokenMatches: (id: string, raw: string) => server.bookingToken(id) === raw,
     bookingContractToken: (id: string) => hash("sign:" + id),
     bookingSigningCredentials: (id: string) => ({
       hash: hash(hash("sign:" + id)),

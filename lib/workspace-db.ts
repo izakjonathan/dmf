@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Payment, Workspace } from "./model.ts";
-import { reportingCprTarget } from "./payment-reporting.ts";
+import { PaymentReportingError, reportingCprTarget } from "./payment-reporting.ts";
 import { workspaceDatabase } from "./workspace-db-http.ts";
 import { workspaceAuditChanges } from "./workspace-db-audit.ts";
 import {
@@ -9,7 +9,13 @@ import {
 } from "./workspace-db-codec.ts";
 
 export class WorkspaceDatabaseError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string) { super(message); }
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
 
 export function operationalDatabase() {
@@ -67,20 +73,32 @@ export function operationalDatabase() {
     return Object.fromEntries(payoutKeys.map(key => [key, String(value?.[key] ?? "")])) as PayoutDetails;
   }
 
-  async function stripPayouts(venue: string, state: Workspace): Promise<PayoutRow[]> {
+  async function stripPayouts(venue: string, state: Workspace, previous: Workspace): Promise<PayoutRow[]> {
     const members = (state.bookings ?? []).flatMap(booking => booking.members.map(member => ({ member, booking })));
     const profiles = new Map(state.musicians.map(person => [person.id, person]));
     const edited = (value?: Partial<PayoutDetails>) => payoutKeys.some(key => Boolean(value?.[key]));
+    const previousMembers = new Map((previous.bookings ?? []).flatMap(booking =>
+      booking.members.map(member => [member.id, member] as const)));
+    const previousProfiles = new Map(previous.musicians.map(person => [person.id, person]));
+    const targets = members.map(({ member, booking }) => {
+      const before = previousMembers.get(member.id);
+      const oldProfile = before && profiles.get(before.musicianId);
+      const prior = member.sensitiveRef ?? profiles.get(member.musicianId)?.sensitiveRef;
+      const previousOwner = before && oldProfile?.mergedInto === member.musicianId && before.musicianId !== member.musicianId &&
+        (prior === before.sensitiveRef || prior === previousProfiles.get(before.musicianId)?.sensitiveRef)
+        ? before.musicianId : undefined;
+      return { member, booking, prior, previousOwner };
+    });
     const priorRefs = [
       ...state.musicians.filter(edited).map(person => person.sensitiveRef),
-      ...members.filter(({ member }) => edited(member.payout)).map(({ member }) =>
-        member.sensitiveRef ?? profiles.get(member.musicianId)?.sensitiveRef),
+      ...targets.filter(({ member, previousOwner }) => previousOwner || edited(member.payout)).map(({ prior }) => prior),
     ].filter((ref): ref is string => Boolean(ref));
     const existing = await lookup(venue, priorRefs);
     const rows = new Map<string, PayoutRow>();
-    function save(value: Partial<PayoutDetails>, owner: string, prior: string | undefined, method: string | undefined) {
+    function save(value: Partial<PayoutDetails>, owner: string, prior: string | undefined, method: string | undefined, previousOwner?: string) {
       const current = prior ? existing.get(prior) : undefined;
-      if (prior && (!current || current.musicianId !== owner)) throw Error("Payout reference did not match its owner.");
+      if (prior && (!current || (current.musicianId !== owner && current.musicianId !== previousOwner)))
+        throw Error("Payout reference did not match its owner.");
       const details = detailsOf(value);
       if (details.registration || details.account || details.iban) {
         if (!details.iban && !(details.registration && details.account))
@@ -92,17 +110,17 @@ export function operationalDatabase() {
       }
       details.cpr ||= current?.details.cpr ?? "";
       if (method === "Mobilepay") details.mobilePayNumber ||= current?.details.mobilePayNumber ?? "";
-      if (current && payoutKeys.every(key => details[key] === current.details[key])) return prior;
+      if (current?.musicianId === owner && payoutKeys.every(key => details[key] === current.details[key])) return prior;
       const reference = createHmac("sha256", keys.payout).update(JSON.stringify([venue, owner, details])).digest("hex");
       rows.set(reference, { reference, musician_id: owner, envelope: sealRecord(details, keys.payout, payoutContext(venue, reference, owner)) });
       return reference;
     }
     // Process booking snapshots against the prior profile reference before updating profiles.
-    for (const { member, booking } of members) {
-      const profile = profiles.get(member.musicianId);
-      const prior = member.sensitiveRef ?? profile?.sensitiveRef;
-      member.sensitiveRef = member.payout && edited(member.payout)
-        ? save(member.payout, member.musicianId, prior, member.paymentType ?? booking.paymentType)
+    for (const { member, booking, prior, previousOwner } of targets) {
+      const oldDetails = previousOwner && prior ? existing.get(prior)?.details : undefined;
+      member.sensitiveRef = previousOwner || edited(member.payout)
+        ? save(edited(member.payout) ? member.payout! : oldDetails ?? {},
+          member.musicianId, prior, member.paymentType ?? booking.paymentType, previousOwner)
         : prior;
       if (member.payout) {
         for (const key of payoutKeys) delete (member.payout as Partial<PayoutDetails>)[key];
@@ -124,7 +142,7 @@ export function operationalDatabase() {
     if (previous.revision !== expected)
       throw new WorkspaceDatabaseError("The workspace changed while saving. Refresh and retry.", 409, "WORKSPACE_CONFLICT");
     const next = structuredClone(state);
-    const payouts = await stripPayouts(venue, next);
+    const payouts = await stripPayouts(venue, next, previous);
     const sealed = sealRecord(next, keys.workspace, stateContext(venue, next.revision));
     const events = workspaceAuditChanges(previous, next);
     const [row] = await query("SELECT stagebook_workspace.commit_state($1, $2, $3::jsonb, $4::jsonb, $5::jsonb)",
@@ -158,7 +176,8 @@ export function operationalDatabase() {
       const row = ref ? rows.get(ref) : undefined;
       if (ref && (!row || row.musicianId !== musicianId)) throw Error("Payout reference did not match its owner.");
       const raw = row?.details ?? detailsOf();
-      const values = payoutKeys.map(key => [key, reveal || !raw[key] ? raw[key] : "••••" + (raw[key].length > 4 ? raw[key].slice(-4) : "")]);
+      const values = payoutKeys.map(key => [key, reveal || !raw[key] ? raw[key]
+        : key === "cpr" ? "••••••••••" : "••••" + (raw[key].length > 4 ? raw[key].slice(-4) : "")]);
       return { id, ...Object.fromEntries(values) };
     });
     if (reveal) await audit("payout_reveal", "admin", booking ? booking.id : undefined, targets.map(target => target.musicianId));
@@ -166,15 +185,22 @@ export function operationalDatabase() {
   }
 
   async function reportingCprs(state: Workspace, venue: string, payments: readonly Payment[]) {
-    const targets = payments.map(payment => ({ payment, ref: reportingCprTarget(state, payment) }));
-    const rows = await lookup(venue, targets.flatMap(({ ref }) => ref ? [ref] : []));
+    const profileRefs = new Map(state.musicians.map(person => [person.id, person.sensitiveRef]));
+    const targets = payments.map(payment => ({
+      payment, ref: reportingCprTarget(state, payment), profileRef: profileRefs.get(payment.musicianId),
+    }));
+    const rows = await lookup(venue, targets.flatMap(({ ref, profileRef }) => [ref, profileRef].filter((value): value is string => Boolean(value))));
     const cprs = new Map<string, string>();
-    for (const { payment, ref } of targets) {
+    const normalized = (cpr: string) => cpr.replaceAll("-", "");
+    for (const { payment, ref, profileRef } of targets) {
       if (!ref) continue;
       const row = rows.get(ref);
-      if (!row) throw Error("The referenced payout record is unavailable.");
-      // An older booking snapshot can still reference a merged profile.
-      if (row.musicianId !== payment.musicianId) continue;
+      if (!row || row.musicianId !== payment.musicianId)
+        throw new PaymentReportingError("Verify the recipient CPR and enter it manually for this export.", 409);
+      const profile = profileRef && rows.get(profileRef);
+      if (profile && profile.musicianId === payment.musicianId && profile.details.cpr &&
+          normalized(profile.details.cpr) !== normalized(row.details.cpr || ""))
+        throw new PaymentReportingError("The booking and profile have different or missing CPR details. Verify the CPR and enter it manually for this export.", 409);
       if (row.details.cpr) cprs.set(payment.id, row.details.cpr);
     }
     return cprs;

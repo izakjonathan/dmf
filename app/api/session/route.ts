@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allowDatabaseLogin } from "@/lib/workspace-login-throttle";
 import {
   admin,
   closeSession,
@@ -47,6 +48,15 @@ export async function POST(req: Request) {
       await closeSession();
       return json({ ok: true });
     }
+    const database = process.env.STAGEBOOK_STORAGE === "postgres";
+    if (database) {
+      // The public setup route is only useful before the workspace is initialized.
+      if (data.action === "setup" && (await metadata()).initialized)
+        throw new RequestError("The administrator account is already set up.", 409);
+      const allowed = await allowDatabaseLogin(req.headers, data.action);
+      if (allowed === null) throw new RequestError("Sign-in is temporarily unavailable. Try again.", 503);
+      if (!allowed) throw new RequestError("Too many attempts. Try again in 15 minutes.", 429);
+    }
     if (!data.email || !data.password)
       throw new RequestError("Enter your email and password.");
     if (
@@ -74,8 +84,8 @@ export async function POST(req: Request) {
         req.headers.get("x-vercel-forwarded-for")?.split(",")[0] || "default",
       );
       if (
-        attempts.filter((item) => item.key === key).length >= 8 ||
-        attempts.length >= 100
+        !database && (attempts.filter((item) => item.key === key).length >= 8 ||
+        attempts.length >= 100)
       )
         throw new RequestError(
           "Too many attempts. Try again in 15 minutes.",
@@ -86,8 +96,10 @@ export async function POST(req: Request) {
         !verifyPassword(data.password, state.auth.passwordHash) ||
         data.email.toLowerCase() !== state.auth.email
       ) {
-        state.attempts = [...attempts, { key, at: Date.now() }];
-        await writeState(state);
+        if (!database) {
+          state.attempts = [...attempts, { key, at: Date.now() }];
+          await writeState(state);
+        }
         throw new RequestError("Email or password is incorrect.", 401);
       }
     }

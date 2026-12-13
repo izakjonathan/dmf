@@ -30,6 +30,7 @@ import {
   setMusicianDeleted,
   net,
   paymentRecords,
+  linkRefundToPayment,
   today,
   updateMusician,
   hasOtherPaymentPath,
@@ -238,6 +239,10 @@ const request = z.discriminatedUnion("action", [
     data: z.object({ id: z.string().uuid() }),
   }),
   z.object({
+    action: z.literal("linkRefund"),
+    data: z.object({ id: z.string().min(1).max(128), originalPaymentId: z.string().min(1).max(128) }),
+  }),
+  z.object({
     action: z.literal("void"),
     data: z.object({
       id: z.string(),
@@ -263,7 +268,7 @@ export async function POST(req: Request) {
       case "payment": {
         let payments;
         try {
-          payments = paymentRecords(state, input.data);
+          payments = paymentRecords(state, input.data, process.env.STAGEBOOK_STORAGE === "postgres");
         } catch (error) {
           if (error instanceof z.ZodError) throw error;
           throw new RequestError((error as Error).message);
@@ -405,11 +410,25 @@ export async function POST(req: Request) {
         invite.revoked = true;
         break;
       }
+      case "linkRefund": {
+        if (process.env.STAGEBOOK_STORAGE !== "postgres")
+          throw new RequestError("Refund linking is available in the database workspace.", 409);
+        const index = state.payments.findIndex(item => item.id === input.data.id);
+        if (index < 0) throw new RequestError("Refund not found.", 404);
+        try {
+          state.payments[index] = linkRefundToPayment(state.payments, state.payments[index], input.data.originalPaymentId);
+        } catch (issue) {
+          throw new RequestError((issue as Error).message, 409);
+        }
+        break;
+      }
       case "void": {
         const payment = state.payments.find(
           (item) => item.id === input.data.id && !item.voidReason,
         );
         if (!payment) throw new RequestError("Payment not found.", 404);
+        if (state.payments.some(item => item.kind === "Refund" && !item.voidReason && item.originalPaymentId === payment.id))
+          throw new RequestError("Reconcile the linked refunds before voiding this payment.", 409);
         if (reservedFiling(state, payment.id))
           throw new RequestError("This payment belongs to an eIndkomst batch. Reconcile the original filing before correcting the payment.", 409);
         const balance = state.payments
@@ -423,7 +442,7 @@ export async function POST(req: Request) {
             "Correct the related refund before voiding this payment.",
           );
         payment.voidReason = input.data.reason;
-        if (payment.bookingId) {
+        if (payment.kind === "Payment" && payment.bookingId) {
           const member = state.bookings
             ?.find((b) => b.id === payment.bookingId)
             ?.members.find((m) => m.paymentId === payment.id);

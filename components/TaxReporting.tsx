@@ -114,6 +114,8 @@ export default function TaxReporting({ payments, database, control }: {
           Excluded: {report.voided} voided, {report.tests} tagged test and {report.needsReview} invalid or duplicate records.
         </p>}
         {liveReporting && <PaymentReporting rows={allRows} scopedRows={report.rows}
+          refundedPaymentIds={new Set(payments.filter(row => row.kind === "Refund" && !row.voidReason && row.originalPaymentId)
+            .map(row => row.originalPaymentId!))}
           period={year + (month ? "-" + month : "")} venue={scopedVenue} limit={limit} />}
         {!liveReporting && report.rows.length > 0 && <ul className="honorarium-entries">
           {report.rows.slice(0, limit).map((row) => <li key={row.id}>

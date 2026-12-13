@@ -36,7 +36,7 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
     return { state: await db.write(data.state, data.expected) };
   if (action === "sensitiveView") return db.sensitiveView(data);
   if (action === "auditView") {
-    await db.audit("contract_read", data.viewer === "receipt" ? "receipt" : "admin", data.bookingId, [data.musicianId ?? null]);
+    await db.audit("contract_read", (data.viewer === "receipt" || data.viewer === "musician") ? "receipt" : "admin", data.bookingId, [data.musicianId ?? null]);
     return { ok: true };
   }
 
@@ -58,7 +58,9 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
     state.bookings ??= [];
     if (state.bookings.some(entry => entry.id === fields.requestId)) return { state };
     const booking: Booking = {
-      id: fields.requestId, date: fields.date, dueOn: nextPaymentDay(fields.date), act: fields.act, fee: fields.fee,
+      id: fields.requestId,
+      ...(process.env.STAGEBOOK_BOOKING_SIGNING_SECRET && { linkKeyVersion: 2 as const }),
+      date: fields.date, dueOn: nextPaymentDay(fields.date), act: fields.act, fee: fields.fee,
       contactName: fields.contactName, contactEmail: fields.contactEmail, contactPhone: fields.contactPhone,
       expectedMembers: 1, members: [], paymentType: "Bank transfer",
       version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true,

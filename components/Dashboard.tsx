@@ -779,6 +779,9 @@ export default function Dashboard({ control }: {
                   {history.length || !search.trim() ? (
                     <Payments
                       rows={history}
+                      refundLedger={snapshot.database ? data.payments : undefined}
+                      onLinkRefund={snapshot.database ? (id, originalPaymentId) => void mutate("linkRefund", { id, originalPaymentId }) : undefined}
+                      busy={busy}
                       onVoid={(payment) => setModal({ kind: "void", payment })}
                     />
                   ) : (
@@ -985,6 +988,7 @@ export default function Dashboard({ control }: {
             {modal.kind === "payment" && (
               <PaymentForm
                 workspace={data}
+                database={Boolean(snapshot.database)}
                 busy={busy}
                 save={(p) => void mutate("payment", p)}
               />
@@ -1108,9 +1112,15 @@ const paymentDate = new Intl.DateTimeFormat("en-DK", {
 function Payments({
   rows,
   onVoid,
+  refundLedger,
+  onLinkRefund,
+  busy,
 }: {
   rows: Payment[];
   onVoid?: (payment: Payment) => void;
+  refundLedger?: Payment[];
+  onLinkRefund?: (id: string, originalPaymentId: string) => void;
+  busy?: boolean;
 }) {
   if (!rows.length) return <p className="compact-empty">No payments recorded.</p>;
   if (onVoid) return (
@@ -1128,6 +1138,16 @@ function Payments({
             <div className="payment-record payment-history-record">
               {payment.band && <p><strong>Band:</strong> {payment.band}</p>}
               {payment.reference && <p><strong>Reference:</strong> {payment.reference}</p>}
+              {refundLedger && onLinkRefund && !payment.voidReason && payment.kind === "Refund" &&
+                (payment.originalPaymentId
+                  ? <p>Original payment linked</p>
+                  : <form onSubmit={event => {
+                      const data = fields(event);
+                      if (typeof data.originalPaymentId === "string") onLinkRefund(payment.id, data.originalPaymentId);
+                    }}>
+                      <RefundPaymentSelect payments={refundLedger} musicianId={payment.musicianId} asOf={payment.paidOn} />
+                      <button type="submit" className="secondary" disabled={busy}>Link refund</button>
+                    </form>)}
               {payment.voidReason ? <p><strong>Void reason:</strong> {payment.voidReason}</p>
                 : <button type="button" className="action-danger-quiet" onClick={() => onVoid(payment)}
                     aria-label={"Void payment for " + payment.name}>Void payment</button>}
@@ -1165,12 +1185,35 @@ function Payments({
   );
 }
 
+function RefundPaymentSelect({ payments, musicianId, asOf, selected, onChange }: {
+  payments: readonly Payment[];
+  musicianId: string;
+  asOf?: string;
+  selected?: string;
+  onChange?: (id: string) => void;
+}) {
+  const available = payments.filter(payment => payment.kind === "Payment" && !payment.voidReason &&
+    payment.musicianId === musicianId && (!asOf || payment.paidOn <= asOf))
+    .sort((a, b) => b.paidOn.localeCompare(a.paidOn));
+  return <Field label="Original payment">
+    <select name="originalPaymentId" required value={selected} defaultValue={selected === undefined ? "" : undefined}
+      onChange={onChange ? event => onChange(event.target.value) : undefined}>
+      <option value="">{available.length ? "Select a payment" : "No original payments available"}</option>
+      {available.map(payment => <option key={payment.id} value={payment.id}>
+        {payment.paidOn} · {payment.band || "Payment"} · {money(payment.amount)}
+      </option>)}
+    </select>
+  </Field>;
+}
+
 function PaymentForm({
   workspace,
+  database,
   busy,
   save,
 }: {
   workspace: ClientWorkspace;
+  database: boolean;
   busy: boolean;
   save: (p: object) => void;
 }) {
@@ -1192,9 +1235,12 @@ function PaymentForm({
   const [id] = useState(() => crypto.randomUUID());
   const [entryKind, setEntryKind] = useState("Payment");
   const [sendContract, setSendContract] = useState(true);
+  const [originalPaymentId, setOriginalPaymentId] = useState("");
   const group = selected.startsWith("band:")
     ? bands.get(selected.slice(5))
     : undefined;
+  const linkedRefund = database && !group && entryKind === "Refund";
+  const original = linkedRefund ? workspace.payments.find(p => p.id === originalPaymentId) : undefined;
   const amountInOre = Math.round(Number(amount) * 100);
   const withContract =
     sendContract && (Boolean(group) || entryKind === "Payment");
@@ -1240,6 +1286,7 @@ function PaymentForm({
               onChange={(event) => {
                 const next = event.target.value;
                 setSelected(next);
+                setOriginalPaymentId("");
                 setBand(
                   workspace.musicians.find(({ id }) => id === next)?.band || "",
                 );
@@ -1263,6 +1310,8 @@ function PaymentForm({
               )}
             </select>
           </Field>
+          {linkedRefund && <RefundPaymentSelect payments={workspace.payments} musicianId={selected}
+            selected={originalPaymentId} onChange={setOriginalPaymentId} />}
           <div className="grid">
             <Field label={group ? "Amount per member (DKK)" : "Amount (DKK)"}>
               <input
@@ -1295,7 +1344,8 @@ function PaymentForm({
               <Field label="Band">
                 <input
                   name="band"
-                  value={band}
+                  value={original?.band ?? band}
+                  readOnly={linkedRefund}
                   onChange={(event) => setBand(event.target.value)}
                 />
               </Field>
@@ -1305,7 +1355,8 @@ function PaymentForm({
                 name="performedOn"
                 type="date"
                 required
-                value={date}
+                value={original?.performedOn ?? date}
+                readOnly={linkedRefund}
                 onChange={(event) => {
                   const next = event.target.value;
                   if (amountInOre === tariff(date))
@@ -1336,7 +1387,7 @@ function PaymentForm({
           <Field label="Notes (optional)">
             <textarea name="notes" rows={2} />
           </Field>
-          {tariff(date) > 0 && (
+          {entryKind === "Payment" && tariff(date) > 0 && (
             <p className="fine">
               DMF reference · {money(tariff(date))} per musician
             </p>
@@ -1369,7 +1420,7 @@ function PaymentForm({
               <PaymentContractFields />
             </>
           )}
-          <button disabled={busy}>
+          <button disabled={busy || (linkedRefund && !original)}>
             {busy
               ? "Saving…"
               : withContract

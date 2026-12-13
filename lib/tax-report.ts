@@ -14,6 +14,7 @@ export type HonorariumPayment = {
   voidReason?: string;
   bookingId?: string;
   paymentType?: string;
+  originalPaymentId?: string;
 };
 type Period = { year: string; month?: string; venue?: string };
 
@@ -36,8 +37,8 @@ export function buildHonorariumReport(payments: readonly HonorariumPayment[], pe
     const benchmark = payment.bookingId && payment.kind === "Payment" && isIsoDate(payment.performedOn)
       ? tariff(payment.performedOn) || null : null;
     // Explicit projection: no notes, emails, bank details, CPR or delivery links.
-    const { id, musicianId, name, band, venue, paidOn, performedOn, kind, amount, paymentType } = payment;
-    return [{ id, musicianId, name, band, venue, paidOn, performedOn, kind, amount, paymentType, benchmark }];
+    const { id, musicianId, name, band, venue, paidOn, performedOn, kind, amount, paymentType, originalPaymentId } = payment;
+    return [{ id, musicianId, name, band, venue, paidOn, performedOn, kind, amount, paymentType, benchmark, originalPaymentId }];
   }).sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const months = new Map<string, { month: string; count: number; paid: number; refunds: number }>();
   for (const row of rows) {
@@ -71,7 +72,7 @@ export function honorariumReviewCsv(report: ReturnType<typeof buildHonorariumRep
       row.id, row.venue, row.name, row.musicianId, row.band, row.performedOn, row.paidOn,
       row.paidOn.slice(0, 7), row.kind, row.kind === "Refund" ? kroner(-row.amount) : kroner(row.amount),
       row.paymentType || "", row.benchmark === null ? "" : kroner(row.benchmark),
-      row.kind === "Refund" ? "Reconcile separately against the original filing" : "Check payer, recipient, tax treatment and prior filings",
+      row.kind === "Refund" ? (row.originalPaymentId ? "Reconcile original payment " + row.originalPaymentId : "Reconcile separately against the original filing") : "Check payer, recipient, tax treatment and prior filings",
     ].map((v, index) => csvCell(v, index !== 9)).join(";")),
   ].join("\r\n") + "\r\n";
 }

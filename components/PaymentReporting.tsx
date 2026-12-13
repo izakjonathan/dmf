@@ -143,8 +143,8 @@ function FileForm({ ready, batch, busy, onSubmit, onClose }: {
   </form>;
 }
 
-export default function PaymentReporting({ rows, scopedRows, period, venue, limit }: {
-  rows: Row[]; scopedRows: Row[]; period: string; venue: string; limit: number;
+export default function PaymentReporting({ rows, scopedRows, period, venue, limit, refundedPaymentIds }: {
+  rows: Row[]; scopedRows: Row[]; period: string; venue: string; limit: number; refundedPaymentIds: ReadonlySet<string>;
 }) {
   const [view, setView] = useState<ReportingView>();
   const [editing, setEditing] = useState("");
@@ -175,7 +175,7 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
   const sources = new Map(rows.map(row => [row.id, row]));
   const ready = scopedRows.flatMap(row => {
     const review = view?.reviews[row.id];
-    return row.kind === "Payment" && review?.treatment === "b-income" && !active.has(row.id) ? [{ row, review }] : [];
+    return row.kind === "Payment" && review?.treatment === "b-income" && !active.has(row.id) && !refundedPaymentIds.has(row.id) ? [{ row, review }] : [];
   });
   const selectedBatch = task && "batchId" in task ? batches.find(batch => batch.id === task.batchId) : undefined;
 
@@ -282,7 +282,9 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
           <div><span>Paid {row.paidOn}</span><span>Performed {row.performedOn || "Date missing"}</span></div>
           <div>
             <strong>{row.kind === "Refund" ? "Refund " + money(row.amount) : money(row.amount)}</strong>
-            <span>{row.kind === "Refund" ? "Reconcile against the original filing" : view ? reviewStatus(review, batch) : "Loading reporting status"}</span>
+            <span>{row.kind === "Refund" ? (row.originalPaymentId ? "Reconcile against the original filing" : "Original payment needs linking")
+              : view ? reviewStatus(review, batch) : "Loading reporting status"}</span>
+            {refundedPaymentIds.has(row.id) && <span>Linked refund · reconcile separately in TastSelv</span>}
             {row.kind === "Payment" && view && !batch && <button className="action-quiet payment-reporting-edit" type="button"
               disabled={busy} onClick={() => setEditing(editing === row.id ? "" : row.id)}>{review?.treatment === "filed-elsewhere" ? "Edit receipt" : review ? "Edit review" : "Review payment"}</button>}
           </div>

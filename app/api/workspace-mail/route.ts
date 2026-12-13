@@ -1,6 +1,7 @@
+import { cleanExpiredLoginAttempts } from "@/lib/workspace-login-throttle";
 import { dispatchDatabaseMail, queueDatabaseReminders } from "@/lib/workspace-db-mail";
 import { icloudMailConfig, sendIcloudMail, verifyIcloudMail } from "@/lib/workspace-icloud-mail";
-import { appOrigin, bookingContractToken, bookingToken, equals, fail, json } from "@/lib/server";
+import { appOrigin, bookingToken, equals, fail, json, paymentSigningPath } from "@/lib/server";
 
 export const maxDuration = 60;
 
@@ -20,9 +21,11 @@ export async function GET(req: Request) {
   try {
     await queueDatabaseReminders({
       booking: id => appOrigin() + "/b/" + bookingToken(id),
-      contract: id => appOrigin() + "/register/" + bookingContractToken(id),
+      contract: invite => appOrigin() + paymentSigningPath(invite),
     });
-    return json((await dispatchDatabaseMail()).delivery);
+    const result = await dispatchDatabaseMail(undefined, { maxSteps: 24, maxMs: 35_000 });
+    await cleanExpiredLoginAttempts().catch(() => undefined);
+    return json({ ...result.delivery, morePending: result.morePending });
   } catch (error) {
     return fail(error);
   }

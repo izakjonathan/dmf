@@ -96,6 +96,8 @@ export function filingSelection(state: Workspace, paymentIds: string[], today: s
   const reviews = state.paymentReporting?.reviews;
   const entries = paymentIds.map(id => {
     const payment = eligiblePayment(state, id, today);
+    if (!existing && state.payments.some(refund => refund.kind === "Refund" && !refund.voidReason && refund.originalPaymentId === id))
+      throw new PaymentReportingError("A selected payment has a linked refund. Reconcile it separately in TastSelv before filing.", 409);
     const review = reviews?.[id];
     const reserved = reservedFiling(state, id);
     if (!review || review.treatment !== "b-income" || (reserved && reserved.id !== existing?.id))
