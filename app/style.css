@@ -108,25 +108,6 @@ button:disabled {
   text-decoration: underline;
 }
 
-.text-action {
-  gap: 14px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 400;
-  text-align: left;
-}
-
-.text-action::after {
-  content: "";
-  flex: 0 0 29px;
-  height: 18px;
-  background: currentColor;
-  mask: url("/action-arrow.svg") center / contain no-repeat;
-}
-
 @media (hover: hover) {
   button:not(:disabled):hover,
   .button:hover {
@@ -164,7 +145,6 @@ button:disabled {
 }
 
 .eyebrow,
-.stat span,
 label,
 th {
   color: var(--muted);
@@ -197,36 +177,10 @@ th {
   margin-top: 24px;
 }
 
-.stats,
 .grid,
 .filters {
   display: grid;
   gap: 12px;
-}
-
-.stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 9px 8px 10px;
-  border: 0;
-  border-inline-start: 1px solid var(--rule);
-}
-
-.stat strong {
-  margin-top: auto;
-  font-size: clamp(1rem, 4.8vw, 1.5rem);
-  font-weight: 680;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
-  line-height: 1;
-  overflow-wrap: anywhere;
 }
 
 .section-title {
@@ -450,22 +404,6 @@ label small {
   color: var(--sb-danger, #ffc5b2);
 }
 
-.contracts-footer {
-  margin-top: 28px;
-}
-
-.sheet-update {
-  min-height: 44px;
-  padding-inline: 10px;
-  border-color: transparent;
-  font-size: 0.75rem;
-  opacity: 0.65;
-}
-
-.sheet-update:not(:disabled):is(:hover, :focus-visible) {
-  opacity: 1;
-}
-
 .guide > p {
   margin-bottom: 14px;
 }
@@ -482,10 +420,6 @@ label small {
   background: var(--ink);
   color: var(--background);
   z-index: 3;
-}
-
-.clipboard-fallback {
-  margin: 4px 6px 6px;
 }
 
 .dialog {
@@ -777,15 +711,11 @@ input[type="time"]::-webkit-date-and-time-value {
   }
 }
 
-.booking-toolbar,
-.booking-filters {
+.booking-toolbar {
   margin: 0 0 20px;
 }
 .booking-toolbar {
   flex-wrap: wrap;
-}
-.booking-date {
-  margin: 24px 0 16px;
 }
 .booking-schedule {
   display: flex;
@@ -815,14 +745,6 @@ input[type="time"]::-webkit-date-and-time-value {
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
-.booking-filters {
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.booking-filters button {
-  font-size: 0.75rem;
-  min-height: 36px;
-}
 .payment-confirm {
   border-top: 2px solid var(--ink);
 }
@@ -839,75 +761,6 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 
 /* Bookings: a compact running order for the employee on shift. */
-.booking-day-acts {
-  display: grid;
-  gap: 3px;
-  margin-top: 8px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.booking-day-arrow {
-  align-self: start;
-  color: var(--muted);
-}
-.night-employee {
-  max-width: 360px;
-  margin: 0 0 24px;
-}
-.night-employee .fine {
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: 400;
-}
-.night-members-label {
-  margin-bottom: 5px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.night-members {
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 3px;
-}
-.night-set-info {
-  color: var(--ink);
-  margin-bottom: 12px;
-}
-.night-set-info span {
-  display: block;
-  margin-top: 3px;
-}
-.night-registration {
-  margin: 14px 0;
-  font-size: 0.8125rem;
-}
-.night-registration.missing {
-  color: var(--ink);
-  font-weight: 600;
-}
-.night-confirm {
-  margin-bottom: 6px;
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 0.875rem;
-}
-.night-contract {
-  margin: 16px 0;
-}
-.night-contract > summary {
-  font-weight: 600;
-  color: var(--ink);
-}
-.night-contract > .booking-form {
-  margin-top: 0;
-  padding-top: 4px;
-  border-top: 0;
-}
-.night-contract-status {
-  margin: 16px 0;
-}
 
 /* Date and act cards retain the useful summary when closed. */
 .booking-toolbar {
@@ -921,88 +774,15 @@ input[type="time"]::-webkit-date-and-time-value {
   letter-spacing: normal;
   text-transform: none;
 }
-.booking-day-list {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.booking-day-list > li,
 .booking-day-card {
   border: 1px solid var(--rule);
   border-radius: 18px;
   background: color-mix(in srgb, var(--background) 97%, var(--ink));
   overflow: clip;
 }
-.booking-day-summary {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 19px 20px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  font-weight: 400;
-}
-.booking-day-summary:hover {
-  background: var(--surface);
-}
-.booking-day-summary strong {
-  font-size: 1.0625rem;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-}
-.booking-day-caption,
-.act-card-summary small {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.4;
-}
-.booking-day-meta,
-.act-card-meta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex: none;
-  color: var(--muted);
-}
-.booking-day-meta small {
-  font-size: 0.75rem;
-}
-.card-chevron {
-  display: inline-block;
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin: 5px 3px 0;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 160ms ease;
-}
-[aria-expanded="true"] > .card-chevron,
-.booking-act-card[open] > summary .card-chevron {
-  transform: rotate(225deg);
-}
 .booking-day-body {
   border-top: 1px solid var(--rule);
   padding: 14px;
-}
-.booking-day-body .night-employee {
-  margin: 4px 4px 18px;
-}
-.night-view {
-  display: grid;
-  gap: 12px;
 }
 .booking-act-card {
   margin: 0 0 12px;
@@ -1011,58 +791,7 @@ input[type="time"]::-webkit-date-and-time-value {
   background: var(--background);
   overflow: clip;
 }
-.night-view > .booking-act-card {
-  margin: 0;
-}
-.act-card-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 17px 16px;
-  cursor: pointer;
-  list-style: none;
-}
-.act-card-summary::-webkit-details-marker {
-  display: none;
-}
-.act-card-summary strong {
-  font-size: 1rem;
-  font-weight: 620;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-.act-card-meta time {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-.act-card-body {
-  border-top: 1px solid var(--rule);
-  padding: 16px;
-}
-.act-card-body > .fine:last-child {
-  margin-bottom: 0;
-}
-.night-members {
-  font-size: 0.875rem;
-}
-.night-contract summary {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-.booking-day-acts {
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
 @media (max-width: 380px) {
-  .act-card-summary {
-    gap: 10px;
-    padding: 15px 12px;
-  }
-  .act-card-meta {
-    gap: 7px;
-  }
   .booking-day-body {
     padding: 10px;
   }
@@ -1073,50 +802,6 @@ input[type="time"]::-webkit-date-and-time-value {
   list-style: none;
   padding: 0;
   margin: 16px 0;
-}
-.booking-member-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.booking-member-row:last-child {
-  border-bottom: 0;
-}
-.booking-member-identity,
-.booking-member-status {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.booking-member-identity strong {
-  display: block;
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.booking-member-identity small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-.booking-member-status {
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-.booking-member-status .link {
-  display: block;
-  padding-inline: 0;
-  margin-top: 4px;
-  text-align: left;
-}
-@media (min-width: 700px) {
-  .booking-member-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 20px;
-  }
 }
 
 .booking-progress {
@@ -1141,12 +826,6 @@ input[type="time"]::-webkit-date-and-time-value {
 .booking-checklist strong {
   text-align: end;
 }
-.night-shift {
-  padding-block: 2rem 4rem;
-}
-.night-shift .booking-act-card {
-  margin-block: .75rem;
-}
 .payment-booking h3 {
   margin-block: 0 .25rem;
 }
@@ -1166,15 +845,6 @@ input[type="time"]::-webkit-date-and-time-value {
 .bookings-screen {
   --booking-card: var(--paper);
   --booking-edge: color-mix(in srgb, var(--ink) 12%, var(--background));
-}
-
-.booking-actions {
-  position: relative;
-  margin-bottom: 12px;
-}
-
-.booking-actions[hidden] {
-  display: none;
 }
 
 .booking-create > summary {
@@ -1298,50 +968,11 @@ input[type="time"]::-webkit-date-and-time-value {
   font-size: 0.8125rem;
 }
 
-.bookings-screen .booking-day-list > li {
-  background: var(--booking-card);
-  border-color: var(--booking-edge);
-  border-radius: 14px;
-}
-
-.bookings-screen .booking-day-list .booking-day-summary {
-  padding: 14px 16px;
-  align-items: center;
-}
-
-.bookings-screen .booking-day-acts {
-  color: var(--muted);
-}
-
 .bookings-screen .booking-day-card {
   overflow: visible;
   border: 0;
   border-radius: 0;
   background: none;
-}
-
-.booking-date-heading {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding-bottom: 12px;
-}
-
-.booking-date-heading h2 {
-  margin: 0 0 3px;
-  font-size: 1.4375rem;
-}
-
-.booking-date-heading p {
-  font-size: 0.8125rem;
-}
-
-.booking-date-back {
-  margin-left: -2px;
-  padding-inline: 2px 8px;
-  border: 0;
-  font-size: 0.8125rem;
 }
 
 .bookings-screen .booking-day-body {
@@ -1351,46 +982,11 @@ input[type="time"]::-webkit-date-and-time-value {
   border: 0;
 }
 
-.booking-staff-access {
-  padding: 0 14px;
-  border: 1px solid var(--booking-edge);
-  border-radius: 12px;
-  background: var(--booking-card);
-}
-
-.booking-staff-access > summary {
-  padding-block: 12px;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
 .bookings-screen .booking-act-card {
   margin: 0;
   border-color: var(--booking-edge);
   border-radius: 16px;
   background: var(--booking-card);
-}
-
-.booking-act-overview {
-  display: grid;
-  gap: 13px;
-  padding: 16px;
-}
-
-.booking-act-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.booking-act-heading h3 {
-  margin: 0;
-  font-size: clamp(1.1875rem, 4.8vw, 1.5rem);
-  letter-spacing: -0.035em;
-  line-height: 1.17;
-  overflow-wrap: anywhere;
 }
 
 .booking-status {
@@ -1410,111 +1006,12 @@ input[type="time"]::-webkit-date-and-time-value {
   color: var(--success);
 }
 
-.booking-act-facts {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-}
-
-.booking-act-facts > div {
-  min-width: 0;
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-
-.booking-act-facts dt {
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.booking-act-facts dd {
-  margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 620;
-  font-variant-numeric: tabular-nums;
-}
-
-.booking-act-facts dd small {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 450;
-}
-
-.booking-handoff {
-  border-block-start: 1px solid var(--booking-edge);
-  padding-block-start: 10px;
-}
-.booking-handoff .fine {
-  margin-block: 4px 8px;
-  overflow-wrap: anywhere;
-}
-.booking-handoff-action {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
-.booking-handoff button {
-  min-height: 44px;
-}
-
-.booking-act-next {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-
-.booking-act-next:empty {
-  display: none;
-}
-
-.booking-act-next > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--background);
-  text-decoration: none;
-}
-
-.booking-act-next > button,
-.booking-confirm-form > button {
-  border-radius: 10px;
-}
-
-.booking-confirm-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  width: 100%;
-}
-
-.booking-confirm-form > label {
-  flex: 1 1 128px;
-  margin: 0;
-}
-
-.booking-confirm-form > label input {
-  min-height: 44px;
-}
-
 .bookings-screen .booking-details > summary {
   min-height: 44px;
   padding: 10px 16px;
   border-top: 1px solid var(--booking-edge);
   font-size: 0.8125rem;
   font-weight: 600;
-}
-
-.booking-details[open] > summary .card-chevron {
-  transform: rotate(225deg);
 }
 
 .bookings-screen .error {
@@ -1539,10 +1036,6 @@ input[type="time"]::-webkit-date-and-time-value {
 .workflow-hint > p {
   margin: .2rem 0 0;
   font-size: 0.875rem;
-}
-
-.booking-act-next .workflow-hint {
-  margin-block-end: 0;
 }
 
 .workflow-copy-result {
@@ -1572,68 +1065,10 @@ input[type="time"]::-webkit-date-and-time-value {
   align-items: center;
   gap: 4px 12px;
 }
-.night-job-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-.night-job-head h2 {
-  margin: 0;
-  font: 650 1rem/1.2 var(--sans);
-  overflow-wrap: anywhere;
-}
-.booking-confirm-step > summary {
-  border-radius: 8px;
-  padding: 5px 10px;
-  background: var(--ink);
-  color: var(--background);
-  text-decoration: none;
-}
-.booking-confirm-step > summary {
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  min-height: 44px;
-}
-.booking-confirm-step[open] > summary { margin-block-end: 8px; }
-.booking-confirm-step > .link { margin-block-start: 4px; }
-
-.night-shift .night-job-card { padding: 14px; }
-.night-job-schedule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin-block-start: 7px;
-  font-variant-numeric: tabular-nums;
-}
-.night-job-schedule > strong { font-size: 1.15rem; }
-.night-job-schedule small { margin-inline-start: 6px; font-size: 0.75rem; }
-.night-job-meta {
-  margin: 3px 0 0;
-  color: var(--muted);
-}
-.night-job-notes { margin-top: 6px; }
-.night-job-notes p { margin-block: 4px; }
-.night-job-actions { margin-top: 10px; }
-.night-job-actions > details { margin-top: 5px; }
-.night-job-actions summary,
-.night-job-notes > summary,
 .booking-optional-fields > summary {
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
-}
-.night-job-actions form { margin-top: 5px; }
-.booking-registration-venue { margin-block: 4px 0; }
-.booking-share-panel > h2 { margin-block-start: 0; }
-.booking-share-panel > .link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-inline-start: 10px;
 }
 .booking-manual-link { margin-block: 8px; }
 .booking-optional-fields {
@@ -1641,8 +1076,7 @@ input[type="time"]::-webkit-date-and-time-value {
   border-block-start: 1px solid var(--rule);
 }
 .booking-signature-fields { margin-block-start: 14px; }
-.booking-job-button,
-.night-job-actions button { min-height: 44px; }
+.booking-job-button { min-height: 44px; }
 
 @media (max-width: 600px) {
   .booking-job-form input:not([type="checkbox"]),
@@ -1651,9 +1085,7 @@ input[type="time"]::-webkit-date-and-time-value {
   .booking-manual-link input {
     font-size: 1rem;
   }
-  .booking-job-button,
-  .night-job-actions button { width: 100%; }
-  .booking-share-panel > .link { margin-inline-start: 0; }
+  .booking-job-button { width: 100%; }
 }
 
 .booking-registration .registration-intro h1,

@@ -7,18 +7,12 @@
   .workspace-shell .main:has(.payment-desk) {
     width: min(100%, calc(1120px + 2 * var(--running-gutter)));
   }
-  .bento-masthead { margin-block-end: clamp(14px, 3vw, 30px); }
-  .workspace-shell :is(.desk-heading, .calendar-page .desk-heading),
-  .sign-in .auth-title,
-  .registration .registration-intro h1,
-  .night-shift > header h1 {
+  .workspace-shell :is(.desk-heading, .calendar-page .desk-heading), .sign-in .auth-title, .registration .registration-intro h1 {
     font: 400 clamp(2.375rem, 9.5vw, 4.25rem)/1.03 var(--show-display);
     letter-spacing: -.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
   }
-  .workspace-shell .desk-page-heading { margin-block-end: clamp(16px, 3vw, 26px); }
-  .workspace-shell .desk-page-description { margin-block-start: 9px; color: var(--muted); }
 
   /* Same five stops, same selected state and hit areas on every workspace screen. */
   .workspace-shell .workspace-dock {
@@ -119,12 +113,8 @@
   .workspace-shell .payment-groups .payment-booking-summary[aria-current="true"] {
     background: var(--surface); box-shadow: inset 3px 0 var(--accent);
   }
-  .workspace-shell .payment-desk > .desk-detail {
-    border: 0; background: transparent; padding: 0;
-  }
   .workspace-shell .payment-record { padding: 0; }
-  .payout-masthead, .contract-review-heading { padding: var(--tile-pad); margin-block-end: 10px; }
-  .workspace-shell .payout-masthead .press-label { color: inherit; margin: 0 0 6px; }
+  .contract-review-heading { padding: var(--tile-pad); margin-block-end: 10px; }
   .workspace-shell .payment-desk :is(.payment-person, .payment-confirm, .desk-placeholder, .payment-missing) {
     background: var(--paper); color: var(--card-ink);
     border-radius: 16px;
@@ -143,8 +133,6 @@
   }
   .workspace-shell :is(.musician-edit, .musician-name) { min-width: 0; }
   .workspace-shell .musician-edit { text-align: end; }
-  .workspace-shell .stats { gap: var(--tile-gap); margin-bottom: var(--tile-gap); }
-  .workspace-shell .stats .stat[data-featured],
   .workspace-shell .honorarium-totals > div:first-child {
     background: var(--running-stock); color: var(--running-print);
   }
@@ -154,13 +142,11 @@
     font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display); text-transform: uppercase; letter-spacing: -.01em;
   }
   .workspace-shell .contracts-screen { display: grid; gap: var(--tile-gap); min-width: 0; }
-  .workspace-shell .contracts-section, .workspace-shell .contract-review, .workspace-shell .report-rows {
+  .workspace-shell .contract-review, .workspace-shell .report-rows {
     padding: var(--tile-pad); background: var(--paper); color: var(--card-ink); border-radius: var(--tile-radius);
     min-width: 0; overflow-wrap: anywhere;
   }
   .workspace-shell .contract-review-heading p { color: inherit; }
-  .workspace-shell .contracts-section .invite-row { padding-block: 9px; }
-  .workspace-shell .contracts-section .booking-queue-note { overflow-wrap: anywhere; }
   .report-tools { display: flex; flex-wrap: wrap; gap: 8px 13px; align-items: end; }
   .report-tools .filters { flex: 1 1 460px; margin: 0; }
   .report-tools .filters > label { min-width: 0; }
@@ -180,11 +166,6 @@
   }
 
   /* Private links use the same poster and form cards, not the venue dock. */
-  .sign-in .bento-poster-main {
-    font: 400 clamp(2rem, 6vw, 4.5rem)/1.02 var(--show-display);
-    text-transform: uppercase; letter-spacing: -.02em;
-  }
-  .sign-in .bento-poster-cell { font: 650 clamp(0.9375rem, 2vw, 1.25rem)/1.2 var(--sans); letter-spacing: 0; }
   .registration .registration-intro {
     width: min(calc(100% - 2 * var(--public-gutter)), 880px);
     margin: max(12px, var(--stage-safe-top)) auto 0;
@@ -192,20 +173,10 @@
   }
   .registration .registration-intro .gate-inner { width: 100%; padding-inline: var(--tile-pad); }
   .registration .registration-content { width: min(100%, 880px); }
-  .registration .registration-content .panel,
-  .night-shift .night-job-card { color: var(--card-ink); }
+  .registration .registration-content .panel { color: var(--card-ink); }
   .registration .registration-intro :is(a, button):focus-visible { outline-color: var(--poster-type); }
-  .night-shift > header { color: var(--poster-type); }
-  .night-shift > header :is(h1, .brand, .press-label, p, a) { color: inherit; }
-  .night-shift .night-job-card h2,
   .registration .registration-content :is(h2, h3) { font-family: var(--show-display); font-weight: 400; }
-  .night-shift .night-job-card h2 { font-size: clamp(1.4375rem, 6vw, 2rem); text-transform: uppercase; overflow-wrap: anywhere; }
-  .night-shift .night-job-card { padding: var(--tile-pad); }
-  .night-shift .night-job-card + .night-job-card { margin-block-start: 9px; }
   @media (max-width: 520px) {
-    .workspace-shell .payment-desk-command { grid-template-columns: minmax(0, 1fr) max-content; }
-    .workspace-shell .payment-desk-command .desk-heading-tabs { grid-column: 2; justify-self: end; }
-    .workspace-shell .payment-desk-command .desk-heading-tabs > button { padding-inline: 10px; font-size: 0.75rem; }
     .honorarium-filters label { flex: 1 1 106px; }
     .workspace-shell .honorarium-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .workspace-shell .honorarium-totals > div:first-child { grid-column: 1 / -1; }
@@ -220,8 +191,6 @@
 @media screen {
   .workspace-shell .workspace-dialog-heading h2 { padding: 0; }
   .workspace-shell .studio-form .studio-heading { margin-bottom: 12px; }
-  .workspace-shell .desk-page-heading .desk-heading-tabs { gap: 2px; }
-  .workspace-shell .desk-heading-tabs > button[aria-pressed="true"]::after { content: none; }
 }
 @media screen {
   .workspace-shell .payment-desk .payment-summary {
@@ -231,13 +200,6 @@
     justify-self: stretch; justify-items: start; width: 100%; margin: 0;
   }
   .workspace-shell .payment-desk .payment-ready-filter strong { font-size: clamp(1.8125rem, 8vw, 2.75rem); }
-  @media (max-width: 520px) {
-    .workspace-shell .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .workspace-shell .stats .stat[data-featured] { grid-column: 1 / -1; }
-  }
-  @media (max-width: 759px) {
-    .sign-in .press-artwork { display: none; }
-  }
 }
 @media screen {
   .report-tools {
@@ -378,12 +340,11 @@
   .contract-link-fallback { display: block; margin-top: 9px; }
   .workspace-shell .contract-review { margin-top: 0; }
   .workspace-shell .contract-review > h2 { font-size: clamp(1.25rem, 5vw, 1.75rem); }
-  .sign-in .auth-title, .registration .registration-intro h1, .night-shift > header h1 {
+  .sign-in .auth-title, .registration .registration-intro h1 {
     font-size: clamp(1.6875rem, 7vw, 2.5rem);
   }
   .registration-intro .gate-inner header { margin-block-end: 8px; }
   .registration-intro .brand { min-height: 34px; }
-  .night-shift .night-brand { margin-block-end: 10px; }
   @media (min-width: 760px) {
     .contract-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
@@ -414,12 +375,12 @@
     padding-top: max(clamp(20px, 8vh, 60px), calc(var(--stage-safe-top) + 10px));
   }
   .compact-sign-in > .gate-inner { height: auto; }
-  .compact-sign-in .brand, .night-shift .night-brand .brand {
+  .compact-sign-in .brand {
     min-height: 36px;
     margin-bottom: 4px;
     font-size: 0.9375rem;
   }
-  .compact-sign-in .brand .stage-mark, .night-shift .night-brand .stage-mark { width: 18px; height: 18px; }
+  .compact-sign-in .brand .stage-mark { width: 18px; height: 18px; }
 }
 
 /* Payments uses the same compact disclosure stack as Calendar and Bookings. */
@@ -550,8 +511,6 @@
     color: var(--card-ink);
     padding: clamp(19px, 5vw, 32px);
   }
-  .night-shift > header { border: 0; }
-  .night-shift > header a:focus-visible { outline-color: var(--poster-type); }
   .workspace-shell .payment-desk .payment-groups .payment-record {
     border-radius: var(--tile-radius);
     background: transparent;

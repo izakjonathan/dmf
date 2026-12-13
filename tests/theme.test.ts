@@ -36,7 +36,7 @@ test("show palette uses black canvas, charcoal cards and readable green actions"
     assert.equal(colorFor({}, "poster", scope), "#d6fd3e");
     for (const [ink, background] of [
       ["canvas-text", "canvas"], ["text", "panel"], ["muted", "panel"],
-      ["accent", "selected"], ["action-text", "accent"], ["poster-art", "poster"],
+      ["accent", "selected"], ["action-text", "accent"],
       ["detail-text", "detail"], ["danger", "error-panel"], ["success", "success-panel"],
     ] as const) {
       assert.ok(contrast(colorFor({}, ink, scope), colorFor({}, background, scope)) >= 4.5);

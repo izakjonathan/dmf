@@ -115,7 +115,6 @@
 
     background: var(--show-dark); color: var(--ink); border-color: var(--rule); color-scheme: dark;
   }
-  .workspace-shell .bookings-screen .desk-detail { border: 0; background: transparent; color: var(--show-dark-ink); }
   .workspace-shell .bookings-screen .booking-act-card.performance-record {
     background: transparent; border: 0;
   }
@@ -267,7 +266,6 @@
   .booking-tool-content .booking-form > summary { margin: 0; padding: 11px 0; min-height: 44px; }
   .booking-tool-content .booking-correction-form { border: 0; padding: 0; }
   .booking-correction-form > p:first-child { margin-block-start: 0; }
-  .booking-tool-content > .booking-handoff { border: 0; padding: 0; }
   .booking-tool-next { display: grid; gap: 10px; justify-items: start; }
   .booking-tool-dialog :is(.link, .action-quiet) { color: var(--show-lime); }
   .workspace-shell .booking-tool-dialog :is(input:not([type="checkbox"]), select, textarea) {

@@ -133,16 +133,6 @@ h2 {
   min-height: 100dvh;
   background: var(--background);
 }
-.workspace-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 60px;
-  gap: 12px;
-  padding-inline: var(--app-gutter);
-  border-bottom: 1px solid var(--rule);
-  background: var(--background);
-}
 .workspace-venue {
   min-width: 0;
   overflow: hidden;
@@ -228,29 +218,6 @@ h2 {
   z-index: 6;
   border-radius: var(--control-radius);
 }
-.app-masthead {
-  min-width: 0;
-  margin-bottom: clamp(17px, 2.8vw, 30px);
-}
-.press-heading h1,
-.booking-page-title {
-  color: var(--ink);
-  margin: 0;
-  font: 690 clamp(2.6875rem, 7.1vw, 5.75rem)/0.94 var(--display);
-  letter-spacing: -0.056em;
-}
-.app-masthead p {
-  margin-top: 10px;
-}
-.press-label,
-.press-artwork-index {
-  font: 550 0.75rem/1.4 var(--mono);
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-.app-masthead p {
-  font-size: 0.875rem;
-}
 .workspace-shell .content > .panel,
 .workspace-shell .payment-booking {
   padding-block: 14px;
@@ -261,9 +228,6 @@ h2 {
 .workspace-shell .content > .panel + .panel {
   margin-block-start: 14px;
 }
-.workspace-shell .stat {
-  border-color: var(--rule);
-}
 .workspace-shell .dialog {
   background: var(--paper);
   border-radius: var(--control-radius);
@@ -271,12 +235,6 @@ h2 {
 
 @media (min-width: 760px) {
   :root { --nav-inset: 0px; }
-  .workspace-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    min-height: 68px;
-  }
-  .workspace-header .brand { justify-self: start; }
   .workspace-venue { grid-column: 3; grid-row: 1; text-align: end; }
   .workspace-nav {
     position: static;
@@ -307,36 +265,6 @@ h2 {
   --booking-card: var(--paper);
   --booking-edge: var(--rule);
 }
-.booking-command-bar {
-  --booking-tools-width: 46px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px 4px;
-  border-bottom: 1px solid var(--rule);
-}
-.bookings-screen > .booking-page-title {
-  margin-bottom: 12px;
-}
-.booking-command-bar + .booking-toolbar {
-  margin-top: 12px;
-}
-.booking-command-bar .booking-actions {
-  margin: 0;
-  padding-inline-end: var(--booking-tools-width);
-  justify-self: end;
-  min-width: 0;
-}
-.booking-command-bar:has(.booking-create[open]) .booking-actions {
-  grid-column: 1 / -1;
-  justify-self: stretch;
-}
-.booking-command-bar .booking-create > summary {
-  max-width: none;
-  border-radius: var(--control-radius);
-  padding-inline: 8px;
-  white-space: nowrap;
-}
 .booking-create > summary > span {
   font-size: 1.0625rem;
 }
@@ -344,54 +272,10 @@ h2 {
   border-radius: var(--control-radius);
   border-color: var(--rule);
 }
-.booking-command-bar:has(.booking-create[open]) .booking-create > form {
-  margin-inline-end: calc(-1 * var(--booking-tools-width));
-}
-.booking-command-bar .booking-options-toggle,
-.booking-queue .booking-search-toggle {
-  width: 44px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-.booking-command-bar .booking-options-toggle:hover,
-.booking-queue .booking-search-toggle:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
 .booking-options {
   border-radius: var(--control-radius);
   border-color: var(--field-edge);
   box-shadow: none;
-}
-.booking-workbench-controls {
-  grid-column: 1 / -1;
-  width: fit-content;
-  margin: 0;
-  padding: 0;
-  gap: 18px;
-  background: transparent;
-}
-.booking-workbench-controls > button {
-  position: relative;
-  flex: none;
-  min-height: var(--control-height);
-  padding: 0 2px 3px;
-  border: 0;
-  border-radius: 0;
-  white-space: nowrap;
-}
-.booking-workbench-controls > button[aria-pressed="true"] {
-  background: transparent;
-  color: var(--ink);
-}
-.booking-workbench-controls > button[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--accent);
 }
 .booking-segments:not(.booking-workbench-controls) {
   width: fit-content;
@@ -408,134 +292,8 @@ h2 {
   max-width: 1050px;
   margin-block-start: 12px;
 }
-.booking-queue-head {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.booking-queue-head h2,
-.booking-queue-waiting > summary {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.booking-queue-head h2 > span,
-.booking-queue-waiting > summary > span:first-child {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.booking-queue-search {
-  margin-block: 0 10px;
-}
-.booking-queue-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.booking-queue-list > li + li {
-  border-top: 1px solid var(--rule);
-}
-.booking-queue-row {
-  display: grid;
-  grid-template-columns: clamp(48px, 8vw, 104px) minmax(0, 1fr) minmax(0, max-content);
-  align-items: center;
-  gap: 12px;
-  min-height: 72px;
-  padding: 11px 0;
-  color: var(--ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.booking-queue-row .booking-queue-title {
-  margin: 0 0 2px;
-  font: 675 clamp(1.125rem, 2.1vw, 1.5625rem) / 1.1 var(--display);
-  letter-spacing: -0.04em;
-}
-.booking-queue-date,
-.booking-queue-note {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  font-variant-numeric: tabular-nums;
-}
-.booking-queue-note {
-  margin-top: 4px;
-}
-.booking-queue-row[data-group="blockers"] .booking-queue-note {
-  color: var(--danger);
-}
-.booking-queue-action {
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: 5px;
-  max-width: clamp(128px, 38vw, 220px);
-  text-align: end;
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 560;
-  line-height: 1.35;
-}
-.booking-queue-action > svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-.booking-queue-row:hover .booking-queue-action > span {
-  text-decoration: underline;
-}
-.booking-queue-row:focus-visible {
-  outline-offset: -2px;
-}
 .booking-queue-empty {
   padding-block: 12px 17px;
-}
-.booking-queue-waiting {
-  border-top: 1px solid var(--rule);
-}
-.booking-queue-waiting > summary {
-  align-items: center;
-  min-height: 48px;
-  cursor: pointer;
-  list-style: none;
-}
-.booking-queue-waiting > summary::-webkit-details-marker {
-  display: none;
-}
-.booking-queue-waiting > summary > .card-chevron {
-  margin-inline-start: auto;
-  margin-block-start: 0;
-}
-.booking-queue-waiting[open] > summary > .card-chevron {
-  transform: rotate(225deg);
-}
-.booking-queue-waiting > ul {
-  border-top: 1px solid var(--rule);
-}
-@media (min-width: 900px) {
-  .booking-command-bar {
-    --booking-tools-width: 42px;
-  }
-  .booking-command-bar .booking-options-toggle {
-    width: 36px;
-  }
-  .booking-command-bar .booking-create > summary {
-    padding-inline: 12px;
-  }
-  .booking-queue-row {
-    padding-block: 14px;
-  }
-  .booking-queue-action {
-    font-size: 0.8125rem;
-  }
 }
 .booking-status,
 .booking-status[data-action] {
@@ -579,31 +337,6 @@ h2 {
   border-color: var(--rule);
   box-shadow: none;
 }
-.booking-act-facts > div {
-  padding: 5px 8px 5px 0;
-  border-radius: 0;
-  border-right: 1px solid var(--rule);
-  background: none;
-}
-.booking-act-facts > div:last-child {
-  border: 0;
-}
-.booking-details > .act-card-summary {
-  min-height: 44px;
-  color: var(--accent);
-}
-.booking-details[open] > summary .card-chevron {
-  transform: rotate(225deg);
-}
-.booking-confirm-step > summary {
-  min-height: var(--control-height);
-  border-radius: var(--control-radius);
-  padding-inline: 10px;
-}
-.booking-act-next > a {
-  min-height: var(--control-height);
-  border-radius: var(--control-radius);
-}
 .workflow-hint {
   border-left: 2px solid var(--accent);
   border-radius: 0;
@@ -630,19 +363,11 @@ h2 {
   align-content: start;
   padding: 0;
 }
-.sign-in-masthead {
-  display: flex;
-  align-items: center;
-  min-height: 60px;
-  padding-inline: var(--app-gutter);
-  border-bottom: 1px solid var(--ink);
-}
 .sign-in .gate-inner {
   width: min(100%, 530px);
   justify-self: center;
   padding: clamp(26px, 5vw, 65px) var(--app-gutter) 40px;
 }
-.sign-in .press-label { color: var(--accent); margin-bottom: 10px; }
 .sign-in .auth-title {
   margin-bottom: 10px;
   font: 690 clamp(3rem, 7vw, 5.375rem)/.93 var(--display);
@@ -651,36 +376,11 @@ h2 {
 .sign-in .auth button { margin-top: 10px; }
 .workspace-loading { text-align: start; }
 .auth-intro { margin-block-end: 22px; }
-.press-artwork {
-  position: relative;
-  min-height: 126px;
-  height: clamp(126px, 34vw, 185px);
-  overflow: hidden;
-  background: var(--poster);
-  color: var(--sb-poster-art, var(--accent));
-}
-.press-artwork::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  mask: url("/signal-print.svg") center / min(110%, 720px) auto no-repeat;
-}
-.press-artwork-index {
-  position: absolute;
-  left: var(--app-gutter);
-  bottom: 10px;
-  padding: 3px 6px;
-  color: inherit;
-  background: var(--poster);
-}
 @media (min-width: 760px) {
   .sign-in {
     grid-template-columns: 1.08fr 1fr;
     grid-template-rows: auto 1fr;
   }
-  .sign-in-masthead { grid-column: 1 / -1; }
-  .press-artwork { height: 100%; min-height: min(560px, calc(100dvh - 60px)); }
   .sign-in .gate-inner { align-self: center; }
 }
 .registration-intro {
@@ -694,8 +394,6 @@ h2 {
 .registration-intro :is(a, button):focus-visible {
   outline-color: var(--accent);
 }
-.registration-intro .booking-registration-venue { margin-block: 0; }
-.night-brand { margin-block-end: clamp(20px, 4vw, 44px); }
 .registration .gate-inner {
   width: min(100%, 790px);
 }
@@ -715,31 +413,6 @@ h2 {
 }
 .registration .registration-content .panel + .panel {
   margin-block-start: 13px;
-}
-.registration .booking-share-panel {
-  border-block: 1px solid var(--rule);
-  padding-block: 16px;
-}
-.night-shift {
-  width: min(100%, 840px);
-  margin-inline: auto;
-}
-.night-shift > header {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--rule);
-}
-.night-shift > header h1 {
-  font: 680 clamp(2.125rem, 6vw, 4.1875rem)/.99 var(--display);
-}
-.night-shift .night-job-card {
-  border-radius: var(--control-radius);
-  background: var(--paper);
-}
-@media (prefers-reduced-motion: reduce) {
-  .card-chevron {
-    transition: none;
-  }
 }
 @media print {
   html,
@@ -766,59 +439,15 @@ h2 {
   background: var(--signal-hover);
 }
 .workspace-shell .main { background: var(--background); }
-.workspace-shell .booking-command-bar {
-  gap: clamp(13px, 2vw, 23px) 6px;
-  padding-bottom: 0;
-}
-.workspace-shell .booking-workbench-controls {
-  width: 100%;
-  min-width: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--rule);
-}
-.booking-command-bar:has(.booking-workbench-controls) { border-bottom: 0; }
-.workspace-shell .booking-workbench-controls > button[aria-pressed="true"] { color: var(--accent); }
 .booking-queue,
 .payments-page {
   max-width: none;
 }
-.booking-queue-head {
-  margin-block: 4px;
-  padding-inline: 3px;
-}
-.booking-queue-head h2 {
-  color: var(--ink);
-  font: 680 clamp(1.0625rem, 2.4vw, 1.375rem)/1.1 var(--display);
-}
-.booking-queue-list,
 .payment-groups {
   border-block: 1px solid var(--rule);
 }
 .payment-groups:empty {
   display: none;
-}
-.booking-queue-list > li + li {
-  border-top-color: var(--rule);
-}
-.booking-queue-note {
-  font-size: 0.75rem;
-}
-.booking-queue-row[data-group="blockers"] .booking-queue-note {
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 5px;
-  color: var(--danger);
-}
-.booking-queue-waiting {
-  margin-top: 18px;
-  border-top: 1px solid var(--rule);
-}
-.booking-queue-waiting > ul {
-  border-top: 1px solid var(--rule);
-}
-
-.payments-page .payment-tabs {
-  margin-block: 0 15px;
 }
 .payments-page .booking-focus-links {
   margin-block: 12px;
@@ -869,7 +498,6 @@ h2 {
   color: inherit;
   font-size: 0.75rem;
 }
-.payment-list-toolbar,
 .payment-history-tools {
   display: flex;
   align-items: center;
@@ -877,20 +505,6 @@ h2 {
   flex-wrap: wrap;
   gap: 8px;
   margin-block: 13px 8px;
-}
-.payment-list-toolbar h2 {
-  margin: 0;
-  font-size: 0.9375rem;
-}
-.payment-list-toolbar label {
-  margin: 0;
-}
-.payment-list-toolbar select {
-  width: auto;
-  max-width: 100%;
-  margin: 0;
-  border-color: var(--rule);
-  min-height: var(--control-height);
 }
 .payment-lineup-note,
 .payment-empty {
@@ -924,29 +538,10 @@ h2 {
 .payment-booking-summary::-webkit-details-marker {
   display: none;
 }
-.payment-booking-label {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.payment-booking-label > strong {
-  display: block;
-  font: 675 clamp(1.125rem, 2vw, 1.5625rem)/1.1 var(--display);
-  letter-spacing: -0.035em;
-}
-.payment-booking-label small {
-  font-size: 0.75rem;
-}
 .payment-booking-amount {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.payment-booking-summary .card-chevron {
-  margin: 0 2px 4px;
-}
-.payment-booking[open] > summary .card-chevron {
-  transform: rotate(225deg);
-  margin-block: 4px 0;
 }
 .payment-booking-content {
   padding: 1px 12px 12px;
@@ -1004,42 +599,13 @@ h2 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-.booking-date-stub {
-  color: var(--accent);
-  font: 500 0.75rem/1.4 var(--mono);
-  text-transform: uppercase;
-}
-.booking-date-stub > span { display: block; }
-.booking-queue-act { min-width: 0; }
-.booking-queue-action > svg {
-  color: var(--accent);
-  transform: rotate(-35deg);
-}
-.booking-queue-list :is(a:hover, a:focus-visible),
 .payment-booking-summary:hover { background: var(--surface); }
 .payment-summary .payment-ready-filter:focus-visible { outline-color: var(--signal-ink); }
 .payment-summary .payment-ready-filter[aria-pressed="true"] > span { text-decoration: underline; }
-.workspace-shell .content > .panel,
-.workspace-shell .stat { background: transparent; }
-.workspace-shell .stat {
-  border-inline-start: 1px solid var(--ink);
-  padding-inline: clamp(8px, 2vw, 23px);
-}
-.workspace-shell .stat strong { font-family: var(--display); }
-.bookings-screen :is(.booking-act-card, .booking-staff-access, .booking-day-list > li),
-.night-shift .night-job-card { background: transparent; }
-@media (max-width: 539px) {
-  .booking-command-bar .booking-actions > .booking-options-toggle { margin-inline-end: -4px; }
-  .booking-queue-row {
-    grid-template-columns: 52px minmax(0, 1fr) minmax(53px, 26%);
-    gap: 8px;
-  }
-  .booking-queue-action { font-size: 0.75rem; }
-  .booking-queue-action > svg { width: 13px; height: 13px; }
-}
+.workspace-shell .content > .panel { background: transparent; }
+.bookings-screen :is(.booking-act-card, .booking-staff-access, .booking-day-list > li) { background: transparent; }
 @media print {
-  .workspace-header, .workspace-nav, .press-artwork { display: none; }
+  .workspace-nav { display: none; }
   .registration-intro { background: white; color: black; }
 }
 

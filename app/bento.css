@@ -42,38 +42,6 @@
     width: min(100%, 1320px);
     padding-inline: var(--running-gutter);
   }
-
-  .bento-masthead {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-block-end: clamp(32px, 6vw, 78px);
-  }
-  .bento-masthead .brand { min-height: 44px; }
-  .bento-masthead .stage-mark { width: 18px; height: 18px; }
-  .bento-venue {
-    color: var(--muted);
-    text-align: end;
-    overflow-wrap: anywhere;
-    font: 500 0.75rem/1.2 var(--sans);
-  }
-  .workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .bento-masthead {
-    display: none;
-  }
-
-  .workspace-shell .desk-heading,
-  .workspace-shell .calendar-page .desk-heading {
-    font: 400 clamp(2.75rem, 8.3vw, 6.25rem)/.93 var(--display);
-    letter-spacing: -.075em;
-    overflow-wrap: anywhere;
-    color: var(--ink);
-  }
-  .workspace-shell .desk-page-heading,
-  .workspace-shell .calendar-page .desk-page-heading {
-    margin-block-end: clamp(20px, 4vw, 39px);
-  }
-  .workspace-shell .desk-page-description { margin-block-start: 14px; max-width: 52ch; }
   .workspace-shell .workspace-dock {
     border-color: var(--rule);
     background: var(--paper);
@@ -143,64 +111,22 @@
   }
 
   /* A compact date strip: stamp, schedule summary and disclosure all share one row. */
-  .workspace-shell:has(.calendar-page) .bento-masthead { margin-block-end: 10px; }
-  .workspace-shell .calendar-page .desk-page-heading { margin-block-end: clamp(14px, 2.5vw, 21px); }
-  .workspace-shell .calendar-page .desk-heading { font-size: clamp(2.3125rem, 6vw, 3.875rem); }
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
-  .workspace-shell .running-index .booking-queue-row:hover { color: var(--card-ink); }
   .registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) { color: var(--poster-type); }
-
-  .running-index .editorial-queue-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tile-gap); }
-  .editorial-queue :is(.editorial-queue-lane, .editorial-queue-results, .booking-queue-empty) {
-    min-width: 0;
-    border: 0;
-    border-radius: var(--tile-radius);
-    background: var(--paper);
-    padding: var(--tile-pad);
-  }
-  .editorial-queue .editorial-queue-results { max-width: none; }
-  .running-index .editorial-queue .editorial-queue-heading {
-    color: var(--ink);
-    font: 400 clamp(1.25rem, 3vw, 2.1875rem)/.99 var(--display);
-    letter-spacing: -.05em;
-    align-items: start;
-    margin-block-end: 14px;
-  }
-  .editorial-queue-heading > span {
-    color: var(--ink);
-    font: 400 clamp(1.5625rem, 4vw, 2.75rem)/.82 var(--display);
-    letter-spacing: -.06em;
-  }
-  .running-index .editorial-queue .booking-queue-row .booking-queue-title { color: var(--ink); }
-  .running-index .editorial-queue .booking-queue-row { border-color: var(--rule); }
-  .workspace-shell .booking-command-bar .booking-create > summary { border-radius: 999px; }
-  .workspace-shell .booking-command-bar .desk-heading {
-    font: 400 clamp(2.25rem, 7vw, 5.5rem)/.93 var(--display);
-    letter-spacing: -.075em;
-  }
-  .running-index .editorial-queue .booking-queue-row {
-    background: var(--surface);
-    border-block-color: transparent;
-    border-inline-end-color: transparent;
-    border-radius: 14px;
-  }
 
   .workspace-shell .content > .panel,
   .workspace-shell .payment-booking,
-  .workspace-shell .stat,
   .workspace-shell .payment-history-tools {
     background: var(--paper);
     padding: var(--tile-pad);
     border: 0;
     border-radius: var(--tile-radius);
   }
-  .workspace-shell .stat strong { color: var(--ink); }
   .payment-history-tools { margin-block-end: var(--tile-gap); }
   .workspace-shell .payment-history .payment-list { display: grid; gap: 8px; }
   .workspace-shell .payment-history .payment-row {
     background: var(--paper); padding: 14px var(--tile-pad); border: 0; border-radius: 16px;
   }
-  .workspace-shell .desk-detail { border-radius: var(--tile-radius); }
 
   .honorarium-report { max-width: none; gap: var(--tile-gap); }
   .honorarium-report > section:not(.honorarium-guide),
@@ -220,37 +146,7 @@
     gap: var(--tile-gap);
     padding: clamp(14px, 4vw, 48px) max(var(--app-gutter), calc(var(--stage-safe-sides) + 10px));
   }
-  .sign-in .sign-in-masthead { padding-inline: 0; min-height: 46px; border: 0; }
-  .sign-in .press-artwork {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: 0;
-    height: auto;
-    gap: var(--tile-gap);
-    background: none;
-  }
-  .press-artwork::before { content: none; }
-  .bento-poster-main, .bento-poster-cell {
-    display: grid;
-    align-content: space-between;
-    gap: 18px;
-    padding: var(--tile-pad);
-    border-radius: var(--tile-radius);
-    background: var(--poster);
-    color: var(--poster-type);
-    font: 400 clamp(1.875rem, 5vw, 4.375rem)/.95 var(--display);
-    letter-spacing: -.07em;
-  }
-  .bento-poster-main { grid-column: 1 / -1; }
   :is(.bento-poster-main, .bento-poster-cell) span { font: 500 0.75rem/1.2 var(--sans); letter-spacing: .06em; }
-  .bento-poster-cell {
-    background: var(--paper);
-    color: var(--ink);
-    font-size: clamp(1.0625rem, 2.3vw, 1.6875rem);
-    letter-spacing: -.045em;
-  }
-  .bento-poster-main { color: var(--sb-poster-art, #0c0b10); }
   .sign-in .gate-inner {
     width: 100%;
     height: 100%;
@@ -261,35 +157,16 @@
   .sign-in .auth-title { font-weight: 400; }
   .sign-in .auth { border: 0; padding: 0; }
   .registration .registration-intro { margin: 12px; border: 0; border-radius: var(--tile-radius); }
-  .registration .registration-content .panel,
-  .night-shift .night-job-card { background: var(--paper); border: 0; border-radius: var(--tile-radius); }
+  .registration .registration-content .panel { background: var(--paper); border: 0; border-radius: var(--tile-radius); }
   .registration .registration-content .panel { padding: var(--tile-pad); }
-  .night-shift > header { padding: var(--tile-pad); background: var(--poster); border-radius: var(--tile-radius); }
 
   @media (min-width: 900px) {
-    .running-index .editorial-queue-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
-    .editorial-queue-grid .editorial-queue-lane { grid-column: span 2; }
-    .editorial-queue-grid .editorial-queue-lane:first-child { grid-column: span 3; }
-    .editorial-queue-grid .editorial-queue-lane:only-child,
-    .editorial-queue-grid .editorial-queue-lane:nth-child(3) { grid-column: 1 / -1; }
     .honorarium-report { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .honorarium-report > :not(.honorarium-guide) { grid-column: 1 / -1; }
     .honorarium-report:has(.eindkomst-form) > .honorarium-guide { grid-column: 1 / -1; }
   }
   @media (min-width: 760px) {
     .sign-in { grid-template-rows: auto auto; justify-content: center; align-content: center; }
-    .sign-in .press-artwork { min-height: min(450px, 70dvh); }
-  }
-  @media (max-width: 649px) {
-    .bento-masthead { margin-block-end: 28px; }
-    .workspace-shell .desk-heading { font-size: clamp(2.5rem, 10.5vw, 3.875rem); }
-  }
-  @media (max-width: 759px) {
-    .sign-in .press-artwork { grid-row: 3; }
-  }
-  @media (max-width: 520px) {
-    .workspace-shell .payment-desk-command { grid-template-columns: 1fr; }
-    .workspace-shell .payment-desk-command .payment-tabs { grid-column: 1; justify-self: start; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .workspace-dock > .workspace-nav-button {

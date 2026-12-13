@@ -73,21 +73,13 @@
 
   /* viewport-fit applies to private links and sign-in too; keep their existing
      design and inset only the content that could meet the cutout. */
-  .sign-in-masthead {
-    padding-top: var(--stage-safe-top);
-    padding-inline: max(var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
-  }
   .sign-in .gate-inner {
     padding-inline: max(var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
     padding-bottom: max(40px, calc(var(--stage-safe-bottom) + 12px));
   }
-  .press-artwork-index { left: max(var(--app-gutter), calc(var(--stage-safe-left) + 8px)); }
-  .registration .gate-inner,
-  .night-shift.gate-inner {
+  .registration .gate-inner {
     padding-inline: max(var(--public-gutter), calc(var(--stage-safe-sides) + 8px));
   }
   .registration .registration-intro { padding-top: var(--stage-safe-top); }
-  .night-shift.gate-inner { padding-top: max(24px, calc(var(--stage-safe-top) + 8px)); }
-  .registration .registration-content,
-  .night-shift.gate-inner { padding-bottom: max(50px, calc(var(--stage-safe-bottom) + 12px)); }
+  .registration .registration-content { padding-bottom: max(50px, calc(var(--stage-safe-bottom) + 12px)); }
 }
