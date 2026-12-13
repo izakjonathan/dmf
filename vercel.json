@@ -1,6 +1,11 @@
 {
   "framework": "nextjs",
   "regions": ["fra1"],
+  "functions": {
+    "app/api/workspace-mail/consume/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "stagebook-mail", "maxConcurrency": 1, "maxDeliveries": 32 }]
+    }
+  },
   "crons": [{ "path": "/api/workspace-mail", "schedule": "10 7 * * *" }],
   "headers": [
     {

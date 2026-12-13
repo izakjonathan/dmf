@@ -21,7 +21,7 @@ test("iCloud mail requires an Apple address and app password and uses authentica
   assert.equal(icloudMailConfig(), null);
   process.env.STAGEBOOK_MAIL_FROM = "fixture@icloud.com";
 
-  let outcome: "sent" | "auth" | "timeout" = "sent";
+  let outcome: "sent" | "auth" | "timeout" | "temporary" = "sent";
   let closed = 0;
   let sends = 0;
   const create = t.mock.method(nodemailer, "createTransport", () => ({
@@ -35,6 +35,7 @@ test("iCloud mail requires an Apple address and app password and uses authentica
       assert.equal(message.to.address, "booking@example.test");
       assert.equal(message.attachments[0].content.toString(), "fixture PDF");
       if (outcome === "auth") throw Object.assign(Error("mock credential error"), { code: "EAUTH" });
+      if (outcome === "temporary") throw Object.assign(Error("mock recipient rejection"), { code: "EENVELOPE", responseCode: 451 });
       if (outcome === "timeout") throw Object.assign(Error("mock socket timeout"), { code: "ETIMEDOUT" });
       return { accepted: ["booking@example.test"] };
     },
@@ -62,6 +63,8 @@ test("iCloud mail requires an Apple address and app password and uses authentica
   assert.deepEqual(await verifyIcloudMail(), { authenticated: true });
   outcome = "auth";
   assert.deepEqual(await verifyIcloudMail(), { authenticated: false, reason: "credentials" });
-  assert.equal(sends, 3);
-  assert.equal(closed, 5);
+  outcome = "temporary";
+  assert.equal((await sendIcloudMail(message)).status, "pending");
+  assert.equal(sends, 4);
+  assert.equal(closed, 6);
 });

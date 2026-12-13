@@ -1,3 +1,4 @@
+import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import {
   dispatchBookingMail,
@@ -348,8 +349,7 @@ export async function POST(req: Request) {
             (m) => m.id === "contract:" + invite.id,
           );
           if (mail?.status === "failed") {
-            mail.status = "pending";
-            mail.error = undefined;
+            resetFailedMail(mail);
             await writeState(state);
           }
           const result = await dispatchBookingMail();

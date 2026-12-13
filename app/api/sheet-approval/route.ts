@@ -347,7 +347,7 @@ export async function POST(req: Request) {
           ids.has(mail.id) && mail.status === "sent",
       ).length;
       return json({
-        message: `Company signature saved. ${sent} of ${ids.size} ${data.countersign ? "signed copies" : "requests"} sent by Google. Check Stagebook for individual email and signature status.`,
+        message: `Company signature saved. ${sent} of ${ids.size} ${data.countersign ? "signed copies" : "requests"} sent. Check Stagebook for individual email and signature status.`,
       });
     } catch {
       return json({

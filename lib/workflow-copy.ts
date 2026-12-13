@@ -153,14 +153,15 @@ export function mailIssueText(reason?: string): string | undefined {
 
 export function bookingMailStatus(
   mail: Pick<BookingMail, "kind" | "status" | "error">,
+  database = false,
 ) {
   const title = mailKinds[mail.kind];
-  const bookingNotice = mail.kind === "amendment" || mail.kind === "cancellation";
+  const providerNeutral = database || mail.kind === "amendment" || mail.kind === "cancellation";
   const uncertain = mail.status === "uncertain";
   const label = uncertain
     ? "Send unconfirmed"
     : mail.status === "sent"
-      ? (bookingNotice ? "Sent" : "Sent by Google")
+      ? (providerNeutral ? "Sent" : "Sent by Google")
       : mail.status === "superseded"
         ? "No longer current"
         : mail.status === "failed"
@@ -169,7 +170,7 @@ export function bookingMailStatus(
             ? "Waiting to send"
             : "Queued";
   const detail = uncertain
-    ? (bookingNotice ? "Check with the recipient before resending." : mailErrors.MAIL_UNCERTAIN)
+    ? (providerNeutral ? "Check with the recipient before resending." : mailErrors.MAIL_UNCERTAIN)
     : mailIssueText(mail.error);
   return { title, label, detail };
 }
@@ -178,6 +179,7 @@ type InvitationMail = Pick<BookingMail, "kind" | "status" | "error">;
 
 export function bookingInvitationProgress<T extends InvitationMail>(
   mail: readonly T[],
+  database = false,
 ) {
   // Overviews contain the mail log in creation order and mark old versions
   // and former contacts as superseded. Only report the newest current send.
@@ -191,14 +193,15 @@ export function bookingInvitationProgress<T extends InvitationMail>(
         "If the band contact still needs access, share their private link with them only.",
       action: "copy" as const,
     };
-  const { label, detail } = bookingMailStatus(current);
+  const { label, detail } = bookingMailStatus(current, database);
   switch (current.status) {
     case "pending":
       return {
         label,
         detail:
           detail ||
-          "Usually sent within about six minutes. Refresh to check before trying again.",
+          (database ? "Delivery is in progress. Refresh to check the status." :
+            "Usually sent within about six minutes. Refresh to check before trying again."),
         action: current.error ? ("copy" as const) : ("refresh" as const),
       };
     case "sent":

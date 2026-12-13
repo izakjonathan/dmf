@@ -1,3 +1,4 @@
+import { databaseMailSummary } from "./workspace-db-mail";
 import { bookingGuestId, bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
 import { clientWorkspace, type Workspace } from "./model";
 import { bookingToken, demoEnabled, spreadsheet } from "./server";
@@ -26,7 +27,7 @@ export function workspaceView(state: Workspace) {
   return {
     workspace: clientWorkspace(state), ...bookingView(state),
     ...(demoEnabled() && { demo: true, publicTest: publicTestEnabled() }),
-    ...(process.env.STAGEBOOK_STORAGE === "postgres" && { database: true }),
+    ...(process.env.STAGEBOOK_STORAGE === "postgres" && { database: true, mailQueue: databaseMailSummary(state) }),
   };
 }
 

@@ -14,7 +14,7 @@ import { demoEnabled, demoSecret, demoSheets, publicTestEnabled } from "./demo-s
 import { runPublicTestOperation } from "./public-test-store";
 import { postgresWorkspaceEnabled, postgresWorkspaceOperation } from "./workspace-postgres";
 import { WorkspaceDatabaseError } from "./workspace-db";
-import { dispatchDatabaseMail } from "./workspace-db-mail";
+import { continueMailWork, type MailContinuation } from "./workspace-mail-queue";
 
 export { demoEnabled };
 
@@ -241,14 +241,15 @@ export async function sendContractEmails(
   state: Workspace;
   delivery: { sent: number; failed: number; issues?: string[] };
 }> {
-  const result = await sheets("emailContracts", {
-    links: invites.map((invite) => ({
-      id: invite.id,
-      url: appOrigin() + paymentSigningPath(invite),
-    })),
-  });
-  continueDatabaseMail(result.morePending);
-  return result;
+  const links = invites.map((invite) => ({ id: invite.id, url: appOrigin() + paymentSigningPath(invite) }));
+  try {
+    const result = await sheets("emailContracts", { links });
+    continueDatabaseMail(result);
+    return result;
+  } catch (error) {
+    continueDatabaseMail({ morePending: true, resumeAfterSeconds: 30 });
+    throw error;
+  }
 }
 
 export async function readState(): Promise<Workspace> {
@@ -381,17 +382,22 @@ export function bookingTokenMatches(id: string, raw: string, keyVersion?: 2) {
 export function bookingContractToken(id: string) {
   return bookingLinkToken(activeBookingSigningKey(), "booking-contract", id);
 }
-function continueDatabaseMail(morePending: boolean | undefined, bookingId?: string) {
-  if (!postgresWorkspaceEnabled() || !morePending) return;
+export function continueDatabaseMail(plan: MailContinuation, bookingId?: string) {
+  if (!postgresWorkspaceEnabled() || !plan.morePending) return;
   after(async () => {
     try {
-      await dispatchDatabaseMail(bookingId, { maxSteps: 16, maxMs: 30_000 });
+      await continueMailWork(plan, bookingId);
     } catch { /* Leave the recorded status for the scheduled worker or staff. */ }
   });
 }
 
 export async function dispatchBookingMail(bookingId?: string) {
-  const result = await sheets("bookingMail", postgresWorkspaceEnabled() ? { bookingId } : {});
-  continueDatabaseMail(result.morePending, bookingId);
-  return result;
+  try {
+    const result = await sheets("bookingMail", postgresWorkspaceEnabled() ? { bookingId } : {});
+    continueDatabaseMail(result, bookingId);
+    return result;
+  } catch (error) {
+    continueDatabaseMail({ morePending: true, resumeAfterSeconds: 30 }, bookingId);
+    throw error;
+  }
 }

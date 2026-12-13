@@ -65,6 +65,9 @@ export async function sendIcloudMail(message: {
     return { status: "uncertain" as const, error: uncertain };
   } catch (error) {
     const code = error instanceof Error && "code" in error ? error.code : undefined;
+    const response = error instanceof Error && "responseCode" in error ? error.responseCode : undefined;
+    if (typeof response === "number" && response >= 400 && response < 500)
+      return { status: "pending" as const, error: "iCloud temporarily rejected the email. Delivery will be retried." };
     if (code === "EAUTH") return { status: "failed" as const, error: "iCloud rejected the app-specific password." };
     if (code === "EENVELOPE") return { status: "failed" as const, error: "iCloud rejected the sender or recipient address." };
     return { status: "uncertain" as const, error: uncertain };

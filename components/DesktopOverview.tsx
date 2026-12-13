@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { EmailDelivery } from "./EmailDelivery";
 import { controlCenter } from "@/lib/control-center";
 import { isIsoDate } from "@/lib/civil-date";
 import { money, net, today } from "@/lib/model";
@@ -32,9 +33,10 @@ function urgency(item: QueueItem, day: string) {
   return !isIsoDate(due) ? 3 : due < day ? 0 : due === day ? 1 : 2;
 }
 
-export default function DesktopOverview({ snapshot, navigate }: {
+export default function DesktopOverview({ snapshot, navigate, accept }: {
   snapshot: WorkspaceView;
   navigate: (page: WorkspacePage) => void;
+  accept: (snapshot: WorkspaceView) => void;
 }) {
   const href = useWorkspaceHref();
   const day = today();
@@ -101,6 +103,7 @@ export default function DesktopOverview({ snapshot, navigate }: {
         </section>
       </div>
       <div className="desk-overview-column">
+        {snapshot.mailQueue && <EmailDelivery status={snapshot.mailQueue} accept={accept} />}
         {selection ? <section className="desk-portal-card desk-inspector" aria-label="Booking inspector">
           <header><div><small>Booking details</small><h2>{selection.act}</h2></div><button type="button" className="action-quiet" aria-label="Close booking inspector" onClick={() => setSelectedId("")}>×</button></header>
           <dl><div><dt>Performance</dt><dd>{shortDate(selection.date)} · {selection.performance?.start || "Time pending"}</dd></div><div><dt>Lineup</dt><dd>{selection.members.length} of {selection.expectedMembers}</dd></div><div><dt>Fee per musician</dt><dd>{money(selection.fee)}</dd></div><div><dt>Status</dt><dd>{selection.workflow.label}</dd></div></dl>

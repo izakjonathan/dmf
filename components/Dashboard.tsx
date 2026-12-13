@@ -673,7 +673,7 @@ export default function Dashboard({ control }: {
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
-          {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} />}
+          {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />}
           {!control && page === "Overview" && (
             <>
               <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />

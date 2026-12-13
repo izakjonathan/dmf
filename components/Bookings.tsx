@@ -541,7 +541,7 @@ export default function Bookings({
       (needsEmailAttention(mail) || mail.status === "pending"));
     const sentCount = booking.mail.filter((mail) => mail.status === "sent").length;
     const history = booking.mail.filter((mail) => !emailTasks.includes(mail));
-    const invitation = bookingInvitationProgress(booking.mail);
+    const invitation = bookingInvitationProgress(booking.mail, snapshot.database);
     const canManageInvitation = needsRegistration && !booking.performance;
     const canResend = canManageInvitation && !booking.mail.some((mail) =>
       mail.kind === "invitation" && ["pending", "uncertain", "failed"].includes(mail.status));
@@ -895,7 +895,7 @@ export default function Bookings({
             : sentCount ? `${sentCount} sent · Nothing needs action` : "No active email deliveries."}</p>
           {emailTasks.map((mail) => (
             <div className="invite-row" key={mail.id}>
-              <BookingEmailCopy mail={mail} />
+              <BookingEmailCopy mail={mail} database={snapshot.database} />
               {mail.status === "failed" && mail.kind !== "verification" && (
                 <button type="button" className="secondary" disabled={busy}
                   onClick={() => void act("retry", booking.id, { mailId: mail.id })}>Retry email</button>
@@ -917,7 +917,7 @@ export default function Bookings({
           {history.length > 0 && <details className="booking-tool-secondary quiet-disclosure">
             <summary>Email history · {history.length}</summary>
             {history.slice().reverse().map((mail) => (
-              <div className="invite-row" key={mail.id}><BookingEmailCopy mail={mail} /></div>
+              <div className="invite-row" key={mail.id}><BookingEmailCopy mail={mail} database={snapshot.database} /></div>
             ))}
           </details>}
         </>}
@@ -1827,11 +1827,12 @@ function BookingChecklist({ booking }: { booking: View }) {
 }
 
 function BookingEmailCopy({
-  mail,
+  mail, database,
 }: {
   mail: Pick<BookingMail, "kind" | "status" | "error" | "to">;
+  database?: boolean;
 }) {
-  const { title, label, detail } = bookingMailStatus(mail);
+  const { title, label, detail } = bookingMailStatus(mail, database);
   return (
     <span className="booking-email-copy">
       <strong>

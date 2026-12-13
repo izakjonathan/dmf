@@ -125,6 +125,8 @@ export type BookingMail = {
   status: "pending" | "sent" | "failed" | "uncertain" | "superseded";
   createdAt: string;
   sentAt?: string;
+  retryAt?: string;
+  deferredAttempts?: number;
   error?: string;
 };
 export type BookingVerification = {

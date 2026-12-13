@@ -1,3 +1,4 @@
+import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import {
   admin,
@@ -460,8 +461,7 @@ export async function POST(req: Request) {
         throw Error(
           "Only a confirmed failed email can be retried. Copy the link for an unconfirmed delivery.",
         );
-      mail.status = "pending";
-      mail.error = undefined;
+      resetFailedMail(mail);
     }
     const saved = await writeState(
       state,

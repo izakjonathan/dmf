@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
-  bookingGuestId, bookingSigningEligible, contactBookingId, isCurrentBookingMail, type BookingMail,
+  bookingGuestId, bookingRegistrationClosed, bookingRegistrationExpired, bookingSigningEligible,
+  contactBookingId, isCurrentBookingMail, registrationMail, type BookingMail,
 } from "./bookings.ts";
 import { dmfConditionsVersion, today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 
 const manualPrefix = "manual-contract:";
+const retryDelays = [30, 60, 120, 240];
 const unknown = "The mail provider did not confirm delivery. Check the original request before resending.";
 const conflict = (issue: unknown) => issue instanceof WorkspaceDatabaseError && issue.code === "WORKSPACE_CONFLICT";
 
@@ -37,6 +39,8 @@ function checkMail(state: Workspace, mail: BookingMail) {
     return { obsolete: true };
   if (mail.kind === "cancellation") return booking.cancelled ? { booking } : { obsolete: true };
   if (booking.cancelled) return { obsolete: true };
+  if (registrationMail(mail) && (bookingRegistrationClosed(booking) || bookingRegistrationExpired(booking)))
+    return { obsolete: true };
   if (mail.kind === "verification" && Date.now() - Date.parse(mail.createdAt) >= 30 * 60_000)
     return { obsolete: true };
   if (mail.kind === "approval" &&
@@ -54,6 +58,39 @@ function checkMail(state: Workspace, mail: BookingMail) {
     if (!bookingSigningEligible(booking, member.id)) return { held: true };
   }
   return { booking, invite: invite || undefined, attachment: Boolean(invite && invite.offer?.conditionsVersion === dmfConditionsVersion) };
+}
+
+function retryTime(mail: BookingMail) {
+  return Date.parse(mail.retryAt ?? "") || 0;
+}
+
+export function databaseMailSummary(state: Workspace, now = Date.now()) {
+  const summary = { ready: 0, deferred: 0, review: 0 };
+  for (const mail of state.bookingMail ?? []) {
+    if (mail.status === "sent" || mail.status === "superseded") continue;
+    const check = checkMail(state, mail);
+    if (check.obsolete || check.held) continue;
+    if (mail.status === "pending") {
+      if (retryTime(mail) > now) summary.deferred++;
+      else summary.ready++;
+    } else {
+      summary.review++;
+    }
+  }
+  return summary;
+}
+
+export function resetFailedMail(mail: BookingMail) {
+  mail.status = "pending";
+  delete mail.error;
+  delete mail.retryAt;
+  delete mail.deferredAttempts;
+}
+
+function providerRetrySeconds(header: string | null) {
+  if (!header) return 0;
+  const seconds = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
+  return Number.isFinite(seconds) ? Math.min(3600, Math.max(0, Math.ceil(seconds))) : 0;
 }
 
 async function sendMail(venue: string, state: Workspace, mail: BookingMail, attachment: string | undefined) {
@@ -81,7 +118,8 @@ async function sendMail(venue: string, state: Workspace, mail: BookingMail, atta
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(7000),
     });
     if (response.ok) return { status: "sent" as const };
-    if (response.status === 429) return { status: "pending" as const, error: "Email delivery is rate limited. The queue will retry." };
+    if (response.status === 429) return { status: "pending" as const, error: "Email delivery is rate limited. The queue will retry.",
+      retryAfterSeconds: providerRetrySeconds(response.headers.get("Retry-After")) };
     if ([400, 401, 403, 422].includes(response.status))
       return { status: "failed" as const, error: "The mail provider rejected the message. Check the sender and recipient settings." };
     return { status: "uncertain" as const, error: unknown };
@@ -95,7 +133,7 @@ export async function dispatchDatabaseMail(bookingId?: string, {
 }: { maxSteps?: number; maxMs?: number } = {}) {
   if (!workspaceMailConfigured()) throw new WorkspaceDatabaseError("Database email transport is not configured.", 503);
   const db = operationalDatabase();
-  const delivery = { sent: 0, failed: 0 };
+  const delivery = { sent: 0, failed: 0, deferred: 0 };
   const processed = new Set<string>();
   const deadline = Date.now() + maxMs;
   for (let attempt = 0; attempt < maxSteps && Date.now() < deadline; attempt++) {
@@ -104,7 +142,11 @@ export async function dispatchDatabaseMail(bookingId?: string, {
       mail.status === "pending" && !processed.has(mail.id) && (!bookingId || mail.bookingId === bookingId));
     // Email proofs expire quickly, so deliver them first when an intake request flushes the queue.
     candidates.sort((a, b) => Number(b.kind === "verification") - Number(a.kind === "verification"));
-    const candidate = candidates.find(mail => !checkMail(state, mail).held);
+    const now = Date.now();
+    const candidate = candidates.find(mail => {
+      const review = checkMail(state, mail);
+      return review.obsolete || (!review.held && retryTime(mail) <= now);
+    });
     if (!candidate) break;
     const review = checkMail(state, candidate);
     let attachment: string | undefined;
@@ -116,6 +158,10 @@ export async function dispatchDatabaseMail(bookingId?: string, {
     }
     candidate.status = review.obsolete ? "superseded" : "uncertain";
     candidate.error = review.obsolete ? "This request is no longer current." : unknown;
+    if (review.obsolete) {
+      candidate.body = "";
+      delete candidate.retryAt;
+    }
     const expected = state.revision++;
     try {
       // Persist the claim before sending. A crash leaves an explicitly uncertain entry.
@@ -127,15 +173,26 @@ export async function dispatchDatabaseMail(bookingId?: string, {
     processed.add(candidate.id);
     if (review.obsolete) continue;
     const outcome = await sendMail(venue, state, candidate, attachment);
-    if (outcome.status === "sent") delivery.sent++;
+    const attempts = (candidate.deferredAttempts ?? 0) + 1;
+    const retryDelay = outcome.status === "pending" ? retryDelays[attempts - 1] : undefined;
+    const status = outcome.status === "pending" && retryDelay === undefined ? "failed" : outcome.status;
+    if (status === "sent") delivery.sent++;
+    else if (status === "pending") delivery.deferred++;
     else delivery.failed++;
     for (let retry = 0; retry < 4; retry++) {
       const current = await db.current();
       const mail = current.state.bookingMail?.find(entry => entry.id === candidate.id);
       if (!mail || mail.status !== "uncertain") break;
-      mail.status = outcome.status;
-      mail.error = outcome.error;
-      if (outcome.status === "sent") {
+      mail.status = status;
+      mail.error = outcome.status === "pending" && status === "failed"
+        ? "Automatic email retries finished. Review delivery before retrying." : outcome.error;
+      delete mail.retryAt;
+      if (retryDelay !== undefined) {
+        const providerDelay = "retryAfterSeconds" in outcome ? outcome.retryAfterSeconds ?? 0 : 0;
+        mail.deferredAttempts = attempts;
+        mail.retryAt = new Date(Date.now() + Math.max(retryDelay, providerDelay) * 1000).toISOString();
+      }
+      if (status === "sent") {
         mail.sentAt = new Date().toISOString();
         mail.body = "";
         const booking = current.state.bookings?.find(entry => entry.id === mail.bookingId);
@@ -154,9 +211,16 @@ export async function dispatchDatabaseMail(bookingId?: string, {
     }
   }
   const { state } = await db.current();
-  const morePending = state.bookingMail?.some(mail => mail.status === "pending" && !processed.has(mail.id) &&
-    (!bookingId || mail.bookingId === bookingId) && !checkMail(state, mail).held) ?? false;
-  return { state, delivery, morePending };
+  const now = Date.now();
+  let earliest = Infinity;
+  for (const mail of state.bookingMail ?? []) {
+    if (mail.status !== "pending" || (bookingId && mail.bookingId !== bookingId)) continue;
+    const check = checkMail(state, mail);
+    if (!check.held) earliest = Math.min(earliest, check.obsolete ? now : retryTime(mail));
+  }
+  const morePending = earliest !== Infinity;
+  const resumeAfterSeconds = morePending ? Math.max(0, Math.ceil((earliest - now) / 1000)) : 0;
+  return { state, delivery, morePending, resumeAfterSeconds };
 }
 
 export async function queueDatabaseInvitations(links: { id: string; url: string }[]) {

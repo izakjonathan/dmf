@@ -25,7 +25,8 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     // Keep only the redacted projection, not mutation messages or copied links.
     const { workspace, bookings, sheet, demo, publicTest } = view;
     const database = view.database ?? latest.current?.database;
-    latest.current = { workspace, bookings, sheet, demo, publicTest, database, checkedAt: Date.now() };
+    const mailQueue = view.mailQueue ?? latest.current?.mailQueue;
+    latest.current = { workspace, bookings, sheet, demo, publicTest, database, mailQueue, checkedAt: Date.now() };
     setSnapshot(latest.current);
   }, []);
 

@@ -1,7 +1,9 @@
 import { cleanExpiredLoginAttempts } from "@/lib/workspace-login-throttle";
 import { dispatchDatabaseMail, queueDatabaseReminders } from "@/lib/workspace-db-mail";
 import { icloudMailConfig, sendIcloudMail, verifyIcloudMail } from "@/lib/workspace-icloud-mail";
-import { appOrigin, bookingToken, equals, fail, json, paymentSigningPath } from "@/lib/server";
+import { appOrigin, bookingToken, continueDatabaseMail, equals, fail, json, paymentSigningPath } from "@/lib/server";
+
+import { publishMailWake } from "@/lib/workspace-mail-queue";
 
 export const maxDuration = 60;
 
@@ -13,7 +15,16 @@ function schedulerAuthorized(req: Request) {
 
 export async function GET(req: Request) {
   if (!schedulerAuthorized(req)) return new Response(null, { status: 404 });
-  if (new URL(req.url).searchParams.get("check") === "1") {
+  const checkMode = new URL(req.url).searchParams.get("check");
+  if (checkMode === "queue") {
+    try {
+      await publishMailWake("probe");
+      return json({ accepted: true }, 202);
+    } catch {
+      return json({ accepted: false }, 503);
+    }
+  }
+  if (checkMode === "1") {
     if (process.env.STAGEBOOK_MAIL_PROVIDER !== "icloud") return new Response(null, { status: 404 });
     const check = await verifyIcloudMail();
     return json(check, check.authenticated ? 200 : 503);
@@ -24,9 +35,11 @@ export async function GET(req: Request) {
       contract: invite => appOrigin() + paymentSigningPath(invite),
     });
     const result = await dispatchDatabaseMail(undefined, { maxSteps: 24, maxMs: 35_000 });
+    continueDatabaseMail(result);
     await cleanExpiredLoginAttempts().catch(() => undefined);
     return json({ ...result.delivery, morePending: result.morePending });
   } catch (error) {
+    continueDatabaseMail({ morePending: true, resumeAfterSeconds: 30 });
     return fail(error);
   }
 }
