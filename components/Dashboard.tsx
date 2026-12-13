@@ -156,6 +156,12 @@ export default function Dashboard({ control }: {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>(defaultPage);
+  // On a phone the page list is a scrolling row; keep the current page in view.
+  useEffect(() => {
+    if (!control) return;
+    document.querySelector<HTMLElement>('.control-desk-nav [aria-current="page"]')
+      ?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [control, page]);
   const [deskView, setDeskView] = useState(0);
   const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
   const deskSearch = useRef<HTMLInputElement>(null);
@@ -681,6 +687,7 @@ export default function Dashboard({ control }: {
         <aside className="control-desk-sidebar">
           <div className="control-desk-brand"><strong>stagebook<span>.</span></strong><small>Control Center</small></div>
           <div className="control-desk-venue"><strong>{data.venue?.name || "Your venue"}</strong><small>Venue workspace</small></div>
+          <div className="control-desk-nav">
           <nav aria-label="Operations">
             <span className="control-desk-group">Operations</span>
             {(["Overview", "Bookings", "Calendar"] as Page[]).map(navButton)}
@@ -694,6 +701,7 @@ export default function Dashboard({ control }: {
             {(["Musicians", "Venue"] as Page[]).map(navButton)}
             <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
           </nav>
+          </div>
           <footer>
             {snapshot.demo && <span className="control-desk-env">Test workspace</span>}
             {!snapshot.demo && signOut}

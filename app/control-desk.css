@@ -761,3 +761,54 @@ kbd {
    The row itself gets the same quiet tint everywhere (Calendar, Payments, Contracts, Musicians). */
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[data-selected],
 .shell.workspace-shell.control-desk .desk-ledger-table tbody tr[aria-selected="true"] { background: transparent; box-shadow: none; }
+
+/* ── Phones and small tablets: the sidebar becomes a top bar with one scrolling row of pages ── */
+.shell.workspace-shell.control-desk .control-desk-nav { display: contents; }
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk { --cd-pad: 16px; grid-template-columns: minmax(0, 1fr); }
+  .shell.workspace-shell.control-desk .control-desk-sidebar {
+    position: sticky; top: 0; z-index: 30; height: auto; overflow: visible;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 16px 0;
+    border-right: 0; border-bottom: 1px solid var(--cd-line);
+  }
+  .shell.workspace-shell.control-desk .control-desk-brand { order: 1; padding: 0; display: flex; align-items: baseline; gap: 8px; }
+  .shell.workspace-shell.control-desk .control-desk-brand small { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-venue { order: 2; flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+  .shell.workspace-shell.control-desk .control-desk-venue small { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-venue strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cd-muted); font-weight: 600; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar footer { order: 3; margin: 0; padding: 0; border: 0; }
+  .shell.workspace-shell.control-desk .control-desk-nav {
+    order: 4; display: flex; flex: 0 0 100%; gap: 4px; margin: 0 -16px; padding: 6px 16px 10px;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .shell.workspace-shell.control-desk .control-desk-nav::-webkit-scrollbar { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-nav nav { display: flex; flex: none; width: auto; max-width: none; overflow: visible; gap: 4px; margin: 0; padding: 0; }
+  .shell.workspace-shell.control-desk .control-desk-group { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button { flex: none; min-height: 40px; padding: 0 12px; white-space: nowrap; border-radius: 999px; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar .workspace-nav-button[aria-current="page"]::before { display: none; }
+  .shell.workspace-shell.control-desk .control-desk-sidebar .control-desk-nav nav > .workspace-nav-button { width: auto; min-width: 0; max-width: none; flex: none; justify-content: flex-start; }
+
+  .shell.workspace-shell.control-desk .control-desk-appbar { position: static; height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 16px; backdrop-filter: none; }
+  .shell.workspace-shell.control-desk .control-desk-crumb, .shell.workspace-shell.control-desk .control-jump { display: none; }
+  .shell.workspace-shell.control-desk .control-sync { order: 1; margin-inline-end: auto; }
+  .shell.workspace-shell.control-desk .control-desk-appbar > .action-primary { order: 2; min-height: 40px; }
+  .shell.workspace-shell.control-desk .control-desk-appbar form { order: 3; flex: 0 0 100%; width: auto; max-width: none; }
+  .shell.workspace-shell.control-desk .control-desk-appbar form input { height: 40px; font-size: 1rem; }
+
+  .shell.workspace-shell.control-desk .content { padding-bottom: 48px; }
+  .shell.workspace-shell.control-desk .desk-calendar-grid { grid-template-columns: minmax(0, 1fr); }
+  .shell.workspace-shell.control-desk .desk-ledger-table-wrap, .shell.workspace-shell.control-desk .desk-table-overflow { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .shell.workspace-shell.control-desk .desk-ledger-table { min-width: 560px; }
+  .shell.workspace-shell.control-desk .inbox-row { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; padding: 12px 16px; }
+  .shell.workspace-shell.control-desk .inbox-row > :nth-child(n+3) { grid-column: 2; justify-self: start; }
+  .shell.workspace-shell.control-desk .inbox .desk-queue-filters, .shell.workspace-shell.control-desk .inbox > header { padding-inline: 16px; }
+  .shell.workspace-shell.control-desk .inbox-group h3 { padding-inline: 16px; }
+  .shell.workspace-shell.control-desk .run-panel { padding: 16px; }
+  .shell.workspace-shell.control-desk .run-actions { flex-wrap: wrap; }
+  .shell.workspace-shell.control-desk form.venue-form, .shell.workspace-shell.control-desk .content > form { max-width: none; }
+  .shell.workspace-shell.control-desk .control-subtabs { overflow-x: auto; scrollbar-width: none; }
+  .shell.workspace-shell.control-desk dialog { width: calc(100vw - 16px); max-width: none; max-height: calc(100svh - 16px); }
+}
+@media (max-width: 480px) {
+  .shell.workspace-shell.control-desk .desk-metrics, .shell.workspace-shell.control-desk .inbox-rail .desk-metrics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+}
