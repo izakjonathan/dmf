@@ -62,12 +62,21 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
         </table>
         {!visible.length && <p className="desk-ledger-empty" role="status">No shows in this date range.</p>}
       </div>
-      {selected && <aside id="desktop-running-order" className="desk-ledger-detail" aria-label="Running order">
-        <header><p>Running order</p><h2>{dateLabel(selected.date)}</h2>
+      {selected && <aside id="desktop-running-order" className="desk-ledger-detail run-panel" aria-label="Running order">
+        <header className="run-head">
+          <div>
+            <p className="run-eyebrow">Running order{selected.date && " · " + (selected.date === today ? "Today" : weekday.format(dateValue(selected.date)))}</p>
+            <h2>{dateLabel(selected.date)}</h2>
+            <p className="run-meta">
+              {selected.activeCount} {selected.activeCount === 1 ? "act" : "acts"}
+              {selected.start && " · " + setTime(selected.start, selected.end) + (selected.overnight ? " +1" : "")}
+              {selected.partlyScheduled && " · some times pending"}
+            </p>
+          </div>
           {datePlan?.available && <button type="button" className="secondary" onClick={(event) =>
             onConfirmDate(selected.date, datePlan.acts, event.currentTarget)}>Confirm this date</button>}
         </header>
-        <ol className="desk-calendar-acts">
+        <ol className="run-list">
           {selected.acts.map(booking => {
             const schedule = booking.performance;
             const { reason } = calendarAttendance(booking, today);
@@ -76,25 +85,32 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
               schedule?.requests ? ["Special requests", schedule.requests] : null,
               schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
             ].filter(note => note !== null);
-            return <li id={"calendar-act-" + booking.id} key={booking.id}>
-              <div className="desk-calendar-act-top">
-                <span>{setTime(schedule?.start, schedule?.end)}</span>
-                <span className="desk-ledger-status" data-tone={booking.cancelled ? undefined : booking.confirmedAt ? "venue" : "waiting"}>
-                  {booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Attendance recorded" : booking.workflow.label}
-                </span>
+            const soundcheck = schedule?.soundcheck === "No" ? "" : schedule?.soundcheckTime || "";
+            const state = booking.cancelled ? "cancelled" : booking.confirmedAt ? "done" : "open";
+            return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-state={state}>
+              <div className="run-time" aria-label={"Set time " + setTime(schedule?.start, schedule?.end)}>
+                <strong>{schedule?.start || "—"}</strong>
+                <span>{schedule?.end || (schedule?.start ? "" : "TBC")}</span>
               </div>
-              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-              <dl className="desk-ledger-facts">
-                <div><dt>Get-in</dt><dd>{schedule?.getIn || "Time pending"}</dd></div>
-                <div><dt>Soundcheck</dt><dd>{schedule?.soundcheck === "No" ? "None" : schedule?.soundcheckTime || "Time pending"}</dd></div>
-              </dl>
-              {notes.length > 0 && <details className="desk-calendar-notes"><summary>Set notes</summary>
-                <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl></details>}
-              <div className="desk-calendar-act-actions">
-                {!reason && <button type="button" className="action-primary" onClick={(event) => onConfirm(booking, event.currentTarget)}>
-                  {booking.confirmedAt ? "Update attendance" : "Confirm performance"}
-                </button>}
-                <a className="desk-ledger-link" href={href(bookingDestination(booking.id))}>Open booking <span aria-hidden="true">→</span></a>
+              <div className="run-body">
+                <div className="run-title">
+                  <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
+                  <span className="desk-ledger-status" data-tone={booking.cancelled ? undefined : booking.confirmedAt ? "venue" : "waiting"}>
+                    {booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Attendance recorded" : booking.workflow.label}
+                  </span>
+                </div>
+                <p className="run-times">
+                  <span><i>Get-in</i> {schedule?.getIn || <em>TBC</em>}</span>
+                  <span><i>Soundcheck</i> {schedule?.soundcheck === "No" ? <em>None</em> : soundcheck || <em>TBC</em>}</span>
+                </p>
+                {notes.length > 0 && <details className="run-notes"><summary>Set notes</summary>
+                  <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl></details>}
+                <div className="run-actions">
+                  {!reason && <button type="button" className={booking.confirmedAt ? "secondary" : "action-primary"} onClick={(event) => onConfirm(booking, event.currentTarget)}>
+                    {booking.confirmedAt ? "Update attendance" : "Confirm performance"}
+                  </button>}
+                  <a className="desk-ledger-link" href={href(bookingDestination(booking.id))}>Open booking <span aria-hidden="true">→</span></a>
+                </div>
               </div>
             </li>;
           })}

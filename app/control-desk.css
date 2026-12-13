@@ -689,3 +689,42 @@ kbd {
 .shell.workspace-shell.control-desk .desk-metrics > :is(div, button, a, article) { text-align: left; justify-items: start; }
 .shell.workspace-shell.control-desk .desk-metrics > :is(div, button, a, article) :is(span, strong, small, p) { text-align: left; justify-self: start; }
 .shell.workspace-shell.control-desk .desk-metrics > :is(div, button, a, article) { justify-content: start; place-content: start; }
+
+/* ── Running order: a timeline of acts ───────────────────────────── */
+.shell.workspace-shell.control-desk .run-panel { padding: 22px; gap: 18px; --muted: var(--cd-muted); --ink: var(--cd-ink); }
+.shell.workspace-shell.control-desk .run-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--cd-line); }
+.shell.workspace-shell.control-desk .run-head > div { display: grid; gap: 4px; justify-items: start; }
+.shell.workspace-shell.control-desk .run-eyebrow { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-head h2 { margin: 0; font: 700 1.375rem/1.2 var(--sans); }
+.shell.workspace-shell.control-desk .run-meta { color: var(--cd-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.shell.workspace-shell.control-desk .run-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.shell.workspace-shell.control-desk .run-act { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; position: relative; padding-bottom: 22px; }
+.shell.workspace-shell.control-desk .run-act:last-child { padding-bottom: 0; }
+.shell.workspace-shell.control-desk .run-act::before { content: ""; position: absolute; left: 67px; top: 8px; bottom: -8px; width: 2px; background: var(--cd-line); }
+.shell.workspace-shell.control-desk .run-act:last-child::before { display: none; }
+.shell.workspace-shell.control-desk .run-act::after { content: ""; position: absolute; left: 62px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--cd-card); border: 2px solid var(--cd-muted); box-sizing: border-box; }
+.shell.workspace-shell.control-desk .run-act[data-state="done"]::after { background: var(--success); border-color: var(--success); }
+.shell.workspace-shell.control-desk .run-act[data-state="open"]::after { border-color: var(--accent); }
+.shell.workspace-shell.control-desk .run-act[data-state="cancelled"] { opacity: 0.55; }
+.shell.workspace-shell.control-desk .run-time { display: grid; align-content: start; justify-items: end; padding-top: 0; font-variant-numeric: tabular-nums; }
+.shell.workspace-shell.control-desk .run-time strong { font: 700 1rem/1.3 var(--sans); }
+.shell.workspace-shell.control-desk .run-time span { font-size: 0.8125rem; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-body { display: grid; gap: 10px; padding-left: 14px; min-width: 0; }
+.shell.workspace-shell.control-desk .run-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.shell.workspace-shell.control-desk .run-title h3 { margin: 0; font: 680 1.0625rem/1.3 var(--sans); }
+.shell.workspace-shell.control-desk .run-times { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.shell.workspace-shell.control-desk .run-times span { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 10px; border-radius: 6px; background: color-mix(in srgb, var(--cd-ink) 6%, transparent); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.shell.workspace-shell.control-desk .run-times i { font-style: normal; font-weight: 500; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-times em { font-style: normal; font-weight: 500; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-notes summary { cursor: pointer; font-size: 0.8125rem; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-notes dl { margin: 8px 0 0; display: grid; gap: 6px; font-size: 0.875rem; }
+.shell.workspace-shell.control-desk .run-notes dt { font-size: 0.75rem; color: var(--cd-muted); }
+.shell.workspace-shell.control-desk .run-notes dd { margin: 0; }
+.shell.workspace-shell.control-desk .run-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.shell.workspace-shell.control-desk .run-actions .action-primary, .shell.workspace-shell.control-desk .run-actions .secondary { min-height: 34px; padding-inline: 14px; }
+@media (min-width: 1181px) {
+  .shell.workspace-shell.control-desk .desk-calendar-grid { grid-template-columns: minmax(0, 1fr) minmax(440px, 1fr); }
+}
+.shell.workspace-shell.control-desk .run-act::before { left: 67px; }
+.shell.workspace-shell.control-desk .run-act ~ .run-act .run-actions .action-primary { background: transparent; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.shell.workspace-shell.control-desk .run-act ~ .run-act .run-actions .action-primary:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
