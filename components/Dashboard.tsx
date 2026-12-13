@@ -156,6 +156,17 @@ export default function Dashboard({ control }: {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>(defaultPage);
+  // On a phone tables become stacked cards; each cell names its column through data-label.
+  useEffect(() => {
+    if (!control) return;
+    document.querySelectorAll<HTMLTableElement>("table.desk-ledger-table").forEach((table) => {
+      const heads = Array.from(table.tHead?.rows[0]?.cells ?? [], (cell) => (cell.textContent ?? "").replace(/[▲▼↑↓]/g, "").trim());
+      table.tBodies[0]?.querySelectorAll<HTMLTableRowElement>("tr").forEach((row) =>
+        Array.from(row.cells).forEach((cell, index) => {
+          if (heads[index] && cell.dataset.label !== heads[index]) cell.dataset.label = heads[index];
+        }));
+    });
+  });
   // On a phone the page list is a scrolling row; keep the current page in view.
   useEffect(() => {
     if (!control) return;
