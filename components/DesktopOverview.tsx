@@ -100,7 +100,8 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
               <time dateTime={booking.date}>{group.label === "Today" ? (showTimes(booking)?.start || "–") : shortDate(booking.date)}</time>
               <button className="desk-record-select" type="button" aria-pressed={selectedId === booking.id} onClick={() => setSelectedId(booking.id)}>
                 <strong>{booking.act}</strong>
-                <small>{item ? (item.detail || item.title) : "Nothing blocking"}</small>
+                <small className="inbox-detail">{item ? (item.detail || item.title) : "Nothing blocking"}</small>
+                <small className="inbox-step">{item ? item.title : booking.workflow.label}</small>
               </button>
               <span className="desk-status" data-tone={tone === "normal" ? undefined : tone}>{item ? item.title : booking.workflow.label}</span>
               <a className="row-action-link" data-kind={tone === "late" ? "alert" : undefined}

@@ -744,6 +744,33 @@ export default function Dashboard({ control }: {
           </div>
         </>
       )}
+      {control && <nav className="control-tabbar" aria-label="Main">
+        {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
+          const badge = counts[item as keyof typeof counts];
+          return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
+            <WorkspaceIcon name={controlIcons[item]} />
+            <span>{item === "Overview" ? "Today" : item}</span>
+            {badge && <em className="nav-badge" data-tone={badge.tone}
+              aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
+          </button>;
+        })}
+        <button type="button" popoverTarget="control-more" aria-haspopup="true"
+          aria-current={page === "Musicians" || page === "Venue" ? "page" : undefined}>
+          <WorkspaceIcon name="more" /><span>More</span>
+        </button>
+      </nav>}
+      {control && <div id="control-more" className="control-more" popover="auto">
+        <p>{data.venue?.name || "Your venue"}</p>
+        <nav aria-label="More">
+          {(["Musicians", "Venue"] as Page[]).map((item) => <button type="button" key={item} className="workspace-nav-button"
+            aria-current={page === item ? "page" : undefined}
+            onClick={() => { document.getElementById("control-more")?.hidePopover(); go(item); }}>
+            <WorkspaceIcon name={controlIcons[item]} /><span>{item}</span>
+          </button>)}
+          <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a>
+          {!snapshot.demo && signOut}
+        </nav>
+      </div>}
       {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
         {control && (

@@ -52,7 +52,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
     {search && <p className="desk-ledger-result" role="status">Results for “{query}”</p>}
     <div className="desk-ledger-grid">
       <div className="desk-ledger-table-wrap" role="region" aria-label="Booking list" tabIndex={0}>
-        <table className="desk-ledger-table">
+        <table className="desk-ledger-table desk-bookings-table">
           <thead><tr><th scope="col">Artist / band</th><th scope="col">Performance</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
           <tbody>{visible.map(booking => {
             const item = byId.get(booking.id);
@@ -60,7 +60,8 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
             const labelled = Object.hasOwn(bookingActionLabels, action) && !booking.cancelled;
             return <tr key={booking.id} data-selected={selection?.id === booking.id || undefined} onClick={() => setSelectedId(booking.id)}>
               <th scope="row"><button className="desk-ledger-select" type="button" aria-pressed={selection?.id === booking.id}
-                aria-controls="desktop-booking-detail" onClick={() => setSelectedId(booking.id)}>{booking.act}</button></th>
+                aria-controls="desktop-booking-detail" onClick={() => setSelectedId(booking.id)}>{booking.act}</button>
+                <a className="desk-row-open" href={href(bookingDestination(booking.id))}>{booking.act}</a></th>
               <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{showTimes(booking)?.start && <small>{showTimes(booking)?.start}</small>}</td>
               <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}{"payment" in booking.workflow && booking.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span></td>
               <td className="desk-ledger-step row-action">{labelled
