@@ -154,6 +154,10 @@ async function handlePost(req: Request) {
           fee: z.number().int().positive().max(100000000),
           ticketPrice: z.number().int().min(0).max(100000000),
         })
+        .refine((value) => value.start !== value.end, {
+          message: "The end time must differ from the start time.",
+          path: ["end"],
+        })
         .parse(input.data);
       const result = await sheets("createBooking", { booking: data });
       if (process.env.STAGEBOOK_STORAGE === "postgres") {

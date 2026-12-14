@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { money, today } from "@/lib/model";
 import { lifecycleSteps } from "@/lib/lifecycle";
+import { showTimes } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { PerformanceOverview, PerformanceTime } from "./PerformanceOverview";
 
@@ -43,11 +44,11 @@ export function BookingRecord({
   return (
     <article className="booking-act-card performance-record booking-record-page">
       <PerformanceOverview booking={booking} titleAs="h1" showTime={false} />
-      <ol className="lifecycle" aria-label="Booking progress">
+      <ol className="stage-track" aria-label="Booking progress">
         {lifecycleSteps(booking, today()).map((step) => (
           <li key={step.label} data-state={step.state} aria-current={step.state === "current" ? "step" : undefined}>
-            <span className="lifecycle-dot" aria-hidden="true">{step.state === "done" ? "✓" : ""}</span>
-            {step.label}
+            <span className="stage-bar" aria-hidden="true" />
+            <span className="stage-label">{step.label}</span>
             {step.state === "done" && <span className="sr-only"> (done)</span>}
           </li>
         ))}
@@ -73,7 +74,7 @@ export function BookingRecord({
         <section className="booking-record-schedule" aria-labelledby="booking-schedule-heading">
           <h2 id="booking-schedule-heading">Schedule and fee</h2>
           <dl className="booking-record-facts">
-            <div><dt>Performance</dt><dd><PerformanceTime performance={performance} /></dd></div>
+            <div><dt>Performance</dt><dd><PerformanceTime performance={showTimes(booking)} /></dd></div>
             <div><dt>Fee per musician</dt><dd>{booking.fee > 0 ? money(booking.fee) : "Fee pending"}</dd></div>
             {performance && <div><dt>Sets</dt><dd>{performance.sets} × {performance.minutesPerSet} min</dd></div>}
             <div><dt>Lineup</dt><dd>{booking.expectedMembers > 0

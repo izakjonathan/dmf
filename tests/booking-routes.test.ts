@@ -780,6 +780,12 @@ test("booking API completes registration, signatures, attendance and payment wit
         },
       }),
     );
+  const sameTimes = await owner.POST(post({ action: "createBooking", data: {
+    requestId: crypto.randomUUID(), date: model.today(), act: "Same times", contactName: contact.name,
+    contactEmail: contact.email, booker: "Venue Owner", start: "20:43", end: "20:43", fee: 315000, ticketPrice: 0 } }));
+  assert.equal(sameTimes.status, 400);
+  assert.match((await sameTimes.json()).error, /end time must differ/);
+  assert.equal(state.bookings.length, 0);
   const created = await newBooking();
   assert.equal(created.status, 200);
   assert.match((await created.json()).message, /invitation is queued/i);
