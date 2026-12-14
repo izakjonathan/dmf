@@ -177,6 +177,7 @@ export default function Dashboard({ control }: {
   const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
   const deskSearch = useRef<HTMLInputElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [phoneSearch, setPhoneSearch] = useState(false);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
@@ -776,7 +777,13 @@ export default function Dashboard({ control }: {
         {control && (
           <header className="control-desk-appbar">
             <span className="control-desk-crumb">Control Center <i aria-hidden="true">/</i> <strong>{page}</strong></span>
-            <form role="search" onSubmit={(event) => {
+            <p className="control-phone-title" aria-hidden="true">{page === "Overview" ? "Today" : navGroup(page)}</p>
+            <button type="button" className="control-phone-search" aria-label={phoneSearch ? "Close search" : "Search bookings"}
+              aria-expanded={phoneSearch} onClick={() => {
+                setPhoneSearch(!phoneSearch);
+                if (!phoneSearch) requestAnimationFrame(() => deskSearch.current?.focus());
+              }}><WorkspaceIcon name={phoneSearch ? "close" : "search"} /></button>
+            <form role="search" data-open={phoneSearch || undefined} onSubmit={(event) => {
               event.preventDefault();
               const query = deskSearch.current?.value.trim();
               if (query) openBookingDesk({ query });
@@ -791,7 +798,8 @@ export default function Dashboard({ control }: {
             <button type="button" className="control-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
               Jump to… <kbd>Ctrl K</kbd>
             </button>
-            <button type="button" className="action-primary" onClick={() => openBookingDesk({ create: true })}>+ New booking</button>
+            <button type="button" className="action-primary control-new" aria-label="New booking" onClick={() => openBookingDesk({ create: true })}>
+              <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
         {control ? <div className="control-desk-pagehead" id="control-desk-pagehead">

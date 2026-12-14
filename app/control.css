@@ -1370,3 +1370,77 @@ kbd {
   & :is(.desk-status, .desk-ledger-status)[data-tone="late"]::before { border-radius: 2px; }
   & table.payment-table tbody tr > td.num { justify-self: end; }
 }
+
+/* ── Phone top section, redesigned (Dec 2026): one 56 px bar with the page title, search and New ──
+   Apple and Material both keep a phone's top bar to a title and two or three actions; NN/g: on mobile,
+   search can sit behind an icon. Sub-pages become one segmented control, filters become small chips. */
+.control-phone-title, .control-phone-search, .control-new-plus { display: none; }
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .control-desk-sidebar { display: none; }
+    & .control-desk-pagehead { display: none; }
+    & .control-desk-appbar {
+      position: sticky; top: 0; z-index: var(--z-sticky, 20); display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      min-height: 0; height: auto; margin: 0; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px;
+      background: color-mix(in srgb, var(--background, #000) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--cd-line);
+    }
+    & .control-phone-title { display: block; order: 0; flex: 1 1 auto; min-width: 0; margin: 0; font: 650 1.5rem/44px var(--display); letter-spacing: -0.01em; color: var(--cd-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .control-phone-search { display: grid; place-items: center; order: 1; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--cd-ink); }
+    & .control-phone-search svg { width: 22px; height: 22px; }
+    & .control-desk-appbar > .control-new { order: 2; flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: var(--radius-pill); }
+    & .control-new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    & .control-new-plus { display: block; font: 500 1.75rem/1 var(--sans); margin-top: -2px; }
+    & .control-desk-appbar form { display: none; order: 3; flex: 0 0 100%; margin: 4px 0 2px; }
+    & .control-desk-appbar form[data-open] { display: flex; }
+    & .control-desk-appbar form input { height: 44px; }
+    & .content { padding-top: 12px; }
+    & .workspace-refresh-note { margin: 0 0 12px; padding: 8px 12px; font-size: var(--text-xs); border-radius: var(--radius-sm); }
+
+    & .control-subtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 0 12px; padding: 2px; border: 0; border-radius: var(--radius-sm); background: var(--cd-card); }
+    & .control-subtabs > button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--cd-muted); font: 600 var(--text-sm)/1 var(--sans); box-shadow: none; justify-content: center; }
+    & .control-subtabs > button[aria-pressed="true"] { background: var(--surface); color: var(--cd-ink); }
+
+    & :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters) {
+      gap: 6px; margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; background: none;
+    }
+    & :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters) > :is(button, a) {
+      min-height: 32px; padding: 0 12px; border: 1px solid var(--cd-line); border-radius: var(--radius-pill); background: transparent;
+      color: var(--cd-ink); font: 500 var(--text-sm)/1 var(--sans); box-shadow: none;
+    }
+    & :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters) > :is([aria-pressed="true"], [aria-selected="true"]) {
+      background: var(--cd-ink); color: var(--background, #000); border-color: var(--cd-ink); box-shadow: none;
+    }
+    & :is(.screen-switch, .filter-pills, .payment-tabs, .desk-ledger-filters) > :is(button, a) span { margin-left: 4px; padding: 0; background: none; color: inherit; opacity: 0.7; font-weight: 500; }
+    & .desk-ledger-toolbar { margin: 0; gap: 0; }
+    & .desk-ledger-zone { display: none; }
+    & .booking-strip { display: none; }
+    & .desk-overview-heading { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+    & .desk-period { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--cd-muted); }
+    & .desk-period select { height: 36px; min-height: 36px; padding: 0 28px 0 10px; font-size: 16px; }
+  }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .inbox-row > .desk-status, & .inbox-row > .desk-status[data-tone] { display: none; }
+    & .desk-period { white-space: nowrap; }
+    & .desk-period select { width: auto; margin: 0; }
+    & .desk-overview-heading { min-height: 0; }
+    & table.payment-table tfoot tr > :is(th, td), & table.payment-table tfoot tr > :is(th, td)[class] { display: block; height: auto; min-height: 0; padding: 0; background: none; box-shadow: none; }
+  }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .desk-overview-heading { margin: 0 0 8px; padding: 0; }
+    & .inbox-grid { margin-top: 0; gap: 12px; }
+    & .inbox > header .action-quiet { display: none; }
+    & .inbox > header { padding: 16px 16px 4px; }
+    & .desk-period select { height: 36px; font-size: 16px; }
+  }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .desk-overview { gap: 12px; }
+    & .desk-overview-heading { margin: 0; }
+  }
+}
