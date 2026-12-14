@@ -1330,3 +1330,43 @@ kbd {
     & .payment-desk, & .payment-desk > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
   }
 }
+
+/* ── Payments on phones: one compact row per booking ── */
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .payment-desk .payment-summary { padding: 16px; }
+    & table.payment-table tbody tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 16px; }
+    & table.payment-table tbody tr > :is(th, td) { padding: 0; border: 0; min-height: 0; background: transparent; }
+    & table.payment-table tbody tr > :is(th, td)::before { content: none; }
+    & table.payment-table tbody tr > th { grid-column: 1; display: grid; gap: 2px; }
+    & table.payment-table tbody tr > th small { color: var(--cd-muted); font-size: var(--text-sm); font-weight: 400; }
+    & table.payment-table tbody tr > td.num { grid-column: 2; grid-row: 1; align-self: start; font-weight: 650; font-size: var(--text-base); }
+    & table.payment-table tbody tr > td:nth-child(2) { grid-column: 2; grid-row: 2; justify-self: end; color: var(--cd-muted); font-size: var(--text-sm); }
+    & table.payment-table tbody tr > td:nth-child(3) { grid-column: 1; grid-row: 2; }
+    & table.payment-table tbody tr > td:nth-child(3) .desk-status { padding: 0; background: none; font-size: var(--text-sm); }
+    & table.payment-table tbody tr > td.row-action { grid-column: 1 / -1; display: block; }
+    & table.payment-table tbody tr > td.row-action:empty { display: none; }
+    & table.payment-table tbody tr > td.row-action .row-action-link { margin-top: 8px; min-height: 44px; width: 100%; justify-content: center; }
+    & table.payment-table tfoot tr { display: flex; justify-content: space-between; padding: 12px 16px; }
+    & table.payment-table tfoot :is(th, td) { padding: 0; border: 0; background: transparent; }
+    & table.payment-table tfoot td:empty { display: none; }
+  }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & table.payment-table tfoot { display: block; border-top: 1px solid var(--cd-line); }
+    & table.payment-table tfoot tr { gap: 12px; color: var(--cd-muted); font-size: var(--text-sm); }
+  }
+}
+
+/* ── Status everywhere: a dot and words, no filled pill (they read as buttons) ── */
+.shell.workspace-shell.control-desk {
+  & :is(.desk-status, .desk-ledger-status), & :is(.desk-status, .desk-ledger-status)[data-tone] {
+    display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none;
+    font: 500 var(--text-sm)/1.4 var(--sans); white-space: nowrap;
+  }
+  & :is(.desk-status, .desk-ledger-status)::before { width: 8px; height: 8px; opacity: 1; flex: none; }
+  & :is(.desk-status, .desk-ledger-status)[data-tone="waiting"]::before { background: transparent; border: 2px solid currentColor; box-sizing: border-box; }
+  & :is(.desk-status, .desk-ledger-status)[data-tone="late"]::before { border-radius: 2px; }
+  & table.payment-table tbody tr > td.num { justify-self: end; }
+}
