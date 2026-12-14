@@ -2119,3 +2119,35 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     .contract-review-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 }
+
+/* ── Staff show night (Dec 2026): tonight's acts with a one-tap check-off of who played ── */
+.calendar-page .tonight { display: grid; gap: 12px; margin: 0 0 32px; }
+.calendar-page .tonight-head { display: grid; gap: 4px; padding: 8px 0 8px; }
+.calendar-page .tonight-head h2 { margin: 0; font: 650 2.5rem/1 var(--display); letter-spacing: -0.01em; text-transform: none; }
+.calendar-page .tonight-head p { margin: 0; color: var(--muted); font-size: var(--text-base); font-variant-numeric: tabular-nums; }
+.calendar-page .tonight-acts { display: grid; gap: 12px; }
+.calendar-page .tonight-act { display: grid; gap: 6px; padding: 16px; border-radius: var(--radius-lg); background: var(--paper); color: var(--ink); border: 1px solid transparent; }
+.calendar-page .tonight-act[data-state="live"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.calendar-page .tonight-act[data-state="cancelled"] { opacity: 0.6; }
+.calendar-page .tonight-act[data-state="cancelled"] h3 { text-decoration: line-through; }
+.calendar-page .tonight-live { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 650; }
+.calendar-page .tonight-live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.calendar-page .tonight-line { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.calendar-page .tonight-time { font: 650 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.calendar-page .tonight-act[data-state="live"] .tonight-time { color: var(--accent); font-size: 1.75rem; }
+.calendar-page .tonight-act[data-state="done"] .tonight-time { color: var(--muted); }
+.calendar-page .tonight-line h3 { margin: 0; font: 650 var(--text-lg)/1.25 var(--sans); flex: 1; min-width: 0; text-transform: none; letter-spacing: 0; }
+.calendar-page .tonight-done { display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-size: var(--text-sm); font-weight: 600; }
+.calendar-page .tonight-meta { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.calendar-page .tonight-change { justify-self: start; padding-inline: 0; }
+.calendar-page .tonight-form { display: grid; gap: 14px; margin-top: 10px; }
+.calendar-page .tonight-form fieldset { margin: 0; padding: 0; border: 0; display: grid; }
+.calendar-page .tonight-form legend { padding: 0 0 6px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.calendar-page .tonight-who { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--rule); font-size: var(--text-base); font-weight: 500; }
+.calendar-page .tonight-who input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); flex: none; }
+.calendar-page .tonight-field { display: grid; gap: 6px; font-size: var(--text-sm); font-weight: 500; }
+.calendar-page .tonight-confirm { width: 100%; min-height: 52px; border-radius: var(--radius-md); font-size: var(--text-base); }
+.calendar-page .tonight-by { padding: 0 0 4px; }
+.calendar-page .tonight-by input { min-height: 48px; }
+.calendar-page .tonight { max-width: 720px; }
+.calendar-page .tonight-by input { max-width: 360px; }

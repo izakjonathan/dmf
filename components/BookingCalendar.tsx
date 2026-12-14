@@ -146,7 +146,17 @@ export default function BookingCalendar({
           setDateReview({ date, acts });
         }} /> : <>
       {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
-      {sections.filter((section) => section.days.length).map((section) => (
+      {sections[0].days.map((day) => <TonightView key={day.date} day={day} today={date} time={time} employee={employee}
+        onSave={async (booking, data) => {
+          await save({ action: "attendance", id: booking.id, data }, data.by);
+          setNotice("Performance recorded for " + booking.act + ".");
+        }}
+        onOpen={(booking, button) => {
+          openingButton.current = button;
+          setNotice("");
+          setDialogId(booking.id);
+        }} />)}
+      {sections.slice(1).filter((section) => section.days.length).map((section) => (
         <section key={section.id} className="calendar-period" data-period={section.id}
           aria-labelledby={"calendar-period-" + section.id}>
           <header className="calendar-period-head">
@@ -406,5 +416,133 @@ function CalendarDialog({ title, act, busy, error, onClose, children }: {
         {children}
       </div>
     </dialog>
+  );
+}
+
+const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+// Show night for staff: every act of the night in running order, with a one-tap check-off of who played.
+function TonightView({ day, today, time, employee, onSave, onOpen }: {
+  day: ReturnType<typeof calendarDays<CalendarBooking>>[number];
+  today: string;
+  time: string;
+  employee: string;
+  onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
+  onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
+}) {
+  const active = day.acts.filter((act) => !act.cancelled);
+  const confirmed = active.filter((act) => act.confirmedAt).length;
+  const live = calendarSpotlight(active, time);
+  const [by, setBy] = useState(employee);
+  useEffect(() => { if (!by && employee) setBy(employee); }, [employee, by]);
+  const open = active.some((act) => !act.confirmedAt && calendarAttendance(act, today).canConfirmAsAgreed && act.members.length);
+  return (
+    <section className="tonight" aria-labelledby="tonight-title">
+      <header className="tonight-head">
+        <h2 id="tonight-title">Tonight</h2>
+        <p>{longDay.format(new Date(day.date + "T12:00:00Z"))} · {active.length} {active.length === 1 ? "act" : "acts"} · {confirmed} confirmed</p>
+      </header>
+      {open && <label className="tonight-field tonight-by">
+        Your name, for the attendance record
+        <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name"
+          onChange={(event) => setBy(event.target.value)} />
+      </label>}
+      <div className="tonight-acts">
+        {day.acts.map((booking) => <TonightAct key={booking.id} booking={booking} today={today}
+          onStage={live?.label === "Scheduled now" && live.id === booking.id} by={by} onSave={onSave} onOpen={onOpen} />)}
+      </div>
+    </section>
+  );
+}
+
+function TonightAct({ booking, today, onStage, by, onSave, onOpen }: {
+  booking: CalendarBooking;
+  today: string;
+  onStage: boolean;
+  by: string;
+  onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
+  onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
+}) {
+  const times = showTimes(booking);
+  const schedule = booking.performance;
+  const { reason, canConfirmAsAgreed } = calendarAttendance(booking, today);
+  const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(booking, member) }));
+  const [played, setPlayed] = useState(() => new Set(members.map((member) => member.id)));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => setError(""), [by]);
+  const missing = members.length !== booking.expectedMembers;
+  const exceptions = missing || played.size !== members.length;
+  const meta = [times?.end ? "Until " + times.end : "", schedule ? `${schedule.sets} ${schedule.sets === 1 ? "set" : "sets"} of ${schedule.minutesPerSet} min` : "",
+    `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}`].filter(Boolean).join(" · ");
+  const state = booking.cancelled ? "cancelled" : booking.confirmedAt ? "done" : onStage ? "live" : "open";
+
+  if (booking.confirmedAt || booking.cancelled || !canConfirmAsAgreed || !members.length) {
+    return (
+      <article className="tonight-act" data-state={state} id={"calendar-act-" + booking.id} aria-labelledby={"calendar-title-" + booking.id}>
+        <div className="tonight-line">
+          <span className="tonight-time">{times?.start || "TBC"}</span>
+          <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
+          {booking.confirmedAt && <span className="tonight-done"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2.6" /></svg>Confirmed</span>}
+        </div>
+        <p className="tonight-meta">{booking.cancelled ? "Cancelled" : reason || (members.length ? meta : "No musicians have registered yet. " + meta)}</p>
+        {!reason && !booking.cancelled && <button type="button" className="action-quiet tonight-change"
+          onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
+      </article>
+    );
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = by.trim();
+    if (name.length < 2) { setError("Enter your name at the top so the venue knows who confirmed."); return; }
+    if (exceptions && !note.trim()) { setError(missing ? "Note who played without registering." : "Say briefly why someone didn’t play."); return; }
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(booking, { by: name, note: note.trim(), members: members.map((member) => ({
+        id: member.id, status: member.locked ? member.attendance || null : played.has(member.id) ? "played" : "absent",
+      })) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="tonight-act" data-state={state} id={"calendar-act-" + booking.id} aria-labelledby={"calendar-title-" + booking.id}>
+      {onStage && <p className="tonight-live">On stage now</p>}
+      <div className="tonight-line">
+        <span className="tonight-time">{times?.start || "TBC"}</span>
+        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
+      </div>
+      <p className="tonight-meta">{meta}</p>
+      <form className="tonight-form" onSubmit={(event) => void submit(event)}>
+        <fieldset>
+          <legend>Who played?</legend>
+          {members.map((member) => <label key={member.id} className="tonight-who">
+            <input type="checkbox" checked={played.has(member.id)} disabled={busy || member.locked}
+              onChange={(event) => {
+                const next = new Set(played);
+                if (event.target.checked) next.add(member.id); else next.delete(member.id);
+                setPlayed(next);
+                setError("");
+              }} />
+            {member.name}
+          </label>)}
+        </fieldset>
+        {exceptions && <label className="tonight-field">
+          {missing ? `Only ${members.length} of ${booking.expectedMembers} registered. Who else played?` : "What happened?"}
+          <textarea rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setError(""); }} />
+        </label>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="action-primary tonight-confirm" disabled={busy}>
+          {busy ? "Saving…" : played.size === members.length
+            ? `Confirm ${members.length} ${members.length === 1 ? "musician" : "musicians"} played`
+            : `Confirm ${played.size} of ${members.length} played`}
+        </button>
+      </form>
+    </article>
   );
 }
