@@ -897,6 +897,14 @@ export default function Bookings({
                 {tariffWarning(booking.date, booking.fee)}
               </p>
             )}
+            {!booking.cancelled && !booking.sourceError && (
+              <VenueNotes
+                key={booking.id + ":notes:" + (booking.venueNotes ?? "")}
+                notes={booking.venueNotes}
+                busy={busy}
+                save={(venueNotes) => void act("venueNotes", booking.id, { venueNotes })}
+              />
+            )}
             {booking.performance &&
               !booking.cancelled &&
               !booking.sourceError &&
@@ -2019,6 +2027,35 @@ function BookingQueueRows({ items, renderAct }: {
         );
       })}
     </ul>
+  );
+}
+
+function VenueNotes({
+  notes,
+  busy,
+  save,
+}: {
+  notes?: string;
+  busy: boolean;
+  save: (venueNotes: string) => void;
+}) {
+  return (
+    <details className="quiet-disclosure">
+      <summary>{notes ? "Edit notes for the band" : "Add notes for the band"}</summary>
+      <form
+        className="booking-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(String(new FormData(event.currentTarget).get("venueNotes") ?? ""));
+        }}
+      >
+        <label>
+          Notes for the band (shown on their night sheet)
+          <textarea name="venueNotes" rows={3} maxLength={1000} defaultValue={notes} />
+        </label>
+        <button disabled={busy}>Save notes</button>
+      </form>
+    </details>
   );
 }
 

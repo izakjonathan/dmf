@@ -340,6 +340,16 @@ test("booking API completes registration, signatures, attendance and payment wit
   ).json();
   assert.equal(publicResult.profile, undefined);
   assert.equal(publicResult.email, undefined);
+  // Venue notes can be set and cleared without reopening the booking, and show on the band page.
+  const versionBeforeNotes = state.bookings![0].version;
+  assert.equal((await owner.POST(post({ action: "venueNotes", id: bookingId, data: { venueNotes: "  Load in by the back door.  " } }))).status, 200);
+  assert.equal(state.bookings![0].venueNotes, "Load in by the back door.");
+  assert.equal(state.bookings![0].version, versionBeforeNotes);
+  const withNotes = await (await artist.GET(new Request(artistUrl), context)).json();
+  assert.equal(withNotes.booking.venueNotes, "Load in by the back door.");
+  assert.equal((await owner.POST(post({ action: "venueNotes", id: bookingId, data: { venueNotes: "x".repeat(1001) } }))).status, 400);
+  assert.equal((await owner.POST(post({ action: "venueNotes", id: bookingId, data: { venueNotes: "" } }))).status, 200);
+  assert.equal(state.bookings![0].venueNotes, undefined);
   // The shared booking link can add a new musician, but never touches an existing one.
   const beforeDirectRegistration = structuredClone(state);
   const anonymous = await artist.POST(post({

@@ -111,6 +111,7 @@ const actionSchema = z.object({
     "amendBooking",
     "cancelBooking",
     "technicalSchedule",
+    "venueNotes",
     "staffLink",
     "revokeStaff",
   ]),
@@ -310,6 +311,16 @@ async function handlePost(req: Request) {
         ...overrides,
       });
       if (booking.artistFirst) rowChecks.add(booking.id);
+    }
+    if (input.action === "venueNotes") {
+      const booking = activeBooking(state, input.id || "");
+      if (booking.cancelled || booking.sourceError)
+        throw new RequestError("This booking can no longer be changed.", 409);
+      const { venueNotes } = z
+        .object({ venueNotes: z.string().trim().max(1000) })
+        .parse(input.data);
+      if (venueNotes) booking.venueNotes = venueNotes;
+      else delete booking.venueNotes;
     }
     if (input.action === "correctBooking") {
       if (!input.id) throw new RequestError("Choose a booking.");
