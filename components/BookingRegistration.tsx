@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Booking } from "@/lib/bookings";
 import type { Musician } from "@/lib/model";
 import { money } from "@/lib/model";
@@ -118,7 +118,7 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
               <dd>{times.start}</dd>
             </div>
             <div>
-              <dt>Curtain</dt>
+              <dt>Off stage</dt>
               <dd>
                 {times.end}
                 {times.end < times.start && <small>Next day</small>}
@@ -183,21 +183,50 @@ function LineupProgress({
   );
 }
 
-function BookingProgress({ booking }: Pick<Details, "booking">) {
-  const linedUp = booking.expectedMembers > 0 && booking.registered >= booking.expectedMembers && Boolean(booking.performance);
-  const steps = [
-    { label: "Booking recorded", done: true, detail: "The performance is on the venue’s calendar." },
-    { label: "Schedule and lineup", done: linedUp, detail: linedUp ? "Schedule saved and all musicians registered." : "The venue is waiting for the show details or remaining registrations." },
-    ...(booking.companyFirst ? [{ label: "Venue signature", done: Boolean(booking.venueSigned), detail: "The venue reviews the agreements before releasing individual signing links." }] : []),
-    { label: "Show attendance", done: Boolean(booking.attendanceRecorded), detail: "The venue records who performed." },
-    ...(booking.companyFirst ? [] : [{ label: "Contracts", done: Boolean(booking.venueSigned), detail: "The venue reviews the signed agreements for the musicians who performed." }]),
-  ];
-  return <section className="panel guest-timeline" aria-labelledby="guest-timeline-title">
-    <header className="guest-section-head"><h2 id="guest-timeline-title">Booking progress</h2></header>
-    <ol>{steps.map(step => <li key={step.label} data-done={step.done}>
-      <span className="guest-step-dot" aria-hidden="true">{step.done ? "✓" : "·"}</span>
-      <div><strong>{step.label}</strong><p className="guest-meta">{step.detail}</p></div>
-      <small>{step.done ? "Complete" : "Pending"}</small>
+function WhatsLeft({ booking, isContact, registered, onAddDetails }: Pick<Details, "booking"> & {
+  isContact?: boolean;
+  registered?: boolean;
+  onAddDetails?: () => void;
+}) {
+  const remaining = Math.max(0, booking.expectedMembers - booking.registered);
+  const lineupDone = Boolean(booking.performance) && booking.expectedMembers > 0 && remaining === 0;
+  type Step = { label: string; detail?: string; done: boolean; action?: ReactNode };
+  const steps: Step[] = isContact
+    ? [
+        {
+          label: booking.performance ? "Sets and lineup size saved" : "Add your sets and lineup size",
+          detail: booking.performance ? undefined : "How many musicians are playing and how long your sets are.",
+          done: Boolean(booking.performance),
+          action: !booking.performance && onAddDetails
+            ? <button type="button" className="secondary" onClick={onAddDetails}>Add show details</button>
+            : undefined,
+        },
+        {
+          label: booking.performance
+            ? `${booking.registered} of ${booking.expectedMembers} musicians registered`
+            : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`,
+          detail: lineupDone ? undefined : booking.performance
+            ? `${remaining} still ${remaining === 1 ? "needs" : "need"} to add their details.`
+            : "Musicians can register as soon as they have the link.",
+          done: lineupDone,
+        },
+      ]
+    : [{ label: registered ? "Your details are in" : "Add your details", done: Boolean(registered) }];
+  steps.push(
+    ...(booking.companyFirst ? [{ label: "The venue signs the contract", done: Boolean(booking.venueSigned) }] : []),
+    { label: "The venue confirms who played", done: Boolean(booking.attendanceRecorded) },
+    { label: isContact ? "Each musician signs and gets paid" : "You sign your contract and get paid", done: false },
+  );
+  const current = steps.findIndex(step => !step.done);
+  return <section className="panel guest-left" aria-labelledby="guest-left-title">
+    <h2 id="guest-left-title">{current === -1 ? "All done" : "What’s left"}</h2>
+    <ol>{steps.map((step, index) => <li key={step.label} data-state={step.done ? "done" : index === current ? "current" : "todo"}>
+      <span className="guest-left-mark" aria-hidden="true">{step.done && <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2.4" /></svg>}</span>
+      <div>
+        <strong>{step.label}{step.done && <span className="sr-only"> (done)</span>}</strong>
+        {step.detail && <p className="guest-meta">{step.detail}</p>}
+        {step.action}
+      </div>
     </li>)}</ol>
   </section>;
 }
@@ -410,7 +439,7 @@ export default function BookingRegistration({ token }: { token: string }) {
           </header>
           {details && (
             <p className="guest-role">
-              {details.isContact ? "Band contact" : "Shared booking"}
+              {details.isContact ? `${details.venue.name} · your booking` : `${details.venue.name} · join the lineup`}
             </p>
           )}
           <h1>
@@ -419,10 +448,11 @@ export default function BookingRegistration({ token }: { token: string }) {
               : booking?.act || "Booking details"}
           </h1>
           {booking && venue && (
-            <p className="guest-booking-meta">
-              <time dateTime={booking.date}>{dateLabel}</time>
-              <span>{venue.name}</span>
-            </p>
+            <dl className="guest-poster-facts">
+              <div><dt>Date</dt><dd><time dateTime={booking.date}>{dateLabel}</time></dd></div>
+              {(booking.performance ?? booking.slot) && <div><dt>On stage</dt><dd>
+                {(booking.performance ?? booking.slot)!.start} to {(booking.performance ?? booking.slot)!.end}</dd></div>}
+            </dl>
           )}
         </div>
       </div>
@@ -441,82 +471,50 @@ export default function BookingRegistration({ token }: { token: string }) {
         {details && booking && venue && (
           <div className="guest-portal-layout">
             <div className="guest-portal-work">
-            {canEditAct && (
-              <section
-                className="panel guest-progress-card"
-                aria-labelledby="guest-progress-title"
-              >
-                <header className="guest-section-head">
-                  <h2 id="guest-progress-title">
-                    {booking.performance && !remaining ? "Ready for venue review" : "What we still need"}
-                  </h2>
-                </header>
-                <ul className="guest-checklist">
-                  {!booking.performance && (
-                    <li>
-                      <div>
-                        <strong>Set format and lineup size</strong>
-                        <p className="guest-meta">Tell the venue how many musicians are playing and how long your sets are.</p>
-                      </div>
-                      <button type="button" className="booking-job-button" onClick={() => openActEditor("schedule")}>
-                        Add show details
-                      </button>
+            {canEditAct && details.sharedPath && (
+              <section className="panel guest-invite" aria-labelledby="guest-invite-title">
+                <h2 id="guest-invite-title">{lineupFull ? "Your lineup" : "Invite your musicians"}</h2>
+                {lineupFull ? <p className="guest-meta">Everyone is registered. Change the lineup size under show details if someone else is joining.</p> : <>
+                <p className="guest-meta">Send one link to the whole band. Each musician opens it and adds their own contact and payment details.</p>
+                <button type="button" ref={shareButton} className="booking-job-button guest-share-button" onClick={() => void shareMusicianLink()}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" fill="none" stroke="currentColor" strokeWidth="2.2" /></svg>
+                  Share the musician link
+                </button>
+                </>}
+                {showManualLink && (
+                  <label className="booking-manual-link">
+                    Link to copy
+                    <input readOnly value={typeof location === "undefined"
+                      ? details.sharedPath
+                      : new URL(details.sharedPath, location.origin).href}
+                      onFocus={(event) => event.currentTarget.select()} />
+                  </label>
+                )}
+                {copyMessage && <p className="guest-meta workflow-copy-result" role="status">{copyMessage}</p>}
+                <ul className="guest-lineup" aria-label="Lineup">
+                  {(details.members ?? []).map((member, index) => (
+                    <li key={index} data-done={member.signed || undefined}>
+                      <span>{member.name}</span>
+                      <small>{member.signed ? "Signed" : "Registered"}</small>
                     </li>
-                  )}
-                  <li>
-                    <div>
-                      <strong>Musician registration</strong>
-                      <LineupProgress count={booking.registered} expected={booking.performance ? booking.expectedMembers : undefined} />
-                      {(!booking.performance || remaining > 0) && <p className="guest-meta">Send this link to every musician. Each one opens it and adds their own details, so nobody needs a private link.</p>}
-                      {details.members && details.members.length > 0 && (
-                        <ul className="guest-lineup" aria-label="Registered musicians">
-                          {details.members.map((member, index) => (
-                            <li key={index} data-done={member.signed || undefined}>
-                              <span>{member.name}</span>
-                              <small>{member.signed ? "Signed" : "Registered"}</small>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    {details.sharedPath && (
-                      <div className="guest-share-actions">
-                        {(!booking.performance || remaining > 0) && (
-                          <button type="button" ref={shareButton} className="booking-job-button" onClick={() => void shareMusicianLink()}>
-                            Share musician link
-                          </button>
-                        )}
-                        {!verification && !details.registered && (
-                          <a className="link" href={details.sharedPath}>
-                            {remaining > 0 ? "I’m playing too" : "Open musician registration"}
-                          </a>
-                        )}
-                      </div>
-                    )}
-                    {showManualLink && details.sharedPath && (
-                      <label className="booking-manual-link">
-                        Link to copy
-                        <input readOnly value={typeof location === "undefined"
-                          ? details.sharedPath
-                          : new URL(details.sharedPath, location.origin).href}
-                          onFocus={(event) => event.currentTarget.select()} />
-                      </label>
-                    )}
-                    {copyMessage && <p className="guest-meta workflow-copy-result" role="status">{copyMessage}</p>}
-                  </li>
-                  {booking.performance && !hasPromotion && (
-                    <li>
-                      <div>
-                        <strong>Promotion material</strong>
-                        <p className="guest-meta">Optional. Add a short bio, press photo or website link.</p>
-                      </div>
-                      <button type="button" className="secondary" onClick={() => openActEditor("promotion")}>
-                        Add promotion
-                      </button>
-                    </li>
-                  )}
+                  ))}
+                  {booking.performance && remaining > 0 && <li data-pending>
+                    <span>{remaining} more {remaining === 1 ? "musician" : "musicians"}</span><small>Not yet</small>
+                  </li>}
                 </ul>
+                {!lineupFull && !verification && !details.registered && (
+                  <a className="link" href={details.sharedPath}>I’m playing too: add my own details</a>
+                )}
               </section>
+            )}
+            {details.isContact && !booking.approved && (
+              <WhatsLeft booking={booking} isContact onAddDetails={canEditAct ? () => openActEditor("schedule") : undefined} />
+            )}
+            {canEditAct && booking.performance && !hasPromotion && (
+              <p className="guest-promo-hint">
+                <button type="button" className="link" onClick={() => openActEditor("promotion")}>Add a bio, photo or website</button>
+                <span className="guest-meta"> for the venue’s promotion (optional)</span>
+              </p>
             )}
             {!details.isContact && (
               <section className="panel guest-registration-status" aria-labelledby="guest-registration-title">
@@ -838,7 +836,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                   )}
               </>
             )}
-              <BookingProgress booking={booking} />
+              {!details.isContact && !booking.approved && (details.registered || !lineupFull) && <WhatsLeft booking={booking} registered={details.registered} />}
             </div>
             <aside className="guest-portal-reference" aria-label="Agreed booking details">
               <ShowPlan booking={booking} venue={venue} isContact={details.isContact} ticketPrice={details.ticketPrice} />
