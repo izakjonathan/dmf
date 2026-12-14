@@ -1845,3 +1845,12 @@ h2 {
 }
 .payment-desk-footer .payment-review-link { margin: 0; }
 .payment-desk-footer .payment-review-link svg { width: 16px; height: 16px; }
+
+/* Phones and tablets: iOS zooms the page when a focused field's text is under 16px.
+   Keep every text field at 16px or larger on touch screens and narrow windows, on both sites
+   and the public pages. !important is deliberate: it must beat every screen-specific size. */
+@media (pointer: coarse), (max-width: 820px) {
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]) {
+    font-size: max(16px, 1em) !important;
+  }
+}
