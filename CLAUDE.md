@@ -1,0 +1,50 @@
+# Stagebook (`stagebook-dmf`)
+
+Venue bookings, DMF musician contracts and payment records. Two sites in one Vercel project: the mobile Stagebook at `/` and the full control center at `/control`.
+
+## Stack
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Zod 3, Node >= 22.
+- Neon Postgres over HTTP, Neon Auth for `/control`, nodemailer through a durable mail queue, Vercel Queues and Cron.
+- Next.js 16 differs from older versions. Read the relevant guide in `node_modules/next/dist/docs/` before using an API you are unsure about.
+
+## Branches and deploys
+- Production branch: `stagebook-control-production` (auto-deploys on push). `main` is the old Google Sheets build; do not touch it.
+- For risky work use a feature branch and test its Preview deployment. A Preview must never point at the production database: give it a Neon branch first.
+- Neon project `Baros` is a separate project. Never touch it.
+
+## Before every push
+Run `npm run verify` (workflow check, all tests, production build). It must pass.
+- `public/Code.gs` mirrors the stage logic in `lib/booking-stage.ts` and `lib/workflow-copy.ts`. After changing them run `npm run sync:booking-workflow`.
+- `next dev` and `next build` may generate `AGENTS.md`; do not commit changes to its managed block.
+
+## Next.js 16 and build safety
+- Always `await` dynamic `params`, `searchParams`, `cookies()` and `headers()`.
+- Type all props and data from the database and APIs strictly. No unused variables, no unescaped characters in JSX, so `next build` passes on Vercel.
+- Validate every request body, query and form input with `zod` at the route handler or server action.
+- Database and secret access is server-only. Never import `lib/workspace-postgres.ts`, `lib/db`-style helpers or env secrets into a client component.
+
+## Data and store access
+- Booking data lives in an AES-256-GCM encrypted JSON envelope per venue (`stagebook_workspace.state`, revision compare-and-swap). Payouts are in the separate `payouts` table. The `audit` table is insert-only.
+- Go through the workspace store in `lib/` (`workspace-postgres.ts`, `demo-store.ts` for demo). Do not write ad hoc queries against `state`.
+- SQL must be parameterized. Never concatenate user input into SQL.
+- Row-level security is on and forced on all data tables except `scope`. The runtime role can only UPDATE `state`; only the seed script inserts. Never delete the `state` row.
+- Production data changes are allowed by the owner but take a Neon backup branch first, and never run destructive SQL without an explicit instruction naming the target.
+
+## Schema
+- The schema lives in `db/` as numbered files (`db/workspace/NNN_*.sql`, `db/control/NNN_*.sql`) with tests beside them.
+- Every table or column change gets a new numbered file, and the exact SQL to run in Neon is given to the owner in the hand-off. Do not edit an already applied file.
+
+## Environment variables
+- Keep `.env.example` current whenever a variable is added, renamed or removed, with a one-line comment.
+- Claude never sees or writes secret values. If a secret is missing, name the variable so the owner adds it in Vercel.
+- Confirm new variables are set in the right Vercel environments (Production, Preview, Development).
+
+## Styling
+- Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
+- Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
+- Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
+
+## Product rules
+- English only. Typed-name signing. One shared admin login.
+- Flow: Request, Contract, Show, Payment. Venue signs first, then attendance is confirmed, then musicians who played sign. Payments are made outside the app and recorded in it.
+- Booking complete and payment complete are separate states.
