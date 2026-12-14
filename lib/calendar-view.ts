@@ -4,14 +4,20 @@ import type { WorkspaceView } from "./workspace-view.ts";
 export type CalendarBooking = WorkspaceView["bookings"][number];
 
 // The read-only shape shared by venue and date-scoped staff calendars.
+/** Show times: the band's schedule once submitted, otherwise the venue's slot. */
+export function showTimes(booking: { performance?: { start: string; end: string }; slot?: { start: string; end: string } }) {
+  return booking.performance ?? booking.slot;
+}
+
 export type CalendarCard = Pick<CalendarBooking,
   "id" | "date" | "act" | "expectedMembers" | "confirmedAt" | "confirmedBy" | "cancelled" | "retentionArchived"
 > & {
   members: { name: string }[];
   performance?: Pick<NonNullable<CalendarBooking["performance"]>,
-    "start" | "end" | "getIn" | "soundcheckTime" | "genre" | "requests" | "technicalNotes"
-  > & { soundcheck?: "Yes" | "No" | null; sets?: number | null; minutesPerSet?: number | null };
+    "start" | "end" | "genre" | "requests" | "technicalNotes"
+  > & { sets?: number | null; minutesPerSet?: number | null };
   promotion?: { bio: string };
+  slot?: { start: string; end: string };
 };
 
 export type CalendarAction = {
@@ -41,15 +47,15 @@ export function calendarDays<B extends CalendarCard>(bookings: readonly B[], tod
   }
   return [...dates].map(([date, acts]) => {
     acts.sort((a, b) =>
-      (toMinutes(a.performance?.start) ?? 1440) - (toMinutes(b.performance?.start) ?? 1440)
+      (toMinutes(showTimes(a)?.start) ?? 1440) - (toMinutes(showTimes(b)?.start) ?? 1440)
       || a.act.localeCompare(b.act));
     const scheduled = acts.filter((act) => !act.cancelled);
     const starts: number[] = [];
     const ends: number[] = [];
     let partlyScheduled = false;
     for (const act of scheduled) {
-      const start = toMinutes(act.performance?.start);
-      const end = toMinutes(act.performance?.end);
+      const start = toMinutes(showTimes(act)?.start);
+      const end = toMinutes(showTimes(act)?.end);
       if (start !== null) starts.push(start);
       if (end !== null && start !== null)
         ends.push(end < start ? end + 1440 : end);
@@ -77,7 +83,7 @@ export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: str
   for (const day of days) {
     if (!day.date || day.date < date) continue;
     for (const act of day.acts) {
-      const start = act.performance?.start;
+      const start = showTimes(act)?.start;
       if (act.cancelled || !start || toMinutes(start) === null || (day.date === date && start < time)) continue;
       return { id: act.id, act: act.act, date: day.date, start };
     }
@@ -91,8 +97,8 @@ export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
   let running: CalendarCard | undefined;
   let latest: CalendarCard | undefined;
   for (const act of active) {
-    const start = toMinutes(act.performance?.start);
-    const end = toMinutes(act.performance?.end);
+    const start = toMinutes(showTimes(act)?.start);
+    const end = toMinutes(showTimes(act)?.end);
     if (start === null) continue;
     if (start <= now) latest = act;
     if (start <= now && end !== null && now < (end < start ? end + 1440 : end)) running = act;

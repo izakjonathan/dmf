@@ -7,6 +7,7 @@ import { dispatchDatabaseMail, queueDatabaseInvitations, workspaceMailConfigured
 type CreateBooking = {
   requestId: string; date: string; act: string; contactName: string; contactEmail: string;
   contactPhone?: string; booker: string; fee: number; ticketPrice: number;
+  start: string; end: string; venueNotes?: string;
 };
 
 export const postgresWorkspaceEnabled = () => process.env.STAGEBOOK_STORAGE === "postgres";
@@ -57,6 +58,7 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
       date: fields.date, dueOn: nextPaymentDay(fields.date), act: fields.act, fee: fields.fee,
       contactName: fields.contactName, contactEmail: fields.contactEmail, contactPhone: fields.contactPhone,
       expectedMembers: 1, members: [], paymentType: "Bank transfer",
+      slot: { start: fields.start, end: fields.end }, ...(fields.venueNotes && { venueNotes: fields.venueNotes }),
       version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true, venueFeeAgreed: true,
       operations: { booker: fields.booker, ticketPrice: fields.ticketPrice / 100 },
     };

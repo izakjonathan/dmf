@@ -82,8 +82,6 @@ export function BookingRecord({
           {performance && <details className="booking-record-notes">
             <summary>Production notes</summary>
             <dl className="booking-record-facts">
-              {performance.getIn && <div><dt>Get-in</dt><dd>{performance.getIn}</dd></div>}
-              <div><dt>Soundcheck</dt><dd>{performance.soundcheck === "No" ? "No" : performance.soundcheckTime || "Time pending"}</dd></div>
               {performance.technicalNotes && <div><dt>Technical notes</dt><dd>{performance.technicalNotes}</dd></div>}
               {performance.requests && <div><dt>Requests</dt><dd>{performance.requests}</dd></div>}
             </dl>

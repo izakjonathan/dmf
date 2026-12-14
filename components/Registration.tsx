@@ -59,8 +59,6 @@ function demoDetails(signingOnly: boolean): Details {
           performanceDate: today(),
           start: "20:00",
           end: "22:00",
-          getIn: "",
-          soundcheck: "",
           sets: 2,
           minutesPerSet: 45,
           fee: 315000,

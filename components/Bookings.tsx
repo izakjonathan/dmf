@@ -1,4 +1,5 @@
 "use client";
+import { showTimes } from "@/lib/calendar-view";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 import { BookingContractProgress, BookingPaymentSplit, displayWorkflowPaymentAmount } from "./ContractPaymentProgress";
 import { contractProgress, excludedFromPayment, paymentProgress, readyToReviewContract } from "@/lib/contract-payment-view";
@@ -360,8 +361,8 @@ export default function Bookings({
         b.date === viewDate && (!focusBooking || focusBooking === b.id),
     )
     .sort((a, b) =>
-      (a.performance?.start || "99:99").localeCompare(
-        b.performance?.start || "99:99",
+      (showTimes(a)?.start || "99:99").localeCompare(
+        showTimes(b)?.start || "99:99",
       ),
     );
   const toolBooking = bookingTool && bookings.find((booking) => booking.id === bookingTool.id);
@@ -1397,6 +1398,14 @@ export default function Bookings({
                       <input name="act" required maxLength={300} />
                     </label>
                     <label>
+                      Start time
+                      <input name="start" type="time" required />
+                    </label>
+                    <label>
+                      End time
+                      <input name="end" type="time" required />
+                    </label>
+                    <label>
                       Contact name
                       <input name="contactName" required maxLength={300} />
                     </label>
@@ -1448,6 +1457,11 @@ export default function Bookings({
                       />
                     </label>
                   </div>
+                  <label>
+                    Notes for the band (optional)
+                    <textarea name="venueNotes" rows={2} maxLength={1000}
+                      placeholder="Parking, load-in, backline, house rules" />
+                  </label>
                   {feeWarning && (
                     <p role="status" className="fine">
                       {feeWarning}
@@ -1858,7 +1872,7 @@ export function clearBookingDraft() {
   try { window.sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
 }
 const draftKey = "stagebook-new-booking-draft";
-const draftFields = ["date", "act", "contactName", "booker", "fee"] as const;
+const draftFields = ["date", "act", "start", "end", "contactName", "booker", "fee"] as const;
 const queueDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -2017,48 +2031,16 @@ function TechnicalSchedule({
   busy: boolean;
   save: (data: Record<string, FormDataEntryValue>) => void;
 }) {
-  const [soundcheck, setSoundcheck] = useState(performance.soundcheck);
   return (
     <details className="quiet-disclosure">
-      <summary>Adjust technical schedule</summary>
+      <summary>Adjust technical notes</summary>
       <form
         className="booking-form"
         onSubmit={(event) => {
           event.preventDefault();
-          save({
-            soundcheckTime: "",
-            ...Object.fromEntries(new FormData(event.currentTarget)),
-          });
+          save(Object.fromEntries(new FormData(event.currentTarget)));
         }}
       >
-        <label>
-          Get-in time
-          <input name="getIn" type="time" defaultValue={performance.getIn} />
-        </label>
-        <label>
-          Soundcheck
-          <select
-            name="soundcheck"
-            value={soundcheck}
-            onChange={(event) =>
-              setSoundcheck(event.target.value as typeof soundcheck)
-            }
-          >
-            <option>Yes</option>
-            <option>No</option>
-          </select>
-        </label>
-        {soundcheck === "Yes" && (
-          <label>
-            Soundcheck time
-            <input
-              name="soundcheckTime"
-              type="time"
-              defaultValue={performance.soundcheckTime}
-              required
-            />
-          </label>
-        )}
         <label>
           Notes for technicians (optional)
           <textarea
@@ -2068,7 +2050,7 @@ function TechnicalSchedule({
             defaultValue={performance.technicalNotes}
           />
         </label>
-        <button disabled={busy}>Save technical schedule</button>
+        <button disabled={busy}>Save technical notes</button>
       </form>
     </details>
   );
@@ -2086,11 +2068,6 @@ function Schedule({ booking }: { booking: Booking }) {
         {p.sets} × {p.minutesPerSet} minutes
       </span>
       {p.genre && <span>Genre · {p.genre}</span>}
-      {p.getIn && <span>Get-in · {p.getIn}</span>}
-      <span>
-        Soundcheck · {p.soundcheck}
-        {p.soundcheckTime && " · " + p.soundcheckTime}
-      </span>
       {p.technicalNotes && <p>Notes · {p.technicalNotes}</p>}
       {p.requests && <p>Requests · {p.requests}</p>}
     </div>

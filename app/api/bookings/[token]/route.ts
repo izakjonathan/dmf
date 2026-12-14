@@ -84,6 +84,8 @@ function publicDetails(state: Workspace, booking: Booking) {
       expectedMembers: booking.expectedMembers,
       registered: booking.members.length,
       performance: booking.performance,
+      slot: booking.slot,
+      venueNotes: booking.venueNotes,
       approved: bookingRegistrationClosed(booking),
       venueSigned: booking.approvedVersion === booking.version,
       attendanceRecorded: Boolean(booking.confirmedAt),
@@ -100,16 +102,23 @@ function publicDetails(state: Workspace, booking: Booking) {
       email: state.venue.email,
       legalName: state.venue.legalName,
       collectCpr: state.venue.collectCpr,
+      address: state.venue.address,
+      phone: state.venue.phone,
     },
   };
 }
-function contactDetails(booking: Booking, raw: string, verifiedEmail?: string) {
+function contactDetails(booking: Booking, raw: string, verifiedEmail?: string, state?: Workspace) {
   const isContact = bookingTokenMatches(contactBookingId(booking), raw, booking.linkKeyVersion) ||
     Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
   if (!isContact) return { isContact };
   const price = bookingTicketPrice(booking);
   const ticketPrice = price === undefined ? undefined : Math.round(price * 100);
-  return { isContact, promotion: booking.promotion, ticketPrice };
+  // Names and progress only: the band contact never sees another musician's personal details.
+  const members = booking.members.map((member) => ({
+    name: member.name,
+    signed: Boolean(state?.contracts?.some((c) => c.id === member.contractId && c.bookingVersion === booking.version)),
+  }));
+  return { isContact, promotion: booking.promotion, ticketPrice, members };
 }
 export async function GET(req: Request, context: Context) {
   try {
@@ -122,7 +131,7 @@ export async function GET(req: Request, context: Context) {
     if (!proofToken)
       return json({
         ...publicDetails(state, booking),
-        ...contactDetails(booking, raw),
+        ...contactDetails(booking, raw, undefined, state),
         sharedPath,
       });
     const proof = verify(state, booking, proofToken);
@@ -142,7 +151,7 @@ export async function GET(req: Request, context: Context) {
     return json({
       ...publicDetails(state, booking),
       email: proof.email,
-      ...contactDetails(booking, raw, proof.email),
+      ...contactDetails(booking, raw, proof.email, state),
       sharedPath,
       profile: profile ? publicMusician(profile) : null,
       masked,
@@ -274,7 +283,7 @@ async function handlePost(req: Request, context: Context) {
         body.privacyAcknowledged,
       );
       const performance = artistPerformanceSubmissionSchema.parse(
-        body.performance,
+        booking.slot ? { ...(body.performance as object), ...booking.slot } : body.performance,
       );
       const expected = z.coerce
         .number()
@@ -322,7 +331,6 @@ async function handlePost(req: Request, context: Context) {
           .parse(body.promotion),
       });
     } else if (body.action === "register") {
-      if (!proof) throw new RequestError("Open your private email link to submit your details.", 403);
       const privacyAcknowledgement = acknowledgePrivacy(
         body.privacyAcknowledged,
       );
@@ -330,12 +338,26 @@ async function handlePost(req: Request, context: Context) {
       const paymentType = z
         .enum(["Cash", "Bank transfer", "Mobilepay"])
         .parse(candidate.preferredPaymentType);
-      if (candidate.email !== proof.email)
+      const candidateEmail = candidate.email.trim().toLowerCase();
+      if (proof && candidate.email !== proof.email)
         throw new RequestError("Use your verified email address.", 403);
+      // Without a private link only a new email may register, so a shared link can never
+      // read or overwrite someone else's saved details.
+      if (
+        !proof &&
+        (booking.members.some((m) => m.email.trim().toLowerCase() === candidateEmail) ||
+          state.musicians.some((m) => !m.deletedAt && m.email.trim().toLowerCase() === candidateEmail))
+      )
+        throw new RequestError(
+          "This email is already registered. Request your private link to review or update your details.",
+          409,
+        );
       const member = booking.members.find((m) => m.email === candidate.email);
-      const existing = state.musicians.find(
-        (m) => m.email.toLowerCase() === proof.email && !m.deletedAt && m.id !== member?.musicianId,
-      ) || state.musicians.find((m) => m.id === member?.musicianId);
+      const existing = proof
+        ? state.musicians.find(
+            (m) => m.email.toLowerCase() === proof.email && !m.deletedAt && m.id !== member?.musicianId,
+          ) || state.musicians.find((m) => m.id === member?.musicianId)
+        : undefined;
       const savedMethod = existing?.preferredPaymentType || "Bank transfer";
       const input =
         existing?.sensitiveRef && savedMethod === paymentType
@@ -457,7 +479,7 @@ async function handlePost(req: Request, context: Context) {
     return json({
       ok: true,
       ...publicDetails(state, booking),
-      ...contactDetails(booking, raw, body.action === "act" ? proof?.email : undefined),
+      ...contactDetails(booking, raw, body.action === "act" ? proof?.email : undefined, state),
     });
   } catch (error) {
     return fail(error);
@@ -470,6 +492,7 @@ export async function POST(req: Request, context: Context) {
     // a tight per-client limit and refuses to run when the client cannot be identified.
     const action = await req.clone().json().then((body: { action?: unknown }) => body?.action, () => undefined);
     if (action === "verify") await limitPublic(req, "booking-verify", 6, 600, true);
+    else if (action === "register") await limitPublic(req, "booking-register", 12, 600);
     else await limitPublic(req, "booking-write", 30, 600);
   } catch (error) {
     return fail(error);

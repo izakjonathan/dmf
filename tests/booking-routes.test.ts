@@ -340,14 +340,29 @@ test("booking API completes registration, signatures, attendance and payment wit
   ).json();
   assert.equal(publicResult.profile, undefined);
   assert.equal(publicResult.email, undefined);
-  // The shared booking link is read-only for personal details.
+  // The shared booking link can add a new musician, but never touches an existing one.
   const beforeDirectRegistration = structuredClone(state);
   const anonymous = await artist.POST(post({
     action: "register", privacyAcknowledged: "on",
     profile: { ...contact, preferredPaymentType: "Bank transfer" },
   }), context);
-  assert.equal(anonymous.status, 403);
+  assert.equal(anonymous.status, 409);
   assert.equal(state.bookings![0].members.length, 0);
+  assert.deepEqual(state.musicians, beforeDirectRegistration.musicians);
+  const newcomer = await artist.POST(post({
+    action: "register", privacyAcknowledged: "on",
+    profile: { ...contact, id: undefined, sensitiveRef: undefined, email: "new.player@example.test", name: "New Player", preferredPaymentType: "Bank transfer" },
+  }), context);
+  assert.equal(newcomer.status, 200);
+  assert.equal(state.bookings![0].members.length, 1);
+  assert.equal(state.bookings![0].members[0].email, "new.player@example.test");
+  const repeat = await artist.POST(post({
+    action: "register", privacyAcknowledged: "on",
+    profile: { ...contact, id: undefined, email: "new.player@example.test", name: "Someone Else", preferredPaymentType: "Bank transfer" },
+  }), context);
+  assert.equal(repeat.status, 409);
+  assert.equal(state.bookings![0].members[0].name, "New Player");
+  state = structuredClone(beforeDirectRegistration);
   function seedPersonalLink(email: string) {
     const verification = createHash("sha256").update(crypto.randomUUID()).digest("hex");
     (state.bookingVerifications ??= []).push({
@@ -748,6 +763,8 @@ test("booking API completes registration, signatures, attendance and payment wit
           contactName: contact.name,
           contactEmail: contact.email,
           booker: "Venue Owner",
+          start: "20:00",
+          end: "22:00",
           fee: 315000,
           ticketPrice: 0,
         },
@@ -973,8 +990,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   for (const invite of state.invites) {
     assert.equal(invite.offer!.organizerSignedAt, undefined);
     assert.equal(invite.offer!.genre, "Folk");
-    assert.equal(invite.offer!.getIn, "19:00");
-    assert.equal(invite.offer!.soundcheckRequired, "No");
+    assert.equal(invite.offer!.getIn, undefined);
+    assert.equal(invite.offer!.soundcheckRequired, undefined);
     const email = invite.offer!.performerEmail;
     const message: (typeof google.emails)[number] | undefined =
       google.emails.find(

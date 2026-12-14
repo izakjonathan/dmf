@@ -259,3 +259,59 @@
   .booking-registration .guest-portal-work { display: none !important; }
   .booking-registration .guest-portal-reference { position: static; }
 }
+
+/* Night sheet: venue facts and the lineup status list */
+.booking-registration .guest-venue-facts {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule, rgba(255, 255, 255, 0.12));
+}
+.booking-registration .guest-venue-facts dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.booking-registration .guest-venue-facts dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.booking-registration .guest-venue-facts small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
+.booking-registration .guest-venue-notes dd {
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+.booking-registration .guest-lineup {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.booking-registration .guest-lineup li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.12));
+  border-radius: var(--radius-sm);
+}
+.booking-registration .guest-lineup small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.booking-registration .guest-lineup li[data-done] small {
+  color: var(--accent);
+}
+@media print {
+  .booking-registration .guest-venue-facts { border-top-color: #bbb; }
+  .booking-registration .guest-venue-facts dt,
+  .booking-registration .guest-venue-facts small { color: black; }
+}

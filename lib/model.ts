@@ -47,10 +47,7 @@ export const artistPerformanceSchema = z
   .object({
     start: clock,
     end: clock,
-    soundcheck: z.enum(["Yes", "No"]),
     genre: text.optional(),
-    getIn: optionalClock.optional(),
-    soundcheckTime: optionalClock.optional(),
     technicalNotes: z.string().trim().max(1000).optional(),
     sets: z.coerce.number().int().min(1).max(30),
     minutesPerSet: z.coerce.number().int().min(1).max(720),
@@ -67,34 +64,15 @@ export const artistPerformanceSchema = z
     return (
       value.start === value.end || value.sets * value.minutesPerSet <= slot
     );
-  }, "The sets must fit between the start and end times.")
-  .refine((p) => !p.getIn || p.getIn < p.start, {
-    path: ["getIn"],
-    message: "Get-in must be before the start time.",
-  })
-  .refine(
-    (p) =>
-      !p.soundcheckTime ||
-      (p.soundcheck === "Yes" && p.soundcheckTime < p.start),
-    {
-      path: ["soundcheckTime"],
-      message: "Enter a soundcheck time before the start, or select No.",
-    },
-  );
-export const artistPerformanceSubmissionSchema = artistPerformanceSchema.refine(
-  (p) => p.soundcheck === "No" || Boolean(p.soundcheckTime),
-  { path: ["soundcheckTime"], message: "Enter the soundcheck time." },
-);
+  }, "The sets must fit between the start and end times.");
+export const artistPerformanceSubmissionSchema = artistPerformanceSchema;
 export function contractPerformance(artist: ArtistPerformance) {
   return {
     start: artist.start,
     end: artist.end,
     sets: artist.sets,
     minutesPerSet: artist.minutesPerSet,
-    getIn: artist.getIn || "",
     genre: artist.genre || undefined,
-    soundcheck: artist.soundcheckTime || "",
-    soundcheckRequired: artist.soundcheck,
     requests: artist.requests,
   };
 }
@@ -175,8 +153,8 @@ export const paymentContractSchema = z
   .object({
     start: clock.optional(),
     end: clock.optional(),
-    getIn: z.union([clock, z.literal("")]).default(""),
-    soundcheck: z.union([clock, z.literal("")]).default(""),
+    getIn: z.union([clock, z.literal("")]).optional(),
+    soundcheck: z.union([clock, z.literal("")]).optional(),
     sets: z.coerce.number().int().min(1).max(30).optional(),
     minutesPerSet: z.coerce.number().int().min(1).max(720).optional(),
     returnBy: date,

@@ -1,4 +1,5 @@
 "use client";
+import { showTimes } from "@/lib/calendar-view";
 import { useState } from "react";
 import { EmailDelivery } from "./EmailDelivery";
 import { controlCenter } from "@/lib/control-center";
@@ -43,7 +44,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
     .reduce((sum, payment) => sum + net(payment), 0);
   const months = [...new Set([day.slice(0, 7), ...workspace.payments.map(p => p.paidOn.slice(0, 7)).filter(m => isIsoDate(m + "-01"))])].sort().reverse();
   const upcoming = active.filter(b => isIsoDate(b.date) && b.date > day).sort((a, b) =>
-    a.date.localeCompare(b.date) || (a.performance?.start || "99:99").localeCompare(b.performance?.start || "99:99")).slice(0, 4);
+    a.date.localeCompare(b.date) || (showTimes(a)?.start || "99:99").localeCompare(showTimes(b)?.start || "99:99")).slice(0, 4);
   const selection = active.find(b => b.id === selectedId);
   const currentAction = queue.find(item => item.booking.id === selectedId);
   const previousMonth = (() => {
@@ -55,7 +56,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
   const trend = paidBefore > 0 ? Math.round(((paid - paidBefore) / paidBefore) * 100) : null;
   const dated = queue.filter(item => isIsoDate(dueOn(item)) && dueOn(item) < day).map(item => dueOn(item)).sort()[0];
   const oldestDays = dated ? Math.round((dateValue(day).getTime() - dateValue(dated).getTime()) / 86_400_000) : 0;
-  const tonight = [...showsToday].sort((a, b) => (a.performance?.start || "99:99").localeCompare(b.performance?.start || "99:99"));
+  const tonight = [...showsToday].sort((a, b) => (showTimes(a)?.start || "99:99").localeCompare(showTimes(b)?.start || "99:99"));
   const nextShow = upcoming[0];
   const monthDay = Number(day.slice(8, 10));
   const reportingSeason = monthDay >= 25 || monthDay <= 5 || ["01", "07"].includes(day.slice(5, 7));
@@ -96,7 +97,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
             <h3>{group.label}<span>{group.rows.length}</span></h3>
             <ul className="inbox-list">{group.rows.map(({ booking, item, tone }) => <li key={booking.id} className="inbox-row" data-tone={tone}
               data-selected={selectedId === booking.id || undefined}>
-              <time dateTime={booking.date}>{group.label === "Today" ? (booking.performance?.start || "–") : shortDate(booking.date)}</time>
+              <time dateTime={booking.date}>{group.label === "Today" ? (showTimes(booking)?.start || "–") : shortDate(booking.date)}</time>
               <button className="desk-record-select" type="button" aria-pressed={selectedId === booking.id} onClick={() => setSelectedId(booking.id)}>
                 <strong>{booking.act}</strong>
                 <small>{item ? (item.detail || item.title) : "Nothing blocking"}</small>
@@ -118,7 +119,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
         {snapshot.mailQueue && <EmailDelivery status={snapshot.mailQueue} accept={accept} />}
         {selection ? <section className="desk-portal-card desk-inspector" aria-label="Booking inspector">
           <header><div><small>Booking details</small><h2>{selection.act}</h2></div><button type="button" className="action-quiet" aria-label="Close booking inspector" onClick={() => setSelectedId("")}>×</button></header>
-          <dl><div><dt>Performance</dt><dd>{shortDate(selection.date)} · {selection.performance?.start || "Time pending"}</dd></div><div><dt>Lineup</dt><dd>{selection.members.length} of {selection.expectedMembers}</dd></div><div><dt>Fee per musician</dt><dd>{money(selection.fee)}</dd></div><div><dt>Status</dt><dd>{selection.workflow.label}</dd></div></dl>
+          <dl><div><dt>Performance</dt><dd>{shortDate(selection.date)} · {showTimes(selection)?.start || "Time pending"}</dd></div><div><dt>Lineup</dt><dd>{selection.members.length} of {selection.expectedMembers}</dd></div><div><dt>Fee per musician</dt><dd>{money(selection.fee)}</dd></div><div><dt>Status</dt><dd>{selection.workflow.label}</dd></div></dl>
           {currentAction && <p className="desk-inspector-detail">{currentAction.detail}</p>}
           <div className="desk-inspector-actions">
             {currentAction && <a className="button action-primary" href={href(currentAction.href)}>{currentAction.cta || "Review booking"}</a>}
@@ -127,7 +128,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
         </section> : <section className="desk-portal-card" aria-labelledby="desk-schedule">
           <header><div><h2 id="desk-schedule">Coming up</h2><p>Copenhagen time</p></div><button type="button" className="action-quiet" onClick={() => navigate("Calendar")}>Calendar →</button></header>
           {upcoming.length ? <ul className="desk-schedule">{upcoming.map(booking => <li key={booking.id}><button type="button" onClick={() => setSelectedId(booking.id)}>
-            <time dateTime={booking.date}>{shortDate(booking.date)}</time><span><strong>{booking.act}</strong><small>{booking.performance?.start || "Time pending"} · {booking.workflow.label}</small></span><span aria-hidden="true">→</span>
+            <time dateTime={booking.date}>{shortDate(booking.date)}</time><span><strong>{booking.act}</strong><small>{showTimes(booking)?.start || "Time pending"} · {booking.workflow.label}</small></span><span aria-hidden="true">→</span>
           </button></li>)}</ul> : <p className="desk-empty">No upcoming shows.</p>}
         </section>}
         {reportingSeason && <section className="desk-portal-card" aria-labelledby="desk-reporting">

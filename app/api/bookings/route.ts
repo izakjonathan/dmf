@@ -146,6 +146,9 @@ async function handlePost(req: Request) {
             .max(50)
             .regex(/^[+0-9 ()-]*$/)
             .optional(),
+          start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a valid start time."),
+          end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a valid end time."),
+          venueNotes: z.string().trim().max(1000).optional(),
           booker: z.string().trim().min(1).max(300).regex(/^[^=]/),
           fee: z.number().int().positive().max(100000000),
           ticketPrice: z.number().int().min(0).max(100000000),
@@ -299,9 +302,6 @@ async function handlePost(req: Request) {
         );
       const overrides = z
         .object({
-          getIn: z.string(),
-          soundcheck: z.enum(["Yes", "No"]),
-          soundcheckTime: z.string(),
           technicalNotes: z.string().trim().max(1000),
         })
         .parse(input.data);

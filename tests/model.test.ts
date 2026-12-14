@@ -482,12 +482,11 @@ test("Sheets sync writes numeric dates, times and DKK while keeping custom forma
   assert.equal(conversion[2].stringValue, "0000");
 });
 
-test("artist performance details require yes/no soundcheck and valid times", async () => {
+test("artist performance details require valid times and sets", async () => {
   const { artistPerformanceSchema } = await import("../lib/model.ts");
   const details = {
     start: "21:00",
     end: "00:00",
-    soundcheck: "Yes",
     sets: "2",
     minutesPerSet: "45",
     requests: "One vocal microphone",
@@ -496,7 +495,7 @@ test("artist performance details require yes/no soundcheck and valid times", asy
   assert.equal(parsed.sets, 2);
   assert.equal(parsed.minutesPerSet, 45);
   assert.throws(() =>
-    artistPerformanceSchema.parse({ ...details, soundcheck: "19:00" }),
+    artistPerformanceSchema.parse({ ...details, start: "25:00" }),
   );
   assert.throws(() =>
     artistPerformanceSchema.parse({ ...details, end: details.start }),
@@ -531,7 +530,6 @@ test("Sheets exports artist performance details and payment method in appended c
   state.musicians[0].performance = {
     start: "21:00",
     end: "00:00",
-    soundcheck: "No",
     sets: 2,
     minutesPerSet: 45,
     requests: "Vocal microphone",
@@ -541,10 +539,6 @@ test("Sheets exports artist performance details and payment method in appended c
     readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
       "\nrowsFor(state)",
     { state },
-  );
-  assert.equal(
-    tables.Musicians[1][tables.Musicians[0].indexOf("Soundcheck")],
-    "No",
   );
   assert.equal(
     tables.Musicians[1][tables.Musicians[0].indexOf("Starts")],
@@ -659,30 +653,8 @@ test("technical schedule validates same-day get-in and conditional soundcheck ti
     end: "00:00",
     sets: 2,
     minutesPerSet: 40,
-    soundcheck: "Yes",
-    soundcheckTime: "20:30",
-    getIn: "19:30",
     genre: "Folk",
   };
-  assert.equal(
-    artistPerformanceSubmissionSchema.safeParse({ ...schedule, getIn: "21:00" })
-      .success,
-    false,
-  );
-  assert.equal(
-    artistPerformanceSubmissionSchema.safeParse({
-      ...schedule,
-      soundcheckTime: "",
-    }).success,
-    false,
-  );
-  assert.equal(
-    artistPerformanceSubmissionSchema.safeParse({
-      ...schedule,
-      soundcheck: "No",
-    }).success,
-    false,
-  );
   assert.equal(
     artistPerformanceSubmissionSchema.safeParse({
       ...schedule,
@@ -693,8 +665,8 @@ test("technical schedule validates same-day get-in and conditional soundcheck ti
   const saved = contractPerformance(
     artistPerformanceSubmissionSchema.parse(schedule),
   );
-  assert.equal(saved.getIn, "19:30");
-  assert.equal(saved.soundcheck, "20:30");
+  assert.equal("getIn" in saved, false);
+  assert.equal("soundcheck" in saved, false);
   assert.equal(saved.genre, "Folk");
 });
 

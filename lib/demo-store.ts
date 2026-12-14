@@ -32,7 +32,7 @@ export function seedWorkspace() {
     contactEmail: musician.email, contactName: musician.name,
     artistFirst: true, companyFirst: true, version: 1, sourceVersion: 1,
     paymentType: "Bank transfer",
-    performance: { start: index ? "22:00" : "19:00", end: index ? "23:30" : "21:00", sets: 2, minutesPerSet: 35, soundcheck: "No", requests: "" },
+    performance: { start: index ? "22:00" : "19:00", end: index ? "23:30" : "21:00", sets: 2, minutesPerSet: 35, requests: "" },
     members: [{ id: crypto.randomUUID(), musicianId: musician.id, name: musician.name, email: musician.email }],
   }));
   return state;
@@ -43,6 +43,7 @@ export const demoSecret = () => demo().secret;
 type NewBooking = {
   requestId: string; date: string; act: string; contactName: string;
   contactEmail: string; contactPhone?: string; booker: string; fee: number; ticketPrice: number;
+  start: string; end: string; venueNotes?: string;
 };
 
 export function demoSheets(
@@ -72,6 +73,7 @@ export function demoSheets(
         id: value.requestId, date: value.date, dueOn: value.date, act: value.act,
         contactName: value.contactName, contactEmail: value.contactEmail, contactPhone: value.contactPhone,
         expectedMembers: 1, fee: value.fee, paymentType: "Bank transfer", members: [],
+        slot: { start: value.start, end: value.end }, ...(value.venueNotes && { venueNotes: value.venueNotes }),
         version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true,
         operations: { booker: value.booker, ticketPrice: value.ticketPrice / 100 },
       };

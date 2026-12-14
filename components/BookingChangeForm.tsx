@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
 import { date, today } from "@/lib/model";
-import type { Booking } from "@/lib/bookings";
+import { bookingSlot, type Booking } from "@/lib/bookings";
 
 function ChangeReason({ notice }: { notice: string }) {
   return <>
@@ -23,7 +23,7 @@ export function BookingChangeForm({ booking, busy, onChange }: {
   const blocker = bookingChangeBlocker(booking);
   const ticketSales = bookingHasTicketSales(booking);
   const ticketPrice = bookingTicketPrice(booking);
-  const performance = booking.performance;
+  const performance = bookingSlot(booking);
   const originalDay = date.safeParse(booking.date).success ? booking.date : today();
   const earliest = originalDay < today() ? originalDay : today();
 

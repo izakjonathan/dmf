@@ -1,5 +1,6 @@
 "use client";
 
+import { showTimes } from "@/lib/calendar-view";
 import { useState } from "react";
 import { calendarAttendance, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
@@ -79,18 +80,18 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
         <ol className="run-list">
           {selected.acts.map(booking => {
             const schedule = booking.performance;
+            const times = showTimes(booking);
             const { reason } = calendarAttendance(booking, today);
             const notes = [
               schedule?.sets && schedule.minutesPerSet ? ["Set format", schedule.sets + " × " + schedule.minutesPerSet + " min"] : null,
               schedule?.requests ? ["Special requests", schedule.requests] : null,
               schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
             ].filter(note => note !== null);
-            const soundcheck = schedule?.soundcheck === "No" ? "" : schedule?.soundcheckTime || "";
             const state = booking.cancelled ? "cancelled" : booking.confirmedAt ? "done" : "open";
             return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-state={state}>
-              <div className="run-time" aria-label={"Set time " + setTime(schedule?.start, schedule?.end)}>
-                <strong>{schedule?.start || "—"}</strong>
-                <span>{schedule?.end || (schedule?.start ? "" : "TBC")}</span>
+              <div className="run-time" aria-label={"Set time " + setTime(times?.start, times?.end)}>
+                <strong>{times?.start || "—"}</strong>
+                <span>{times?.end || (times?.start ? "" : "TBC")}</span>
               </div>
               <div className="run-body">
                 <div className="run-title">
@@ -99,10 +100,6 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
                     {booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Attendance recorded" : booking.workflow.label}
                   </span>
                 </div>
-                <p className="run-times">
-                  <span><i>Get-in</i> {schedule?.getIn || <em>TBC</em>}</span>
-                  <span><i>Soundcheck</i> {schedule?.soundcheck === "No" ? <em>None</em> : soundcheck || <em>TBC</em>}</span>
-                </p>
                 {notes.length > 0 && <details className="run-notes"><summary>Set notes</summary>
                   <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl></details>}
                 <div className="run-actions">

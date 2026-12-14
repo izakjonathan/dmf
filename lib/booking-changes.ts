@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  bookingGuestId, bookingRegistrationExpired, contactBookingId, reopenBooking, type Booking,
+  bookingSlot, bookingGuestId, bookingRegistrationExpired, contactBookingId, reopenBooking, type Booking,
 } from "./bookings.ts";
 import { artistPerformanceSchema, date, hasOtherPaymentPath, money, today, type Workspace } from "./model.ts";
 
@@ -90,16 +90,21 @@ export function changeBooking(
     throw new BookingChangeError("Ticket sales are already recorded. Reconcile them before changing the date or ticket price, or cancelling.");
 
   let performance = booking.performance;
+  let slot = booking.slot;
   if (terms) {
     if (terms.date !== booking.date && terms.date < today())
       throw new BookingChangeError("Choose today or a future date for a rescheduled performance.");
     if (terms.dueOn < terms.date)
       throw new BookingChangeError("The payment due date must be on or after the performance.");
     if (terms.schedule) {
-      if (!performance || performance.start !== terms.schedule.expectedStart || performance.end !== terms.schedule.expectedEnd)
+      const current = bookingSlot(booking);
+      if (!current || current.start !== terms.schedule.expectedStart || current.end !== terms.schedule.expectedEnd)
         throw new BookingChangeError("The performance times changed. Refresh and review the current schedule.");
-      performance = artistPerformanceSchema.parse({ ...performance, start: terms.schedule.start, end: terms.schedule.end });
-      if (performance.start !== booking.performance?.start || performance.end !== booking.performance.end) fields.push("Performance times");
+      const times = z.object({ start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) })
+        .refine(value => value.start !== value.end).parse(terms.schedule);
+      slot = times;
+      if (performance) performance = artistPerformanceSchema.parse({ ...performance, ...times });
+      if (times.start !== current.start || times.end !== current.end) fields.push("Performance times");
     }
     if (terms.act !== booking.act) fields.push("Act");
     if (terms.date !== booking.date) fields.push("Date");
@@ -121,7 +126,7 @@ export function changeBooking(
   if (terms) {
     if (terms.contactEmail !== booking.contactEmail) delete booking.contactPrivacyAcknowledgement;
     const { act, date, dueOn, fee, contactName, contactEmail, contactPhone } = terms;
-    Object.assign(booking, { act, date, dueOn, fee, contactName, contactEmail, contactPhone, performance, venueFeeAgreed: true });
+    Object.assign(booking, { act, date, dueOn, fee, contactName, contactEmail, contactPhone, performance, slot, venueFeeAgreed: true });
     if (ticketPriceChanged) booking.operations = { ...booking.operations, ticketPrice: newTicketPrice };
   } else {
     booking.cancelled = true;
@@ -147,7 +152,8 @@ export function changeBooking(
   for (const to of recipients) {
     const previous = previousDate === booking.date && previousAct === booking.act
       ? "" : `\nPreviously booked as ${previousAct} on ${previousDate}.`;
-    const time = booking.performance ? ` at ${booking.performance.start}–${booking.performance.end}` : "";
+    const shown = bookingSlot(booking);
+    const time = shown ? ` at ${shown.start}–${shown.end}` : "";
     const summary = terms
       ? `${booking.act} is booked for ${booking.date}${time}.${previous}\nAgreed fee per musician: ${money(booking.fee)}.\nPayment due: ${booking.dueOn}.`
       : `The booking for ${booking.act} on ${booking.date} has been cancelled.`;

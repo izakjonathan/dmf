@@ -19,7 +19,7 @@ function beforeChange() {
     contactName: "Initial Contact", contactPhone: "+45 11111111", fee: 315000,
     dueOn: nextPaymentDay(date), expectedMembers: 1, paymentType: "Bank transfer",
     version: 3, sourceVersion: 4, artistFirst: true, companyFirst: true, approvedVersion: 3, contractsVersion: 3,
-    performance: { start: "20:00", end: "21:30", soundcheck: "No", sets: 2, minutesPerSet: 35, requests: "" },
+    performance: { start: "20:00", end: "21:30", sets: 2, minutesPerSet: 35, requests: "" },
     operations: { ticketPrice: 75 },
     members: [{ id: crypto.randomUUID(), musicianId: state.musicians[0].id,
       email: musicianEmail, name: "Fictional Member", contractId: "previous-contract" }],
@@ -113,4 +113,25 @@ test("cancellation and amendments guard against stale data, invalid schedules, a
   assert.equal(booking.operations?.entranceIncome, "150,50");
   assert.equal(booking.operations?.ticketPrice, "75,00");
   assert.equal(state.bookingMail!.length, 2);
+});
+
+test("venue-set show times can be amended before the band submits a schedule", () => {
+  const { state, booking, data } = beforeChange();
+  delete booking.performance;
+  booking.slot = { start: "19:00", end: "21:00" };
+  changeBooking(state, booking.id, "amendment", {
+    ...data, schedule: { start: "19:30", end: "22:00", expectedStart: "19:00", expectedEnd: "21:00" },
+  }, link, true);
+  assert.deepEqual(booking.slot, { start: "19:30", end: "22:00" });
+  assert.equal(booking.performance, undefined);
+  assert.ok(booking.changes?.[0].fields.includes("Performance times"));
+});
+
+test("an amendment cannot overwrite venue times that changed in the meantime", () => {
+  const { state, booking, data } = beforeChange();
+  delete booking.performance;
+  booking.slot = { start: "19:00", end: "21:00" };
+  assert.throws(() => changeBooking(state, booking.id, "amendment", {
+    ...data, schedule: { start: "19:30", end: "22:00", expectedStart: "18:00", expectedEnd: "21:00" },
+  }, link, true), /performance times changed/i);
 });

@@ -69,67 +69,49 @@ export function PaymentContractFields() {
 export function ArtistPerformanceFields({
   value,
   contact = false,
+  slot,
 }: {
   value?: Partial<ArtistPerformance>;
   contact?: boolean;
+  /** Start and end set by the venue; shown read-only and submitted unchanged. */
+  slot?: { start: string; end: string };
 }) {
-  const [soundcheck, setSoundcheck] = useState(value?.soundcheck || "");
   return (
     <fieldset className="form-fieldset">
       <legend>Performance details</legend>
       <div className="grid">
-        <label>
-          Start time
-          <input
-            name="start"
-            type="time"
-            required
-            defaultValue={value?.start}
-          />
-        </label>
-        <label>
-          End time
-          <input name="end" type="time" required defaultValue={value?.end} />
-        </label>
-        <label>
-          Soundcheck
-          <select
-            name="soundcheck"
-            required
-            value={soundcheck}
-            onChange={(event) =>
-              setSoundcheck(event.target.value as typeof soundcheck)
-            }
-          >
-            <option value="" disabled>
-              Select yes or no
-            </option>
-            <option>Yes</option>
-            <option>No</option>
-          </select>
-        </label>
-        {soundcheck === "Yes" && (
-          <label>
-            Soundcheck time
-            <input
-              name="soundcheckTime"
-              type="time"
-              defaultValue={value?.soundcheckTime}
-              required={contact}
-            />
-          </label>
-        )}
-        {contact && (
+        {slot ? (
+          <>
+            <input type="hidden" name="start" value={slot.start} />
+            <input type="hidden" name="end" value={slot.end} />
+            <p className="fine form-wide">
+              On stage {slot.start}–{slot.end}
+              {slot.end < slot.start && " (next day)"}. The venue sets these
+              times; contact the venue to change them.
+            </p>
+          </>
+        ) : (
           <>
             <label>
-              Genre description
-              <input name="genre" maxLength={300} defaultValue={value?.genre} />
+              Start time
+              <input
+                name="start"
+                type="time"
+                required
+                defaultValue={value?.start}
+              />
             </label>
             <label>
-              Get-in time
-              <input name="getIn" type="time" defaultValue={value?.getIn} />
+              End time
+              <input name="end" type="time" required defaultValue={value?.end} />
             </label>
           </>
+        )}
+        {contact && (
+          <label>
+            Genre description
+            <input name="genre" maxLength={300} defaultValue={value?.genre} />
+          </label>
         )}
         <label>
           Number of sets

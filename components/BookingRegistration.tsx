@@ -17,6 +17,8 @@ type Details = {
     | "act"
     | "expectedMembers"
     | "performance"
+    | "slot"
+    | "venueNotes"
     | "fee"
     | "paymentType"
     | "dueOn"
@@ -35,7 +37,10 @@ type Details = {
     email: string;
     legalName: string;
     collectCpr: boolean;
+    address?: string;
+    phone?: string;
   };
+  members?: { name: string; signed: boolean }[];
   promotion?: Booking["promotion"];
   ticketPrice?: number;
   email?: string;
@@ -65,6 +70,7 @@ function showDateLabel(value: string) {
 
 function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "booking" | "venue" | "isContact" | "ticketPrice">) {
   const performance = booking.performance;
+  const times = performance ?? booking.slot;
   const showTicketPrice = isContact && ticketPrice !== undefined;
   return (
     <section
@@ -73,13 +79,13 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
     >
       <header className="guest-section-head">
         <div>
-          <h2 id="guest-plan-title">{isContact ? "Booking details" : "Show plan"}</h2>
+          <h2 id="guest-plan-title">Night sheet</h2>
           <p className="guest-meta">
-            {performance ? "Latest saved schedule" : "Schedule not submitted"} ·
+            {times ? "Times set by the venue" : "Times not set yet"} ·
             Copenhagen time
           </p>
         </div>
-        {performance && (
+        {times && (
           <button
             type="button"
             className="secondary guest-plan-print"
@@ -104,43 +110,54 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
           {showTicketPrice && <div><dt>Ticket price</dt><dd>{ticketPrice === 0 ? "Free entry" : money(ticketPrice)}</dd></div>}
         </dl>
       )}
-      {performance ? (
+      {times ? (
         <>
           <dl className="guest-show-times">
             <div>
-              <dt>Get-in</dt>
-              <dd>{performance.getIn || "Not set"}</dd>
-            </div>
-            <div>
-              <dt>Soundcheck</dt>
-              <dd>
-                {performance.soundcheck === "No"
-                  ? "Not needed"
-                  : performance.soundcheckTime || "Not set"}
-              </dd>
-            </div>
-            <div>
               <dt>On stage</dt>
-              <dd>{performance.start}</dd>
+              <dd>{times.start}</dd>
             </div>
             <div>
               <dt>Curtain</dt>
               <dd>
-                {performance.end}
-                {performance.end < performance.start && <small>Next day</small>}
+                {times.end}
+                {times.end < times.start && <small>Next day</small>}
               </dd>
             </div>
           </dl>
-          <p className="guest-plan-sets">
-            {performance.sets} {performance.sets === 1 ? "set" : "sets"} ×{" "}
-            {performance.minutesPerSet} min
-          </p>
+          {performance && (
+            <p className="guest-plan-sets">
+              {performance.sets} {performance.sets === 1 ? "set" : "sets"} ×{" "}
+              {performance.minutesPerSet} min
+            </p>
+          )}
         </>
       ) : (
         <p className="guest-meta">
-          Get-in, soundcheck and set times appear here once they’re saved.
+          Show times appear here once the venue has set them.
         </p>
       )}
+      <dl className="guest-venue-facts">
+        <div>
+          <dt>Venue</dt>
+          <dd>
+            {venue.name}
+            {venue.address && <small>{venue.address}</small>}
+          </dd>
+        </div>
+        {venue.phone && (
+          <div>
+            <dt>On the night</dt>
+            <dd><a href={"tel:" + venue.phone.replace(/[^+\d]/g, "")}>{venue.phone}</a></dd>
+          </div>
+        )}
+        {booking.venueNotes && (
+          <div className="guest-venue-notes">
+            <dt>Notes from the venue</dt>
+            <dd>{booking.venueNotes}</dd>
+          </div>
+        )}
+      </dl>
     </section>
   );
 }
@@ -371,8 +388,12 @@ export default function BookingRegistration({ token }: { token: string }) {
   const lineupFull = Boolean(booking?.performance && remaining === 0);
   const canStartRegistration = details && booking && !booking.approved &&
     !details.registered && (!details.isContact || !details.sharedPath);
+  // A new musician can register straight from the shared link; changing existing details
+  // still needs the private email link.
+  const directRegistration = Boolean(booking && !booking.approved && !verification &&
+    !details?.isContact && !details?.registered && !lineupFull);
   const showMusicianForm = Boolean(booking && !booking.approved &&
-    verification && (!lineupFull || details?.registered));
+    ((verification && (!lineupFull || details?.registered)) || directRegistration));
   const showVerificationForm = canStartRegistration && !verification;
   const hasPromotion = Boolean(
     details?.promotion?.bio ||
@@ -434,8 +455,8 @@ export default function BookingRegistration({ token }: { token: string }) {
                   {!booking.performance && (
                     <li>
                       <div>
-                        <strong>Schedule and lineup size</strong>
-                        <p className="guest-meta">Tell the venue your performance times and how many musicians are playing.</p>
+                        <strong>Set format and lineup size</strong>
+                        <p className="guest-meta">Tell the venue how many musicians are playing and how long your sets are.</p>
                       </div>
                       <button type="button" className="booking-job-button" onClick={() => openActEditor("schedule")}>
                         Add show details
@@ -446,12 +467,21 @@ export default function BookingRegistration({ token }: { token: string }) {
                     <div>
                       <strong>Musician registration</strong>
                       <LineupProgress count={booking.registered} expected={booking.performance ? booking.expectedMembers : undefined} />
-                      {!booking.performance && <p className="guest-meta">Save the schedule and lineup size to share the musician link.</p>}
-                      {booking.performance && remaining > 0 && <p className="guest-meta">Send this link to everyone who still needs to register.</p>}
+                      {(!booking.performance || remaining > 0) && <p className="guest-meta">Send this link to every musician. Each one opens it and adds their own details, so nobody needs a private link.</p>}
+                      {details.members && details.members.length > 0 && (
+                        <ul className="guest-lineup" aria-label="Registered musicians">
+                          {details.members.map((member, index) => (
+                            <li key={index} data-done={member.signed || undefined}>
+                              <span>{member.name}</span>
+                              <small>{member.signed ? "Signed" : "Registered"}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
-                    {booking.performance && details.sharedPath && (
+                    {details.sharedPath && (
                       <div className="guest-share-actions">
-                        {remaining > 0 && (
+                        {(!booking.performance || remaining > 0) && (
                           <button type="button" ref={shareButton} className="booking-job-button" onClick={() => void shareMusicianLink()}>
                             Share musician link
                           </button>
@@ -463,7 +493,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                         )}
                       </div>
                     )}
-                    {showManualLink && remaining > 0 && details.sharedPath && (
+                    {showManualLink && details.sharedPath && (
                       <label className="booking-manual-link">
                         Link to copy
                         <input readOnly value={typeof location === "undefined"
@@ -503,7 +533,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       ? artistNextStep({ hasSchedule: Boolean(booking.performance), registrationClosed: false, registered: true }).detail
                       : lineupFull
                         ? "Already registered? Request a private email link to review your details. Contact your band contact if you still need a lineup slot."
-                        : "Get a private link to submit your own contact and payment details for this booking."}
+                        : "Add your contact and payment details below to join this booking."}
                 </p>
                 {(showMusicianForm || showVerificationForm) && (
                   <div className="guest-registration-actions">
@@ -516,7 +546,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       <a className="button secondary" href="#musician-private-link" onClick={() => {
                         if (verificationEditor.current) verificationEditor.current.open = true;
                       }}>
-                        Get my private link
+                        Already registered? Get my private link
                       </a>
                     )}
                   </div>
@@ -554,6 +584,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                     >
                       <ArtistPerformanceFields
                         contact
+                        slot={booking.slot}
                         value={booking.performance}
                       />
                       <fieldset className="form-fieldset">

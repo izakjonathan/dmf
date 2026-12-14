@@ -41,7 +41,6 @@ function fixture() {
       end: "00:00",
       sets: 2,
       minutesPerSet: 45,
-      soundcheck: "Yes",
       requests: "Microphone",
     },
   };

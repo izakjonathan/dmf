@@ -1,5 +1,6 @@
 "use client";
 
+import { showTimes } from "@/lib/calendar-view";
 import { useState, type ReactNode } from "react";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { isIsoDate } from "@/lib/civil-date";
@@ -60,7 +61,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
             return <tr key={booking.id} data-selected={selection?.id === booking.id || undefined} onClick={() => setSelectedId(booking.id)}>
               <th scope="row"><button className="desk-ledger-select" type="button" aria-pressed={selection?.id === booking.id}
                 aria-controls="desktop-booking-detail" onClick={() => setSelectedId(booking.id)}>{booking.act}</button></th>
-              <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{booking.performance?.start && <small>{booking.performance.start}</small>}</td>
+              <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{showTimes(booking)?.start && <small>{showTimes(booking)?.start}</small>}</td>
               <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}{"payment" in booking.workflow && booking.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span></td>
               <td className="desk-ledger-step row-action">{labelled
                 ? <a className="row-action-link" data-kind={action === "details" ? "alert" : undefined}
@@ -74,7 +75,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderAct
       {selection && <aside id="desktop-booking-detail" className="desk-ledger-detail" aria-label="Selected booking">
         <header><span className="desk-ledger-status" data-tone={byId.get(selection.id)?.group}>{selection.workflow.label}{"payment" in selection.workflow && selection.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span>
           <h2>{selection.act}</h2>
-          <p>{showDate(selection.date)}{selection.performance?.start && " · " + selection.performance.start}</p>
+          <p>{showDate(selection.date)}{showTimes(selection)?.start && " · " + showTimes(selection)?.start}</p>
         </header>
         <dl className="desk-ledger-facts">
           <div><dt>Lineup</dt><dd>{selection.members.length} / {selection.expectedMembers} registered</dd></div>

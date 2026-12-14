@@ -62,6 +62,10 @@ export type Booking = {
   contractsVersion?: number;
   promotion?: { bio: string; photoUrl: string; website: string };
   expectedMembers: number;
+  /** Start and end entered by the venue when the booking is created. */
+  slot?: { start: string; end: string };
+  /** Practical notes from the venue shown to the band on the booking page. */
+  venueNotes?: string;
   fee: number;
   paymentType: "Cash" | "Bank transfer" | "Mobilepay";
   dueOn: string;
@@ -143,6 +147,12 @@ export function activeBooking(state: Workspace, id: string) {
     throw Error("This booking is unavailable or cancelled.");
   return booking;
 }
+/** The agreed show times: the band's schedule once submitted, otherwise the venue's slot. */
+export function bookingSlot(booking: Pick<Booking, "slot" | "performance">) {
+  const source = booking.slot ?? booking.performance;
+  return source ? { start: source.start, end: source.end } : undefined;
+}
+
 export function bookingGuestId(booking: Pick<Booking, "id" | "guestLinkVersion">) {
   return booking.guestLinkVersion ? `guest:${booking.id}:${booking.guestLinkVersion}` : booking.id;
 }

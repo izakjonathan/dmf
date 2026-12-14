@@ -1,4 +1,5 @@
 "use client";
+import { showTimes } from "@/lib/calendar-view";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 import { controlCenter } from "@/lib/control-center";
 import { money, today } from "@/lib/model";
@@ -27,7 +28,7 @@ export default function ControlCenter({ snapshot, paid, onNavigate }: {
         <p>{status.today.length ? "Today’s calendar" : "Next on the calendar"}</p>
         <h2>{status.today.length ? `${status.today.length} ${status.today.length === 1 ? "act" : "acts"} today`
           : status.next ? shortDate(status.next.date) : "No shows scheduled"}</h2>
-        {status.next && <span>{[status.next.performance?.start, status.next.act].filter(Boolean).join(" · ")}</span>}
+        {status.next && <span>{[showTimes(status.next)?.start, status.next.act].filter(Boolean).join(" · ")}</span>}
         <a href={href(workspacePath("Calendar"))} className="control-link" onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); onNavigate("Calendar");

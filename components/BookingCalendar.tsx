@@ -1,5 +1,6 @@
 "use client";
 
+import { showTimes } from "@/lib/calendar-view";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
@@ -232,14 +233,10 @@ function CalendarAct({ booking, date, time, action, onOpen }: {
         <h3 id={"calendar-title-" + booking.id} tabIndex={-1}
           data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
       </header>
-      <ShowTiming show={schedule} />
+      <ShowTiming show={showTimes(booking)} />
       <ShowFacts booking={booking} attendanceLabel={attendanceLabel} />
       <div className="calendar-lead-footer">
-        <span>{schedule?.soundcheck === "No" ? "No soundcheck" : schedule?.soundcheckTime
-          ? "Soundcheck " + schedule.soundcheckTime
-          : schedule?.soundcheck === "Yes" ? "Soundcheck time pending" : "Soundcheck not set"}</span>
         {notes.length > 0 && <>
-          <span aria-hidden="true">·</span>
           <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
             aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
             Set notes <span className="calendar-chevron" aria-hidden="true" />

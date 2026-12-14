@@ -141,8 +141,6 @@ export default function BookingReview({
             <h4>Performance and fees</h4>
             <dl className="contract-review-facts">
               <div><dt>On stage</dt><dd>{review.performance.start}–{review.performance.end} · {review.performance.sets} × {review.performance.minutesPerSet} min</dd></div>
-              {review.performance.getIn && <div><dt>Get-in</dt><dd>{review.performance.getIn}</dd></div>}
-              <div><dt>Soundcheck</dt><dd>{review.performance.soundcheck}{review.performance.soundcheckTime && " · " + review.performance.soundcheckTime}</dd></div>
               {review.performance.genre && <div><dt>Genre</dt><dd>{review.performance.genre}</dd></div>}
               <div><dt>Fee per artist</dt><dd>{money(review.fee)}</dd></div>
               <div><dt>Total</dt><dd>{money(review.fee * review.members.length)}</dd></div>

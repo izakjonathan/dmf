@@ -1,3 +1,4 @@
+import { showTimes } from "./calendar-view.ts";
 import { isIsoDate } from "./civil-date.ts";
 import { bookingQueueItems } from "./booking-workbench.ts";
 import { bookingDestination } from "./workflow-copy.ts";
@@ -14,7 +15,7 @@ export function controlCenter(bookings: WorkspaceView["bookings"], day: string) 
   const today = active.filter((b) => b.date === day);
   const next = active.filter((b) => isIsoDate(b.date) && b.date >= day)
     .sort((a, b) => a.date.localeCompare(b.date) ||
-      (a.performance?.start || "99:99").localeCompare(b.performance?.start || "99:99") ||
+      (showTimes(a)?.start || "99:99").localeCompare(showTimes(b)?.start || "99:99") ||
       a.act.localeCompare(b.act))[0];
   const nextActions = items.filter((i) => i.group !== "waiting");
   const priority = [...nextActions.filter((i) => i.group === "blockers"),
