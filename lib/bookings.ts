@@ -16,6 +16,7 @@ import {
   type Invite,
   type Musician,
   type Workspace,
+  issueVouchers,
 } from "./model.ts";
 
 export type BookingMember = {
@@ -630,6 +631,7 @@ export function markBookingsPaid(state: Workspace, input: unknown) {
     });
     return { booking, member, payment };
   });
+  issueVouchers(state, selected.map(({ payment }) => payment));
   for (const { booking, member, payment } of selected) {
     state.payments.push({
       ...payment,

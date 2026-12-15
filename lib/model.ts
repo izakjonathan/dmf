@@ -277,6 +277,8 @@ export type Musician = Omit<
   mergedInto?: string;
 };
 export type Payment = z.infer<typeof paymentSchema> & {
+  /** Bookkeeping voucher (bilagsnummer), issued by Stagebook when the payment is recorded and never reused. */
+  voucher?: string;
   name: string;
   venue: string;
   recordedAt: string;
@@ -424,6 +426,28 @@ export function paymentRecord(state: Workspace, input: unknown, requireRefundLin
   if (row.kind === "Refund" && originalPaymentId) return linkRefundToPayment(state.payments, row, originalPaymentId);
   if (row.kind === "Refund" && requireRefundLink) throw Error("Choose the original payment for this refund.");
   return row;
+}
+const voucherPattern = /^SB-(\d{4})-(\d{4,})$/;
+/**
+ * Give every payment record without a voucher the next number in its payment year,
+ * SB-YYYY-NNNN. Older records are numbered first, in the order they were recorded,
+ * so the sequence has no gaps. Call it before saving new payment records.
+ */
+export function issueVouchers(state: Pick<Workspace, "payments">, incoming: Payment[] = []) {
+  const next = new Map<string, number>();
+  for (const payment of state.payments) {
+    const match = payment.voucher?.match(voucherPattern);
+    if (match) next.set(match[1], Math.max(next.get(match[1]) ?? 1, Number(match[2]) + 1));
+  }
+  const missing = [...state.payments.filter((payment) => !payment.voucher)]
+    .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.paidOn.localeCompare(b.paidOn) || a.id.localeCompare(b.id));
+  for (const payment of [...missing, ...incoming.filter((payment) => !payment.voucher)]) {
+    const year = payment.paidOn.slice(0, 4);
+    const number = next.get(year) ?? 1;
+    payment.voucher = `SB-${year}-${String(number).padStart(4, "0")}`;
+    next.set(year, number + 1);
+  }
+  return incoming;
 }
 const bandPaymentSchema = paymentSchema.omit({ musicianId: true }).extend({
   target: z.literal("band"),
@@ -695,5 +719,6 @@ export function demoWorkspace(): Workspace {
       recordedAt: "2026-11-06",
     });
   }
+  issueVouchers(state);
   return state;
 }

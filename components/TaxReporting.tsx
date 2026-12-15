@@ -106,10 +106,14 @@ export default function TaxReporting({ payments, database, control }: {
       <section aria-labelledby="honorarium-entries">
         <div className="honorarium-report-heading">
           <h2 id="honorarium-entries">Payment records</h2>
-          <button type="button" className="secondary" disabled={!report.rows.length}
-            onClick={download}>Download review CSV</button>
+          <div className="honorarium-downloads">
+            <a className="button secondary" download
+              href={"/api/accountant-ledger?" + new URLSearchParams(month ? { year, month } : { year })}>Accountant ledger</a>
+            <button type="button" className="secondary" disabled={!report.rows.length}
+              onClick={download}>Review CSV</button>
+          </div>
         </div>
-        <p className="honorarium-fine">The review CSV is for bookkeeping. It contains no CPR, bank details or emails.</p>
+        <p className="honorarium-fine">The accountant ledger lists every payment record for the period by voucher number, voided ones included, with tax treatment, SKAT status and bank reference. Neither file contains CPR numbers, bank details or emails.</p>
         {(report.voided > 0 || report.tests > 0 || report.needsReview > 0) && <p className="honorarium-fine">
           Excluded: {report.voided} voided, {report.tests} tagged test and {report.needsReview} invalid or duplicate records.
         </p>}

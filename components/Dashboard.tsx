@@ -589,7 +589,7 @@ export default function Dashboard({ control }: {
     : [];
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
-        [payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
+        [payment.voucher, payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
           .join(" ").toLowerCase().includes(search.trim().toLowerCase()),
       )
     : [];
@@ -1362,6 +1362,7 @@ function Payments({
                 </strong>} />
             </summary>
             <div className="payment-record payment-history-record">
+              {payment.voucher && <p><strong>Voucher:</strong> {payment.voucher}</p>}
               {payment.band && <p><strong>Band:</strong> {payment.band}</p>}
               {payment.reference && <p><strong>Reference:</strong> {payment.reference}</p>}
               {refundLedger && onLinkRefund && !payment.voidReason && payment.kind === "Refund" &&

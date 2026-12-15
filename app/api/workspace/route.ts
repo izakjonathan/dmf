@@ -40,6 +40,7 @@ import {
   venueSchema,
   type Invite,
   type Workspace,
+  issueVouchers,
 } from "@/lib/model";
 import { bookingSigningEligible } from "@/lib/bookings";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
@@ -291,6 +292,7 @@ async function handlePost(req: Request) {
         const { contract } = z
           .object({ contract: paymentContractSchema.optional() })
           .parse(input.data);
+        issueVouchers(state, payments);
         if (!contract) {
           state.payments.push(...payments);
           break;
