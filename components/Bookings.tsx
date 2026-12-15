@@ -82,6 +82,7 @@ export default function Bookings({
   initialQuery = "",
   initialCreate = false,
   desktop = false,
+  onSelectBooking,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -94,6 +95,7 @@ export default function Bookings({
   initialQuery?: string;
   initialCreate?: boolean;
   desktop?: boolean;
+  onSelectBooking?: (id: string) => void;
 }) {
   const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
@@ -208,14 +210,15 @@ export default function Bookings({
     }
     if (savedEmployee) setEmployee(savedEmployee);
   }, []);
-  const showQueue = !payments && !contracts && !linkedBooking && workbenchView === "queue";
+  const controlBookings = desktop && !payments && !contracts;
+  const showQueue = !payments && !contracts && (!linkedBooking || controlBookings) && workbenchView === "queue";
   const focusBooking = linkedBooking;
   const linkedRecord = bookings.find((booking) => booking.id === focusBooking);
   const focusedDate = linkedRecord?.date;
-  const viewDate = focusBooking ? focusedDate || "" : selectedDate;
-  const datesVisible = Boolean(focusBooking) || workbenchView === "dates";
+  const viewDate = focusBooking && !controlBookings ? focusedDate || "" : selectedDate;
+  const datesVisible = (Boolean(focusBooking) && !controlBookings) || workbenchView === "dates";
   useEffect(() => {
-    if (!linkedBooking || !linkedRecord || payments || contracts) return;
+    if (!linkedBooking || !linkedRecord || payments || contracts || desktop) return;
     const openFromLink = () => {
       if (location.hash !== "#booking-details") {
         handledToolLink.current = "";
@@ -232,7 +235,7 @@ export default function Bookings({
     openFromLink();
     window.addEventListener("hashchange", openFromLink);
     return () => window.removeEventListener("hashchange", openFromLink);
-  }, [linkedBooking, linkedRecord, payments, contracts]);
+  }, [linkedBooking, linkedRecord, payments, contracts, desktop]);
 
   function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement, exceptionId?: string) {
     toolReturn.current = trigger;
@@ -283,6 +286,7 @@ export default function Bookings({
       if (action === "createBooking") {
         if (desktop) {
           setCreatedBookingId(bookingRequest.current);
+          onSelectBooking?.(bookingRequest.current);
           setBookingQuery("");
         }
         bookingRequest.current = "";
@@ -620,7 +624,7 @@ export default function Bookings({
     return null;
   }
 
-  const singleBookingLink = Boolean(linkedBooking && !payments && !contracts);
+  const singleBookingLink = Boolean(linkedBooking && !payments && !contracts && !desktop);
 
   function values(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -677,6 +681,12 @@ export default function Bookings({
   }
 
   function renderAct(booking: View) {
+    if (controlBookings) {
+      return <article className="booking-act booking-act-card performance-record">
+        <PerformanceOverview booking={booking} titleAs="h3" />
+        <a className="button secondary" href={href(bookingDestination(booking.id))}>View booking</a>
+      </article>;
+    }
     const next = bookingNext(booking);
     return (
       <article className="booking-act booking-act-card performance-record">
@@ -690,7 +700,7 @@ export default function Bookings({
     );
   }
 
-  function renderFocusedBooking(booking: View) {
+  function renderFocusedBooking(booking: View, inline = false) {
     const next = bookingNext(booking, true);
     const paidPayments = new Map(snapshot.workspace.payments.filter((payment) =>
       payment.kind === "Payment" && !payment.voidReason && date.safeParse(payment.paidOn).success,
@@ -700,13 +710,38 @@ export default function Bookings({
       return paidOn && member.status === "Paid" ? [[member.id, paidOn] as const] : [];
     }));
     const signedContracts = new Set(snapshot.workspace.contracts.filter((contract) => contract.finalized).map((contract) => contract.id));
-    return <BookingRecord booking={booking} workflowText={next.text} primary={next.primary} tools={renderBookingTools(booking)}
+    return <BookingRecord key={booking.id} booking={booking} workflowText={next.text}
+      primary={inline && next.tool ? null : next.primary} inline={inline}
+      tools={inline ? renderInlineBookingTools(booking, next.exceptionId) : renderBookingTools(booking)}
       paidDates={paidDates} signedContracts={signedContracts} onViewContract={onViewContract} contractBusy={viewingContract}
       canReviewException={(member) => canResolveMember(booking, member)} primaryExceptionId={next.exceptionId}
       onReviewException={(member, trigger) => openBookingTool(booking.id, "details", trigger, member.id)} />;
   }
 
-  function renderBookingDialog(booking: View, tool: BookingTool, exceptionId?: string) {
+  function renderInlineBookingTools(booking: View, exceptionId?: string) {
+    const canChange = snapshot.database && !booking.retentionArchived;
+    const canCorrect = !booking.retentionArchived && !booking.cancelled &&
+      !booking.members.some((member) => member.paymentId);
+    return <div className="control-booking-sections">
+      <section className="control-booking-section" aria-labelledby="selected-email-heading">
+        <h3 id="selected-email-heading">Email status</h3>
+        {renderBookingTool(booking, "email", undefined, true)}
+      </section>
+      {(canChange || canCorrect) &&
+        <section className="control-booking-section" aria-labelledby="selected-changes-heading">
+          <h3 id="selected-changes-heading">{booking.cancelled ? "Booking changes" : "Change or cancel booking"}</h3>
+          {canChange && renderBookingTool(booking, "changes", undefined, true)}
+          {canCorrect &&
+            <details className="booking-tool-secondary quiet-disclosure">
+              <summary>{bookingToolLabels.correction}</summary>
+              {renderBookingTool(booking, "correction", undefined, true)}
+            </details>}
+        </section>}
+      {renderBookingTool(booking, "details", exceptionId, true)}
+    </div>;
+  }
+
+  function renderBookingTool(booking: View, tool: BookingTool, exceptionId?: string, inline = false) {
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const action = nextAction(booking);
@@ -727,11 +762,9 @@ export default function Bookings({
     const canManageInvitation = needsRegistration && !booking.performance;
     const canResend = canManageInvitation && !booking.mail.some((mail) =>
       mail.kind === "invitation" && ["pending", "uncertain", "failed"].includes(mail.status));
-    return (
-      <BookingToolDialog key={booking.id + ":" + tool} tool={tool} act={booking.act}
-        busy={busy || refreshingInvitation === booking.id} onClose={closeBookingTool}>
-        {error && <p className="error" role="alert">{error}</p>}
-        {notice && <p className="banner" role="status">{notice}</p>}
+    const MoreTools = inline ? "section" : "details";
+    const EmailHistory = inline ? "div" : "details";
+    const content = <>
         {tool === "details" && <>
           {booking.sourceError && <p className="error">{booking.sourceError}</p>}
           {attendance && <section className="booking-attendance-report" aria-label="Attendance report">
@@ -748,13 +781,13 @@ export default function Bookings({
               </ul>
             </details>}
           </section>}
-          {action && <div className="booking-tool-next">{action}</div>}
-          {!action && !booking.sourceError && !tasks.length && !attendance?.needsAttention && <p className="booking-tool-summary">
+          {!inline && action && <div className="booking-tool-next">{action}</div>}
+          {!inline && !action && !booking.sourceError && !tasks.length && !attendance?.needsAttention && <p className="booking-tool-summary">
             {blocker || booking.workflow.label}
           </p>}
           {booking.registrationExpired && !booking.registrationClosed && blocker !== "Registration closed after the show." &&
             <p className="booking-tool-summary">Registration closed after the show.</p>}
-          {needsRegistration && <button type="button" className="secondary" disabled={busy}
+          {!inline && needsRegistration && <button type="button" className="secondary" disabled={busy}
             onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
             {booking.performance ? "Copy musician registration link" : "Copy private band contact link"}
           </button>}
@@ -868,8 +901,8 @@ export default function Bookings({
 
             </li>)}
           </ul>}
-          <details className="booking-tool-secondary quiet-disclosure">
-            <summary>More booking tools</summary>
+          {(!inline || (!booking.cancelled && !booking.retentionArchived)) && <MoreTools className={inline ? "control-booking-section" : "booking-tool-secondary quiet-disclosure"}>
+            {inline ? <h3>Booking tools</h3> : <summary>More booking tools</summary>}
             {canShareRegistration && <div className="section-title">
               <button
                 className="link"
@@ -888,7 +921,7 @@ export default function Bookings({
                 Copy private band contact link
               </button>
             </div>}
-            {booking.performance && <details className="booking-form quiet-disclosure">
+            {!inline && booking.performance && <details className="booking-form quiet-disclosure">
               <summary>Performance schedule</summary>
               <Schedule booking={booking} />
             </details>}
@@ -1008,11 +1041,11 @@ export default function Bookings({
                   )}
                 </details>
               )}
-            <details className="booking-form quiet-disclosure">
+            {!inline && <details className="booking-form quiet-disclosure">
               <summary>Booking progress</summary>
               <BookingChecklist booking={booking} />
-            </details>
-            <p>
+            </details>}
+            {!inline && <p>
               {booking.fee ? (
                 <>
                   {money(booking.fee)} per musician ·{" "}
@@ -1024,15 +1057,15 @@ export default function Bookings({
               ) : (
                 "Fee to confirm"
               )}
-            </p>
+            </p>}
 
             {!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm" &&
               <a className="action-quiet" href={href(bookingDestination(booking.id, "confirm"))}>
                 {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
               </a>}
-          </details>
+          </MoreTools>}
         </>}
-        {tool === "changes" && <BookingChangeForm key={booking.version} booking={booking} busy={busy}
+        {tool === "changes" && <BookingChangeForm key={booking.version} booking={booking} busy={busy} inline={inline}
           onChange={(action, data) => void act(action, booking.id, data)} />}
         {tool === "correction" && (
           canCorrect ? <form className="booking-form booking-correction-form"
@@ -1104,13 +1137,21 @@ export default function Bookings({
           )}
           {canResend && <button type="button" className="secondary" disabled={busy}
             onClick={() => void act("resendInvitation", booking.id)}>Resend booking invitation</button>}
-          {history.length > 0 && <details className="booking-tool-secondary quiet-disclosure">
-            <summary>Email history · {history.length}</summary>
+          {history.length > 0 && <EmailHistory className={inline ? "control-booking-mail-history" : "booking-tool-secondary quiet-disclosure"}>
+            {!inline && <summary>Email history · {history.length}</summary>}
             {history.slice().reverse().map((mail) => (
               <div className="invite-row" key={mail.id}><BookingEmailCopy mail={mail} database={snapshot.database} /></div>
             ))}
-          </details>}
+          </EmailHistory>}
         </>}
+    </>;
+    if (inline) return <div className="booking-tool-content">{content}</div>;
+    return (
+      <BookingToolDialog key={booking.id + ":" + tool} tool={tool} act={booking.act}
+        busy={busy || refreshingInvitation === booking.id} onClose={closeBookingTool}>
+        {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p className="banner" role="status">{notice}</p>}
+        {content}
       </BookingToolDialog>
     );
   }
@@ -1123,7 +1164,7 @@ export default function Bookings({
           ? "booking-workspace"
           : "booking-workspace bookings-screen"
       }
-      data-desktop-bookings={desktop && !linkedBooking || undefined}
+      data-desktop-bookings={controlBookings || undefined}
       data-record-link={singleBookingLink || undefined}
       data-workbench-dates={workbenchView === "dates" || undefined}
       aria-label={payments ? "Pending payments" : "Bookings"}
@@ -1143,7 +1184,7 @@ export default function Bookings({
           {notice}
         </p>
       )}
-      {linkedBooking && !singleBookingLink && (
+      {linkedBooking && !singleBookingLink && !controlBookings && (
         <p className="booking-focus-links">
           {payments && focusedDate && (
             <a href={href(bookingDestination(focusBooking))}>Back to this booking</a>
@@ -1273,7 +1314,7 @@ export default function Bookings({
         </ul>
       ) : !payments ? (
         <>
-          {!linkedBooking && <>
+          {(!linkedBooking || controlBookings) && <>
             {!desktop && <h1 className="sr-only">Bookings</h1>}
             <div className="booking-controls">
               
@@ -1481,20 +1522,11 @@ export default function Bookings({
             </div>
           </>}
           {showQueue && (desktop ? (
-            <DesktopBookings key={createdBookingId} initialSelection={createdBookingId} bookings={bookings} query={bookingQuery} clearQuery={() => setBookingQuery("")}
-              renderActions={(booking) => {
-                const next = bookingNext(booking, true);
-                return <>
-                  {(next.text || next.primary) && <div className="desk-ledger-next">
-                    <h3>Next step</h3>
-                    {next.text && <p>{next.text}</p>}
-                    {next.primary}
-                  </div>}
-                  {renderBookingTools(booking, next.tool)}
-                </>;
-              }} />
+            <DesktopBookings key={createdBookingId} selectedId={linkedBooking || createdBookingId}
+              onSelect={(id) => onSelectBooking?.(id)} bookings={bookings} query={bookingQuery} clearQuery={() => setBookingQuery("")}
+              renderBooking={(booking) => renderFocusedBooking(booking, true)} />
           ) : <BookingsWorkbench bookings={bookings} query={bookingQuery} renderAct={renderAct} />)}
-          {datesVisible && !focusBooking && (
+          {datesVisible && (!focusBooking || controlBookings) && (
             <div className="booking-toolbar">
               <button type="button" className="action-quiet workbench-dates-back" onClick={() => {
                 chooseDate("");
@@ -1555,7 +1587,7 @@ export default function Bookings({
                 {past ? "No past bookings." : "No upcoming bookings."}
               </p>
             )}
-          {datesVisible && !focusBooking && !viewDate && (
+          {datesVisible && (!focusBooking || controlBookings) && !viewDate && (
             <div className="calendar-days booking-scheduled-days">
               {dayCards.map((day) => (
                 <div key={day.date} className="calendar-day">
@@ -1571,7 +1603,7 @@ export default function Bookings({
             </div>
           )}
           {singleBookingLink && linkedRecord && renderFocusedBooking(linkedRecord)}
-          {!focusBooking && datesVisible && viewDate && (
+          {(!focusBooking || controlBookings) && datesVisible && viewDate && (
             <>
               <section className="booking-day-card is-expanded">
                 {selectedDay && <div className="calendar-day">
@@ -1872,7 +1904,7 @@ export default function Bookings({
           )}
         </div>
       )}
-      {activeBookingTool && toolBooking && renderBookingDialog(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
+      {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
     </section>
   );
 }

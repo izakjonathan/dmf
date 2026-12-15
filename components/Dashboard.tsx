@@ -671,6 +671,11 @@ export default function Dashboard({ control }: {
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo(0, 0);
   }
+  function selectControlBooking(id: string) {
+    if (focusBooking === id && !location.hash) return;
+    window.history.pushState(null, "", href(bookingDestination(id)));
+    setFocusBooking(id);
+  }
   const paletteItems: CommandItem[] = control ? [
     { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
@@ -822,7 +827,7 @@ export default function Dashboard({ control }: {
               </button>}
             </div>
           )}
-          {control && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+          {control && (!focusBooking || page === "Bookings") && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
             <div className="control-subtabs" role="group" aria-label="Views">
               {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
                 const badge = counts[tab as keyof typeof counts];
@@ -835,6 +840,7 @@ export default function Dashboard({ control }: {
           {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
+            onSelectBooking={control ? selectControlBooking : undefined}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />}

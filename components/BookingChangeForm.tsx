@@ -13,10 +13,11 @@ function ChangeReason({ notice }: { notice: string }) {
   </>;
 }
 
-export function BookingChangeForm({ booking, busy, onChange }: {
+export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
   booking: Booking;
   busy: boolean;
   onChange: (action: "amendBooking" | "cancelBooking", data: object) => void;
+  inline?: boolean;
 }) {
   const [day, setDay] = useState(booking.date);
   const [due, setDue] = useState(booking.dueOn);
@@ -48,8 +49,7 @@ export function BookingChangeForm({ booking, busy, onChange }: {
     });
   }
 
-  return <>
-    {blocker ? <p>{blocker}</p> : <>
+  const editor = <>
       <p className="fine">Saving changes reopens approval and replaces the registration links. Previously signed contracts remain available in the records.</p>
       <form className="booking-change-form" onSubmit={event => submit(event, "amendBooking")}>
         <label>Artist or band<input name="act" defaultValue={booking.act} required maxLength={300} /></label>
@@ -76,6 +76,14 @@ export function BookingChangeForm({ booking, busy, onChange }: {
         <ChangeReason notice="Email the updated booking to the current contact and registered musicians" />
         <button type="submit" className="action-primary" disabled={busy}>Save booking changes</button>
       </form>
+  </>;
+
+  return <>
+    {blocker ? <p>{blocker}</p> : <>
+      {inline ? <details className="booking-tool-secondary quiet-disclosure">
+        <summary>Edit booking</summary>
+        {editor}
+      </details> : editor}
       {ticketSales ? <p className="fine">Reconcile recorded ticket sales before changing the performance date or ticket price, or cancelling.</p>
         : <details className="booking-tool-secondary quiet-disclosure">
           <summary>Cancel this booking</summary>
@@ -87,16 +95,23 @@ export function BookingChangeForm({ booking, busy, onChange }: {
           </form>
         </details>}
     </>}
-    {Boolean(booking.changes?.length) && <details className="booking-tool-secondary quiet-disclosure" open={Boolean(booking.cancelled)}>
+    {Boolean(booking.changes?.length) && (inline ? <section className="booking-change-log">
+      <h4>Change history</h4>
+      <ChangeHistory changes={booking.changes} />
+    </section> : <details className="booking-tool-secondary quiet-disclosure" open={Boolean(booking.cancelled)}>
       <summary>Change history</summary>
-      <ul className="booking-change-history">
-        {booking.changes?.slice().reverse().map(change => <li key={change.at + change.kind}>
+      <ChangeHistory changes={booking.changes} />
+    </details>)}
+  </>;
+}
+
+function ChangeHistory({ changes }: { changes: Booking["changes"] }) {
+  return <ul className="booking-change-history">
+        {changes?.slice().reverse().map(change => <li key={change.at + change.kind}>
           <strong>{change.kind === "cancellation" ? "Cancelled" : change.fields.join(", ")}</strong>
           {change.previousDate !== change.date && <span>{change.previousDate} → {change.date}</span>}
           <span>{change.by} · <time dateTime={change.at}>{change.at.slice(0, 10)}</time></span>
           <p>{change.reason}</p>
         </li>)}
-      </ul>
-    </details>}
-  </>;
+    </ul>;
 }
