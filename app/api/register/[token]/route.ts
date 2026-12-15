@@ -24,6 +24,8 @@ import {
   today,
   type Invite,
   type SignedContract,
+  hasCpr,
+  needsCpr,
 } from "@/lib/model";
 import { bookingReceipt, bookingRegistrationClosed, bookingSigningEligible } from "@/lib/bookings";
 type Context = { params: Promise<{ token: string }> };
@@ -98,9 +100,9 @@ export async function GET(_req: Request, context: Context) {
       invite.paymentId || invite.bookingId
         ? undefined
         : state.musicians.find((item) => item.id === invite.musicianId);
-    const { name, legalName, email, collectCpr } = state.venue;
+    const { name, legalName, email } = state.venue;
     return json({
-      venue: { name, legalName, email, collectCpr },
+      venue: { name, legalName, email },
       offer: offer ? publicOffer : null,
       signingOnly: Boolean(invite.paymentId || invite.bookingId),
       performerName: invite.performer?.name,
@@ -256,11 +258,14 @@ async function handlePost(req: Request, context: Context) {
         (candidate.preferredPaymentType || "Bank transfer")
         ? candidate
         : musicianSchema.parse(body);
+    if (needsCpr(input) && !input.cpr && !hasCpr(existing ?? {}))
+      throw new RequestError("Enter your CPR number. The venue reports fees paid to you to SKAT.", 400);
     const profile = {
       ...input,
       privacyAcknowledgement,
       performance,
-      cpr: (state.venue.collectCpr && input.cpr) || existing?.cpr || "",
+      cpr: input.cpr || existing?.cpr || "",
+      cprOnFile: existing?.cprOnFile,
       id: existing?.id || crypto.randomUUID(),
       sensitiveRef: existing?.sensitiveRef,
       createdAt: existing?.createdAt || at,

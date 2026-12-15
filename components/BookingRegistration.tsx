@@ -1,4 +1,5 @@
 "use client";
+import TaxFields from "./TaxFields";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Booking } from "@/lib/bookings";
 import type { Musician } from "@/lib/model";
@@ -36,7 +37,6 @@ type Details = {
     name: string;
     email: string;
     legalName: string;
-    collectCpr: boolean;
     address?: string;
     phone?: string;
   };
@@ -238,7 +238,6 @@ export default function BookingRegistration({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [payee, setPayee] = useState("Individual");
   const [paymentType, setPaymentType] = useState("");
   const editor = useRef<HTMLDetailsElement>(null);
   const promotionEditor = useRef<HTMLDetailsElement>(null);
@@ -274,7 +273,6 @@ export default function BookingRegistration({ token }: { token: string }) {
       .then((data) => {
         if (active) {
           setDetails(data);
-          setPayee(data.profile?.payee || "Individual");
           setPaymentType(
             data.paymentType || data.profile?.preferredPaymentType || "",
           );
@@ -725,40 +723,10 @@ export default function BookingRegistration({ token }: { token: string }) {
                         />
                       </label>
                     </div>
-                    <label>
-                      Payment recipient
-                      <select
-                        name="payee"
-                        value={payee}
-                        onChange={(e) => setPayee(e.target.value)}
-                      >
-                        <option>Individual</option>
-                        <option>Business</option>
-                      </select>
-                    </label>
-                    {payee === "Business" && (
-                      <label>
-                        CVR
-                        <input
-                          name="cvr"
-                          pattern="[0-9]{8}"
-                          inputMode="numeric"
-                          defaultValue={details.profile?.cvr}
-                          required
-                        />
-                      </label>
-                    )}
-                    {details.venue.collectCpr && (
-                      <label>
-                        CPR (optional)
-                        <input
-                          placeholder={details.masked?.cpr}
-                          name="cpr"
-                          pattern="[0-9]{6}-?[0-9]{4}"
-                          autoComplete="off"
-                        />
-                      </label>
-                    )}
+                    <TaxFields
+                      profile={details.profile}
+                      maskedCpr={details.masked?.cpr}
+                    />
                     <label>
                       Preferred payment method
                       <select

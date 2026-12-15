@@ -157,6 +157,14 @@
 .desk-schedule time, .desk-schedule small, .desk-report-links small { font-size: var(--text-xs); }
 .desk-schedule :is(strong, small), .desk-report-links :is(strong, small) { display: block; }
 .desk-schedule button:hover, .desk-report-links button:hover { background: var(--surface); }
+.desk-skat { list-style: none; padding: 0; margin: 0; }
+.desk-skat li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 13px; border-block-start: 1px solid var(--rule); font-size: var(--text-sm); }
+.desk-skat :is(strong, small) { display: block; }
+.desk-skat small { font-size: var(--text-xs); color: var(--muted); }
+.desk-skat-due { flex: none; font-size: var(--text-xs); padding: 3px 7px; border-radius: var(--radius-pill); background: var(--surface); }
+.desk-skat li[data-tone="soon"] .desk-skat-due { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.desk-skat li[data-tone="late"] .desk-skat-due { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.desk-skat-alert { margin: 0; padding: 9px 13px; border-block-start: 1px solid var(--rule); font-size: var(--text-xs); color: var(--warning); }
 .desk-inspector dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0 14px 10px; }
 .desk-inspector dt { color: var(--card-muted); font-size: var(--text-xs); }
 .desk-inspector dd { margin: 0; font-size: var(--text-sm); }

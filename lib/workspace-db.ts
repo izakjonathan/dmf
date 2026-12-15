@@ -142,7 +142,11 @@ export function operationalDatabase() {
       }
     }
     for (const profile of state.musicians) {
-      if (edited(profile)) profile.sensitiveRef = save(profile, profile.id, profile.sensitiveRef, profile.preferredPaymentType ?? "Bank transfer");
+      if (edited(profile)) {
+        if (profile.cpr) profile.cprOnFile = true;
+        profile.sensitiveRef = save(profile, profile.id, profile.sensitiveRef, profile.preferredPaymentType ?? "Bank transfer");
+        if (!profile.cprOnFile && profile.sensitiveRef && existing.get(profile.sensitiveRef)?.details.cpr) profile.cprOnFile = true;
+      }
       for (const key of payoutKeys) delete (profile as Partial<PayoutDetails>)[key];
     }
     for (const { member } of members) member.sensitiveRef ??= profiles.get(member.musicianId)?.sensitiveRef;

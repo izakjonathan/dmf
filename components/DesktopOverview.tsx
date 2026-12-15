@@ -60,6 +60,11 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
   const nextShow = upcoming[0];
   const monthDay = Number(day.slice(8, 10));
   const reportingSeason = monthDay >= 25 || monthDay <= 5 || ["01", "07"].includes(day.slice(5, 7));
+  const skat = workspace.reporting ?? [];
+  const skatOpen = skat.reduce((sum, month) => sum + month.open, 0);
+  const missingCpr = skat.reduce((sum, month) => sum + month.missingCpr, 0);
+  const nextDue = skat[0];
+  const daysLeft = nextDue ? Math.round((dateValue(nextDue.deadline).getTime() - dateValue(day).getTime()) / 86_400_000) : 0;
   const pipeline = filters.slice(1).map(label => ({ label, count: listed.filter(item => area(item) === label).length }));
 
   const toneOf = (item: (typeof queue)[number]) => { const rank = urgency(item, day); return rank === 0 ? "late" : rank === 1 ? "today" : "normal"; };
@@ -132,8 +137,15 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
             <time dateTime={booking.date}>{shortDate(booking.date)}</time><span><strong>{booking.act}</strong><small>{showTimes(booking)?.start || "Time pending"} · {booking.workflow.label}</small></span><span aria-hidden="true">→</span>
           </button></li>)}</ul> : <p className="desk-empty">No upcoming shows.</p>}
         </section>}
-        {reportingSeason && <section className="desk-portal-card" aria-labelledby="desk-reporting">
-          <header><div><h2 id="desk-reporting">Reporting to review</h2><p>Review before filing</p></div></header>
+        {(reportingSeason || skatOpen > 0) && <section className="desk-portal-card" aria-labelledby="desk-reporting">
+          <header><div><h2 id="desk-reporting">Reporting to SKAT</h2>
+            <p>{nextDue ? `${skatOpen} ${skatOpen === 1 ? "payment" : "payments"} to report · next deadline ${shortDate(nextDue.deadline)}` : "Nothing open"}</p></div></header>
+          {nextDue && <ul className="desk-skat">{skat.map(month => <li key={month.month} data-tone={month.deadline < day ? "late" : month === nextDue && daysLeft <= 7 ? "soon" : undefined}>
+            <span><strong>{monthFormat.format(dateValue(month.month + "-01"))}</strong>
+              <small>{[month.bIncome && `${month.bIncome} B-income`, month.accountant && `${month.accountant} for the accountant`].filter(Boolean).join(" · ")}</small></span>
+            <span className="desk-skat-due">{month.deadline < day ? "Overdue" : "Due"} {shortDate(month.deadline)}</span>
+          </li>)}</ul>}
+          {missingCpr > 0 && <p className="desk-skat-alert">{missingCpr} {missingCpr === 1 ? "payment is" : "payments are"} missing a CPR number. Add it under Musicians.</p>}
           <div className="desk-report-links">
             <button type="button" onClick={() => navigate("Tax reporting")}><strong>eIndkomst</strong><small>Review recorded honoraria and prepare an upload file</small></button>
             <button type="button" onClick={() => navigate("Reports")}><strong>Payment and grant reports</strong><small>Reconcile payments and review authority templates</small></button>

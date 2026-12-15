@@ -9,6 +9,8 @@ import {
   publicMusician,
   venueSchema,
   type Workspace,
+  hasCpr,
+  needsCpr,
 } from "@/lib/model";
 import {
   appOrigin,
@@ -101,7 +103,6 @@ function publicDetails(state: Workspace, booking: Booking) {
       name: state.venue.name,
       email: state.venue.email,
       legalName: state.venue.legalName,
-      collectCpr: state.venue.collectCpr,
       address: state.venue.address,
       phone: state.venue.phone,
     },
@@ -372,6 +373,8 @@ async function handlePost(req: Request, context: Context) {
           "The lineup is full. Ask the band contact to update the member count.",
           409,
         );
+      if (needsCpr(input) && !input.cpr && !hasCpr(existing ?? {}))
+        throw new RequestError("Enter your CPR number. The venue reports fees paid to you to SKAT.", 400);
       const at = new Date().toISOString();
       const profile = {
         ...existing,
@@ -379,9 +382,7 @@ async function handlePost(req: Request, context: Context) {
         privacyAcknowledgement,
         deletedAt: undefined,
         id: existing?.id || crypto.randomUUID(),
-        cpr: state.venue.collectCpr
-          ? input.cpr || existing?.cpr || ""
-          : existing?.cpr || "",
+        cpr: input.cpr || existing?.cpr || "",
         createdAt: existing?.createdAt || at,
         updatedAt: at,
       };

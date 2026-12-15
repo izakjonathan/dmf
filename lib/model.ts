@@ -4,6 +4,7 @@ import { copenhagenDateTime, isIsoDate, isoDatePattern } from "./civil-date.ts";
 import type { Booking, BookingMail, BookingVerification } from "./bookings.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
+import { reportingMonths } from "./reporting-deadlines.ts";
 
 const text = z.string().trim().max(300);
 const email = z
@@ -12,6 +13,7 @@ const email = z
   .email()
   .max(254)
   .transform((value) => value.toLowerCase());
+const blankToUndefined = (value: unknown) => (value === "" ? undefined : value);
 export const date = z
   .string()
   .regex(isoDatePattern)
@@ -25,7 +27,22 @@ export const venueSchema = z.object({
   phone: text,
   reference: text,
   collectCpr: z.boolean(),
+  /** SE number registered for eIndkomst reporting; empty means the CVR is used. */
+  seNumber: z.string().trim().regex(/^(\d{8})?$/, "Enter the eight-digit SE number, or leave it empty.").optional(),
 });
+export function validCprFormat(cpr: string) {
+  const clean = cpr.replace(/[ -]/g, "");
+  if (!/^\d{10}$/.test(clean)) return false;
+  const day = Number(clean.slice(0, 2)), month = Number(clean.slice(2, 4));
+  return day >= 1 && day <= 31 && month >= 1 && month <= 12;
+}
+/** Danish tax rules: a fee paid to a person living in Denmark is reported on their CPR number. */
+export function needsCpr(person: { payee?: string; residence?: string }) {
+  return person.payee !== "Business" && person.residence !== "Abroad";
+}
+export function hasCpr(person: { cpr?: string; cprOnFile?: boolean }) {
+  return Boolean(person.cprOnFile || person.cpr);
+}
 export function validIban(iban: string) {
   if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
   let remainder = 0;
@@ -89,7 +106,13 @@ const musicianFields = z.object({
     .enum(["Cash", "Bank transfer", "Mobilepay"])
     .optional(),
   cvr: z.string().regex(/^(\d{8})?$/),
-  cpr: z.string().regex(/^(\d{6}-?\d{4})?$/),
+  cpr: z.string().regex(/^(\d{6}-?\d{4})?$/, "Enter the 10-digit CPR number."),
+  // Tax reporting: a business is a sole trader (reported on its CVR) or a company (invoices, not reported);
+  // someone living abroad has no Danish CPR and is reviewed by the accountant.
+  businessType: z.preprocess(blankToUndefined, z.enum(["Sole trader", "Company"]).optional()),
+  residence: z.preprocess(blankToUndefined, z.enum(["Denmark", "Abroad"]).optional()),
+  country: z.string().trim().max(100).optional(),
+  gender: z.preprocess(blankToUndefined, z.enum(["Woman", "Man", "Non-binary", "Prefer not to say"]).optional()),
   mobilePayNumber: z.string().trim().default(""),
   registration: z.string().default(""),
   account: z.string().default(""),
@@ -107,6 +130,12 @@ function withPaymentValidation(allowSaved: boolean) {
     }
     if (value.payee === "Business" && !value.cvr)
       issue("cvr", "Enter the business CVR.");
+    if (value.payee === "Business" && !value.businessType)
+      issue("businessType", "Choose whether the business is a sole trader or a company.");
+    if (value.residence === "Abroad" && (value.country ?? "").length < 2)
+      issue("country", "Enter the country you live in.");
+    if (value.cpr && !validCprFormat(value.cpr))
+      issue("cpr", "Enter a valid 10-digit CPR number (ddmmyy-xxxx).");
     if (
       value.preferredPaymentType === "Mobilepay" &&
       !(allowSaved && !value.mobilePayNumber) &&
@@ -236,6 +265,8 @@ export type Musician = Omit<
   iban?: string;
   mobilePayNumber?: string;
   sensitiveRef?: string;
+  /** A CPR number is stored in the encrypted payout record (the number itself never sits in the workspace). */
+  cprOnFile?: boolean;
   performance?: ArtistPerformance;
   id: string;
   createdAt: string;
@@ -375,6 +406,8 @@ export function paymentRecord(state: Workspace, input: unknown, requireRefundLin
     (item) => item.id === payment.musicianId,
   );
   if (!musician) throw Error("Select a registered musician.");
+  if (payment.kind === "Payment" && needsCpr(musician) && !hasCpr(musician))
+    throw Error(`Add ${musician.name}’s CPR number before recording a payment. Danish tax reporting requires it. Ask them to update their details, or add it under Musicians.`);
   if (
     state.payments.some(
       (item) => item.id === payment.id || item.batchId === payment.id,
@@ -481,7 +514,8 @@ export function updateMusician(
   state.musicians[index] = {
     ...current,
     ...input.profile,
-    cpr: state.venue.collectCpr ? input.profile.cpr : current.cpr,
+    cpr: input.profile.cpr || current.cpr,
+    cprOnFile: Boolean(input.profile.cpr) || current.cprOnFile || Boolean(current.cpr),
     updatedAt: new Date().toISOString(),
   };
   return null;
@@ -591,6 +625,7 @@ export function clientWorkspace(state: Workspace) {
     revision: state.revision,
     venue: state.venue,
     payments: state.payments,
+    reporting: reportingMonths(state),
     invites: state.invites.map(({ hash, offer, performer, ...invite }) => ({
       ...invite,
       performanceDate: offer?.performanceDate,
@@ -638,6 +673,7 @@ export function demoWorkspace(): Workspace {
       address: "Example address",
       payee: "Individual",
       cpr: "",
+      cprOnFile: true,
       cvr: "",
       account: "0000000000",
       registration: "0000",

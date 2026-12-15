@@ -3,6 +3,7 @@ import { copenhagenDateTime, isIsoDate } from "./civil-date.ts";
 import { eindkomstSeNumber, makeEindkomstFile, type FilingMode } from "./eindkomst.ts";
 import type { Payment, Workspace } from "./model.ts";
 import { buildHonorariumReport } from "./tax-report.ts";
+import { suggestedTreatment } from "./reporting-deadlines.ts";
 
 export const treatments = {
   "b-income": "Danish AM-liable B-income",
@@ -157,6 +158,10 @@ export function paymentReportingView(state: Workspace) {
   return {
     revision: state.revision,
     reviews: state.paymentReporting?.reviews ?? {},
+    /** Prefill for unreviewed payments, from what the musician told us at registration. */
+    suggestions: Object.fromEntries(state.payments.filter(payment => payment.kind === "Payment" && !state.paymentReporting?.reviews[payment.id])
+      .map(payment => [payment.id, suggestedTreatment(state.musicians.find(person => person.id === payment.musicianId))])),
+    payer: state.venue.seNumber || state.venue.cvr,
     batches: (state.paymentReporting?.batches ?? []).map(({ checksum, ...batch }) => batch).reverse(),
   };
 }

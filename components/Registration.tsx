@@ -12,6 +12,7 @@ import {
   type SignedContract,
 } from "@/lib/model";
 import { BankFields } from "./BankFields";
+import TaxFields from "./TaxFields";
 import type { SensitiveDetails } from "./RevealSensitive";
 import {
   ArtistPerformanceFields,
@@ -27,7 +28,6 @@ type Details = {
     name: string;
     legalName: string;
     email: string;
-    collectCpr: boolean;
   };
   profile: Partial<Musician> | null;
   masked?: SensitiveDetails;
@@ -41,7 +41,6 @@ function demoDetails(signingOnly: boolean): Details {
     name: "The Listening Room",
     legalName: "Example Venue ApS",
     email: "venue@example.com",
-    collectCpr: false,
   };
   return {
     venue,
@@ -80,7 +79,6 @@ export default function Registration({ token }: { token: string }) {
   );
   const [contract, setContract] = useState<SignedContract | null>(null);
   const [error, setError] = useState("");
-  const [payee, setPayee] = useState("Individual");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -102,7 +100,6 @@ export default function Registration({ token }: { token: string }) {
             return;
           }
           setDetails(data);
-          setPayee(data.profile?.payee || "Individual");
         }
       })
       .catch((e) => {
@@ -282,42 +279,10 @@ export default function Registration({ token }: { token: string }) {
                     defaultValue={details.profile?.address}
                   />
                 </label>
-                <label>
-                  Payment recipient
-                  <select
-                    name="payee"
-                    value={payee}
-                    onChange={(e) => setPayee(e.target.value)}
-                  >
-                    <option>Individual</option>
-                    <option>Business</option>
-                  </select>
-                </label>
-                {payee === "Business" ? (
-                  <label>
-                    CVR
-                    <input
-                      name="cvr"
-                      inputMode="numeric"
-                      pattern="[0-9]{8}"
-                      required
-                      defaultValue={details.profile?.cvr}
-                    />
-                  </label>
-                ) : (
-                  details.venue.collectCpr && (
-                    <label>
-                      CPR (optional)
-                      <input
-                        name="cpr"
-                        placeholder={details.masked?.cpr}
-                        inputMode="numeric"
-                        pattern="[0-9]{6}-?[0-9]{4}"
-                        autoComplete="off"
-                      />
-                    </label>
-                  )
-                )}
+                <TaxFields
+                  profile={details.profile}
+                  maskedCpr={details.masked?.cpr}
+                />
                 <BankFields masked={details.masked} />
                 <PrivacyNotice venue={details.venue} kind="musician" />
               </>

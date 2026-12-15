@@ -1854,3 +1854,6 @@ h2 {
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* Helper line under a form field. */
+.field-hint { display: block; margin-block-start: 4px; font-size: var(--text-xs); font-weight: 400; color: var(--muted); line-height: 1.4; }

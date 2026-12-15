@@ -3,11 +3,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { money, today } from "@/lib/model";
 import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-reporting";
+import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Batch = Omit<FilingBatch, "checksum">;
-type ReportingView = { revision: number; reviews: Record<string, TaxReview>; batches: Batch[] };
+type ReportingView = {
+  revision: number; reviews: Record<string, TaxReview>; batches: Batch[];
+  suggestions?: Record<string, SuggestedTreatment>; payer?: string;
+};
 type Task = { type: "file" } | { type: "download" | "receipt" | "discard"; batchId: string };
 const endpoint = "/api/payment-reporting";
 const outcome = { accepted: "Accepted", rejected: "Rejected in full", partial: "Partially accepted" } as const;
@@ -25,11 +29,11 @@ function reviewStatus(review?: TaxReview, batch?: Batch) {
   return review.treatment === "b-income" ? "Ready for eIndkomst" : treatments[review.treatment];
 }
 
-function ReviewForm({ row, review, busy, onSave, onClose }: {
-  row: Row; review?: TaxReview; busy: boolean;
+function ReviewForm({ row, review, suggestion, payer, busy, onSave, onClose }: {
+  row: Row; review?: TaxReview; suggestion?: SuggestedTreatment; payer?: string; busy: boolean;
   onSave: (values: object) => void; onClose: () => void;
 }) {
-  const [treatment, setTreatment] = useState(review?.treatment ?? "");
+  const [treatment, setTreatment] = useState<string>(review?.treatment ?? suggestion?.treatment ?? "");
   const bIncome = review?.treatment === "b-income" ? review : undefined;
   const external = review?.treatment === "filed-elsewhere" ? review : undefined;
   const date = row.performedOn || row.paidOn;
@@ -50,7 +54,7 @@ function ReviewForm({ row, review, busy, onSave, onClose }: {
         </label>
         {treatment === "b-income" && <>
           <label>Reporting obligation number (pligt-SE)
-            <input name="payer" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} defaultValue={bIncome?.payer} required />
+            <input name="payer" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} defaultValue={bIncome?.payer ?? payer} required />
           </label>
           <label>Work period start<input name="periodStart" type="date" defaultValue={bIncome?.periodStart ?? date} required /></label>
           <label>Work period end<input name="periodEnd" type="date" defaultValue={bIncome?.periodEnd ?? date} required /></label>
@@ -60,6 +64,7 @@ function ReviewForm({ row, review, busy, onSave, onClose }: {
           <label>Receipt date<input name="receiptDate" type="date" min={row.paidOn} max={today()} defaultValue={external?.receiptDate} required /></label>
         </>}
       </div>
+      {!review && suggestion && <p className="fine">Suggested from the musician&apos;s details: {suggestion.reason}</p>}
     </fieldset>
     {treatment === "b-income" && <label className="eindkomst-confirm">
       <input name="confirmed" type="checkbox" required disabled={busy} />
@@ -289,6 +294,7 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
               disabled={busy} onClick={() => setEditing(editing === row.id ? "" : row.id)}>{review?.treatment === "filed-elsewhere" ? "Edit receipt" : review ? "Edit review" : "Review payment"}</button>}
           </div>
           {editing === row.id && !batch && <ReviewForm key={row.id} row={row} review={review} busy={busy}
+            suggestion={view?.suggestions?.[row.id]} payer={view?.payer}
             onSave={values => void post({ action: "review", paymentId: row.id, review: values })} onClose={() => setEditing("")} />}
         </li>;
       })}

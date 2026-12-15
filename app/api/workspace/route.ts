@@ -120,7 +120,6 @@ export async function GET(req: Request) {
       return json({
         profile: publicMusician(profile),
         masked,
-        collectCpr: state.venue.collectCpr,
       });
     }
     return json({

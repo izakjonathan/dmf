@@ -5,6 +5,7 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import CommandPalette from "./CommandPalette";
 import { navCounts } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
+import TaxFields from "./TaxFields";
 import {
   useCallback,
   useEffect,
@@ -86,7 +87,6 @@ type Modal =
       kind: "musician";
       profile: Omit<Musician, "cpr" | "account" | "registration">;
       masked?: SensitiveDetails;
-      collectCpr: boolean;
     }
   | { kind: "void"; payment: Payment };
 const pages: Page[] = ["Calendar", "Bookings", "Payments", "Contracts"];
@@ -392,7 +392,6 @@ export default function Dashboard({ control }: {
         kind: "musician",
         profile: result.profile,
         masked: result.masked,
-        collectCpr: result.collectCpr,
       });
     } catch (e) {
       setError((e as Error).message);
@@ -1220,7 +1219,6 @@ export default function Dashboard({ control }: {
                 <MusicianEditor
                   profile={modal.profile}
                   masked={modal.masked}
-                  collectCpr={modal.collectCpr}
                   busy={busy}
                   remove={() =>
                     void mutate("deleteMusician", {
@@ -1660,7 +1658,6 @@ function PaymentForm({
 function MusicianEditor({
   profile,
   masked,
-  collectCpr,
   busy,
   save,
   remove,
@@ -1668,13 +1665,11 @@ function MusicianEditor({
 }: {
   profile: Omit<Musician, "cpr" | "account" | "registration">;
   masked?: SensitiveDetails;
-  collectCpr: boolean;
   busy: boolean;
   save: (profile: object) => void;
   remove: () => void;
   restore: () => void;
 }) {
-  const [payee, setPayee] = useState(profile.payee);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(
     profile.preferredPaymentType || "Bank transfer",
@@ -1729,40 +1724,7 @@ function MusicianEditor({
             minLength={5}
           />
         </Field>
-        <Field label="Payment recipient">
-          <select
-            name="payee"
-            value={payee}
-            onChange={(event) =>
-              setPayee(event.target.value as Musician["payee"])
-            }
-          >
-            <option>Individual</option>
-            <option>Business</option>
-          </select>
-        </Field>
-        {payee === "Business" && (
-          <Field label="CVR">
-            <input
-              name="cvr"
-              defaultValue={profile.cvr}
-              required
-              inputMode="numeric"
-              pattern="[0-9]{8}"
-            />
-          </Field>
-        )}
-        {collectCpr && (
-          <Field label="CPR (optional)">
-            <input
-              name="cpr"
-              placeholder={masked?.cpr}
-              inputMode="numeric"
-              pattern="[0-9]{6}-?[0-9]{4}"
-              autoComplete="off"
-            />
-          </Field>
-        )}
+        <TaxFields profile={profile} maskedCpr={masked?.cpr} venueSide />
       </div>
       <Field label="Preferred payment method">
         <select
@@ -1847,7 +1809,7 @@ function VenueForm({
       className="panel venue-form"
       onSubmit={(e) => {
         const values = fields(e);
-        save({ ...values, collectCpr: values.collectCpr === "on" } as Venue);
+        save({ ...values, collectCpr: venue.collectCpr } as Venue);
       }}
     >
       <h2>Organizer details</h2>
@@ -1874,14 +1836,20 @@ function VenueForm({
           </Field>
         ))}
       </div>
-      <label className="check">
-        <input
-          name="collectCpr"
-          type="checkbox"
-          defaultChecked={venue.collectCpr}
-        />{" "}
-        Include an optional CPR field on the musician form
-      </label>
+      <h2>Tax reporting</h2>
+      <div className="grid">
+        <Field label="SE number (optional)">
+          <input
+            name="seNumber"
+            defaultValue={venue.seNumber}
+            inputMode="numeric"
+            pattern="[0-9]{8}"
+          />
+          <small className="field-hint">
+            Used as the payer on the monthly eIndkomst file. Leave empty to use the CVR.
+          </small>
+        </Field>
+      </div>
       <button disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
     </form>
   );

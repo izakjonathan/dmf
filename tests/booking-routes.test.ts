@@ -359,9 +359,15 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(anonymous.status, 409);
   assert.equal(state.bookings![0].members.length, 0);
   assert.deepEqual(state.musicians, beforeDirectRegistration.musicians);
+  // A person living in Denmark must give a CPR number: fees are reported to SKAT on it.
+  const newcomerProfile = { ...contact, id: undefined, sensitiveRef: undefined, cprOnFile: undefined, email: "new.player@example.test", name: "New Player", preferredPaymentType: "Bank transfer" };
+  const withoutCpr = await artist.POST(post({ action: "register", privacyAcknowledged: "on", profile: newcomerProfile }), context);
+  assert.equal(withoutCpr.status, 400);
+  assert.match((await withoutCpr.json()).error, /CPR/);
+  assert.equal(state.bookings![0].members.length, 0);
   const newcomer = await artist.POST(post({
     action: "register", privacyAcknowledged: "on",
-    profile: { ...contact, id: undefined, sensitiveRef: undefined, email: "new.player@example.test", name: "New Player", preferredPaymentType: "Bank transfer" },
+    profile: { ...newcomerProfile, cpr: "010190-1234", gender: "Prefer not to say" },
   }), context);
   assert.equal(newcomer.status, 200);
   assert.equal(state.bookings![0].members.length, 1);
