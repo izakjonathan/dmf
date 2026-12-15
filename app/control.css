@@ -1444,3 +1444,72 @@ kbd {
     & .desk-overview-heading { margin: 0; }
   }
 }
+
+/* ── Light appearance for /control (Dec 2026) ──
+   Set by the Appearance switch (components/SchemeSwitch.tsx) as html[data-scheme="light"], only while /control is open.
+   Apple and Vercel style: a soft grey page, white cards, near-black type, black primary buttons,
+   and the brand lime kept as the selection highlight. Every text colour passes 4.5:1 on both page and card. */
+html[data-scheme="light"] {
+  --sb-canvas: #f5f5f7;
+  --sb-panel: #ffffff;
+  --sb-raised: #f0f0f3;
+  --sb-canvas-text: #1d1d1f;
+  --sb-canvas-muted: #6e6e73;
+  --sb-text: #1d1d1f;
+  --sb-muted: #6e6e73;
+  --sb-line: #e3e3e8;
+  --sb-field: #86868b;
+  --sb-accent: #1d1d1f;
+  --sb-action-text: #ffffff;
+  --sb-action-hover: #3a3a3c;
+  --sb-selected: #ecf8c4;
+  --sb-danger: #c4162a;
+  --sb-error-panel: #fdecee;
+  --sb-error-line: #f2b8bf;
+  --sb-success: #1d7a3a;
+  --sb-success-panel: #e8f5ec;
+  --sb-success-line: #a9d8b6;
+  --sb-warning: #9a5300;
+  --sb-detail: #d6fd3e;
+  --sb-detail-text: #1d1d1f;
+  --sb-poster: #d6fd3e;
+  --sb-poster-text: #1d1d1f;
+  --sb-overlay: #000000;
+  --sb-shadow: #000000;
+  color-scheme: light;
+  background: var(--sb-canvas);
+}
+html[data-scheme="light"] :is(.shell, .control-desk, input, select, textarea, dialog, [popover]) { color-scheme: light; }
+html[data-scheme="light"] .shell.workspace-shell.control-desk {
+  --cd-line: #e3e3e8;
+  --cd-muted: #6e6e73;
+  & :is(.inbox, .desk-metrics > *, .desk-ledger-table-wrap, .desk-ledger-detail, .run-panel, .payment-summary, .booking-record-grid > *, .desk-upcoming) {
+    border-color: var(--cd-line); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+  }
+  & .control-desk-sidebar { background: #fbfbfd; border-color: var(--cd-line); }
+  & .control-desk-brand span { color: #8fbf00; }
+  & .workspace-nav-button[aria-current="page"], & .control-desk-nav [aria-current="page"] { background: var(--sb-selected); color: var(--sb-text); }
+  & .workspace-nav-button[aria-current="page"] svg { color: var(--sb-text); }
+  & .control-desk-appbar { background: color-mix(in srgb, #ffffff 82%, transparent); backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); }
+  & .control-tabbar { background: color-mix(in srgb, #ffffff 86%, transparent); backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); }
+  & .control-tabbar > button[aria-current="page"] { color: var(--sb-text); }
+  & .control-tabbar > button[aria-current="page"] svg { stroke-width: 2.2; }
+  & .nav-badge { background: var(--sb-text); color: #ffffff; }
+  & .nav-badge[data-tone="late"] { background: var(--sb-danger); }
+  & .desk-skeleton i { background: linear-gradient(90deg, #ececf0, #f4f4f7, #ececf0); }
+  & .control-more[popover]:popover-open { box-shadow: 0 12px 40px rgb(0 0 0 / 0.14); }
+  & :is(.desk-status, .desk-ledger-status)[data-tone="venue"] { color: var(--sb-text); }
+}
+
+/* Appearance switch: three small icon buttons, the chosen one raised */
+.scheme-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.scheme-switch > button { display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); }
+.scheme-switch > button:hover { color: var(--ink); }
+.scheme-switch > button[aria-checked="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+.shell.workspace-shell.control-desk .control-desk-sidebar footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.control-more-scheme { display: none; }
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk .control-more-scheme { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 12px 12px 4px; border-top: 1px solid var(--cd-line); font-size: var(--text-sm); color: var(--cd-muted); }
+  .shell.workspace-shell.control-desk .control-more-scheme .scheme-switch > button { width: 44px; height: 36px; }
+}
+.shell.workspace-shell.control-desk .control-more a.workspace-nav-button { text-decoration: none; color: inherit; }

@@ -13,7 +13,7 @@ export const viewport: Viewport = { colorScheme: "dark", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable}>
+    <html lang="en" className={GeistSans.variable} suppressHydrationWarning>
       <head><link id="stagebook-theme-css" rel="stylesheet" href="/theme.css" /></head>
       <body><ThemeRuntime />{children}</body>
     </html>

@@ -1,4 +1,5 @@
 "use client";
+import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import CommandPalette from "./CommandPalette";
@@ -715,6 +716,7 @@ export default function Dashboard({ control }: {
           </nav>
           </div>
           <footer>
+            <SchemeSwitch />
             {snapshot.demo && <span className="control-desk-env">Test workspace</span>}
             {!snapshot.demo && signOut}
           </footer>
@@ -771,6 +773,7 @@ export default function Dashboard({ control }: {
           <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a>
           {!snapshot.demo && signOut}
         </nav>
+        <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
       </div>}
       {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
