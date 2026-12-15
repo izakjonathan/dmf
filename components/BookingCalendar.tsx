@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import type { WorkspaceView } from "@/lib/workspace-view";
+import { money } from "@/lib/model";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -150,6 +151,10 @@ export default function BookingCalendar({
         onSave={async (booking, data) => {
           await save({ action: "attendance", id: booking.id, data }, data.by);
           setNotice("Performance recorded for " + booking.act + ".");
+        }}
+        onTickets={async (booking, sold, by) => {
+          await save({ action: "ticketSales", id: booking.id, data: { sold } }, by);
+          setNotice("Ticket sales saved for " + booking.act + ".");
         }}
         onOpen={(booking, button) => {
           openingButton.current = button;
@@ -422,12 +427,15 @@ function CalendarDialog({ title, act, busy, error, onClose, children }: {
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 // Show night for staff: every act of the night in running order, with a one-tap check-off of who played.
-function TonightView({ day, today, time, employee, onSave, onOpen }: {
+type TicketSave = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
+
+function TonightView({ day, today, time, employee, onSave, onTickets, onOpen }: {
   day: ReturnType<typeof calendarDays<CalendarBooking>>[number];
   today: string;
   time: string;
   employee: string;
   onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
+  onTickets: TicketSave;
   onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
 }) {
   const active = day.acts.filter((act) => !act.cancelled);
@@ -449,18 +457,50 @@ function TonightView({ day, today, time, employee, onSave, onOpen }: {
       </label>}
       <div className="tonight-acts">
         {day.acts.map((booking) => <TonightAct key={booking.id} booking={booking} today={today}
-          onStage={live?.label === "Scheduled now" && live.id === booking.id} by={by} onSave={onSave} onOpen={onOpen} />)}
+          onStage={live?.label === "Scheduled now" && live.id === booking.id} by={by} onSave={onSave} onTickets={onTickets} onOpen={onOpen} />)}
       </div>
     </section>
   );
 }
 
-function TonightAct({ booking, today, onStage, by, onSave, onOpen }: {
+// Ticket sales for the Copenhagen grant report: the entrance income is the ticket price × tickets sold.
+function TonightTickets({ booking, by, onTickets }: { booking: CalendarBooking; by: string; onTickets: TicketSave }) {
+  const saved = booking.operations?.ticketsSold;
+  const price = typeof booking.operations?.ticketPrice === "number" ? booking.operations.ticketPrice : undefined;
+  const [sold, setSold] = useState(saved === undefined ? "" : String(saved));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const count = Number(sold);
+  const valid = sold !== "" && Number.isInteger(count) && count >= 0;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid) { setError("Enter the number of tickets sold."); return; }
+    setBusy(true);
+    setError("");
+    try { await onTickets(booking, count, by.trim()); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <form className="tonight-tickets" onSubmit={(event) => void submit(event)}>
+    <label className="tonight-field">
+      Tickets sold
+      <input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={sold} disabled={busy}
+        onChange={(event) => { setSold(event.target.value); setError(""); }} />
+    </label>
+    <button className="action-quiet" disabled={busy || !valid || count === saved}>{busy ? "Saving…" : saved === undefined ? "Save" : "Update"}</button>
+    <p className="tonight-meta">{price === undefined ? "No ticket price on the booking"
+      : price === 0 ? "Free entry" : valid ? `Entrance income ${money(Math.round(price * count * 100))}` : `Ticket price ${money(Math.round(price * 100))}`}</p>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
+function TonightAct({ booking, today, onStage, by, onSave, onTickets, onOpen }: {
   booking: CalendarBooking;
   today: string;
   onStage: boolean;
   by: string;
   onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
+  onTickets: TicketSave;
   onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
 }) {
   const times = showTimes(booking);
@@ -489,6 +529,8 @@ function TonightAct({ booking, today, onStage, by, onSave, onOpen }: {
         <p className="tonight-meta">{booking.cancelled ? "Cancelled" : reason || (members.length ? meta : "No musicians have registered yet. " + meta)}</p>
         {!reason && !booking.cancelled && <button type="button" className="action-quiet tonight-change"
           onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
+        {booking.confirmedAt && !booking.cancelled && booking.date <= today &&
+          <TonightTickets booking={booking} by={by} onTickets={onTickets} />}
       </article>
     );
   }

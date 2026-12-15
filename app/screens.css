@@ -2152,3 +2152,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .calendar-page .tonight-by input { min-height: 48px; }
 .calendar-page .tonight { max-width: 720px; }
 .calendar-page .tonight-by input { max-width: 360px; }
+.calendar-page .tonight-tickets { display: grid; grid-template-columns: minmax(0, 160px) auto; align-items: end; gap: 6px 12px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.calendar-page .tonight-tickets input { min-height: 44px; }
+.calendar-page .tonight-tickets button { min-height: 44px; }
+.calendar-page .tonight-tickets :is(.tonight-meta, .error) { grid-column: 1 / -1; }

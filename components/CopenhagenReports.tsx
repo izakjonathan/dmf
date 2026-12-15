@@ -20,6 +20,7 @@ const toMinor = (form: FormData, key: string) => {
   const amount = toNumber(form, key);
   return amount === null ? null : Math.round(amount * 100);
 };
+const genderLabel = (gender: string) => gender === "Prefer not to say" || !gender ? "Gender not stated" : gender;
 const toDkk = (amount: number | null | undefined) => amount == null ? "" : amount / 100;
 
 function Amount({ label, name, value, required }: {
@@ -29,8 +30,8 @@ function Amount({ label, name, value, required }: {
     name={name} defaultValue={toDkk(value)} required={required} /></label>;
 }
 
-function CaseForm({ year, venue, grant, busy, onSave, onClose }: {
-  year: string; venue: string; grant?: Grant; busy: boolean;
+function CaseForm({ year, venue, grant, totals, busy, onSave, onClose }: {
+  year: string; venue: string; grant?: Grant; totals?: View["genderTotals"]; busy: boolean;
   onSave: (payload: object) => void; onClose: () => void;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -67,9 +68,16 @@ function CaseForm({ year, venue, grant, busy, onSave, onClose }: {
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Clip totals from self-reported gender</legend>
+        {totals && <p className="fine copenhagen-gender">
+          From the musicians’ own answers: {totals.men} men, {totals.women} women, {totals.nonBinary} non-binary
+          {totals.notStated > 0 && `, ${totals.notStated} not stated`}
+          {totals.unassigned > 0 && `. ${totals.unassigned} ${totals.unassigned === 1 ? "clip isn’t" : "clips aren’t"} assigned to a musician yet: choose who received them in the concert review`}.
+          Leave a field empty to use these numbers.
+        </p>}
         <div className="eindkomst-company">
           {([["men", "Men"], ["women", "Women"], ["nonBinary", "Non-binary"]] as const).map(([field, label]) => (
             <label key={field}>{label}<input type="number" inputMode="decimal" name={field} min="0" step="0.01"
+              placeholder={totals ? String(totals[field]) : undefined}
               defaultValue={grant?.genderClips[field] ?? ""} /></label>
           ))}
         </div>
@@ -100,6 +108,9 @@ function ConcertForm({ concert, grant, busy, onSave, onClose }: {
   onSave: (payload: object) => void; onClose: () => void;
 }) {
   const previous = concert.review;
+  const [clips, setClips] = useState(previous?.usedClips ?? concert.musicians);
+  const [chosen, setChosen] = useState(() => new Set(previous?.clipMemberIds ?? concert.performers.map(p => p.memberId)));
+  const pick = Number.isInteger(clips) && clips > 0 && clips < concert.performers.length;
   const prefer = (key: "ticketPriceMinor" | "entranceIncomeMinor" | "paidHonorariaMinor") =>
     concert.stale ? concert[key] : previous?.[key] ?? concert[key];
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -109,7 +120,8 @@ function ConcertForm({ concert, grant, busy, onSave, onClose }: {
       action: "concert", caseId: grant.id, bookingId: concert.id, details: {
         usedClips: toNumber(form, "usedClips"), extraordinary: form.has("extraordinary"), concertVenue: form.get("concertVenue"),
         ticketPriceMinor: toMinor(form, "ticketPrice"), entranceIncomeMinor: toMinor(form, "entranceIncome"),
-        paidHonorariaMinor: toMinor(form, "paidHonoraria"), confirmed: form.has("confirmed"),
+        paidHonorariaMinor: toMinor(form, "paidHonoraria"),
+        clipMemberIds: pick ? [...chosen] : undefined, confirmed: form.has("confirmed"),
       },
     });
   }
@@ -121,11 +133,25 @@ function ConcertForm({ concert, grant, busy, onSave, onClose }: {
       <div className="eindkomst-company">
         <label>Concert venue<input name="concertVenue" maxLength={240} placeholder={grant.venueName} defaultValue={previous?.concertVenue} /></label>
         <label>Clips used<input type="number" inputMode="decimal" name="usedClips" step="0.01" min="0"
-          max={concert.musicians} defaultValue={previous?.usedClips} required /></label>
+          max={concert.musicians} value={Number.isNaN(clips) ? "" : clips} required
+          onChange={event => setClips(event.target.valueAsNumber)} /></label>
         <Amount label="Ticket price (DKK)" name="ticketPrice" value={prefer("ticketPriceMinor")} required />
         <Amount label="Actual ticket income (DKK)" name="entranceIncome" value={prefer("entranceIncomeMinor")} required />
         <Amount label="Verified honoraria paid (DKK)" name="paidHonoraria" value={prefer("paidHonorariaMinor")} required />
       </div>
+      {pick && <fieldset className="copenhagen-clip-members">
+        <legend>Who received a clip? Choose {clips}</legend>
+        {concert.performers.map(performer => <label key={performer.memberId}>
+          <input type="checkbox" checked={chosen.has(performer.memberId)}
+            disabled={!chosen.has(performer.memberId) && chosen.size >= clips}
+            onChange={event => {
+              const next = new Set(chosen);
+              if (event.target.checked) next.add(performer.memberId); else next.delete(performer.memberId);
+              setChosen(next);
+            }} />
+          {performer.name}<small>{genderLabel(performer.gender)}</small>
+        </label>)}
+      </fieldset>}
       {concert.date.slice(5, 7) < "07" && <label className="eindkomst-confirm">
         <input type="checkbox" name="extraordinary" defaultChecked={previous?.extraordinary} />
         Include extraordinary funding in the half-year workbook
@@ -253,7 +279,8 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
           <button type="button" className="action-quiet" disabled={busy} onClick={() => setEditing("new")}>Add grant case</button>
         </div>}
         {(!grant || editing === "case" || editing === "new") && <CaseForm key={year + editing + grant?.id}
-          year={year} venue={view.venueName} grant={editing === "case" ? grant ?? undefined : undefined} busy={busy}
+          year={year} venue={view.venueName} grant={editing === "case" ? grant ?? undefined : undefined}
+          totals={editing === "case" ? view.genderTotals : null} busy={busy}
           onSave={payload => void save(payload)} onClose={() => setEditing(undefined)} />}
         {editing === "new" && grant && <button type="button" className="action-quiet" disabled={busy} onClick={() => setEditing(undefined)}>Cancel new case</button>}
         {grant && <>
@@ -266,7 +293,13 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
               </button>
             ))}
           </div>
-          <p>Attach the concert programme for the half-year return. Check the award letter for the final declarations, signatures and any auditor requirements.</p>
+          <p>Attach the concert programme to the half-year return. It lists every concert held from January to June, from the booking register; print it or save it as a PDF. Check the award letter for the final declarations, signatures and any auditor requirements.</p>
+          <div className="copenhagen-downloads">
+            <a className="button secondary" target="_blank" rel="noreferrer"
+              href={endpoint + "?" + new URLSearchParams({ year, case: grant.id, programme: "first-half" })}>Concert programme, January–June</a>
+            <a className="button secondary" target="_blank" rel="noreferrer"
+              href={endpoint + "?" + new URLSearchParams({ year, case: grant.id, programme: "annual" })}>Concert programme, full year</a>
+          </div>
           <div className="honorarium-report-heading">
             <h3>Concert reviews</h3>
             <label className="eindkomst-confirm"><input type="checkbox" checked={showAll} onChange={event => setShowAll(event.target.checked)} />Show eligible concerts</label>

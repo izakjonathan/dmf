@@ -33,8 +33,31 @@ export const concertDetails = z.object({
   ticketPriceMinor: money,
   entranceIncomeMinor: money,
   paidHonorariaMinor: money.positive("Enter the verified honoraria paid."),
+  /** Which performing musicians the clips were used for; needed when not every musician got one. */
+  clipMemberIds: z.array(z.string().min(1).max(128)).max(100).optional(),
   confirmed: z.literal(true),
 });
+
+export type GenderTotals = { men: number; women: number; nonBinary: number; notStated: number; unassigned: number };
+type Performer = { memberId: string; name: string; gender: string };
+
+/** Clips per self-reported gender. Musicians who chose "Prefer not to say" or didn't answer count as not stated. */
+export function clipGenderTotals(reviews: readonly { usedClips: number; clipMemberIds?: string[]; performers: Performer[] }[]): GenderTotals {
+  const totals: GenderTotals = { men: 0, women: 0, nonBinary: 0, notStated: 0, unassigned: 0 };
+  for (const review of reviews) {
+    if (review.usedClips <= 0) continue;
+    const chosen = review.clipMemberIds ?? (review.usedClips === review.performers.length ? review.performers.map(p => p.memberId) : null);
+    if (!chosen) { totals.unassigned += review.usedClips; continue; }
+    for (const id of chosen) {
+      const gender = review.performers.find(p => p.memberId === id)?.gender;
+      if (gender === "Man") totals.men++;
+      else if (gender === "Woman") totals.women++;
+      else if (gender === "Non-binary") totals.nonBinary++;
+      else totals.notStated++;
+    }
+  }
+  return totals;
+}
 
 type ConcertReview = Omit<z.infer<typeof concertDetails>, "confirmed"> & { performedOn: string; source: string; reviewedAt: string };
 export type CopenhagenCase = z.infer<typeof caseDetails> & { id: string; concerts: Record<string, ConcertReview> };
@@ -84,8 +107,11 @@ function sourceConcert(state: Workspace, booking: Booking) {
     entranceIncomeMinor: ticketAmount(booking.operations?.entranceIncome),
     eligible: !blocked,
   };
+  const people = new Map(state.musicians.map(person => [person.id, person]));
   return {
     ...values,
+    // Not part of the source hash: a musician updating their gender must not invalidate the amounts review.
+    performers: members.map(member => ({ memberId: member.id, name: member.name, gender: people.get(member.musicianId)?.gender ?? "" })),
     unlinkedRefunds: legacyRefunds.length,
     source: createHash("sha256").update(JSON.stringify([
       values,
@@ -129,6 +155,23 @@ export function settlementView(state: Workspace, year: string, caseId?: string) 
       return { ...row, review: details, stale: !row.eligible || reviewedSource !== source, otherCase: otherCase?.caseNumber };
     }).sort((a, b) => a.date.localeCompare(b.date) || a.act.localeCompare(b.act)),
     missingReviews: Object.keys(grant?.concerts ?? {}).filter(id => !rows.has(id)),
+    genderTotals: grant ? reviewedGender(grant, rows) : null,
+  };
+}
+
+function reviewedGender(grant: CopenhagenCase, rows: Map<string, ReturnType<typeof sourceConcert>>) {
+  return clipGenderTotals(Object.entries(grant.concerts).flatMap(([id, review]) => {
+    const row = rows.get(id);
+    return row ? [{ usedClips: review.usedClips, clipMemberIds: review.clipMemberIds, performers: row.performers }] : [];
+  }));
+}
+
+/** The case's gender breakdown: typed totals win; empty fields come from the musicians' own answers. */
+export function caseGenderClips(grant: CopenhagenCase, totals: GenderTotals) {
+  return {
+    men: grant.genderClips.men ?? totals.men,
+    women: grant.genderClips.women ?? totals.women,
+    nonBinary: grant.genderClips.nonBinary ?? totals.nonBinary,
   };
 }
 
@@ -160,6 +203,13 @@ export function saveCopenhagenConcert(state: Workspace, grant: CopenhagenCase, b
     throw new SettlementError("Link the refund to its original payment in Payment history before reviewing this concert.", 409);
   if (details.usedClips > concert.musicians)
     throw new SettlementError("Copenhagen allows at most one clip per performing musician.");
+  if (details.clipMemberIds) {
+    const ids = new Set(details.clipMemberIds);
+    if (ids.size !== details.clipMemberIds.length || details.clipMemberIds.some(id => !concert.performers.some(p => p.memberId === id)))
+      throw new SettlementError("Choose the clip musicians from those who performed.");
+    if (ids.size !== details.usedClips)
+      throw new SettlementError(`Choose ${details.usedClips} ${details.usedClips === 1 ? "musician" : "musicians"} who received a clip.`);
+  }
   if (!details.usedClips && (!details.extraordinary || concert.date.slice(5, 7) >= "07"))
     throw new SettlementError("Enter used clips or mark extraordinary funding for a first-half concert.");
   const { confirmed: _confirmed, ...fields } = details;
@@ -187,10 +237,12 @@ export function copenhagenWorkbookData(state: Workspace, grant: CopenhagenCase, 
   if (!concerts.length) throw new SettlementError("Review at least one eligible concert for this workbook.");
   if (period === "annual") {
     const used = concerts.reduce((sum, item) => sum + Math.round(item.usedClips * 100), 0);
-    const assigned = Object.values(grant.genderClips).reduce<number>((sum, value) => sum + Math.round((value ?? 0) * 100), 0);
+    const genderClips = caseGenderClips(grant, reviewedGender(grant, source));
+    const assigned = Object.values(genderClips).reduce<number>((sum, value) => sum + Math.round(value * 100), 0);
     if (assigned > used) throw new SettlementError("The gender breakdown exceeds the number of clips used.");
     if (grant.declarations.chargedAdmission === "Ja" && concerts.some(row => row.ticketPriceMinor === 0))
       throw new SettlementError("A concert has free entry. Check the ticket price and the admission declaration.");
+    return { grant: { ...grant, genderClips }, period, concerts };
   }
   return { grant, period, concerts };
 }

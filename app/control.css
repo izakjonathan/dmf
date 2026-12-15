@@ -1561,3 +1561,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   .shell.workspace-shell.control-desk .control-more-scheme .scheme-switch > button { width: 44px; height: 36px; }
 }
 .shell.workspace-shell.control-desk .control-more a.workspace-nav-button { text-decoration: none; color: inherit; }
+
+/* Copenhagen grant: who received a clip in a concert review */
+.copenhagen-clip-members { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
+.copenhagen-clip-members legend { padding: 0 0 6px; font-size: var(--text-sm); font-weight: 600; }
+.copenhagen-clip-members label { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: var(--text-sm); }
+.copenhagen-clip-members input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.copenhagen-clip-members small { margin-inline-start: 8px; color: var(--muted); font-size: var(--text-xs); }

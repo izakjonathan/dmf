@@ -7,6 +7,7 @@ import {
   SettlementError, settlementPeriod, settlementView, settlementYear,
 } from "@/lib/copenhagen-settlement";
 import { copenhagenWorkbookFilename, makeCopenhagenWorkbook } from "@/lib/copenhagen-xlsx";
+import { programmeHtml, programmeRows } from "@/lib/concert-programme";
 
 const id = z.string().uuid();
 const revision = z.number().safe().int().nonnegative();
@@ -34,12 +35,28 @@ export async function GET(req: Request) {
     if (site === "cross-site" || site === "same-site")
       throw new RequestError("Open reports from Stagebook Control.", 403);
     const params = new URL(req.url).searchParams;
-    if ([...params.keys()].some(key => !["year", "case", "workbook"].includes(key) || params.getAll(key).length !== 1))
+    if ([...params.keys()].some(key => !["year", "case", "workbook", "programme"].includes(key) || params.getAll(key).length !== 1))
       throw new RequestError("Choose a grant case and reporting year.");
     const year = settlementYear.parse(params.get("year"));
     const caseId = params.has("case") ? id.parse(params.get("case")) : undefined;
     const period = params.has("workbook") ? settlementPeriod.parse(params.get("workbook")) : undefined;
     const { state } = await db.current();
+    if (params.has("programme")) {
+      const programme = settlementPeriod.parse(params.get("programme"));
+      const grant = state.copenhagenCases?.find(item => item.year === year && item.id === caseId);
+      const html = programmeHtml({
+        venue: grant?.venueName || state.venue.legalName || state.venue.name, address: state.venue.address,
+        year, period: programme, caseNumber: grant?.caseNumber, rows: programmeRows(state, year, programme, grant),
+      });
+      return new Response(html, {
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     if (!period) return json(settlementView(state, year, caseId));
     const grant = state.copenhagenCases?.find(item => item.year === year && item.id === caseId);
     if (!grant) throw new RequestError("Choose a saved grant case.", 404);
