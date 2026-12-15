@@ -54,12 +54,10 @@ function findBooking(state: Workspace, raw: string) {
     booking.sourceError
   )
     throw new RequestError("This booking is unavailable or cancelled.", 404);
-  if (bookingRegistrationExpired(booking))
-    throw new RequestError(
-      "This registration link has expired. Contact the venue.",
-      410,
-    );
   return booking;
+}
+function registrationExpired() {
+  return new RequestError("This registration link has expired. Contact the venue.", 410);
 }
 function verify(state: Workspace, booking: Booking, raw: string) {
   if (!/^[a-f0-9]{64}$/.test(raw))
@@ -79,6 +77,15 @@ function verify(state: Workspace, booking: Booking, raw: string) {
   return proof;
 }
 function publicDetails(state: Workspace, booking: Booking) {
+  const required = booking.confirmedAt
+    ? booking.members.filter((member) => member.attendance === "played")
+    : booking.members;
+  const signedContracts = new Set((state.contracts ?? [])
+    .filter((contract) => contract.bookingId === booking.id && contract.bookingVersion === booking.version)
+    .map((contract) => contract.id));
+  const activePayments = new Set(state.payments.filter((payment) => !payment.voidReason).map((payment) => payment.id));
+  const isPaid = (member: Booking["members"][number]) =>
+    Boolean(member.paymentId && activePayments.has(member.paymentId));
   return {
     booking: {
       date: booking.date,
@@ -92,6 +99,13 @@ function publicDetails(state: Workspace, booking: Booking) {
       venueSigned: booking.approvedVersion === booking.version,
       attendanceRecorded: Boolean(booking.confirmedAt),
       companyFirst: booking.companyFirst,
+      progress: {
+        required: booking.confirmedAt ? required.length : Math.max(required.length, booking.expectedMembers),
+        signed: required.filter((member) => member.contractId && signedContracts.has(member.contractId)).length,
+        paid: required.filter(isPaid).length,
+        paymentReview: Boolean(booking.confirmedAt && booking.members.some((member) =>
+          member.attendance !== "played" && !member.exceptionResolution && !isPaid(member))),
+      },
       registrationExpired: bookingRegistrationExpired(booking),
       artistFirst: booking.artistFirst,
       venueFee: Boolean((booking.artistFirst || booking.venueFeeAgreed) && booking.fee),
@@ -127,9 +141,14 @@ export async function GET(req: Request, context: Context) {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
+    const expired = bookingRegistrationExpired(booking);
+    const closed = bookingRegistrationClosed(booking);
+    const lineupComplete = booking.performance && booking.members.length === booking.expectedMembers;
+    if (expired && !closed && !booking.confirmedAt && !lineupComplete) throw registrationExpired();
     const sharedPath = "/b/" + bookingToken(bookingGuestId(booking));
     const proofToken = new URL(req.url).searchParams.get("verify");
-    if (!proofToken)
+    // Closed registrations can show booking progress without an unexpired musician proof.
+    if (!proofToken || closed || expired)
       return json({
         ...publicDetails(state, booking),
         ...contactDetails(booking, raw, undefined, state),
@@ -176,6 +195,7 @@ async function handlePost(req: Request, context: Context) {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
+    if (bookingRegistrationExpired(booking)) throw registrationExpired();
     const body = await req.json();
     if (body.action === "verify") {
       if (bookingRegistrationClosed(booking))

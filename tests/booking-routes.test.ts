@@ -455,8 +455,8 @@ test("booking API completes registration, signatures, attendance and payment wit
     { params: Promise.resolve({ token: privateToken }) },
   );
   assert.equal(privateAct.status, 200);
-  // The missing performer can still register on day six. The same link closes
-  // as soon as the last registration is saved, without a separate scheduled job.
+  // The missing performer can still register on day six. Once the lineup is saved,
+  // the link shows progress and the registration deadline blocks further edits.
   state.bookings![0].date = relativeDay(-6);
   const lastRegistration = await artist.POST(post({
     action: "register", privacyAcknowledged: "on", verification: seedPersonalLink(musician.email),
@@ -465,7 +465,10 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(lastRegistration.status, 200);
   assert.equal((await lastRegistration.json()).booking.registrationExpired, true);
   assert.equal(state.bookings![0].members.length, 2);
-  assert.equal((await artist.GET(new Request(artistUrl), context)).status, 410);
+  const completedLineup = await artist.GET(new Request(artistUrl), context);
+  assert.equal(completedLineup.status, 200);
+  assert.equal((await completedLineup.json()).booking.registrationExpired, true);
+  assert.equal((await artist.POST(post({ action: "register" }), context)).status, 410);
   state = beforeDirectRegistration;
   const proofs = new Map<string, string>();
   for (const person of [contact, musician]) {
@@ -935,6 +938,11 @@ test("booking API completes registration, signatures, attendance and payment wit
   }))).status, 200);
   assert.equal(state.invites.length, 2);
   assert.ok(state.invites.every((i) => i.offer?.organizerSignedAt));
+  const signedByVenue = await (await getRegistration()).json();
+  assert.equal(signedByVenue.booking.approved, true);
+  assert.equal(signedByVenue.booking.venueSigned, true);
+  assert.equal(signedByVenue.booking.attendanceRecorded, false);
+  assert.deepEqual(signedByVenue.booking.progress, { required: 2, signed: 0, paid: 0, paymentReview: false });
   assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
   const held = state.invites.map((i) => ({ params: Promise.resolve({ token: hash("sign:" + i.id) }) }));
@@ -955,8 +963,19 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 409);
   state.bookings![0].date = relativeDay(-1);
-  const dateExpiredContext = { params: Promise.resolve({ token: server.bookingToken(bookingId) }) };
-  assert.equal((await artist.GET(new Request(artistUrl), dateExpiredContext)).status, 410);
+  for (const ctx of [contactContext, sharedContext]) {
+    const progress = await artist.GET(new Request(artistUrl + "?verify=" + proofForMusician), ctx);
+    assert.equal(progress.status, 200);
+    const view = await progress.json();
+    assert.equal(view.booking.registrationExpired, true);
+    assert.equal(view.booking.attendanceRecorded, true);
+    assert.deepEqual(view.booking.progress, { required: 1, signed: 0, paid: 0, paymentReview: true });
+    for (const field of ["profile", "email", "masked"])
+      assert.equal(field in view, false);
+    if (ctx === sharedContext) assert.equal("members" in view, false);
+    for (const action of ["verify", "register", "act"])
+      assert.equal((await artist.POST(post({ action }), ctx)).status, 410);
+  }
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[0])).status, 200);
   state.bookings![0].date = prior;
   assert.equal((await signing.POST(post({
@@ -964,6 +983,20 @@ test("booking API completes registration, signatures, attendance and payment wit
   }), held[0])).status, 200);
   assert.deepEqual(bookingModel.bookingOverview(state)[0].members.map(m => m.status), ["Ready to pay", "Artist absent"]);
   assert.equal(state.payments.length, historyCount);
+  assert.deepEqual((await (await getRegistration()).json()).booking.progress,
+    { required: 1, signed: 1, paid: 0, paymentReview: true });
+  assert.equal((await owner.POST(post({
+    action: "paid",
+    data: { members: [{ bookingId, memberId: presentMember.id }], by: "Venue Owner", paidOn: day },
+  }))).status, 200);
+  assert.deepEqual((await (await getRegistration()).json()).booking.progress,
+    { required: 1, signed: 1, paid: 1, paymentReview: true });
+  assert.equal((await owner.POST(post({
+    action: "resolveException", id: bookingId,
+    data: { memberId: absentMember.id, by: "Venue Owner", reason: "Musician did not perform", accepted: true },
+  }))).status, 200);
+  assert.deepEqual((await (await getRegistration()).json()).booking.progress,
+    { required: 1, signed: 1, paid: 1, paymentReview: false });
 
   // The unmarked, pre-change booking must still use musician-first signing.
   state = existingArtistFirstState;
@@ -1220,13 +1253,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(state.payments.length, historyCount + 1);
   const old = state.bookings![0];
   old.date = "2020-01-01";
-  assert.equal(
-    (
-      await artist.GET(
-        new Request("https://example.com/api/bookings"),
-        sharedContext,
-      )
-    ).status,
-    410,
-  );
+  assert.equal((await getRegistration()).status, 200);
+  old.retentionArchived = true;
+  assert.equal((await getRegistration()).status, 404);
 });
