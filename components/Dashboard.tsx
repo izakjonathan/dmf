@@ -27,6 +27,8 @@ import {
   type Payment,
   type SignedContract,
   type Venue,
+  hasCpr,
+  needsCpr,
 } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
@@ -141,6 +143,8 @@ async function request(url: string, body?: object) {
   if (!response.ok) throw Error(result.error || "Try again.");
   return result;
 }
+const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).map(part => part[0]).filter((_, index, all) => index === 0 || index === all.length - 1).join("").toUpperCase();
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label>
@@ -918,7 +922,12 @@ export default function Dashboard({ control }: {
                                 (sibling as HTMLElement | null)?.focus();
                               }
                             }}>
-                            <th scope="row"><strong>{m.name}</strong></th>
+                            <th scope="row"><span className="musician-who">
+                              <span className="musician-avatar" aria-hidden="true">{initials(m.name)}</span>
+                              <span className="musician-text"><strong>{m.name}</strong>
+                                <small className="musician-sub">{m.band || "Independent"}</small>
+                                {!m.deletedAt && needsCpr(m) && !hasCpr(m) && <small className="musician-flag">CPR number missing</small>}
+                              </span></span></th>
                             <td>{m.band || "Independent"}</td>
                             <td>{m.email || "—"}</td>
                             <td className="num">{money(paidByMusician.get(m.id) ?? 0)}</td>

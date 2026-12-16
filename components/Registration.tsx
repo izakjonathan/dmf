@@ -10,6 +10,7 @@ import {
   type ContractOffer,
   type Musician,
   type SignedContract,
+  money,
 } from "@/lib/model";
 import { BankFields } from "./BankFields";
 import TaxFields from "./TaxFields";
@@ -21,7 +22,6 @@ import {
 } from "./Contract";
 import { Brand } from "./WorkspaceChrome";
 import { ViewportTheme } from "./ViewportTheme";
-import { WorkflowHint } from "./WorkflowHint";
 import { PrivacyNotice } from "./PrivacyNotice";
 type Details = {
   venue: {
@@ -36,6 +36,9 @@ type Details = {
   performerName?: string;
   performance?: Partial<ArtistPerformance>;
 };
+const dayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const longDate = (date: string) => /^\d{4}-\d\d-\d\d$/.test(date) ? dayFormat.format(new Date(date + "T12:00:00Z")) : date;
+
 function demoDetails(signingOnly: boolean): Details {
   const venue = {
     name: "The Listening Room",
@@ -189,14 +192,19 @@ export default function Registration({ token }: { token: string }) {
                 ? "Signed contract"
                 : "Signature recorded"
               : details?.signingOnly
-                ? "Review and sign"
+                ? details.performerName
+                  ? `Sign your contract, ${details.performerName.trim().split(/\s+/)[0]}`
+                  : "Sign your contract"
                 : "Musician details"}
           </h1>
-          {details && (
+          {details && !saved && (
             <p className="lead">
-              {details.offer?.bookingAct || details.venue.name}
-              {details.offer?.performanceDate &&
-                " · " + details.offer.performanceDate}
+              {details.signingOnly && details.offer
+                ? details.offer.organizerSignedAt
+                  ? `${details.venue.name} has signed and confirmed you played. Check the terms, then sign with your name.`
+                  : "Check the terms, then sign with your name. The venue signs after the show."
+                : <>{details.offer?.bookingAct || details.venue.name}
+                  {details.offer?.performanceDate && " · " + details.offer.performanceDate}</>}
             </p>
           )}
         </div>
@@ -222,22 +230,13 @@ export default function Registration({ token }: { token: string }) {
             )}
           </div>
         )}
-        {details?.signingOnly && !saved && !demo && (
-          <WorkflowHint
-            title="Check your agreement, then sign"
-            detail="Use the email address that received this link. If the venue still needs to sign, your final copy will follow separately."
-          />
-        )}
+
         {details && !saved && (
-          <form className="panel booking-job-form" onSubmit={submit}>
+          <form className={"panel booking-job-form" + (details.signingOnly ? " signing-form" : "")} onSubmit={submit}>
             {demo && (
               <p className="banner">Use fictional details to try this form.</p>
             )}
-            {details.signingOnly ? (
-              details.performerName && (
-                <p className="fine">Contract for {details.performerName}.</p>
-              )
-            ) : (
+            {details.signingOnly ? null : (
               <>
                 <div className="grid">
                   <label>
@@ -292,18 +291,32 @@ export default function Registration({ token }: { token: string }) {
                 value={details.performance || details.profile?.performance}
               />
             )}
+            {details.offer && details.signingOnly && (
+              <section className="signing-card" aria-labelledby="terms-heading">
+                <h2 id="terms-heading">The terms</h2>
+                <dl className="signing-summary">
+                  <div><dt>Performed</dt><dd>{longDate(details.offer.performanceDate)}</dd></div>
+                  {details.offer.start && <div><dt>Time</dt><dd>{details.offer.start}{details.offer.end && ` to ${details.offer.end}`}</dd></div>}
+                  {details.offer.bookingAct && <div><dt>Band</dt><dd>{details.offer.bookingAct}</dd></div>}
+                  <div><dt>Your fee</dt><dd className="signing-fee">{money(details.offer.fee)}</dd></div>
+                  <div className="signing-wide"><dt>Organiser</dt><dd>{details.offer.organizer.legalName}, CVR {details.offer.organizer.cvr}</dd></div>
+                  {details.offer.payOn && <div className="signing-wide"><dt>Paid on</dt><dd>{longDate(details.offer.payOn)}</dd></div>}
+                </dl>
+                <details className="signing-full">
+                  <summary>Read the full contract</summary>
+                  <ContractTerms offer={details.offer} recordedPayment />
+                </details>
+              </section>
+            )}
             {details.offer && (
               <section
-                className="contract-signing"
+                className={details.signingOnly ? "signing-card" : "contract-signing"}
                 aria-labelledby="contract-heading"
               >
-                <h2 id="contract-heading">DMF standard contract</h2>
-                <ContractTerms
-                  offer={details.offer}
-                  recordedPayment={details.signingOnly}
-                />
+                <h2 id="contract-heading">{details.signingOnly ? "Sign" : "DMF standard contract"}</h2>
+                {!details.signingOnly && <ContractTerms offer={details.offer} recordedPayment={details.signingOnly} />}
                 <fieldset className="form-fieldset booking-signature-fields">
-                  <legend>Your signature</legend>
+                  <legend className={details.signingOnly ? "sr-only" : undefined}>Your signature</legend>
                   {details.signingOnly && (
                     <label>
                       Email this contract was sent to
@@ -334,13 +347,14 @@ export default function Registration({ token }: { token: string }) {
                 </fieldset>
               </section>
             )}
-            <button className="booking-job-button" disabled={busy}>
+            {details.signingOnly && <p className="fine signing-note">You get a copy by email. Wrong details? Don&apos;t sign. Contact {details.venue.name} instead.</p>}
+            <button className={"booking-job-button" + (details.signingOnly ? " signing-submit" : "")} disabled={busy}>
               {busy
                 ? "Submitting…"
                 : details.offer
                   ? demo
                     ? "Simulate signing"
-                    : "Sign this contract"
+                    : details.signingOnly ? "Sign contract" : "Sign this contract"
                   : "Submit my details"}
             </button>
           </form>

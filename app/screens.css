@@ -2156,3 +2156,25 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .calendar-page .tonight-tickets input { min-height: 44px; }
 .calendar-page .tonight-tickets button { min-height: 44px; }
 .calendar-page .tonight-tickets :is(.tonight-meta, .error) { grid-column: 1 / -1; }
+
+/* Musician signing: the terms at a glance, the full contract one tap away, then the typed-name signature */
+.registration .registration-content .panel.signing-form { display: grid; gap: 14px; padding: 0; background: transparent; border: 0; }
+.registration .signing-card { display: grid; gap: 14px; padding: var(--tile-pad); background: var(--paper); border-radius: var(--tile-radius); }
+.registration .signing-card h2 { margin: 0; font-size: var(--text-lg); }
+.registration .signing-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
+.registration .signing-summary > div { display: grid; gap: 2px; min-width: 0; }
+.registration .signing-summary .signing-wide { grid-column: 1 / -1; }
+.registration .signing-summary dt { color: var(--muted); font-size: var(--text-xs); }
+.registration .signing-summary dd { margin: 0; overflow-wrap: anywhere; }
+.registration .signing-summary .signing-fee { font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.registration .signing-full { border-top: 1px solid var(--rule); padding-top: 12px; }
+.registration .signing-full summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+.registration .signing-full[open] summary { margin-bottom: 10px; }
+.registration .signing-card .booking-signature-fields { margin: 0; padding: 0; border: 0; }
+.registration .signing-note { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+@media (max-width: 820px) {
+  .registration .signing-submit {
+    position: sticky; bottom: 0; z-index: var(--z-sticky); width: 100%;
+    box-shadow: 0 -12px 16px var(--background);
+  }
+}
