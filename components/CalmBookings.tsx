@@ -289,7 +289,10 @@ export function CalmNewBooking({ busy, error, onSave }: {
 }
 
 
-/** Direction D: the one thing to do next, as a card, with the rest stacked behind it and a strip of what's coming up. */
+const gridIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>;
+const stackIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>;
+
+/** Direction D: the one thing to do next, as a card, with the rest stacked behind it and what's coming up, stacked or as a grid. */
 export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, describe }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
@@ -310,7 +313,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const current = queue[0];
   const behind = queue.slice(1, 3);
   const coming = visible.filter((booking) => booking.id !== current?.id && status.get(booking.id)!.kind !== "done" &&
-    (!isDay(booking.date) || booking.date >= day)).sort(byDate).slice(0, 8);
+    (!isDay(booking.date) || booking.date >= day)).sort(byDate);
   const when = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
@@ -336,6 +339,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     const { kind } = status.get(booking.id)!;
     const action = renderAction(booking);
     return <article className="focus-card" key={booking.id} aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
+      tabIndex={0} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(booking.id); } }}
       onClick={(event) => {
         // The whole card opens the booking; its own buttons and links keep their job.
         if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
@@ -347,15 +351,29 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
       </div>
       <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
       <p className="focus-task">{describe(booking)}</p>
-      <div className="focus-card-actions">
-        {action ?? <button type="button" className="calm-primary" onClick={() => onOpen(booking.id)}>Open booking</button>}
-        <span>
-          {action !== null && <button type="button" className="focus-quiet" onClick={() => onOpen(booking.id)}>Open booking</button>}
-          {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
-            onClick={() => setLater((value) => [...value.filter((id) => id !== booking.id), booking.id])}>Later →</button>}
-        </span>
-      </div>
+      {(action || (stacked && queue.length > 1)) && <div className="focus-card-actions">
+        {action}
+        {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
+          onClick={() => setLater((value) => [...value.filter((id) => id !== booking.id), booking.id])}>Later →</button>}
+      </div>}
     </article>;
+  };
+
+  const [comingLayout, setComingLayout] = useState<"stack" | "grid">(() => {
+    try { return localStorage.getItem("stagebook-coming-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
+  });
+  const switchComing = () => {
+    const next = comingLayout === "stack" ? "grid" : "stack";
+    try { localStorage.setItem("stagebook-coming-view", next); } catch { /* storage unavailable */ }
+    setComingLayout(next);
+  };
+  const tile = (booking: View) => {
+    const { kind, text } = status.get(booking.id)!;
+    return <button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
+      <span className="focus-tile-when">{shortWhen(booking)}</span>
+      <b>{booking.act}</b>
+      <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+    </button>;
   };
 
   return (
@@ -366,8 +384,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
         <span className="focus-top-actions">
           {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
             {layout === "grid"
-              ? <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>Stack</>
-              : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>Show all</>}
+              ? <>{stackIcon}Stack</>
+              : <>{gridIcon}Show all</>}
           </button>}
           <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
         </span>
@@ -382,20 +400,19 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
             <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
           </article>}
         </div>}
-      {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming">
-        <h2 id="focus-coming">Coming up</h2>
-        <ul>
-          {coming.map((booking) => {
-            const { kind, text } = status.get(booking.id)!;
-            return <li key={booking.id}>
-              <button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
-                <span className="focus-tile-when">{shortWhen(booking)}</span>
-                <b>{booking.act}</b>
-                <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-              </button>
-            </li>;
-          })}
-        </ul>
+      {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming" data-layout={comingLayout}>
+        <div className="focus-top">
+          <h2 id="focus-coming">Coming up <span>{coming.length}</span></h2>
+          {coming.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={comingLayout === "grid"} onClick={switchComing}>
+            {comingLayout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
+          </button>}
+        </div>
+        {comingLayout === "grid" || coming.length === 1 ? <ul className="focus-coming-grid">{coming.map((booking) => <li key={booking.id}>{tile(booking)}</li>)}</ul>
+          : <div className="focus-coming-stack">
+            {coming.slice(1, 3).map((booking, index) => <div key={booking.id} className="focus-tile-peek" data-depth={index + 1} aria-hidden="true" />)}
+            {tile(coming[0])}
+            <p>{coming.length - 1} more after this</p>
+          </div>}
       </section>}
     </section>
   );

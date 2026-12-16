@@ -63,7 +63,7 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
           </ul>
         </> : <>
           <p className="calm-hero-label">Tonight</p>
-          <h1 id="calm-today-title">No show tonight.</h1>
+          <h1 id="calm-today-title" data-quiet="">No show tonight.</h1>
           <p className="calm-hero-text">{next ? <>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</> : "No upcoming bookings yet."}</p>
           {!next && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
         </>}
