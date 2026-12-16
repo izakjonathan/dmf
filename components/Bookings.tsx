@@ -901,9 +901,19 @@ export default function Bookings({
 
             </li>)}
           </ul>}
+          {inline && canShareRegistration && !booking.cancelled && !booking.retentionArchived &&
+            <section className="control-booking-section" aria-labelledby={"band-links-" + booking.id}>
+              <h3 id={"band-links-" + booking.id}>Links for the band</h3>
+              <ul className="booking-links">
+                <li><span><strong>Band contact page</strong><small>Private page for {booking.contactName || "the band contact"}</small></span>
+                  <button type="button" className="secondary" disabled={busy} onClick={() => void act("contactLink", booking.id)}>Copy</button></li>
+                <li><span><strong>Musician sign-up link</strong><small>Anyone in the band can join with it</small></span>
+                  <button type="button" className="secondary" disabled={busy} onClick={() => void act("link", booking.id)}>Copy</button></li>
+              </ul>
+            </section>}
           {(!inline || (!booking.cancelled && !booking.retentionArchived)) && <MoreTools className={inline ? "control-booking-section" : "booking-tool-secondary quiet-disclosure"}>
             {inline ? <h3>Booking tools</h3> : <summary>More booking tools</summary>}
-            {canShareRegistration && <div className="section-title">
+            {!inline && canShareRegistration && <div className="section-title">
               <button
                 className="link"
                 disabled={busy}

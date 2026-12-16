@@ -1290,7 +1290,29 @@ kbd {
     & table.desk-bookings-table .desk-ledger-select { color: var(--cd-ink); font-size: var(--text-base); }
     & table.desk-bookings-table .desk-ledger-select::after { content: ""; position: absolute; inset: 0; }
     & table.desk-bookings-table .desk-ledger-status { background: none; padding: 0; font-size: var(--text-sm); }
+    /* Bookings by month: a date block, the act and its step, the start time */
+    & table.desk-bookings-table tbody tr:not(.desk-group-row) { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+    & table.desk-bookings-table tbody tr > th { grid-column: 2; grid-row: 1; }
+    & table.desk-bookings-table tbody tr > td.desk-ledger-when { display: contents; }
+    & table.desk-bookings-table .desk-ledger-when > .desk-ledger-date { display: none; }
+    & table.desk-bookings-table .desk-ledger-day { display: grid; justify-items: center; grid-column: 1; grid-row: 1 / span 2; line-height: 1.1; }
+    & table.desk-bookings-table .desk-ledger-day b { font: 650 1.375rem/1 var(--sans); color: var(--cd-ink); font-variant-numeric: tabular-nums; }
+    & table.desk-bookings-table .desk-ledger-day small { font-size: var(--text-xs); color: var(--cd-muted); }
+    & table.desk-bookings-table .desk-ledger-time { grid-column: 3; grid-row: 1; color: var(--cd-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+    & table.desk-bookings-table tbody tr > td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
+    & table.desk-bookings-table tbody tr.desk-group-row { display: block; padding: 0; height: auto; }
+    & table.desk-bookings-table tbody tr.desk-group-row > th { display: block; width: auto; }
+    & table.desk-bookings-table tbody tr.desk-group-row::after { content: none; }
   }
+}
+.shell.workspace-shell.control-desk {
+  & table.desk-bookings-table tr.desk-group-row > th { padding: 10px 16px; font: 600 var(--text-sm)/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--cd-muted); background: var(--cd-hover); text-align: start; border-block-end: 1px solid var(--cd-line); }
+  & table.desk-bookings-table tr.desk-group-row > th span { margin-inline-start: 8px; font-weight: 500; }
+  & table.desk-bookings-table tr.desk-group-row { height: auto; cursor: default; }
+  & table.desk-bookings-table tr.desk-group-row:hover > * { background: var(--cd-hover); }
+}
+@media (min-width: 821px) {
+  .shell.workspace-shell.control-desk .desk-ledger-day { display: none; }
 }
 
 .shell.workspace-shell.control-desk {
@@ -1568,3 +1590,58 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
 .copenhagen-clip-members label { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: var(--text-sm); }
 .copenhagen-clip-members input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
 .copenhagen-clip-members small { margin-inline-start: 8px; color: var(--muted); font-size: var(--text-xs); }
+
+/* Today: tonight's running order */
+.shell.workspace-shell.control-desk {
+  & .tonight-card { display: grid; gap: 12px; padding: 16px; margin-block-end: 16px; }
+  & .tonight-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0; border: 0; }
+  & .tonight-card h2 { margin: 0; font-size: var(--text-lg); }
+  & .tonight-card > header p { margin: 0; color: var(--cd-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+  & .tonight-card-acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  & .tonight-card-acts li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+  & .tonight-card-acts time { font: 650 var(--text-lg)/1 var(--sans); color: var(--accent); font-variant-numeric: tabular-nums; }
+  & .tonight-card-acts strong { font-size: var(--text-base); overflow-wrap: anywhere; }
+  & .tonight-card-acts li[data-state="done"] time { color: var(--cd-muted); }
+  & .tonight-card-acts li[data-state="cancelled"] { opacity: 0.6; }
+  & .tonight-card-acts li[data-state="cancelled"] strong { text-decoration: line-through; }
+  & .tonight-card-progress { display: flex; gap: 4px; }
+  & .tonight-card-progress span { flex: 1; height: 4px; border-radius: var(--radius-pill); background: var(--cd-line); }
+  & .tonight-card-progress span[data-done] { background: var(--accent); }
+  & .tonight-card-count { margin: 0; color: var(--cd-muted); font-size: var(--text-sm); }
+  & .tonight-card-open { width: 100%; min-height: 44px; }
+}
+@media (min-width: 821px) {
+  .shell.workspace-shell.control-desk .tonight-card-open { width: auto; justify-self: start; }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    /* The phone shows the current month's money; the month picker and duplicate counters stay on desktop */
+    & .desk-overview-heading .desk-period { display: none; }
+    & .desk-overview-heading:not(:has(> :not(.desk-period, .desk-overview-date))) { display: none; }
+    & .desk-metrics > :is(:nth-child(1), :nth-child(2)) { display: none; }
+  }
+}
+
+/* Booking page: links for the band, and on phones one card per topic */
+.shell.workspace-shell.control-desk {
+  & .booking-links { list-style: none; margin: 0; padding: 0; display: grid; }
+  & .booking-links li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  & .booking-links li + li { border-top: 1px solid var(--cd-line); }
+  & .booking-links span { display: grid; gap: 2px; min-width: 0; }
+  & .booking-links strong { font-size: var(--text-sm); }
+  & .booking-links small { color: var(--cd-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+  & .booking-links button { flex: none; min-height: 40px; }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk {
+    & .desk-ledger-detail.control-booking-card { padding: 0; background: transparent; border: 0; box-shadow: none; }
+    & .control-booking-card .performance-heading { padding: 8px 0 0; border: 0; }
+    & .control-booking-card .performance-heading time { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--cd-muted); }
+    & .control-booking-card .booking-record-workflow { padding: 16px; border-radius: var(--radius-lg); }
+    & .control-booking-card :is(.booking-record-schedule, .booking-record-lineup, .control-booking-section) {
+      padding: 16px; border: 1px solid var(--cd-line); border-radius: var(--radius-lg); background: var(--cd-card);
+    }
+    & .control-booking-card .control-booking-sections { gap: 14px; }
+    & .control-booking-card .control-booking-section .control-booking-section { padding: 0; border: 0; background: transparent; }
+  }
+}

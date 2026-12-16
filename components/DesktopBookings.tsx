@@ -18,6 +18,24 @@ type Filter = (typeof filters)[number][0];
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const showDate = (date: string) => isIsoDate(date) ? dateFormat.format(new Date(date + "T12:00:00Z")) : "Date pending";
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const monthLabel = (date: string) => isIsoDate(date) ? monthFormat.format(new Date(date + "T12:00:00Z")) : "Date pending";
+
+/** Open bookings by month, soonest first; closed ones last, newest first. */
+function grouped(bookings: Booking[], isClosed: (booking: Booking) => boolean) {
+  const open = bookings.filter(booking => !isClosed(booking)).sort((a, b) =>
+    a.date.localeCompare(b.date) || (showTimes(a)?.start || "99:99").localeCompare(showTimes(b)?.start || "99:99") || a.act.localeCompare(b.act));
+  const closed = bookings.filter(isClosed).sort((a, b) => b.date.localeCompare(a.date) || a.act.localeCompare(b.act));
+  const groups: { label: string; rows: Booking[] }[] = [];
+  for (const booking of open) {
+    const label = monthLabel(booking.date);
+    if (groups.at(-1)?.label !== label) groups.push({ label, rows: [] });
+    groups.at(-1)!.rows.push(booking);
+  }
+  if (closed.length) groups.push({ label: "Closed", rows: closed });
+  return groups;
+}
 
 export default function DesktopBookings({ bookings, query, clearQuery, renderBooking, selectedId, onSelect }: {
   bookings: Booking[];
@@ -68,7 +86,9 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderBoo
       <div className="desk-ledger-table-wrap" role="region" aria-label="Booking list" tabIndex={0}>
         <table className="desk-ledger-table desk-bookings-table">
           <thead><tr><th scope="col">Artist / band</th><th scope="col">Date / time</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
-          <tbody>{visible.map(booking => {
+          {grouped(visible, booking => groupOf(booking) === "history").map(group => <tbody key={group.label}>
+            <tr className="desk-group-row"><th scope="colgroup" colSpan={4}>{group.label}<span>{group.rows.length}</span></th></tr>
+            {group.rows.map(booking => {
             const item = byId.get(booking.id);
             const action = booking.workflow.action as keyof typeof bookingActionLabels;
             const labelled = Object.hasOwn(bookingActionLabels, action) && !booking.cancelled;
@@ -78,7 +98,12 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderBoo
                   event.stopPropagation();
                   select(booking.id);
                 }}>{booking.act}</button></th>
-              <td><span className="desk-ledger-date">{showDate(booking.date)}</span>{showTimes(booking)?.start && <small>{showTimes(booking)?.start}</small>}</td>
+              <td className="desk-ledger-when">
+                <span className="desk-ledger-date">{showDate(booking.date)}</span>
+                {isIsoDate(booking.date) && <span className="desk-ledger-day" aria-hidden="true">
+                  <b>{Number(booking.date.slice(8))}</b><small>{weekdayFormat.format(new Date(booking.date + "T12:00:00Z"))}</small></span>}
+                {showTimes(booking)?.start && <small className="desk-ledger-time">{showTimes(booking)?.start}</small>}
+              </td>
               <td><span className="desk-ledger-status" data-tone={item?.group}>{booking.workflow.label}{"payment" in booking.workflow && booking.workflow.payment === "Awaiting payment" ? " · awaiting payment" : ""}</span></td>
               <td className="desk-ledger-step row-action">{labelled
                 ? <a className="row-action-link" data-kind={action === "details" ? "alert" : undefined}
@@ -92,7 +117,7 @@ export default function DesktopBookings({ bookings, query, clearQuery, renderBoo
                     }}>{bookingActionLabels[action]}</a>
                 : item?.title || "—"}</td>
             </tr>;
-          })}</tbody>
+          })}</tbody>)}
         </table>
         {!visible.length && <p className="desk-ledger-empty" role="status">{search ? "No bookings match this search and status." : "No bookings in this view."}</p>}
       </div>
