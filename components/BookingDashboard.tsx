@@ -109,7 +109,7 @@ export function BookingDashboard({
 
       <section className="dash-next" data-tone={needsYou ? "you" : "wait"} aria-labelledby={"dash-next-" + booking.id}>
         <div>
-          <p className="dash-next-label">{booking.cancelled ? "Cancelled" : needsYou ? "Next step · you" : booking.tentative ? "Not confirmed" : "Status"}</p>
+          <p className="dash-next-label">{booking.cancelled ? "Cancelled" : needsYou ? "Next step · you" : booking.tentative ? "Pencilled in" : "Status"}</p>
           <h3 id={"dash-next-" + booking.id}>{next.label || nextStep}</h3>
           {next.text && <p className="dash-next-text">{next.text}</p>}
         </div>
@@ -124,7 +124,7 @@ export function BookingDashboard({
 
       <ul className="dash-tiles" aria-label="Booking at a glance">
         <li className="dash-tile" data-state={state(0)}>
-          <p className="dash-tile-head">Request <StateWord state={state(0)}>{booking.tentative ? "Not confirmed" : state(0) === "done" ? "Done" : state(0) === "current" ? "Now" : ""}</StateWord></p>
+          <p className="dash-tile-head">Request <StateWord state={state(0)}>{booking.tentative ? "Pencilled" : state(0) === "done" ? "Done" : state(0) === "current" ? "Now" : ""}</StateWord></p>
           <p className="dash-big">{booking.members.length}<small> / {booking.expectedMembers || "?"} joined</small></p>
           <span className="dash-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, booking.expectedMembers ? (booking.members.length / booking.expectedMembers) * 100 : 0)}%` }} /></span>
           <p className="dash-sub">{booking.contactName ? <>Contact {booking.contactName}</> : booking.contactEmail || "No contact yet"}</p>

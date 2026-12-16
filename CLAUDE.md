@@ -43,6 +43,7 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 - Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
+- `/control` has two layouts, switchable per device (`components/LayoutSwitch.tsx`, stored as `stagebook-layout`): the calm layout (default; `components/CalmBookings.tsx`, `.calm-desk` in `app/control.css`) and the classic one. Both must keep working, in light and dark. The last classic-only version is tagged `classic-control-2026-12-16`.
 
 ## Product rules
 - English only. Typed-name signing. One shared admin login.

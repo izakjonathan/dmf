@@ -1,5 +1,6 @@
 "use client";
 import { SchemeSwitch } from "./SchemeSwitch";
+import { LayoutSwitch, useControlLayout } from "./LayoutSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import CommandPalette from "./CommandPalette";
@@ -105,6 +106,8 @@ export default function Dashboard({ control }: {
   control?: boolean;
 } = {}) {
   const href = useWorkspaceHref();
+  const layout = useControlLayout();
+  const openNew = useRef<() => void>(() => {});
   const defaultPage = control ? "Overview" : "Calendar";
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
@@ -273,6 +276,12 @@ export default function Dashboard({ control }: {
         !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) {
         event.preventDefault();
         deskSearch.current?.focus();
+      } else if (event.key.toLowerCase() === "n" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey &&
+        !document.querySelector("dialog[open]") &&
+        !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) {
+        // N opens a new booking, as the button's hint says.
+        event.preventDefault();
+        openNew.current();
       }
     };
     window.addEventListener("keydown", searchShortcut);
@@ -598,6 +607,12 @@ export default function Dashboard({ control }: {
     setDeskEntry(entry);
     setDeskView(current => current + 1);
   }
+  openNew.current = () => openBookingDesk({ create: true });
+  const calm = control && layout === "calm";
+  function closeControlBooking() {
+    window.history.pushState(null, "", href(workspacePath("Bookings")));
+    setFocusBooking("");
+  }
   const counts = control ? navCounts(snapshot.bookings, today()) : {};
   const navGroup = (current: Page): Page =>
     current === "Contracts" ? "Bookings" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
@@ -649,10 +664,46 @@ export default function Dashboard({ control }: {
     else if (kind === "musician") { go("Musicians"); void editMusician(value); }
   }
   return (
-    <div className={control ? "shell workspace-shell control-desk" : "shell workspace-shell"}>
+    <div className={control ? calm ? "shell workspace-shell control-desk calm-desk" : "shell workspace-shell control-desk" : "shell workspace-shell"}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      {control ? (
+      {calm ? (
+        <>
+          <header className="calm-bar">
+            <strong className="calm-brand">stagebook<span>.</span></strong>
+            <nav className="calm-nav" aria-label="Main">
+              {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
+                const badge = counts[item as keyof typeof counts];
+                return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
+                  {item === "Overview" ? "Today" : item}
+                  {badge && <em className="nav-badge" data-tone={badge.tone}
+                    aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
+                </button>;
+              })}
+              <button type="button" popoverTarget="calm-more" aria-haspopup="true"
+                aria-current={["Musicians", "Venue", "Contracts"].includes(page) ? "page" : undefined}>More</button>
+            </nav>
+            <div className="calm-bar-actions">
+              <button type="button" className="calm-icon" aria-label="Search" title="Search (Ctrl K)" onClick={() => setPaletteOpen(true)}>
+                <WorkspaceIcon name="search" /></button>
+              <button type="button" className="calm-primary calm-new" onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="N">
+                <span className="calm-new-label">New booking</span><span className="calm-new-plus" aria-hidden="true">+</span><kbd aria-hidden="true">N</kbd></button>
+            </div>
+          </header>
+          <div id="calm-more" className="calm-more" popover="auto">
+            <p>{data.venue?.name || "Your venue"}</p>
+            <nav aria-label="More">
+              {(["Contracts", "Musicians", "Venue"] as Page[]).map((item) => <button type="button" key={item}
+                aria-current={page === item ? "page" : undefined}
+                onClick={() => { document.getElementById("calm-more")?.hidePopover(); go(item); }}>{item}</button>)}
+              <a href="/control?directory=1">Artist directory</a>
+            </nav>
+            <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
+            <LayoutSwitch className="calm-more-link" />
+            {!snapshot.demo && signOut}
+          </div>
+        </>
+      ) : control ? (
         <aside className="control-desk-sidebar">
           <div className="control-desk-brand"><strong>stagebook<span>.</span></strong><small>Control Center</small></div>
           <div className="control-desk-venue"><strong>{data.venue?.name || "Your venue"}</strong><small>Venue workspace</small></div>
@@ -672,6 +723,7 @@ export default function Dashboard({ control }: {
           </nav>
           </div>
           <footer>
+            <LayoutSwitch className="control-layout-switch" />
             <SchemeSwitch />
             {snapshot.demo && <span className="control-desk-env">Test workspace</span>}
             {!snapshot.demo && signOut}
@@ -730,10 +782,11 @@ export default function Dashboard({ control }: {
           {!snapshot.demo && signOut}
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
+        <LayoutSwitch className="workspace-nav-button control-more-layout" />
       </div>}
       {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {control && (
+        {control && !calm && (
           <header className="control-desk-appbar">
             <span className="control-desk-crumb">Control Center <i aria-hidden="true">/</i> <strong>{page}</strong></span>
             <p className="control-phone-title" aria-hidden="true">{page === "Overview" ? "Today" : navGroup(page)}</p>
@@ -761,7 +814,7 @@ export default function Dashboard({ control }: {
               <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
-        {control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
+        {calm && page === "Bookings" ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
@@ -779,7 +832,7 @@ export default function Dashboard({ control }: {
               </button>}
             </div>
           )}
-          {control && (!focusBooking || page === "Bookings") && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+          {control && !(calm && page === "Bookings") && (!focusBooking || page === "Bookings") && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
             <div className="control-subtabs" role="group" aria-label="Views">
               {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
                 const badge = counts[tab as keyof typeof counts];
@@ -793,6 +846,7 @@ export default function Dashboard({ control }: {
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onSelectBooking={control ? selectControlBooking : undefined}
+            calm={calm} onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />}

@@ -1,0 +1,290 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { showTimes } from "@/lib/calendar-view";
+import { bookingQueueItems } from "@/lib/booking-workbench";
+import { tariffWarning, today } from "@/lib/model";
+import type { View } from "./BookingParts";
+
+/** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
+export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
+const statusNames: Record<CalmStatus, string> = {
+  you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done",
+};
+
+export function calmStatus(bookings: readonly View[]) {
+  const items = new Map(bookingQueueItems(bookings).map((item) => [item.booking.id, item]));
+  return new Map(bookings.map((booking) => {
+    const item = items.get(booking.id);
+    let kind: CalmStatus;
+    let text: string;
+    if (booking.cancelled) [kind, text] = ["done", "Cancelled"];
+    else if (!item) [kind, text] = ["done", "Complete"];
+    else if (booking.tentative) [kind, text] = ["pencil", "Not confirmed"];
+    else if (item.group === "blockers") [kind, text] = ["problem", item.title];
+    else if (item.group === "venue") [kind, text] = ["you", item.cta ?? item.title];
+    else [kind, text] = ["wait", item.title];
+    return [booking.id, { kind, text }];
+  }));
+}
+
+export function StatusMark({ kind }: { kind: CalmStatus }) {
+  return <span className="calm-shape" data-kind={kind} aria-hidden="true" />;
+}
+
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+const noon = (value: string) => new Date(value + "T12:00:00Z");
+
+/** The calm home: a headline, status filters and roomy booking rows. */
+export function CalmBookingList({ bookings, onOpen, onNew }: {
+  bookings: readonly View[];
+  onOpen: (id: string) => void;
+  onNew: () => void;
+}) {
+  const [filter, setFilter] = useState<CalmStatus | "all">("all");
+  const day = today();
+  const visible = bookings.filter((booking) => !booking.retentionArchived);
+  const status = calmStatus(visible);
+  const counts = { you: 0, problem: 0, wait: 0, pencil: 0, done: 0 } as Record<CalmStatus, number>;
+  for (const booking of visible) counts[status.get(booking.id)!.kind]++;
+  const shown = visible
+    .filter((booking) => {
+      const kind = status.get(booking.id)!.kind;
+      return filter === "all" ? kind !== "done" : kind === filter;
+    })
+    .sort((a, b) => filter === "done" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+  const groups: { title: string; items: View[] }[] = [];
+  for (const booking of shown) {
+    const title = isDay(booking.date) ? monthName.format(noon(booking.date)) : "Date to be agreed";
+    const group = groups.at(-1);
+    if (group?.title === title) group.items.push(booking);
+    else groups.push({ title, items: [booking] });
+  }
+  const need = counts.you + counts.problem;
+  const chips: (CalmStatus | "all")[] = ["all", "you", "problem", "wait", "pencil", "done"];
+
+  return (
+    <section className="calm-home" aria-labelledby="calm-headline">
+      <header className="calm-hero">
+        <p>{longDay.format(noon(day))}</p>
+        <h1 id="calm-headline">{need === 0 ? "Nothing needs you" : need === 1 ? "1 booking needs you" : `${need} bookings need you`}</h1>
+      </header>
+      <div className="calm-chips" role="group" aria-label="Show bookings by status">
+        {chips.filter((chip) => chip === "all" || counts[chip] > 0 || chip === filter).map((chip) => (
+          <button key={chip} type="button" className="calm-chip" aria-pressed={filter === chip} onClick={() => setFilter(chip)}>
+            {chip !== "all" && <StatusMark kind={chip} />}
+            {chip === "all" ? "All" : statusNames[chip]}
+            <b>{chip === "all" ? visible.length - counts.done : counts[chip]}</b>
+          </button>
+        ))}
+      </div>
+      {groups.length ? groups.map((group) => (
+        <section key={group.title} className="calm-group" aria-label={group.title}>
+          <h2>{group.title}</h2>
+          <ul className="calm-list">
+            {group.items.map((booking) => {
+              const { kind, text } = status.get(booking.id)!;
+              const times = showTimes(booking);
+              return <li key={booking.id}>
+                <button type="button" className="calm-row" data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
+                  <span className="calm-date">
+                    <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "—"}</b>
+                    <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : ""}</small>
+                  </span>
+                  <span className="calm-name">
+                    <strong>{booking.act}</strong>
+                    <small>{[times?.start, booking.tentative ? "pencilled in" : booking.members.length
+                      ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "lineup coming"].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+                  <svg className="calm-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                </button>
+              </li>;
+            })}
+          </ul>
+        </section>
+      )) : <div className="calm-empty">
+        <p>{filter === "all" ? "No upcoming bookings." : `Nothing under ${statusNames[filter as CalmStatus].toLowerCase()}.`}</p>
+        {filter === "all" && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
+      </div>}
+    </section>
+  );
+}
+
+/** A native modal dialog over a dimmed, blurred page. Esc, the close button or a click outside closes it. */
+export function CalmDialog({ label, onClose, children, wide = false, bare = false }: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  bare?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const opener = document.activeElement as HTMLElement | null;
+    if (!dialog.open) dialog.showModal();
+    const cancel = (event: Event) => { event.preventDefault(); close.current(); };
+    dialog.addEventListener("cancel", cancel);
+    return () => {
+      dialog.removeEventListener("cancel", cancel);
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="calm-dialog-body">
+        <button type="button" className="calm-close" aria-label="Close" onClick={onClose}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+type Answers = Record<"act" | "date" | "start" | "end" | "contactName" | "contactEmail" | "contactPhone" | "fee" | "ticketPrice" | "venueNotes" | "booker", string>;
+const blank: Answers = { act: "", date: "", start: "", end: "", contactName: "", contactEmail: "", contactPhone: "", fee: "3150", ticketPrice: "", venueNotes: "", booker: "" };
+const draftKey = "stagebook-calm-booking-draft";
+const kr = (value: string) => Number(value).toLocaleString("da-DK") + " kr.";
+
+type Step = { id: string; question: string; help?: string; fields: { name: keyof Answers; label: string; type?: string; optional?: boolean; placeholder?: string; area?: boolean; min?: string }[] };
+const steps: Step[] = [
+  { id: "act", question: "What’s the act called?", fields: [{ name: "act", label: "Act name", placeholder: "Type the name" }] },
+  { id: "date", question: "When do they play?", fields: [{ name: "date", label: "Show date", type: "date" }] },
+  { id: "time", question: "What time are they on stage?", fields: [{ name: "start", label: "Start", type: "time" }, { name: "end", label: "End", type: "time" }] },
+  { id: "contact", question: "Who’s the band contact?", help: "They get the link to add the lineup.",
+    fields: [{ name: "contactName", label: "Name" }, { name: "contactEmail", label: "Email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
+  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0" }] },
+  { id: "notes", question: "Anything the band should know?", help: "Optional. Load-in, parking, backline. Shown on their night sheet.",
+    fields: [{ name: "venueNotes", label: "Notes for the band", area: true, optional: true, placeholder: "Load in from 18:30…" }] },
+  { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", placeholder: "Your name" }] },
+];
+
+/** New booking, one question at a time: type, press Enter, the next question appears. */
+export function CalmNewBooking({ busy, error, onSave }: {
+  busy: boolean;
+  error: string;
+  onSave: (answers: Answers, tentative: boolean) => Promise<boolean>;
+}) {
+  const [answers, setAnswers] = useState<Answers>(() => {
+    try { return { ...blank, ...JSON.parse(sessionStorage.getItem(draftKey) || "{}") }; } catch { return blank; }
+  });
+  const [step, setStep] = useState(0);
+  const [problem, setProblem] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const review = step === steps.length;
+  const current = steps[step];
+  useEffect(() => {
+    try { sessionStorage.setItem(draftKey, JSON.stringify(answers)); } catch { /* storage unavailable */ }
+  }, [answers]);
+  useEffect(() => {
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, textarea, .calm-primary")?.focus());
+  }, [step]);
+
+  function check(index: number) {
+    const fields = Array.from(box.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea") ?? []);
+    const invalid = fields.find((field) => !field.checkValidity());
+    if (invalid) return invalid.validity.valueMissing ? "Fill this in to continue." : invalid.validationMessage || "Check this answer.";
+    if (steps[index]?.id === "time" && answers.start === answers.end) return "The end time must differ from the start time.";
+    return "";
+  }
+  function next() {
+    const message = check(step);
+    setProblem(message);
+    if (!message) setStep((value) => Math.min(steps.length, value + 1));
+  }
+  async function save(tentative: boolean) {
+    if (await onSave(answers, tentative)) {
+      try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+    }
+  }
+  const set = (name: keyof Answers) => (event: { target: { value: string } }) => {
+    setProblem("");
+    setAnswers((value) => ({ ...value, [name]: event.target.value }));
+  };
+  const optionalEmpty = current && current.fields.every((field) => field.optional && !answers[field.name].trim());
+  const fee = Math.round(Number(answers.fee) * 100);
+  const feeWarning = answers.date && fee > 0 ? tariffWarning(answers.date, fee) : "";
+  const date = isDay(answers.date) ? longDay.format(noon(answers.date)) : "—";
+  const summary: [string, string, number][] = [
+    ["Act", answers.act, 0], ["Date", date, 1], ["On stage", `${answers.start} to ${answers.end}`, 2],
+    ["Band contact", [answers.contactName, answers.contactEmail, answers.contactPhone].filter(Boolean).join(" · "), 3],
+    ["Fee", `${kr(answers.fee)} per musician${answers.ticketPrice ? ` · ticket ${kr(answers.ticketPrice)}` : ""}`, 4],
+    ["Notes", answers.venueNotes || "None", 5], ["Booked by", answers.booker, 6],
+  ];
+
+  return (
+    <div className="calm-flow" onKeyDown={(event) => {
+      if (event.key !== "Enter" || review) return;
+      const target = event.target as HTMLElement;
+      if (target.tagName === "BUTTON") return;
+      if (target.tagName === "TEXTAREA" && !(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      next();
+    }}>
+      <div className="calm-flow-top">
+        <p>New booking</p>
+        <ol className="calm-progress" aria-label={review ? "Review" : `Question ${step + 1} of ${steps.length}`}>
+          {steps.map((item, index) => <li key={item.id} data-state={index < step ? "done" : index === step ? "now" : undefined} />)}
+        </ol>
+        <p className="calm-flow-count">{review ? "Review" : `${step + 1} of ${steps.length}`}</p>
+      </div>
+      <div className="calm-flow-stage" ref={box}>
+        {review ? <div className="calm-question" key="review">
+          <h2>All set. Send it?</h2>
+          <dl className="calm-summary">
+            {summary.map(([label, value, index]) => <div key={label}>
+              <dt>{label}</dt><dd>{value || "—"}</dd>
+              <dd><button type="button" className="calm-link" onClick={() => setStep(index)}>Edit</button></dd>
+            </div>)}
+          </dl>
+          {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
+          <div className="calm-actions">
+            <button type="button" className="calm-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and email the band"}</button>
+            <button type="button" className="calm-secondary" disabled={busy} onClick={() => void save(true)}>Save as not confirmed</button>
+          </div>
+          <p className="calm-hint">Not confirmed: it shows on the calendar, and nothing is sent until you confirm it.</p>
+        </div> : <div className="calm-question" key={current.id}>
+          <h2><span aria-hidden="true">{step + 1} →</span>{current.question}</h2>
+          {current.help && <p className="calm-help">{current.help}</p>}
+          <div className="calm-fields" data-count={current.fields.length}>
+            {current.fields.map((field) => {
+              const props = {
+                name: field.name, value: answers[field.name], onChange: set(field.name), required: !field.optional,
+                placeholder: field.placeholder, "aria-label": current.fields.length === 1 ? field.label : undefined,
+              };
+              const input = field.area
+                ? <textarea {...props} rows={3} maxLength={1000} className="calm-field" />
+                : <input {...props} type={field.type ?? "text"} min={field.min} maxLength={field.type ? undefined : 300}
+                  autoComplete="off" className="calm-field" />;
+              return current.fields.length === 1 ? <div key={field.name}>{input}</div>
+                : <label key={field.name}><span>{field.label}{field.optional && <i> optional</i>}</span>{input}</label>;
+            })}
+          </div>
+          {current.id === "fee" && feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
+          <div className="calm-actions">
+            <button type="button" className="calm-primary" onClick={next}>{optionalEmpty ? "Skip" : "OK"}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+            </button>
+            <span className="calm-hint calm-enter">press <kbd>Enter ↵</kbd></span>
+          </div>
+        </div>}
+        <p className="calm-error" role="alert">{problem || error}</p>
+      </div>
+      {step > 0 && <button type="button" className="calm-back" onClick={() => { setProblem(""); setStep(step - 1); }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>Back
+      </button>}
+    </div>
+  );
+}
+

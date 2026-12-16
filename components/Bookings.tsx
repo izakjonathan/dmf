@@ -9,6 +9,7 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
+import { CalmBookingList, CalmDialog, CalmNewBooking } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -36,6 +37,8 @@ export default function Bookings({
   initialCreate = false,
   desktop = false,
   onSelectBooking,
+  calm = false,
+  onCloseBooking,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -49,6 +52,9 @@ export default function Bookings({
   initialCreate?: boolean;
   desktop?: boolean;
   onSelectBooking?: (id: string) => void;
+  /** The calm layout: a list of bookings, with a booking or a new booking opening in a dialog. */
+  calm?: boolean;
+  onCloseBooking?: () => void;
 }) {
   const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
@@ -1229,6 +1235,41 @@ export default function Bookings({
         {notice && <p className="banner" role="status">{notice}</p>}
         {content}
       </BookingToolDialog>
+    );
+  }
+
+  if (calm && controlBookings) {
+    const open = bookings.find((booking) => booking.id === linkedBooking);
+    const messages = <>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="banner" role="status">{notice}</p>}
+    </>;
+    return (
+      <section ref={desk} className="calm-bookings" aria-label="Bookings">
+        {!open && !newBookingOpen && messages}
+        <CalmBookingList bookings={bookings} onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
+          onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }} />
+        {open && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => { setError(""); setNotice(""); onCloseBooking?.(); }}>
+          {messages}
+          {renderBookingDashboard(open)}
+        </CalmDialog>}
+        {newBookingOpen && <CalmDialog label="New booking" bare onClose={() => { setError(""); setNewBookingOpen(false); }}>
+          <CalmNewBooking busy={busy} error={error} onSave={async (answers, tentative) => {
+            bookingRequest.current ||= crypto.randomUUID();
+            const saved = await act("createBooking", undefined, {
+              act: answers.act, date: answers.date, start: answers.start, end: answers.end,
+              contactName: answers.contactName, contactEmail: answers.contactEmail,
+              contactPhone: answers.contactPhone.trim() || undefined,
+              venueNotes: answers.venueNotes.trim() || undefined, booker: answers.booker,
+              tentative, requestId: bookingRequest.current,
+              fee: Math.round(Number(answers.fee) * 100),
+              ticketPrice: Math.round(Number(answers.ticketPrice || 0) * 100),
+            });
+            if (saved) setNewBookingOpen(false);
+            return Boolean(saved);
+          }} />
+        </CalmDialog>}
+      </section>
     );
   }
 
