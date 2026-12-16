@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BookingMail } from "../lib/bookings.ts";
+import { venueConditionsVersion, venueTemplate } from "../lib/contract-conditions.ts";
 import { empty, today, type Workspace } from "../lib/model.ts";
 import { openRecord, sealRecord, stateContext } from "../lib/workspace-db-codec.ts";
 import { databaseMailSummary, dispatchDatabaseMail } from "../lib/workspace-db-mail.ts";
@@ -77,4 +78,52 @@ test("the outbox reports bursts, backs off explicit rejections, and never retrie
   assert.equal(state.bookingMail?.find(mail => mail.id === "uncertain")?.status, "uncertain");
   assert.ok(state.bookingMail?.filter(mail => mail.status === "sent").every(mail => mail.body === ""));
   assert.equal((await dispatchDatabaseMail()).morePending, false);
+});
+
+test("a contract email carries the filled-in contract, and one that cannot be printed does not block the rest", async t => {
+  const settings = {
+    STAGEBOOK_WORKSPACE_KEY: key, STAGEBOOK_PAYOUT_KEY: "b".repeat(64),
+    STAGEBOOK_WORKSPACE_DATABASE_URL: "postgresql://stagebook_workspace_runtime_fixture:fictional@stagebook-fixture.neon.tech/workspace",
+    STAGEBOOK_MAIL_PROVIDER: "resend", STAGEBOOK_MAIL_API_KEY: "fictional-key", STAGEBOOK_MAIL_FROM: "fictional-venue@example.test",
+    STAGEBOOK_MAIL_TEST_RECIPIENTS: address, VERCEL_ENV: "preview",
+  };
+  for (const [name, value] of Object.entries(settings)) {
+    const prior = process.env[name];
+    process.env[name] = value;
+    t.after(() => { if (prior === undefined) delete process.env[name]; else process.env[name] = prior; });
+  }
+  let state = empty();
+  const invite = (performanceDate: string): NonNullable<Workspace["invites"]>[number] => ({
+    id: crypto.randomUUID(), hash: "fictional", expiresAt: "2099-01-01T00:00:00.000Z", paymentId: crypto.randomUUID(),
+    performer: { name: "Fictional Artist", email: address, address: "Testvej 2, 2200 København N", phone: "", band: "", cvr: "", payee: "Individual" },
+    offer: {
+      performerEmail: address, performanceDate, bookingAct: "Fictional group", fee: 320000, payOn: "", returnBy: "2099-01-01",
+      specialTerms: "", organizerSigner: "", template: venueTemplate, conditionsVersion: venueConditionsVersion,
+      organizer: { name: "Test", legalName: "Test ApS", address: "Testvej 1, 2200 København N", cvr: "12345678", email: address, phone: "" },
+    },
+  });
+  const broken = invite("not a date"), good = invite("2027-02-06");
+  state.invites = [broken, good];
+  state.bookingMail = [broken, good].map(entry => ({ id: "manual-contract:" + entry.id, kind: "contract" as const, bookingId: entry.paymentId!,
+    to: address, subject: entry.id, body: "Fictional", status: "pending" as const, createdAt: new Date().toISOString() }));
+  const sent: { subject: string; attachments?: { filename: string; content: string }[] }[] = [];
+  const encryption = Buffer.from(key, "hex");
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, options?: RequestInit) => {
+    if (String(input) === "https://api.resend.com/emails") {
+      sent.push(JSON.parse(String(options?.body)));
+      return new Response(null, { status: 200 });
+    }
+    const { query, params } = JSON.parse(String(options?.body));
+    if (query.startsWith("SELECT venue_id, revision"))
+      return Response.json({ rows: [[venue, String(state.revision), JSON.stringify(sealRecord(state, encryption, stateContext(venue, state.revision)))]] });
+    state = openRecord<Workspace>(JSON.parse(params[2]), encryption, stateContext(venue, state.revision + 1));
+    return Response.json({ rows: [["true"]] });
+  });
+  const { delivery } = await dispatchDatabaseMail();
+  assert.deepEqual(delivery, { sent: 1, failed: 1, deferred: 0 });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, good.id);
+  assert.equal(sent[0].attachments?.[0].filename, "Contract-Fictional-group-2027-02-06.pdf");
+  assert.equal(Buffer.from(sent[0].attachments![0].content, "base64").subarray(0, 5).toString(), "%PDF-");
+  assert.equal(state.bookingMail?.[0].status, "failed");
 });

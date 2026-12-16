@@ -44,7 +44,7 @@ test("iCloud mail requires an Apple address and app password and uses authentica
 
   const message = {
     to: "booking@example.test", subject: "Fixture", text: "Fictional booking",
-    attachment: Buffer.from("fixture PDF").toString("base64"),
+    attachment: { filename: "Contract.pdf", content: Buffer.from("fixture PDF").toString("base64") },
   };
   assert.deepEqual(await sendIcloudMail(message), { status: "sent" });
   const config = create.mock.calls[0].arguments[0];

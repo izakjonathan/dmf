@@ -9,7 +9,7 @@ import type { ContractOffer, SignedContract } from "./model.ts";
 /** Everything the contract prints. CPR and bank details are deliberately not part of it. */
 export type ContractPdfInput = {
   id: string;
-  offer: Omit<ContractOffer, "performerEmail" | "template" | "conditionsVersion">;
+  offer: Omit<ContractOffer, "performerEmail" | "template">;
   performer: SignedContract["performer"];
   performerSigner?: string;
   performerSignedAt?: string;
@@ -31,7 +31,12 @@ const stamp = (iso: string) =>
 const kroner = (ore: number) =>
   new Intl.NumberFormat("da-DK", { minimumFractionDigits: ore % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(ore / 100) + " kr.";
 
-const fontFile = (name: string) => readFile(join(process.cwd(), "public/fonts", name));
+// Written out in full so the build can see which files the server needs.
+const fontFiles = () => [
+  readFile(join(process.cwd(), "public/fonts/contract-regular.ttf")),
+  readFile(join(process.cwd(), "public/fonts/contract-semibold.ttf")),
+  readFile(join(process.cwd(), "public/fonts/contract-display.ttf")),
+];
 
 export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> {
   const { offer, performer } = input;
@@ -39,8 +44,7 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const [regular, semibold, display] = await Promise.all(
-    ["contract-regular.ttf", "contract-semibold.ttf", "contract-display.ttf"].map(async (name) =>
-      doc.embedFont(await fontFile(name), { subset: true })),
+    fontFiles().map(async (file) => doc.embedFont(await file, { subset: true })),
   );
   const glyphs = new Set(regular.getCharacterSet());
   // A character the font cannot draw would print as an empty box, so it is replaced by a plain letter or "?".
@@ -173,10 +177,15 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
     .slice(0, 2).forEach((part, n) => line(part, payX, y - 36 - n * 14, regular, 10.5));
   y -= 88;
 
-  const special = [offer.specialTerms, offer.requests].map((value) => value?.trim()).filter(Boolean).join("\n\n");
+  const special = offer.specialTerms?.trim();
   heading("Special agreements");
   text(special || "None.", 10.5, 14.5, special ? ink : soft);
   y -= 16;
+  if (offer.requests?.trim()) {
+    heading("Requests (wishes, not agreed terms)");
+    text(offer.requests.trim());
+    y -= 16;
+  }
 
   // Signatures stay together
   heading("Signatures", 108);

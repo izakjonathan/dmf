@@ -339,7 +339,7 @@ export function PaymentForm({
                 checked={sendContract}
                 onChange={(event) => setSendContract(event.target.checked)}
               />{" "}
-              Email a DMF contract for signing
+              Email a contract for signing
             </label>
           )}
           {withContract && (

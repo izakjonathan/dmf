@@ -1,3 +1,5 @@
+import * as conditions from "../lib/contract-conditions.ts";
+import * as contractDocument from "../lib/contract-document.ts";
 import * as workspaceMail from "../lib/workspace-db-mail.ts";
 import { withConflictRetry } from "../lib/conflict-retry.ts";
 import test from "node:test";
@@ -221,6 +223,9 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/bookings" || name === "./bookings") return bookingModel;
         if (name === "./model") return model;
         if (name === "./server") return server;
+        if (name === "@/lib/contract-conditions") return conditions;
+        if (name === "@/lib/contract-document") return contractDocument;
+        if (name === "@/lib/contract-access") return route("../lib/contract-access.ts");
         if (name === "./demo-store") return { publicTestEnabled: () => false };
         if (name === "@/lib/workspace-view") return route("../lib/workspace-view.ts");
         if (name === "zod")
@@ -705,7 +710,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       signature: {
         name: invite.performer!.name,
         accepted: "on",
-        version: model.dmfTemplate.version,
+        version: invite.offer!.template.version,
       },
     };
     const wrongEmail = await signing.POST(
@@ -985,7 +990,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[0])).status, 200);
   state.bookings![0].date = prior;
   assert.equal((await signing.POST(post({
-    email: contact.email, signature: { name: contact.name, accepted: "on", version: model.dmfTemplate.version },
+    email: contact.email, signature: { name: contact.name, accepted: "on", version: conditions.venueTemplate.version },
   }), held[0])).status, 200);
   assert.deepEqual(bookingModel.bookingOverview(state)[0].members.map(m => m.status), ["Ready to pay", "Artist absent"]);
   assert.equal(state.payments.length, historyCount);
@@ -1048,32 +1053,39 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.match(String(google.project(state).workflow), /Waiting for signatures/);
   state = beforeUnsignedAttendance;
   const receiptTokens = new Map<string, string>();
+  const pdfRoute = route("../app/api/register/[token]/pdf/route.ts");
+  const getPdf = (token: string, receipt = ""): Promise<Response> =>
+    pdfRoute.GET(new Request("https://example.test/api/register/" + token + "/pdf" + receipt), { params: Promise.resolve({ token }) });
   for (const invite of state.invites) {
     assert.equal(invite.offer!.organizerSignedAt, undefined);
     assert.equal(invite.offer!.genre, "Folk");
     assert.equal(invite.offer!.getIn, undefined);
     assert.equal(invite.offer!.soundcheckRequired, undefined);
     const email = invite.offer!.performerEmail;
-    const message: (typeof google.emails)[number] | undefined =
+    const message: { to: string; body: string; attachments?: unknown[] } | undefined =
       google.emails.find(
         (mail) =>
           mail.to === email && mail.body.includes(hash("sign:" + invite.id)),
       );
     assert.ok(message);
-    assert.equal(message.attachments?.[0], google.attachment);
+    assert.equal(message.attachments?.length ?? 0, 0);
     assert.equal(
       state.bookingMail!.find((mail) => mail.id === "contract:" + invite.id)
         ?.status,
       "sent",
     );
     const token: string = message.body.match(/register\/([a-f0-9]{64})/)![1];
+    const unsigned: Response = await getPdf(token);
+    assert.equal(unsigned.status, 200);
+    assert.equal(unsigned.headers.get("Content-Type"), "application/pdf");
+    assert.equal(Buffer.from(await unsigned.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
     const signed: Response = await signing.POST(
       post({
         email,
         signature: {
           name: invite.performer!.name,
           accepted: "on",
-          version: model.dmfTemplate.version,
+          version: invite.offer!.template.version,
         },
       }),
       { params: Promise.resolve({ token }) },
@@ -1194,12 +1206,21 @@ test("booking API completes registration, signatures, attendance and payment wit
   );
   assert.equal(receiptMail.length, 1);
   assert.equal(receiptMail[0].to, contact.email);
-  assert.equal(receiptMail[0].attachments?.[0], google.attachment);
+  assert.equal(receiptMail[0].attachments?.length ?? 0, 0);
   const deliveredReceiptToken = receiptMail[0].body.match(
     /register\/([a-f0-9]{64})/,
   )![1];
   assert.equal(deliveredReceiptToken, receiptTokens.get(contact.email));
   assert.equal((await getReceipt(deliveredReceiptToken)).status, 200);
+  assert.equal((await getPdf(deliveredReceiptToken, "?receipt=1")).status, 200);
+  assert.equal((await getPdf(receiptTokens.get(musician.email)!, "?receipt=1")).status, 404);
+  const venuePdf = route("../app/api/contracts/[id]/pdf/route.ts");
+  const openVenuePdf = (): Promise<Response> =>
+    venuePdf.GET(new Request("https://example.test/"), { params: Promise.resolve({ id: state.contracts!.at(-1)!.id }) });
+  assert.equal((await openVenuePdf()).status, 200);
+  administrator = false;
+  assert.equal((await openVenuePdf()).status, 401);
+  administrator = true;
   assert.equal(
     (await getReceipt(receiptTokens.get(musician.email)!)).status,
     404,

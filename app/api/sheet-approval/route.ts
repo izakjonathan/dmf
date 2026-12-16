@@ -1,3 +1,4 @@
+import { venueTemplate } from "@/lib/contract-conditions";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import {
@@ -13,7 +14,6 @@ import {
 } from "@/lib/bookings";
 import {
   date,
-  dmfTemplate,
   today,
   venueSchema,
   type Workspace,
@@ -121,7 +121,7 @@ function reviewBooking(state: Workspace, id: string) {
         email: member.email,
         method: member.paymentType || booking.paymentType,
       })),
-    template: contracts?.[0]?.offer.template ?? dmfTemplate,
+    template: contracts?.[0]?.offer.template ?? venueTemplate,
     countersign,
     companyFirst: Boolean(booking.companyFirst),
     terms: contracts?.map((contract) => ({

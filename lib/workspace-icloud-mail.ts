@@ -42,7 +42,7 @@ export async function sendIcloudMail(message: {
   subject: string;
   text: string;
   replyTo?: string;
-  attachment?: string;
+  attachment?: { filename: string; content: string };
 }) {
   const config = icloudMailConfig();
   if (!config) return { status: "failed" as const, error: "The iCloud mail sender has not been configured." };
@@ -55,7 +55,7 @@ export async function sendIcloudMail(message: {
       subject: message.subject,
       text: message.text,
       attachments: message.attachment ? [{
-        filename: "DMF_Standardkontrakt.pdf", content: Buffer.from(message.attachment, "base64"),
+        filename: message.attachment.filename, content: Buffer.from(message.attachment.content, "base64"),
         contentType: "application/pdf",
       }] : [],
       disableFileAccess: true,

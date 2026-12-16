@@ -1,5 +1,6 @@
 /** The venue's own performance contract. The PDF and the signing page must show the same text for a version. */
 export const venueConditionsVersion = "venue-performance-en-1";
+export const venueTemplate = { version: "venue-performance-1", url: "" } as const;
 
 export const venueConditions = [
   ["Binding agreement", "This contract covers a live music performance. It is binding once both the venue and the performer have signed it."],

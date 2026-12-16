@@ -1,8 +1,8 @@
 "use client";
+import { venueConditionsVersion, venueTemplate } from "@/lib/contract-conditions";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   artistPerformanceSchema,
-  dmfTemplate,
   musicianSchema,
   performerSignatureSchema,
   today,
@@ -17,6 +17,7 @@ import TaxFields from "./TaxFields";
 import type { SensitiveDetails } from "./RevealSensitive";
 import {
   ArtistPerformanceFields,
+  ContractPdfLink,
   ContractReceipt,
   ContractTerms,
 } from "./Contract";
@@ -69,7 +70,8 @@ function demoDetails(signingOnly: boolean): Details {
           specialTerms: "",
           organizerSigner: "Example Organizer",
           organizerSignedAt: new Date().toISOString(),
-          template: dmfTemplate,
+          template: venueTemplate,
+          conditionsVersion: venueConditionsVersion,
         }
       : null,
   };
@@ -224,7 +226,10 @@ export default function Registration({ token }: { token: string }) {
               </p>
             )}
             {contract ? (
-              <ContractReceipt contract={contract} />
+              <ContractReceipt
+                contract={contract}
+                pdfHref={demo ? undefined : `/api/register/${encodeURIComponent(token)}/pdf` + (details ? "" : "?receipt=1")}
+              />
             ) : (
               <h2>Details received</h2>
             )}
@@ -304,6 +309,9 @@ export default function Registration({ token }: { token: string }) {
                 </dl>
                 <details className="signing-full">
                   <summary>Read the full contract</summary>
+                  {!demo && details.offer.conditionsVersion === venueConditionsVersion && (
+                    <ContractPdfLink href={`/api/register/${encodeURIComponent(token)}/pdf`} />
+                  )}
                   <ContractTerms offer={details.offer} recordedPayment />
                 </details>
               </section>
@@ -313,7 +321,7 @@ export default function Registration({ token }: { token: string }) {
                 className={details.signingOnly ? "signing-card" : "contract-signing"}
                 aria-labelledby="contract-heading"
               >
-                <h2 id="contract-heading">{details.signingOnly ? "Sign" : "DMF standard contract"}</h2>
+                <h2 id="contract-heading">{details.signingOnly ? "Sign" : "Performance contract"}</h2>
                 {!details.signingOnly && <ContractTerms offer={details.offer} recordedPayment={details.signingOnly} />}
                 <fieldset className="form-fieldset booking-signature-fields">
                   <legend className={details.signingOnly ? "sr-only" : undefined}>Your signature</legend>
@@ -341,8 +349,10 @@ export default function Registration({ token }: { token: string }) {
                   <label className="check">
                     <input name="signatureAccepted" type="checkbox" required />{" "}
                     {demo
-                      ? "Simulate accepting the DMF contract."
-                      : "I have read the DMF standard contract and agree to the performance terms above."}
+                      ? "Simulate accepting the contract."
+                      : details.offer.conditionsVersion === venueConditionsVersion
+                        ? "I have read the contract and its conditions, and I agree to them."
+                        : "I have read the DMF standard contract and agree to the performance terms above."}
                   </label>
                 </fieldset>
               </section>

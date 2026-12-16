@@ -1,6 +1,6 @@
 # Stagebook (`stagebook-dmf`)
 
-Venue bookings, DMF musician contracts and payment records. Two sites in one Vercel project: the mobile Stagebook at `/` and the full control center at `/control`.
+Venue bookings, musician contracts and payment records. Two sites in one Vercel project: the mobile Stagebook at `/` and the full control center at `/control`.
 
 ## Stack
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Zod 3, Node >= 22.
@@ -47,4 +47,15 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 ## Product rules
 - English only. Typed-name signing. One shared admin login.
 - Flow: Request, Contract, Show, Payment. A booking may start as not confirmed (shown on the calendar, nothing emailed) until the venue presses Confirm booking. Venue signs first, then presses Send contracts; musicians can sign before the show. Attendance is confirmed on the night, and only musicians who played and signed are paid. Payments are made outside the app, by bank transfer only, and recorded in it.
+- New contracts use the venue's own terms in `lib/contract-conditions.ts`. The signing page, the venue's signing dialog and the PDF (`lib/contract-pdf.ts`) all print that text. Never edit the text of a version that has been signed: add a new version. Contracts signed on the DMF terms keep them.
 - Booking complete and payment complete are separate states.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

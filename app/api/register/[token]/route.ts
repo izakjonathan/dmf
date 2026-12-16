@@ -1,8 +1,8 @@
+import { assertCurrentAgreement, receiptContract } from "@/lib/contract-access";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
 import {
   fail,
-  bookingTokenMatches,
   dispatchBookingMail,
   bookingReceiptUrl,
   findInvite,
@@ -17,7 +17,6 @@ import {
 import {
   artistPerformanceSchema,
   contractPerformance,
-  dmfConditionsVersion,
   musicianSchema,
   musicianProfileSchema,
   performerSignatureSchema,
@@ -27,7 +26,7 @@ import {
   hasCpr,
   needsCpr,
 } from "@/lib/model";
-import { bookingReceipt, bookingRegistrationClosed, bookingSigningEligible } from "@/lib/bookings";
+import { bookingReceipt } from "@/lib/bookings";
 type Context = { params: Promise<{ token: string }> };
 export const maxDuration = 60;
 function registrationOffer(invite: Invite) {
@@ -52,24 +51,7 @@ export async function GET(_req: Request, context: Context) {
     const state = await readState();
     const token = (await context.params).token;
     if (new URL(_req.url).searchParams.has("receipt")) {
-      const contract =
-        /^[a-f0-9]{64}$/.test(token) &&
-        state.contracts?.find(
-          (item) =>
-            !item.retentionArchived &&
-            (item.bookingId ||
-              (item.paymentId &&
-                item.offer.conditionsVersion === dmfConditionsVersion)) &&
-            item.offer.organizerSignedAt &&
-            Date.parse(item.offer.organizerSignedAt) + 365 * 86400000 >
-              Date.now() &&
-            bookingTokenMatches("receipt:" + item.id, token, item.linkKeyVersion),
-        );
-      if (!contract)
-        throw new RequestError(
-          "This receipt link has expired. Ask the venue for a copy.",
-          404,
-        );
+      const contract = receiptContract(state, token);
       await sheets("auditView", {
         viewer: "musician",
         bookingId: contract.bookingId,
@@ -78,22 +60,7 @@ export async function GET(_req: Request, context: Context) {
       return json({ receipt: contract });
     }
     const invite = findInvite(state, token);
-    if (invite.bookingId) {
-      const booking = state.bookings?.find((b) => b.id === invite.bookingId);
-      if (
-        !booking ||
-        booking.cancelled ||
-        booking.sourceError ||
-        booking.version !== invite.bookingVersion ||
-        !bookingRegistrationClosed(booking)
-      )
-        throw new RequestError(
-          "This agreement was replaced or cancelled. Contact the venue for the current version.",
-          409,
-        );
-      if (!bookingSigningEligible(booking, invite.memberId))
-        throw new RequestError("This contract is not available until the venue confirms that you performed.", 409);
-    }
+    assertCurrentAgreement(state, invite);
     const offer = registrationOffer(invite);
     const { performerEmail, ...publicOffer } = offer ?? {};
     const profile =
@@ -135,22 +102,7 @@ async function handlePost(req: Request, context: Context) {
     sameOrigin(req);
     const state = await readState();
     const invite = findInvite(state, (await context.params).token);
-    if (invite.bookingId) {
-      const booking = state.bookings?.find((b) => b.id === invite.bookingId);
-      if (
-        !booking ||
-        booking.cancelled ||
-        booking.sourceError ||
-        booking.version !== invite.bookingVersion ||
-        !bookingRegistrationClosed(booking)
-      )
-        throw new RequestError(
-          "This agreement was replaced or cancelled. Contact the venue for the current version.",
-          409,
-        );
-      if (!bookingSigningEligible(booking, invite.memberId))
-        throw new RequestError("This contract is not available until the venue confirms that you performed.", 409);
-    }
+    assertCurrentAgreement(state, invite);
     const offer = registrationOffer(invite);
     const body = await req.json();
     const performance =
@@ -196,9 +148,7 @@ async function handlePost(req: Request, context: Context) {
       invite.signedAt = contract.performerSignedAt;
       const receiptSource =
         invite.bookingId ||
-        (contract.offer.conditionsVersion === dmfConditionsVersion
-          ? invite.paymentId
-          : undefined);
+        (contract.offer.conditionsVersion ? invite.paymentId : undefined);
       if (receiptSource && contract.offer.organizerSignedAt)
         bookingReceipt(
           state,

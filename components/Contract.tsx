@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { venueConditions, venueConditionsVersion, venueDataProtection } from "@/lib/contract-conditions";
 import {
   dmfConditionsVersion,
   originalDmfPdf,
@@ -17,6 +18,36 @@ export function ContractLink() {
     <a href={originalDmfPdf} target="_blank" rel="noreferrer">
       View the original DMF standard contract (Danish)
     </a>
+  );
+}
+
+/** The venue's own terms, word for word as printed in the PDF. */
+export function ContractConditions() {
+  return (
+    <section className="contract-conditions">
+      <h3>Conditions</h3>
+      <ol>
+        {venueConditions.map(([name, body]) => (
+          <li key={name}>
+            <strong>{name}.</strong> {body}
+          </li>
+        ))}
+      </ol>
+      <h3>Data protection</h3>
+      {venueDataProtection.map((body) => (
+        <p key={body}>{body}</p>
+      ))}
+    </section>
+  );
+}
+
+export function ContractPdfLink({ href, label = "Open the contract as a PDF" }: { href: string; label?: string }) {
+  return (
+    <p>
+      <a href={href} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    </p>
   );
 }
 
@@ -44,10 +75,11 @@ function DmfConditions() {
 export function PaymentContractFields() {
   return (
     <fieldset className="form-fieldset">
-      <legend>DMF signing request</legend>
-      <p className="fine">
-        <ContractLink />
-      </p>
+      <legend>Contract to sign</legend>
+      <details className="quiet-disclosure">
+        <summary>Read the contract conditions</summary>
+        <ContractConditions />
+      </details>
       <div className="grid">
         <label>
           Signing deadline
@@ -59,8 +91,8 @@ export function PaymentContractFields() {
         <input name="organizerSigner" required minLength={2} maxLength={300} />
       </label>
       <label className="check">
-        <input name="accepted" type="checkbox" required /> I agree to the DMF
-        terms and sign for the organizer.
+        <input name="accepted" type="checkbox" required /> I agree to the contract
+        conditions and sign for the organizer.
       </label>
     </fieldset>
   );
@@ -177,11 +209,14 @@ export function ContractTerms({
   recordedPayment?: boolean;
 }) {
   const organizer = offer.organizer;
+  const ownTerms = offer.conditionsVersion === venueConditionsVersion;
   return (
     <>
-      <p>
-        <ContractLink />
-      </p>
+      {!ownTerms && (
+        <p>
+          <ContractLink />
+        </p>
+      )}
       <dl className="contract-terms">
         <dt>Organizer</dt>
         <dd>
@@ -261,7 +296,7 @@ export function ContractTerms({
         </dd>
         {offer.requests && (
           <>
-            <dt>Requests</dt>
+            <dt>{ownTerms ? "Requests (wishes, not agreed terms)" : "Requests"}</dt>
             <dd>{offer.requests}</dd>
           </>
         )}
@@ -293,6 +328,7 @@ export function ContractTerms({
         </dd>
       </dl>
       {offer.conditionsVersion === dmfConditionsVersion && <DmfConditions />}
+      {ownTerms && <ContractConditions />}
     </>
   );
 }
@@ -300,16 +336,19 @@ export function ContractTerms({
 export function ContractReceipt({
   contract,
   inDialog = false,
+  pdfHref,
 }: {
   contract: SignedContract;
   inDialog?: boolean;
+  pdfHref?: string;
 }) {
+  const ownTerms = contract.offer.conditionsVersion === venueConditionsVersion;
   return (
     <article className="contract-receipt">
       <header className={inDialog ? "workspace-dialog-heading" : undefined}>
       <h2 id={inDialog ? "workspace-dialog-title" : undefined} tabIndex={inDialog ? -1 : undefined}>
         {contract.offer.organizerSignedAt
-          ? "Signed DMF contract"
+          ? ownTerms ? "Signed contract" : "Signed DMF contract"
           : "Musician signature recorded"}
       </h2>
       <p className="fine contract-id">Contract ID {contract.id}</p>
@@ -347,12 +386,18 @@ export function ContractReceipt({
           {signedDate(contract.performerSignedAt)} (Copenhagen time)
         </dd>
       </dl>
-      <button
-        className="secondary print-contract"
-        onClick={() => window.print()}
-      >
-        Print or save as PDF
-      </button>
+      {ownTerms && pdfHref ? (
+        <a className="secondary print-contract" href={pdfHref} target="_blank" rel="noreferrer">
+          Open as PDF
+        </a>
+      ) : (
+        <button
+          className="secondary print-contract"
+          onClick={() => window.print()}
+        >
+          Print or save as PDF
+        </button>
+      )}
     </article>
   );
 }

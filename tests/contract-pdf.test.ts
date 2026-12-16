@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument } from "pdf-lib";
+import { venueConditionsVersion } from "../lib/contract-conditions.ts";
+import { contractFile, hasContractPdf } from "../lib/contract-document.ts";
 import { contractPdf, type ContractPdfInput } from "../lib/contract-pdf.ts";
 
 const input: ContractPdfInput = {
@@ -25,4 +27,11 @@ test("the longest allowed agreements and unusual characters still print", async 
     offer: { ...input.offer, bookingAct: "W".repeat(300), specialTerms: "word ".repeat(400), requests: "x\n".repeat(1000) },
     performer: { ...input.performer, name: "李 Łukasz 🎸 ​" } });
   assert.ok(count > 2);
+});
+
+test("only contracts on the venue's own terms are sent as a PDF, and the file name is safe", async () => {
+  assert.equal(hasContractPdf({ conditionsVersion: venueConditionsVersion }), true);
+  assert.equal(hasContractPdf({ conditionsVersion: "dmf-red-2019-en-1" }), false);
+  const { filename } = await contractFile({ ...input, offer: { ...input.offer, bookingAct: 'Søren "Ærø" / Band\r\n' } });
+  assert.equal(filename, "Contract-Soren-aero-Band-2027-02-06.pdf");
 });

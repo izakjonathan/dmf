@@ -1,3 +1,4 @@
+import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
 import { deriveBookingStage } from "./booking-stage.ts";
@@ -5,8 +6,6 @@ import {
   artistPerformanceSchema,
   contractPerformance,
   date,
-  dmfTemplate,
-  dmfConditionsVersion,
   money,
   paymentRecord,
   hasOtherPaymentPath,
@@ -352,8 +351,8 @@ export function issueBookingContracts(
         returnBy,
         organizerSigner,
         organizerSignedAt: organizerSigner ? at : undefined,
-        template: dmfTemplate,
-        conditionsVersion: dmfConditionsVersion,
+        template: venueTemplate,
+        conditionsVersion: venueConditionsVersion,
       },
     };
     member.contractId = inviteId;
@@ -507,7 +506,8 @@ export function reissueBookingContract(
     offer: {
       ...previous.offer,
       returnBy,
-      conditionsVersion: dmfConditionsVersion,
+      template: venueTemplate,
+      conditionsVersion: venueConditionsVersion,
     },
   });
   member.contractId = id;

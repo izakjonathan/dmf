@@ -431,7 +431,7 @@ export default function Dashboard({ control }: {
           <p className="control-gate-lede">Bookings, contracts and musician payments for your venue, in one place.</p>
           <ul>
             <li>Track every booking from request to payment</li>
-            <li>Send and sign DMF contracts</li>
+            <li>Send and sign contracts</li>
             <li>Prepare payment and grant reports</li>
           </ul>
         </aside>}
@@ -1167,7 +1167,7 @@ export default function Dashboard({ control }: {
               </p>
             )}
             {modal.kind === "contract" && (
-              <ContractReceipt contract={modal.contract} inDialog />
+              <ContractReceipt contract={modal.contract} inDialog pdfHref={`/api/contracts/${modal.contract.id}/pdf`} />
             )}
             {modal.kind === "payment" && (
               <PaymentForm

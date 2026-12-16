@@ -5,6 +5,7 @@ import type { Booking, BookingMail, BookingVerification } from "./bookings.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
 import { reportingMonths } from "./reporting-deadlines.ts";
+import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts";
 
 const text = z.string().trim().max(300);
 const email = z
@@ -172,6 +173,7 @@ function withPaymentValidation(allowSaved: boolean) {
 export const musicianSchema = withPaymentValidation(false);
 export const musicianProfileSchema = withPaymentValidation(true);
 
+/** The DMF contract is no longer used for new agreements. Contracts signed on it keep its terms. */
 export const dmfTemplate = {
   version: "dmf-standardkontrakt-red-2019",
   url: "https://dmf.dk/sites/default/files/paragraph/field_files/Standardkontrakt%20R%C3%98D.pdf",
@@ -204,7 +206,7 @@ export const paymentContractSchema = z
 export const performerSignatureSchema = z.object({
   name: text.min(2, "Enter your full name to sign."),
   accepted,
-  version: z.literal(dmfTemplate.version),
+  version: z.enum([venueTemplate.version, dmfTemplate.version]),
 });
 
 export type ContractOffer = Omit<
@@ -213,7 +215,7 @@ export type ContractOffer = Omit<
 > & {
   artistPerformance?: boolean;
   genre?: string;
-  conditionsVersion?: typeof dmfConditionsVersion;
+  conditionsVersion?: typeof dmfConditionsVersion | typeof venueConditionsVersion;
   soundcheckRequired?: "Yes" | "No";
   requests?: string;
   paymentType?: "Cash" | "Bank transfer" | "Mobilepay";
@@ -228,7 +230,7 @@ export type ContractOffer = Omit<
     "name" | "legalName" | "address" | "cvr" | "email" | "phone"
   >;
   organizerSignedAt?: string;
-  template: typeof dmfTemplate;
+  template: typeof dmfTemplate | typeof venueTemplate;
 };
 
 export type SignedContract = {

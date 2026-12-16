@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import {
   bookingGuestId, bookingRegistrationClosed, bookingRegistrationExpired, bookingSigningEligible,
   contactBookingId, isCurrentBookingMail, registrationMail, type BookingMail,
 } from "./bookings.ts";
-import { dmfConditionsVersion, today, type Invite, type Workspace } from "./model.ts";
+import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
+import type { ContractPdfInput } from "./contract-pdf.ts";
+import { today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 
@@ -19,6 +20,9 @@ export function workspaceMailConfigured() {
   return Boolean(process.env.STAGEBOOK_MAIL_API_KEY && process.env.STAGEBOOK_MAIL_FROM);
 }
 
+const attachable = (document?: ContractPdfInput) =>
+  document && hasContractPdf(document.offer) ? document : undefined;
+
 function checkMail(state: Workspace, mail: BookingMail) {
   const inviteId = mail.id.startsWith(manualPrefix) ? mail.id.slice(manualPrefix.length)
     : mail.kind === "contract" ? mail.id.slice("contract:".length) : undefined;
@@ -26,13 +30,13 @@ function checkMail(state: Workspace, mail: BookingMail) {
   if (mail.id.startsWith(manualPrefix)) {
     if (!invite || invite.revoked || invite.signedAt || invite.emailSentAt || invite.expiresAt <= new Date().toISOString() ||
         invite.offer?.performerEmail !== mail.to) return { obsolete: true };
-    return { invite, attachment: invite.offer?.conditionsVersion === dmfConditionsVersion };
+    return { invite, document: attachable(inviteDocument(state, invite)) };
   }
   if (mail.kind === "receipt") {
     const contract = state.contracts?.find(item => item.id === mail.id.slice("receipt:".length) &&
       !item.retentionArchived && item.offer.organizerSignedAt && item.offer.performerEmail === mail.to &&
       (item.bookingId || item.paymentId) === mail.bookingId);
-    return contract ? { attachment: contract.offer.conditionsVersion === dmfConditionsVersion } : { obsolete: true };
+    return contract ? { document: attachable(contract) } : { obsolete: true };
   }
   const booking = state.bookings?.find(entry => entry.id === mail.bookingId);
   if (!booking || booking.retentionArchived || booking.sourceError || !isCurrentBookingMail(mail, booking))
@@ -57,7 +61,7 @@ function checkMail(state: Workspace, mail: BookingMail) {
       return { obsolete: true };
     if (!bookingSigningEligible(booking, member.id)) return { held: true };
   }
-  return { booking, invite: invite || undefined, attachment: Boolean(invite && invite.offer?.conditionsVersion === dmfConditionsVersion) };
+  return { booking, invite: invite || undefined, document: invite ? attachable(inviteDocument(state, invite)) : undefined };
 }
 
 function retryTime(mail: BookingMail) {
@@ -93,7 +97,7 @@ function providerRetrySeconds(header: string | null) {
   return Number.isFinite(seconds) ? Math.min(3600, Math.max(0, Math.ceil(seconds))) : 0;
 }
 
-async function sendMail(venue: string, state: Workspace, mail: BookingMail, attachment: string | undefined) {
+async function sendMail(venue: string, state: Workspace, mail: BookingMail, attachment: { filename: string; content: string } | undefined) {
   if (process.env.VERCEL_ENV !== "production") {
     const allowed = (process.env.STAGEBOOK_MAIL_TEST_RECIPIENTS ?? "").toLowerCase().split(",").map(email => email.trim());
     if (!allowed.includes(mail.to.toLowerCase()))
@@ -113,7 +117,7 @@ async function sendMail(venue: string, state: Workspace, mail: BookingMail, atta
       body: JSON.stringify({
         from: process.env.STAGEBOOK_MAIL_FROM, to: [mail.to], reply_to: state.venue.email || undefined,
         subject: mail.subject, text: mail.body,
-        ...(attachment ? { attachments: [{ filename: "DMF_Standardkontrakt.pdf", content: attachment }] } : {}),
+        ...(attachment ? { attachments: [attachment] } : {}),
       }),
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(7000),
     });
@@ -149,15 +153,20 @@ export async function dispatchDatabaseMail(bookingId?: string, {
     });
     if (!candidate) break;
     const review = checkMail(state, candidate);
-    let attachment: string | undefined;
-    if (review.attachment) {
-      const pdf = await readFile(process.cwd() + "/public/legal/DMF_Standardkontrakt.pdf");
-      if (createHash("sha256").update(pdf).digest("hex") !== "ce401558fa30f68634b5dc7a19e49e22b88a682a4bc96bdae5547a191774a64d")
-        throw new WorkspaceDatabaseError("The DMF attachment could not be verified.", 503);
-      attachment = pdf.toString("base64");
+    let attachment: { filename: string; content: string } | undefined;
+    let unreadable = false;
+    if (review.document) {
+      try {
+        const file = await contractFile(review.document);
+        attachment = { filename: file.filename, content: Buffer.from(file.content).toString("base64") };
+      } catch {
+        // One contract that cannot be printed must not hold back the rest of the outbox.
+        unreadable = true;
+      }
     }
-    candidate.status = review.obsolete ? "superseded" : "uncertain";
-    candidate.error = review.obsolete ? "This request is no longer current." : unknown;
+    candidate.status = review.obsolete ? "superseded" : unreadable ? "failed" : "uncertain";
+    candidate.error = review.obsolete ? "This request is no longer current."
+      : unreadable ? "The contract PDF could not be created. Nothing was sent." : unknown;
     if (review.obsolete) {
       candidate.body = "";
       delete candidate.retryAt;
@@ -172,6 +181,10 @@ export async function dispatchDatabaseMail(bookingId?: string, {
     }
     processed.add(candidate.id);
     if (review.obsolete) continue;
+    if (unreadable) {
+      delivery.failed++;
+      continue;
+    }
     const outcome = await sendMail(venue, state, candidate, attachment);
     const attempts = (candidate.deferredAttempts ?? 0) + 1;
     const retryDelay = outcome.status === "pending" ? retryDelays[attempts - 1] : undefined;

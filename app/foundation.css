@@ -709,6 +709,17 @@ label small {
   white-space: pre-wrap;
 }
 
+.contract-conditions ol {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 20px;
+  padding-inline-start: 24px;
+}
+
+.contract-conditions ol + h3 ~ p + p {
+  margin-top: 10px;
+}
+
 input[type="time"] {
   display: block;
   appearance: none;

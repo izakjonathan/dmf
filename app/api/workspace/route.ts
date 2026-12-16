@@ -1,3 +1,4 @@
+import { venueConditionsVersion, venueTemplate } from "@/lib/contract-conditions";
 import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import {
@@ -25,8 +26,6 @@ import {
   clientWorkspace,
   publicMusician,
   paymentContractSchema,
-  dmfTemplate,
-  dmfConditionsVersion,
   musicianEditSchema,
   musicianStatusSchema,
   setMusicianDeleted,
@@ -335,8 +334,8 @@ async function handlePost(req: Request) {
               fee: payment.amount,
               organizer: { name, legalName, address, cvr, email, phone },
               organizerSignedAt: signedAt,
-              template: dmfTemplate,
-              conditionsVersion: dmfConditionsVersion,
+              template: venueTemplate,
+              conditionsVersion: venueConditionsVersion,
             },
           };
         });

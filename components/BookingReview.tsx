@@ -8,7 +8,7 @@ import {
   type ContractOffer,
   type SignedContract,
 } from "@/lib/model";
-import { ContractTerms } from "./Contract";
+import { ContractConditions, ContractTerms } from "./Contract";
 
 type Review = {
   act: string;
@@ -174,9 +174,16 @@ export default function BookingReview({
               <p>Signed by {contract.performerSigner}</p>
             </details>
           ))}
-          <a href={review.template.url} target="_blank" rel="noreferrer">
-            Read the DMF standard contract
-          </a>
+          {review.template.url ? (
+            <a href={review.template.url} target="_blank" rel="noreferrer">
+              Read the DMF standard contract
+            </a>
+          ) : (
+            <details className="quiet-disclosure">
+              <summary>Read the contract conditions</summary>
+              <ContractConditions />
+            </details>
+          )}
           <label>
             Company signer’s full name
             <input
