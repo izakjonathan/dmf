@@ -3,6 +3,7 @@ import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { venueConditions, venueDataProtection } from "./contract-conditions.ts";
+import { contractLogo } from "./contract-logo.ts";
 import type { ContractOffer, SignedContract } from "./model.ts";
 
 /** Everything the contract prints. CPR and bank details are deliberately not part of it. */
@@ -16,7 +17,7 @@ export type ContractPdfInput = {
 
 const W = 595.28, H = 841.89, M = 44, INNER = W - M * 2, FOOT = 58;
 const ink = rgb(0.047, 0.043, 0.063), soft = rgb(0.37, 0.36, 0.41), rule = rgb(0.84, 0.84, 0.86);
-const lime = rgb(0.839, 0.992, 0.243), pale = rgb(0.965, 0.965, 0.96);
+const blue = rgb(0.102, 0.118, 0.227), white = rgb(1, 1, 1), pale = rgb(0.945, 0.949, 0.969);
 
 const longDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
@@ -82,8 +83,8 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
     page.drawText(value, { x, y: at, size, font, color });
   const heading = (title: string, keep = 40) => {
     room(keep + 26);
-    page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: ink });
-    line(title, M, y - 18, semibold, 11.5);
+    page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: blue });
+    line(title, M, y - 18, semibold, 11.5, blue);
     y -= 34;
   };
   /** Label above value, side by side in columns. Returns after the tallest one. */
@@ -117,15 +118,16 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
   while (size > 20 && (title.length > 2 || title.some((part) => display.widthOfTextAtSize(part, size) > INNER) || (title.length > 1 && size > 30)))
     title = wrap(act, display, (size -= 2), INNER);
   title = title.slice(0, 3);
-  const band = 112 + title.length * size * 1.02;
-  page.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: lime });
-  line(clean(organizer.name), M, H - 46, semibold, 11.5);
+  const band = 152 + title.length * size * 1.02;
+  page.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: blue });
+  const logoWidth = 132;
+  page.drawSvgPath(contractLogo.path, { x: M, y: H - 34, scale: logoWidth / contractLogo.width, color: white });
   const kind = "Performance contract";
-  line(kind, W - M - semibold.widthOfTextAtSize(kind, 11.5), H - 46, semibold, 11.5);
-  title.forEach((part, n) => line(part, M, H - 66 - size * 0.8 - n * size * 1.02, display, size));
+  line(kind, W - M - semibold.widthOfTextAtSize(kind, 11.5), H - 46, semibold, 11.5, white);
+  title.forEach((part, n) => line(part, M, H - 106 - size * 0.8 - n * size * 1.02, display, size, white));
   const times = offer.start && offer.end
     ? ` · ${offer.start}–${offer.end}${offer.end < offer.start ? " (ends next day)" : ""}` : "";
-  line(longDate(offer.performanceDate) + times, M, H - band + 20, regular, 13);
+  line(longDate(offer.performanceDate) + times, M, H - band + 20, regular, 13, white);
   y = H - band - 24;
 
   // Parties
@@ -164,7 +166,7 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
   room(74);
   page.drawRectangle({ x: M, y: y - 66, width: INNER, height: 66, color: pale });
   line("Fee to the performer", M + 16, y - 20, regular, 8.5, soft);
-  line(kroner(offer.fee), M + 16, y - 48, display, 25);
+  line(kroner(offer.fee), M + 16, y - 48, display, 25, blue);
   const payX = M + 222, payWidth = W - M - 16 - payX;
   line("Payment", payX, y - 20, regular, 8.5, soft);
   wrap(`${offer.paymentType || "Bank transfer"} ${offer.payOn ? "on " + shortDate(offer.payOn) : "on the first working day after the performance"}`, regular, 10.5, payWidth)
@@ -193,25 +195,25 @@ export async function contractPdf(input: ContractPdfInput): Promise<Uint8Array> 
       line(clean(name), x, y - 34, semibold, nameSize);
       line(`Signed electronically ${stamp(at)}`, x, y - 56, regular, 8.5, soft);
     } else line(`Not signed yet. Sign by ${shortDate(offer.returnBy)}.`, x, y - 56, regular, 8.5, soft);
-    page.drawLine({ start: { x, y: y - 43 }, end: { x: x + half, y: y - 43 }, thickness: 0.75, color: ink });
+    page.drawLine({ start: { x, y: y - 43 }, end: { x: x + half, y: y - 43 }, thickness: 0.75, color: blue });
   });
 
   // Conditions
   nextPage();
-  line("Conditions", M, y - 22, display, 26);
+  line("Conditions", M, y - 22, display, 26, blue);
   y -= 48;
   venueConditions.forEach(([name, body], n) => {
-    const lines = wrap(body, regular, 10.5, INNER - 140);
-    const height = Math.max(1, lines.length) * 14.5 + 18;
+    const lines = wrap(body, regular, 9.5, INNER - 124);
+    const height = Math.max(1, lines.length) * 12.8 + 13;
     room(height);
     page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.75, color: rule });
-    line(`${n + 1}. ${name}`, M, y - 18, semibold, 10.5);
-    lines.forEach((part, i) => line(part, M + 140, y - 18 - i * 14.5, regular, 10.5));
-    y -= height + 4;
+    line(`${n + 1}. ${name}`, M, y - 15, semibold, 9.5);
+    lines.forEach((part, i) => line(part, M + 124, y - 15 - i * 12.8, regular, 9.5));
+    y -= height;
   });
   y -= 14;
   heading("Data protection");
-  for (const part of venueDataProtection) { text(part, 9.5, 13.5); y -= 6; }
+  for (const part of venueDataProtection) { text(part, 9, 12); y -= 4; }
 
   const pages = doc.getPages();
   pages.forEach((sheet, n) => {
