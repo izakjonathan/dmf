@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { isIsoDate } from "./civil-date.ts";
 import type { Booking } from "./bookings.ts";
-import { bandKey, type Workspace } from "./model.ts";
+import { bandKey, tariff, type Workspace } from "./model.ts";
 
 export const settlementYear = z.string().regex(/^20\d{2}$/, "Choose a reporting year.");
 export const settlementPeriod = z.enum(["first-half", "annual"]);
@@ -112,6 +112,8 @@ function sourceConcert(state: Workspace, booking: Booking) {
     ...values,
     // Not part of the source hash: a musician updating their gender must not invalidate the amounts review.
     performers: members.map(member => ({ memberId: member.id, name: member.name, gender: people.get(member.musicianId)?.gender ?? "" })),
+    // Also outside the hash: a hint for the "minimum tariff" declaration, not a reviewed amount.
+    belowTariff: belowTariff(booking, members, links),
     unlinkedRefunds: legacyRefunds.length,
     source: createHash("sha256").update(JSON.stringify([
       values,
@@ -120,6 +122,18 @@ function sourceConcert(state: Workspace, booking: Booking) {
       ...(legacyRefunds.length ? [legacyRefunds.map(payment => payment.id)] : []),
     ])).digest("hex"),
   };
+}
+
+/** Names of musicians whose net linked payment is below DMF's minimum tariff for the concert date. */
+function belowTariff(booking: Booking, members: Booking["members"], links: Workspace["payments"]) {
+  const minimum = tariff(booking.date);
+  if (!minimum) return [];
+  return members.filter(member => {
+    const paid = links.filter(payment => payment.memberId === member.id &&
+      (payment.id === member.paymentId || (payment.kind === "Refund" && payment.originalPaymentId === member.paymentId)))
+      .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
+    return paid > 0 && paid < minimum;
+  }).map(member => member.name);
 }
 
 function caseRows(state: Workspace, year: string, grant?: CopenhagenCase) {

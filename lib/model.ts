@@ -110,6 +110,8 @@ const musicianFields = z.object({
   // Tax reporting: a business is a sole trader (reported on its CVR) or a company (invoices, not reported);
   // someone living abroad has no Danish CPR and is reviewed by the accountant.
   businessType: z.preprocess(blankToUndefined, z.enum(["Sole trader", "Company"]).optional()),
+  // A sole trader without Danish VAT is reported as B-income on the CVR; with VAT it invoices and is not reported.
+  vatRegistered: z.preprocess(blankToUndefined, z.enum(["Yes", "No"]).optional()),
   residence: z.preprocess(blankToUndefined, z.enum(["Denmark", "Abroad"]).optional()),
   country: z.string().trim().max(100).optional(),
   gender: z.preprocess(blankToUndefined, z.enum(["Woman", "Man", "Non-binary", "Prefer not to say"]).optional()),

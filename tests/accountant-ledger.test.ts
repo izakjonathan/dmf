@@ -54,6 +54,13 @@ test("the accountant ledger lists every record with treatment and SKAT status, a
   assert.equal(company[column("CPR/CVR")], "CVR 12345678");
   assert.equal(company[column("Betalingstype")], "Faktura (forslag)");
   assert.equal(company[column("SKAT-status")], "Indberettes ikke");
+  assert.equal(company[column("Moms")], "Selskab, se faktura");
+  assert.equal(reported[column("Moms")], "");
+  state.musicians[1].businessType = "Sole trader";
+  state.musicians[1].vatRegistered = "No";
+  const trader = new Map(accountantLedgerRows(state, { year: "2026" }).map(row => [row.cells[column("Stagebook-ID")], row.cells])).get(state.payments[1].id)!;
+  assert.equal(trader[column("Moms")], "Ikke momsregistreret");
+  assert.equal(trader[column("Betalingstype")], "B-indkomst (forslag)");
   assert.equal(byId.get(state.payments[2].id)![column("Bopælsland")], "Sweden");
   const voided = byId.get(state.payments[3].id)!;
   assert.equal(voided[column("Betalt beløb")], "0,00");

@@ -6,6 +6,7 @@ type Profile = {
   payee?: string;
   cvr?: string;
   businessType?: string;
+  vatRegistered?: string;
   residence?: string;
   country?: string;
   gender?: string;
@@ -14,7 +15,7 @@ type Profile = {
 
 /**
  * Who is paid and how the fee is reported: CPR for people living in Denmark,
- * CVR for businesses, country for people living abroad. Gender is optional and
+ * CVR for businesses (and whether a sole trader charges VAT), country for people living abroad. Gender is optional and
  * only used in anonymous totals for the Copenhagen Municipality grant report.
  */
 export default function TaxFields({
@@ -28,6 +29,7 @@ export default function TaxFields({
   venueSide?: boolean;
 }) {
   const [payee, setPayee] = useState(profile?.payee || "Individual");
+  const [businessType, setBusinessType] = useState(profile?.businessType || "");
   const [residence, setResidence] = useState(profile?.residence || "Denmark");
   const cprStored = Boolean(maskedCpr || profile?.cprOnFile);
   return (
@@ -43,7 +45,7 @@ export default function TaxFields({
         <>
           <label>
             Business type
-            <select name="businessType" defaultValue={profile?.businessType || ""} required>
+            <select name="businessType" value={businessType} onChange={(e) => setBusinessType(e.target.value)} required>
               <option value="" disabled>
                 Select business type
               </option>
@@ -51,6 +53,19 @@ export default function TaxFields({
               <option value="Company">Company (ApS, A/S, IVS)</option>
             </select>
           </label>
+          {businessType === "Sole trader" && (
+            <label>
+              Charges Danish VAT (moms)
+              <select name="vatRegistered" defaultValue={profile?.vatRegistered || ""} required>
+                <option value="" disabled>
+                  Select yes or no
+                </option>
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+              <small className="field-hint">Without VAT, the venue reports your fee to SKAT on your CVR.</small>
+            </label>
+          )}
           <label>
             CVR
             <input

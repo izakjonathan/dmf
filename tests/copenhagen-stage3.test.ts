@@ -79,3 +79,17 @@ test("the concert programme lists concerts held in the period", () => {
   assert.match(html, /March &lt;Band&gt;/);
   assert.match(html, /mandag 02\.03\.2026/);
 });
+
+test("concert review flags musicians paid below the DMF minimum tariff, without making the review stale", () => {
+  const state = empty();
+  const spring = concert(state, "2026-03-02", "Before Tariff", ["Woman"]);
+  const autumn = concert(state, "2026-09-10", "Autumn", ["Woman", "Man"]);
+  const low = state.payments.find(p => p.memberId === autumn.members[1].id)!;
+  low.amount = 200000;
+  const id = saveCopenhagenCase(state, details);
+  saveCopenhagenConcert(state, state.copenhagenCases![0], autumn.id, { ...review, usedClips: 2 });
+  const rows = new Map(settlementView(state, "2026", id).concerts.map(row => [row.id, row]));
+  assert.deepEqual(rows.get(spring.id)!.belowTariff, []);
+  assert.deepEqual(rows.get(autumn.id)!.belowTariff, ["Autumn 1"]);
+  assert.equal(rows.get(autumn.id)!.stale, false);
+});

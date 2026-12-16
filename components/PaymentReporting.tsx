@@ -29,6 +29,13 @@ function reviewStatus(review?: TaxReview, batch?: Batch) {
   return review.treatment === "b-income" ? "Ready for eIndkomst" : treatments[review.treatment];
 }
 
+function concertMonth(date: string) {
+  const [year, month] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prefix = date.slice(0, 7);
+  return { start: prefix + "-01", end: prefix + "-" + String(last).padStart(2, "0") };
+}
+
 function ReviewForm({ row, review, suggestion, payer, busy, onSave, onClose }: {
   row: Row; review?: TaxReview; suggestion?: SuggestedTreatment; payer?: string; busy: boolean;
   onSave: (values: object) => void; onClose: () => void;
@@ -36,7 +43,8 @@ function ReviewForm({ row, review, suggestion, payer, busy, onSave, onClose }: {
   const [treatment, setTreatment] = useState<string>(review?.treatment ?? suggestion?.treatment ?? "");
   const bIncome = review?.treatment === "b-income" ? review : undefined;
   const external = review?.treatment === "filed-elsewhere" ? review : undefined;
-  const date = row.performedOn || row.paidOn;
+  // SKAT's income period is the whole month the concert was played in.
+  const { start: monthStart, end: monthEnd } = concertMonth(row.performedOn || row.paidOn);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -56,8 +64,8 @@ function ReviewForm({ row, review, suggestion, payer, busy, onSave, onClose }: {
           <label>Reporting obligation number (pligt-SE)
             <input name="payer" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} defaultValue={bIncome?.payer ?? payer} required />
           </label>
-          <label>Work period start<input name="periodStart" type="date" defaultValue={bIncome?.periodStart ?? date} required /></label>
-          <label>Work period end<input name="periodEnd" type="date" defaultValue={bIncome?.periodEnd ?? date} required /></label>
+          <label>Work period start<input name="periodStart" type="date" defaultValue={bIncome?.periodStart ?? monthStart} required /></label>
+          <label>Work period end<input name="periodEnd" type="date" defaultValue={bIncome?.periodEnd ?? monthEnd} required /></label>
         </>}
         {treatment === "filed-elsewhere" && <>
           <label>Authority receipt reference<input name="receiptReference" maxLength={64} defaultValue={external?.receiptReference} required /></label>
@@ -68,7 +76,7 @@ function ReviewForm({ row, review, suggestion, payer, busy, onSave, onClose }: {
     </fieldset>
     {treatment === "b-income" && <label className="eindkomst-confirm">
       <input name="confirmed" type="checkbox" required disabled={busy} />
-      I verified the recipient is a Danish-resident individual, the actual amount and dates are correct, and this AM-liable B-income has not been filed.
+      I verified the recipient is a Danish-resident individual or a Danish sole trader without VAT, the actual amount and dates are correct, and this AM-liable B-income has not been filed.
     </label>}
     <div className="eindkomst-actions">
       <button className="action-primary" disabled={busy || !treatment}>Save review</button>
@@ -127,7 +135,7 @@ function FileForm({ ready, batch, busy, onSubmit, onClose }: {
           Enter verified CPR for this download
         </label>
         {manual && <>
-          <p>Leave a field blank to use the protected CPR on the musician record. Entered CPR numbers are used for this file only.</p>
+          <p>Leave a field blank to use the protected CPR on the musician record. Entered CPR numbers are used for this file only. Sole traders are filed on their CVR, so leave theirs blank.</p>
           <div className="eindkomst-row-fields">
             {paymentIds.map(id => <label key={id}>{ready.find(({ row }) => row.id === id)?.row.name || "Payment " + (paymentIds.indexOf(id) + 1)}
               <input type="password" inputMode="numeric" name={id} pattern="[0-9]{6}-?[0-9]{4}" maxLength={11} />
@@ -136,7 +144,7 @@ function FileForm({ ready, batch, busy, onSubmit, onClose }: {
         </>}
         <label className="eindkomst-confirm">
           <input type="checkbox" name="verified" required key={JSON.stringify([paymentIds, mode])} />
-          I verified the CPR, reporting numbers, tax treatment and payment details for these records.
+          I verified the CPR or CVR, reporting numbers, tax treatment and payment details for these records.
         </label>
       </>}
       {!batch && mode === "P" && <p>Preparing a production file reserves the selected payments until you record the TastSelv receipt or withdraw an unused file.</p>}

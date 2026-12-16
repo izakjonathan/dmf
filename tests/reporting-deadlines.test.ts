@@ -15,6 +15,8 @@ test("tax treatment follows who is paid and where they live", () => {
   assert.equal(suggestedTreatment({ payee: "Individual" }).treatment, "b-income");
   assert.equal(suggestedTreatment({ payee: "Individual", residence: "Abroad" }).treatment, "manual");
   assert.equal(suggestedTreatment({ payee: "Business", businessType: "Sole trader" }).treatment, "manual");
+  assert.equal(suggestedTreatment({ payee: "Business", businessType: "Sole trader", vatRegistered: "No" }).treatment, "b-income");
+  assert.equal(suggestedTreatment({ payee: "Business", businessType: "Sole trader", vatRegistered: "Yes" }).treatment, "invoice");
   assert.equal(suggestedTreatment({ payee: "Business", businessType: "Company" }).treatment, "invoice");
   assert.equal(suggestedTreatment(undefined).treatment, "manual");
 });

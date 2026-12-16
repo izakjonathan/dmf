@@ -103,7 +103,12 @@ export function filingSelection(state: Workspace, paymentIds: string[], today: s
     const reserved = reservedFiling(state, id);
     if (!review || review.treatment !== "b-income" || (reserved && reserved.id !== existing?.id))
       throw new PaymentReportingError("Select reviewed B-income payments that are available for this file.", 409);
-    return { payment, review };
+    const person = state.musicians.find(entry => entry.id === payment.musicianId);
+    // A sole trader without VAT is reported on the business CVR, not a CPR.
+    const cvr = person?.payee === "Business" ? person.cvr : undefined;
+    if (person?.payee === "Business" && (person.businessType !== "Sole trader" || person.vatRegistered !== "No" || !cvr))
+      throw new PaymentReportingError(`${payment.name} is paid to a business. Only a sole trader without Danish VAT, with a CVR on file, can be reported in eIndkomst.`, 409);
+    return { payment, review, cvr };
   });
   const first = entries[0];
   if (!first) throw new PaymentReportingError("Select at least one reviewed payment.");
@@ -128,15 +133,17 @@ export async function makeReviewedFiling({
   attempt: string;
 }) {
   const { entries, payer } = selection;
-  if (entries.some(({ payment }) => !manualCprs.get(payment.id) && !savedCprs.get(payment.id)))
+  if (entries.some(({ payment, cvr }) => cvr && manualCprs.get(payment.id)))
+    throw new PaymentReportingError("A sole trader is filed on the business CVR. Leave the CPR field empty for that payment.");
+  if (entries.some(({ payment, cvr }) => !cvr && !manualCprs.get(payment.id) && !savedCprs.get(payment.id)))
     throw new PaymentReportingError("A selected payment has no stored CPR. Enter the verified CPR for that payment in the file form.");
   try {
     return await makeEindkomstFile({
       payer, reporter: eindkomstSeNumber(reporter || payer), mode, today, attempt,
-      entries: entries.map(({ payment, review }) => ({
+      entries: entries.map(({ payment, review, cvr }) => ({
         id: payment.id, musicianId: payment.musicianId, amount: payment.amount, paidOn: payment.paidOn,
         periodStart: review.periodStart, periodEnd: review.periodEnd, approved: true,
-        recipientCpr: manualCprs.get(payment.id) || savedCprs.get(payment.id) || "",
+        ...(cvr ? { recipientCvr: cvr } : { recipientCpr: manualCprs.get(payment.id) || savedCprs.get(payment.id) || "" }),
       })),
     });
   } catch (issue) {

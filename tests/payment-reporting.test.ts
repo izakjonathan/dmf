@@ -80,7 +80,25 @@ test("official file selection preserves the paid date, approved work period and 
   assert.notEqual(file.batch, test.batch);
   const [header, data] = file.csv.trimEnd().split("\r\n").map(row => row.split(";"));
   assert.deepEqual(header, eindkomstFields);
-  assert.deepEqual(data.slice(5), ["20260629", "20260630", "20260701", "B", "05", "0101901111", "1250,55"]);
+  assert.deepEqual(data.slice(5), ["20260629", "20260630", "20260701", "B", "05", "0101901111", "", "1250,55"]);
+});
+
+test("a sole trader without VAT is filed on the business CVR, and other businesses are refused", async () => {
+  const state = fixture();
+  const [payment] = state.payments;
+  const person = state.musicians.find(entry => entry.id === payment.musicianId)!;
+  Object.assign(person, { payee: "Business", businessType: "Sole trader", cvr: "87654321" });
+  saveTaxReview(state, payment.id, income, today, now);
+  assert.throws(() => filingSelection(state, [payment.id], today), /sole trader without Danish VAT/);
+  person.vatRegistered = "Yes";
+  assert.throws(() => filingSelection(state, [payment.id], today), /sole trader without Danish VAT/);
+  person.vatRegistered = "No";
+  const selection = filingSelection(state, [payment.id], today);
+  const settings = { selection, savedCprs: new Map<string, string>(), manualCprs: new Map<string, string>(), reporter: "", today, mode: "T" as const, attempt: "" };
+  await assert.rejects(makeReviewedFiling({ ...settings, manualCprs: new Map([[payment.id, "010190-1111"]]) }), /CVR/);
+  const file = await makeReviewedFiling(settings);
+  const [, data] = file.csv.trimEnd().split("\r\n").map(row => row.split(";"));
+  assert.deepEqual(data.slice(9), ["05", "", "87654321", "1250,55"]);
 });
 
 test("batch locks survive a pending, accepted or partial result and a full rejection releases them", () => {

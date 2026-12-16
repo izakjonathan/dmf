@@ -1,19 +1,23 @@
 import { isIsoDate } from "./civil-date.ts";
 
-/** eIndkomst online CSV, confirmed domestic personal honoraria only (type 05 / field 36).
- * Header and sparse row layout: Skattestyrelsen's official Lonskabelon (159106).
- * This deliberately does not implement corrections, foreign payees or CVR recipients.
+/** eIndkomst online CSV for AM-liable B-income (type 05 / field 36): Danish-resident individuals on
+ * their CPR (6000-4) and Danish sole traders without VAT on their CVR (6000-5). Exactly one of the two
+ * is filled per row. Header and sparse row layout: Skattestyrelsen's official Lonskabelon (159106).
+ * This deliberately does not implement corrections or foreign payees (field 38 with record 8001).
  */
 export const eindkomstFields = [
   "1000-5", "1000-12", "1000-14", "2001-4", "5000-4", "5000-6",
-  "5000-7", "5000-8", "5000-10", "5000-12", "6000-4", "B0036",
+  "5000-7", "5000-8", "5000-10", "5000-12", "6000-4", "6000-5", "B0036",
 ] as const;
 
 export type FilingMode = "T" | "P";
 export type EindkomstPayment = {
   id: string;
   musicianId: string;
-  recipientCpr: string;
+  /** Danish-resident individual. */
+  recipientCpr?: string;
+  /** Danish sole trader without VAT; used instead of a CPR. */
+  recipientCvr?: string;
   periodStart: string;
   periodEnd: string;
   paidOn: string;
@@ -31,6 +35,12 @@ function domesticCpr(value: string) {
   if (!/^\d{10}$/.test(clean) || Number(clean.slice(0, 2)) < 1 ||
       Number(clean.slice(0, 2)) > 31 || Number(clean.slice(2, 4)) < 1 || Number(clean.slice(2, 4)) > 12)
     throw Error("Enter a valid-format 10-digit Danish CPR number for every selected recipient.");
+  return clean;
+}
+function domesticCvr(value: string) {
+  const clean = digits(value);
+  if (!/^\d{8}$/.test(clean) || clean === "00000000")
+    throw Error("Enter the 8-digit CVR number for every selected sole trader.");
   return clean;
 }
 export function eindkomstSeNumber(value: string) {
@@ -63,7 +73,7 @@ export async function makeEindkomstFile({
     throw Error("Select between 1 and 9,998 payment records.");
   const ids = new Set<string>();
   const people = new Map<string, string>();
-  const cprs = new Map<string, string>();
+  const recipients = new Map<string, string>();
   const groups = new Map<string, {
     dates: [string, string, string, string];
     sums: Map<string, number>;
@@ -73,12 +83,15 @@ export async function makeEindkomstFile({
     if (!entry.approved) throw Error("Review all selected entries as unreported Danish B-income first.");
     if (!entry.id || !entry.musicianId || ids.has(entry.id)) throw Error("Payment records must be distinct.");
     ids.add(entry.id);
-    const cpr = domesticCpr(entry.recipientCpr);
-    if ((people.has(entry.musicianId) && people.get(entry.musicianId) !== cpr) ||
-        (cprs.has(cpr) && cprs.get(cpr) !== entry.musicianId))
-      throw Error("Two musician records share a CPR number, or one musician has different CPR numbers. Reconcile them before exporting.");
-    people.set(entry.musicianId, cpr);
-    cprs.set(cpr, entry.musicianId);
+    if (Boolean(entry.recipientCpr) === Boolean(entry.recipientCvr))
+      throw Error("Each payment needs either a Danish CPR number or, for a sole trader, a CVR number.");
+    // "P" + CPR or "V" + CVR: the key sorts and groups rows, and the prefix picks the column.
+    const recipient = entry.recipientCvr ? "V" + domesticCvr(entry.recipientCvr) : "P" + domesticCpr(entry.recipientCpr ?? "");
+    if ((people.has(entry.musicianId) && people.get(entry.musicianId) !== recipient) ||
+        (recipients.has(recipient) && recipients.get(recipient) !== entry.musicianId))
+      throw Error("Two musician records share a CPR or CVR number, or one musician has different numbers. Reconcile them before exporting.");
+    people.set(entry.musicianId, recipient);
+    recipients.set(recipient, entry.musicianId);
     if (![entry.periodStart, entry.periodEnd, entry.paidOn, today].every(filingDate) ||
         entry.periodEnd < entry.periodStart || entry.paidOn > today)
       throw Error("Verify the work start and end dates and ensure the recorded payment date is not in the future.");
@@ -90,9 +103,9 @@ export async function makeEindkomstFile({
     ];
     const key = dates.join("-");
     const group = groups.get(key) ?? { dates, sums: new Map<string, number>(), ids: [] };
-    const sum = (group.sums.get(cpr) || 0) + entry.amount;
+    const sum = (group.sums.get(recipient) || 0) + entry.amount;
     if (sum > 999999999999) throw Error("The eIndkomst amount limit was exceeded.");
-    group.sums.set(cpr, sum);
+    group.sums.set(recipient, sum);
     group.ids.push(entry.id);
     groups.set(key, group);
   }
@@ -107,12 +120,13 @@ export async function makeEindkomstFile({
     // Keep re-downloads stable while giving independent payments for these dates their own ID.
     const groupId = await fingerprint([payingEntity, mode, ...attemptKey, key, ...group.ids], "SG");
     let firstInGroup = true;
-    for (const [cpr, amount] of [...group.sums.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [recipient, amount] of [...group.sums.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const firstInFile = lines.length === 1;
       lines.push([
         ...(firstInFile ? [reportingEntity, batch, mode, payingEntity] : ["", "", "", ""]),
         ...(firstInGroup ? [groupId, ...group.dates, "05"] : ["", "", "", "", "", ""]),
-        cpr, amountDkk(amount),
+        recipient[0] === "P" ? recipient.slice(1) : "", recipient[0] === "V" ? recipient.slice(1) : "",
+        amountDkk(amount),
       ].join(";"));
       firstInGroup = false;
     }

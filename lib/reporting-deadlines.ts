@@ -4,9 +4,10 @@ import type { Musician, Payment, Workspace } from "./model.ts";
  * SKAT reporting rules applied to Stagebook payment records.
  *
  * - A fee paid to a person living in Denmark is B-income reported on their CPR in eIndkomst.
- * - A sole trader is reported on the business CVR; the accountant handles that filing.
- * - A company (ApS, A/S) invoices the venue; nothing is reported in eIndkomst.
- * - A person living abroad is reviewed separately by the accountant.
+ * - A sole trader without Danish VAT (moms) is B-income reported on the business CVR in eIndkomst.
+ * - A sole trader charging Danish VAT, or a company (ApS, A/S), invoices the venue; nothing is reported.
+ * - A person living abroad is reviewed separately by the accountant (AM-free B-income, field 38,
+ *   needs their foreign TIN and birth date and is not built into the eIndkomst file yet).
  *
  * eIndkomst is due on the 10th of the month after payment, the 17th for payments made in
  * December, moved forward to Monday when the day falls on a weekend.
@@ -17,12 +18,17 @@ export type SuggestedTreatment =
   | { treatment: "invoice"; reason: string }
   | { treatment: "manual"; reason: string };
 
-export function suggestedTreatment(person: Pick<Musician, "payee" | "businessType" | "residence"> | undefined): SuggestedTreatment {
+export function suggestedTreatment(person: Pick<Musician, "payee" | "businessType" | "residence" | "vatRegistered"> | undefined): SuggestedTreatment {
   if (!person) return { treatment: "manual", reason: "Musician record not found." };
-  if (person.payee === "Business")
-    return person.businessType === "Company"
-      ? { treatment: "invoice", reason: "Paid to a company. The company invoices; nothing is reported in eIndkomst." }
-      : { treatment: "manual", reason: "Paid to a sole trader. The accountant reports it on the business CVR." };
+  if (person.payee === "Business") {
+    if (person.businessType === "Company")
+      return { treatment: "invoice", reason: "Paid to a company. The company invoices; nothing is reported in eIndkomst." };
+    if (person.businessType === "Sole trader" && person.vatRegistered === "Yes")
+      return { treatment: "invoice", reason: "Paid to a sole trader that charges Danish VAT. It invoices; nothing is reported in eIndkomst." };
+    if (person.businessType === "Sole trader" && person.vatRegistered === "No")
+      return { treatment: "b-income", reason: "Paid to a sole trader without Danish VAT. B-income on the business CVR." };
+    return { treatment: "manual", reason: "Paid to a business. Ask whether it is a sole trader and charges Danish VAT, then review again." };
+  }
   if (person.residence === "Abroad")
     return { treatment: "manual", reason: "Lives outside Denmark. The accountant decides how it is reported." };
   return { treatment: "b-income", reason: "Paid to a person living in Denmark. B-income on their CPR." };
@@ -48,7 +54,7 @@ export type ReportingMonth = {
   deadline: string;
   /** Payments that still need a decision or a filed eIndkomst batch. */
   open: number;
-  /** Of those, payments reported on a CPR in eIndkomst. */
+  /** Of those, payments reported in eIndkomst (on a CPR, or on a sole trader's CVR). */
   bIncome: number;
   /** Of those, payments the accountant handles (sole traders, abroad, unknown). */
   accountant: number;
@@ -79,7 +85,7 @@ export function reportingMonths(state: Pick<Workspace, "payments" | "musicians" 
     entry.open++;
     if (suggestion === "b-income") {
       entry.bIncome++;
-      if (person && !(person.cprOnFile || person.cpr)) entry.missingCpr++;
+      if (person && person.payee !== "Business" && !(person.cprOnFile || person.cpr)) entry.missingCpr++;
     } else if (suggestion === "manual") entry.accountant++;
     else {
       entry.open--;

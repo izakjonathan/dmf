@@ -42,6 +42,13 @@ function recipientId(person?: Musician) {
   return person.cprOnFile || person.cpr ? "CPR registreret" : "CPR mangler";
 }
 
+/** Whether the recipient charges Danish VAT. Only businesses are asked; individuals never charge it. */
+function vatStatus(person?: Musician) {
+  if (person?.payee !== "Business") return "";
+  if (person.businessType === "Company") return "Selskab, se faktura";
+  return person.vatRegistered === "Yes" ? "Momsregistreret" : person.vatRegistered === "No" ? "Ikke momsregistreret" : "Moms ikke oplyst";
+}
+
 function skatStatus(state: LedgerState, payment: Payment, review: TaxReview | undefined, treatment: TaxReview["treatment"]) {
   if (payment.kind === "Refund") return "Afstemmes mod oprindelig indberetning";
   if (review?.treatment === "filed-elsewhere")
@@ -94,7 +101,7 @@ export function accountantLedgerRows(state: LedgerState, period: { year: string;
           amountDkk(voided ? 0 : signed),
           danishDate(payment.paidOn),
           "",
-          "",
+          vatStatus(person),
           payment.reference,
           voided ? "Annulleret" : skatStatus(state, payment, review, treatment),
           payment.bookingId ? "Stagebook booking" : "Stagebook betaling",

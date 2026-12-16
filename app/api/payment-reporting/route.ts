@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     if (manualCprs.size !== input.cprs.length || input.cprs.some(entry => !paymentIds.includes(entry.id)))
       throw new RequestError("An entered CPR does not match the selected payments.");
     const savedCprs = await db.reportingCprs(state, venue, selection.entries
-      .map(({ payment }) => payment).filter(payment => !manualCprs.has(payment.id)));
+      .filter(({ payment, cvr }) => !cvr && !manualCprs.has(payment.id)).map(({ payment }) => payment));
     const file = await makeReviewedFiling({ selection, savedCprs, manualCprs, reporter, mode, today: date, attempt });
     const checksum = createHash("sha256").update(file.csv).digest("hex");
 

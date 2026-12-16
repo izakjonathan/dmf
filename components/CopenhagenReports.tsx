@@ -30,8 +30,8 @@ function Amount({ label, name, value, required }: {
     name={name} defaultValue={toDkk(value)} required={required} /></label>;
 }
 
-function CaseForm({ year, venue, grant, totals, busy, onSave, onClose }: {
-  year: string; venue: string; grant?: Grant; totals?: View["genderTotals"]; busy: boolean;
+function CaseForm({ year, venue, grant, totals, belowTariff = [], busy, onSave, onClose }: {
+  year: string; venue: string; grant?: Grant; totals?: View["genderTotals"]; belowTariff?: string[]; busy: boolean;
   onSave: (payload: object) => void; onClose: () => void;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -84,6 +84,9 @@ function CaseForm({ year, venue, grant, totals, busy, onSave, onClose }: {
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Declarations in the municipal form</legend>
+        {belowTariff.length > 0 && <p className="fine copenhagen-tariff">
+          Paid below DMF&apos;s minimum tariff in a reviewed concert: {belowTariff.join("; ")}
+        </p>}
         <div className="eindkomst-company">
           {([["selfPaid", "Venue paid the honoraria"], ["tariff", "All musicians received at least the minimum tariff"],
             ["chargedAdmission", "Admission was charged at every concert"]] as const).map(([field, label]) => (
@@ -130,6 +133,9 @@ function ConcertForm({ concert, grant, busy, onSave, onClose }: {
       <legend>Review {concert.act}</legend>
       <p>{concert.stale && "The source record changed. Reconcile the current amounts before saving again. "}{concert.musicians} performed · {concert.paidMusicians} with a linked payment{concert.paidHonorariaMinor !== null
         && " · " + money(concert.paidHonorariaMinor) + " linked honoraria"}</p>
+      {concert.belowTariff.length > 0 && <p className="fine copenhagen-tariff">
+        Check this before answering the tariff declaration. Paid below DMF&apos;s minimum tariff: {concert.belowTariff.join(", ")}
+      </p>}
       <div className="eindkomst-company">
         <label>Concert venue<input name="concertVenue" maxLength={240} placeholder={grant.venueName} defaultValue={previous?.concertVenue} /></label>
         <label>Clips used<input type="number" inputMode="decimal" name="usedClips" step="0.01" min="0"
@@ -280,7 +286,9 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
         </div>}
         {(!grant || editing === "case" || editing === "new") && <CaseForm key={year + editing + grant?.id}
           year={year} venue={view.venueName} grant={editing === "case" ? grant ?? undefined : undefined}
-          totals={editing === "case" ? view.genderTotals : null} busy={busy}
+          totals={editing === "case" ? view.genderTotals : null}
+          belowTariff={editing === "case" ? reviewed.filter(row => row.belowTariff.length).map(row => `${row.act} (${row.belowTariff.join(", ")})`) : []}
+          busy={busy}
           onSave={payload => void save(payload)} onClose={() => setEditing(undefined)} />}
         {editing === "new" && grant && <button type="button" className="action-quiet" disabled={busy} onClick={() => setEditing(undefined)}>Cancel new case</button>}
         {grant && <>
