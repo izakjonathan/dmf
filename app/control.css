@@ -1645,3 +1645,27 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
     & .control-booking-card .control-booking-section .control-booking-section { padding: 0; border: 0; background: transparent; }
   }
 }
+
+/* New booking: four short sections in the order a booker thinks */
+.shell.workspace-shell.control-desk {
+  & .booking-create-section { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  & .booking-create-section + .booking-create-section { padding-top: 18px; box-shadow: 0 -1px 0 var(--cd-line); }
+  & .booking-create-section legend { float: left; width: 100%; padding: 0 0 4px; font: 650 var(--text-base)/1.25 var(--sans); color: var(--cd-ink); }
+  & .booking-create-section .fine { margin: -4px 0 0; color: var(--cd-muted); font-size: var(--text-xs); }
+  & .booking-create-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  & .booking-create .optional { font-weight: 400; color: var(--cd-muted); }
+  & .booking-create-submit { display: grid; gap: 6px; padding-top: 6px; }
+  & .booking-create-submit .fine { margin: 0; color: var(--cd-muted); font-size: var(--text-xs); }
+}
+@media (min-width: 821px) {
+  .shell.workspace-shell.control-desk .booking-create-submit { justify-items: start; }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk .booking-create-submit {
+    position: sticky; inset-block-end: 0; z-index: var(--z-sticky);
+    margin: 0 -16px; padding: 12px 16px; background: var(--cd-card); border-top: 1px solid var(--cd-line); text-align: center;
+  }
+  .shell.workspace-shell.control-desk .booking-create-submit button { width: 100%; min-height: 48px; }
+}
+
+.shell.workspace-shell.control-desk .payment-summary .fine { margin: 4px 0 0; font-size: var(--text-xs); color: var(--cd-muted); }

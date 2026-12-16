@@ -969,8 +969,8 @@ export default function Dashboard({ control }: {
             <section className="payments-page" aria-label="Payments">
               {!focusBooking && (
                 <div className="screen-switch payment-screen-switch" role="group" aria-label="Payment sections">
-                  <button type="button" aria-pressed={paymentView === "queue"} onClick={() => setPaymentView("queue")}>Queue</button>
-                  <button type="button" aria-pressed={paymentView === "history"} onClick={() => setPaymentView("history")}>History</button>
+                  <button type="button" aria-pressed={paymentView === "queue"} onClick={() => setPaymentView("queue")}>To pay</button>
+                  <button type="button" aria-pressed={paymentView === "history"} onClick={() => setPaymentView("history")}>Payment history</button>
                 </div>
               )}
               {focusBooking || paymentView === "queue" ? (

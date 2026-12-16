@@ -68,7 +68,7 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
       {visible.length > 1 && <div className="run-days" role="group" aria-label="Show dates">
         {visible.map(day => <button key={day.date} type="button" aria-pressed={selected?.date === day.date}
           aria-controls="desktop-running-order" onClick={() => setDay(day.date)}>
-          <strong>{day.date ? (day.date === today ? "Today" : stripDay.format(dateValue(day.date))) : "Date pending"}</strong>
+          <strong>{day.date ? (day.date === today ? "Tonight" : stripDay.format(dateValue(day.date))) : "Date pending"}</strong>
           <span>{plural(day.activeCount, "act")}</span>
         </button>)}
       </div>}

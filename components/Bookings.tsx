@@ -403,9 +403,8 @@ export default function Bookings({
       (o) => o.member.status !== "Paid" && !excludedFromPayment(o.member),
     )
     .reduce((sum, o) => sum + o.member.amount, missingCost);
-  const readyCost = obligations
-    .filter(({ member }) => member.status === "Ready to pay")
-    .reduce((sum, { member }) => sum + member.amount, 0);
+  const readyFees = obligations.filter(({ member }) => member.status === "Ready to pay");
+  const readyCost = readyFees.reduce((sum, { member }) => sum + member.amount, 0);
   const showUnregistered =
     ["Pending", "Needs attention", "Overdue"].includes(filter) &&
     unregistered.length > 0;
@@ -1437,9 +1436,14 @@ export default function Bookings({
                 >
                   <p className="show-create-heading">New booking{desktop && <button type="button" className="action-quiet"
                     onClick={() => setNewBookingOpen(false)}>Close</button>}</p>
-                  <div className="grid">
+                  <fieldset className="booking-create-section">
+                    <legend>The show</legend>
                     <label>
-                      Performance date
+                      Artist or band
+                      <input name="act" required maxLength={300} />
+                    </label>
+                    <label>
+                      Date
                       <input
                         name="date"
                         type="date"
@@ -1452,81 +1456,97 @@ export default function Bookings({
                         }
                       />
                     </label>
+                    <div className="booking-create-pair">
+                      <label>
+                        Start
+                        <input name="start" type="time" required />
+                      </label>
+                      <label>
+                        End
+                        <input name="end" type="time" required />
+                      </label>
+                    </div>
+                    <p className="fine">The band sees these times. An end before the start means after midnight.</p>
+                  </fieldset>
+                  <fieldset className="booking-create-section">
+                    <legend>Band contact</legend>
                     <label>
-                      Artist or band
-                      <input name="act" required maxLength={300} />
+                      Name
+                      <input name="contactName" required maxLength={300} autoComplete="off" />
                     </label>
                     <label>
-                      Start time
-                      <input name="start" type="time" required />
-                    </label>
-                    <label>
-                      End time
-                      <input name="end" type="time" required />
-                    </label>
-                    <label>
-                      Contact name
-                      <input name="contactName" required maxLength={300} />
-                    </label>
-                    <label>
-                      Contact email
+                      Email
                       <input
                         name="contactEmail"
                         type="email"
                         required
                         maxLength={254}
+                        autoComplete="off"
                       />
                     </label>
                     <label>
-                      Contact phone (optional)
-                      <input name="contactPhone" type="tel" maxLength={50} />
+                      <span>Phone <span className="optional">optional</span></span>
+                      <input name="contactPhone" type="tel" maxLength={50} autoComplete="off" />
+                    </label>
+                  </fieldset>
+                  <fieldset className="booking-create-section">
+                    <legend>Fee</legend>
+                    <div className="booking-create-pair">
+                      <label>
+                        Per musician (DKK)
+                        <input
+                          name="fee"
+                          onChange={(event) =>
+                            setFeeDraft({
+                              ...feeDraft,
+                              fee: Math.round(
+                                event.currentTarget.valueAsNumber * 100,
+                              ),
+                            })
+                          }
+                          type="number"
+                          inputMode="decimal"
+                          min="0.01"
+                          max={1000000}
+                          step="0.01"
+                          required
+                        />
+                      </label>
+                      <label>
+                        Ticket price (DKK)
+                        <input
+                          name="ticketPrice"
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          max={1000000}
+                          step="0.01"
+                          required
+                        />
+                      </label>
+                    </div>
+                    {feeWarning && (
+                      <p role="status" className="fine">
+                        {feeWarning}
+                      </p>
+                    )}
+                  </fieldset>
+                  <fieldset className="booking-create-section">
+                    <legend>For the band</legend>
+                    <label>
+                      <span>Notes <span className="optional">optional, shown on their night sheet</span></span>
+                      <textarea name="venueNotes" rows={3} maxLength={1000}
+                        placeholder="Parking, load-in, backline, house rules" />
                     </label>
                     <label>
-                      Responsible booker
+                      Booked by
                       <input name="booker" required maxLength={300} />
                     </label>
-                    <label>
-                      Fee per musician (DKK)
-                      <input
-                        name="fee"
-                        onChange={(event) =>
-                          setFeeDraft({
-                            ...feeDraft,
-                            fee: Math.round(
-                              event.currentTarget.valueAsNumber * 100,
-                            ),
-                          })
-                        }
-                        type="number"
-                        min="0.01"
-                        max={1000000}
-                        step="0.01"
-                        required
-                      />
-                    </label>
-                    <label>
-                      Ticket price (DKK)
-                      <input
-                        name="ticketPrice"
-                        type="number"
-                        min="0"
-                        max={1000000}
-                        step="0.01"
-                        required
-                      />
-                    </label>
+                  </fieldset>
+                  <div className="booking-create-submit">
+                    <button className="action-primary" disabled={busy}>{busy ? "Saving…" : "Save and email the band"}</button>
+                    <p className="fine">The band contact gets a link to confirm the lineup.</p>
                   </div>
-                  <label>
-                    Notes for the band (optional)
-                    <textarea name="venueNotes" rows={2} maxLength={1000}
-                      placeholder="Parking, load-in, backline, house rules" />
-                  </label>
-                  {feeWarning && (
-                    <p role="status" className="fine">
-                      {feeWarning}
-                    </p>
-                  )}
-                  <button disabled={busy}>{busy ? "Saving…" : "Save booking"}</button>
                 </form>
               </div>
             </div>
@@ -1650,7 +1670,8 @@ export default function Bookings({
                   {money(readyCost)} <WorkspaceIcon name="arrow" />
               </strong>
             </button>
-            <p>{money(pendingCost)} in known pending fees</p>
+            <p>{readyFees.length ? `${readyFees.length} ${readyFees.length === 1 ? "fee" : "fees"} ready · ` : ""}{money(pendingCost)} more in fees not ready yet</p>
+            <p className="fine">Pay from your bank as usual, then record the payment here with the date it was paid.</p>
           </div>
           <div className="filter-pills payment-filter-strip" role="group" aria-label="Payment status">
             {([
