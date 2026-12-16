@@ -9,7 +9,7 @@ import type { View } from "./BookingParts";
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
 const statusNames: Record<CalmStatus, string> = {
-  you: "Needs action", problem: "Problem", wait: "Waiting", pencil: "Not confirmed", done: "Closed",
+  you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done",
 };
 
 export function calmStatus(bookings: readonly View[]) {
@@ -69,14 +69,14 @@ export function CalmBookingList({ bookings, onOpen, onNew }: {
   return (
     <section className="calm-home" aria-labelledby="calm-headline">
       <header className="calm-hero">
-        <h1 id="calm-headline">All bookings</h1>
-        <p>{need === 0 ? "Nothing needs attention" : `${need} ${need === 1 ? "booking needs" : "bookings need"} attention`}</p>
+        <p>{longDay.format(noon(day))}</p>
+        <h1 id="calm-headline">{need === 0 ? "Nothing needs you" : need === 1 ? "1 booking needs you" : `${need} bookings need you`}</h1>
       </header>
       <div className="calm-chips" role="group" aria-label="Show bookings by status">
         {chips.filter((chip) => chip === "all" || counts[chip] > 0 || chip === filter).map((chip) => (
           <button key={chip} type="button" className="calm-chip" aria-pressed={filter === chip} onClick={() => setFilter(chip)}>
             {chip !== "all" && <StatusMark kind={chip} />}
-            {chip === "all" ? "Active" : statusNames[chip]}
+            {chip === "all" ? "All" : statusNames[chip]}
             <b>{chip === "all" ? visible.length - counts.done : counts[chip]}</b>
           </button>
         ))}
@@ -241,11 +241,11 @@ export function CalmNewBooking({ busy, error, onSave }: {
       </div>
       <div className="calm-flow-stage" ref={box}>
         {review ? <div className="calm-question" key="review">
-          <h2>Review booking</h2>
+          <h2>All set. Send it?</h2>
           <dl className="calm-summary">
             {summary.map(([label, value, index]) => <div key={label}>
               <dt>{label}</dt><dd>{value || "—"}</dd>
-              <dd><button type="button" className="calm-link" aria-label={`Edit ${label.toLowerCase()}`} onClick={() => setStep(index)}>Edit</button></dd>
+              <dd><button type="button" className="calm-link" onClick={() => setStep(index)}>Edit</button></dd>
             </div>)}
           </dl>
           {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
@@ -255,7 +255,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
           </div>
           <p className="calm-hint">Not confirmed: it shows on the calendar, and nothing is sent until you confirm it.</p>
         </div> : <div className="calm-question" key={current.id}>
-          <h2>{current.question}</h2>
+          <h2><span aria-hidden="true">{step + 1} →</span>{current.question}</h2>
           {current.help && <p className="calm-help">{current.help}</p>}
           <div className="calm-fields" data-count={current.fields.length}>
             {current.fields.map((field) => {
@@ -273,10 +273,10 @@ export function CalmNewBooking({ busy, error, onSave }: {
           </div>
           {current.id === "fee" && feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
           <div className="calm-actions">
-            <button type="button" className="calm-primary" onClick={next}>{optionalEmpty ? "Skip" : "Continue"}
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            <button type="button" className="calm-primary" onClick={next}>{optionalEmpty ? "Skip" : "OK"}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
             </button>
-            <span className="calm-hint calm-enter">Press <kbd>Enter</kbd></span>
+            <span className="calm-hint calm-enter">press <kbd>Enter ↵</kbd></span>
           </div>
         </div>}
         <p className="calm-error" role="alert">{problem || error}</p>
@@ -312,6 +312,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const queue = [...todo.filter((booking) => !later.includes(booking.id)), ...later.flatMap((id) => todo.filter((booking) => booking.id === id))];
   const current = queue[0];
   const behind = queue.slice(1, 3);
+  const coming = visible.filter((booking) => booking.id !== current?.id && status.get(booking.id)!.kind !== "done" &&
+    (!isDay(booking.date) || booking.date >= day)).sort(byDate);
   const when = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
@@ -328,9 +330,6 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const [layout, setLayout] = useState<"stack" | "grid">(() => {
     try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
   });
-  const grid = layout === "grid" && queue.length > 1;
-  const coming = visible.filter((booking) => (grid ? !todo.includes(booking) : booking.id !== current?.id) &&
-    status.get(booking.id)!.kind !== "done" && (!isDay(booking.date) || booking.date >= day)).sort(byDate);
   const switchLayout = () => {
     const next = layout === "stack" ? "grid" : "stack";
     try { localStorage.setItem("stagebook-focus-view", next); } catch { /* storage unavailable */ }
@@ -340,6 +339,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     const { kind } = status.get(booking.id)!;
     const action = renderAction(booking);
     return <article className="focus-card" key={booking.id} aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
+      tabIndex={0} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(booking.id); } }}
       onClick={(event) => {
         // The whole card opens the booking; its own buttons and links keep their job.
         if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
@@ -347,11 +347,9 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
       }}>
       <div className="focus-card-top">
         <span>{when(booking)}</span>
-        <span className="focus-chip" data-kind={kind}><StatusMark kind={kind} />{kind === "problem" ? "Problem" : "Needs action"}</span>
+        <span className="focus-chip" data-kind={kind}><StatusMark kind={kind} />{kind === "problem" ? "Problem" : "Needs you"}</span>
       </div>
-      <h2 id={"focus-act-" + booking.id}>
-        <button type="button" className="focus-open" onClick={() => onOpen(booking.id)}>{booking.act}</button>
-      </h2>
+      <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
       <p className="focus-task">{describe(booking)}</p>
       {(action || (stacked && queue.length > 1)) && <div className="focus-card-actions">
         {action}
@@ -379,39 +377,34 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   };
 
   return (
-    <section className="focus-home" aria-labelledby="focus-title" data-view={grid ? "grid" : "stack"}>
-      <div className="focus-work">
-        <div className="focus-top">
-          <div>
-            <h1 id="focus-title">Bookings</h1>
-            <p aria-live="polite">{queue.length === 0 ? "Nothing needs attention" : queue.length === 1 ? "1 booking needs attention"
-              : grid ? `${queue.length} bookings need attention` : `1 of ${queue.length} bookings to review`}</p>
-          </div>
-          <span className="focus-top-actions">
-            {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-label="Show to-dos as a grid" aria-pressed={grid} onClick={switchLayout}>
-              {layout === "grid"
-                ? <>{stackIcon}Stack view</>
-                : <>{gridIcon}Grid view</>}
-            </button>}
-            <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
-          </span>
-        </div>
-        {grid ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
-          : <div className="focus-stage">
-            {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}
-              data-depth={index + 1} aria-hidden="true" />)}
-            {current ? card(current, true) : <article className="focus-card focus-done" aria-labelledby="focus-act">
-              <h2 id="focus-act">Nothing needs you.</h2>
-              <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
-              <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
-            </article>}
-          </div>}
+    <section className="focus-home" aria-labelledby="focus-count">
+      <div className="focus-top">
+        <p id="focus-count">{queue.length === 0 ? "Nothing to do" : queue.length === 1 ? "1 thing to do"
+          : layout === "grid" ? `${queue.length} things to do` : `1 of ${queue.length} things to do`}</p>
+        <span className="focus-top-actions">
+          {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
+            {layout === "grid"
+              ? <>{stackIcon}Stack</>
+              : <>{gridIcon}Show all</>}
+          </button>}
+          <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
+        </span>
       </div>
+      {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
+        : <div className="focus-stage">
+          {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}
+            data-depth={index + 1} aria-hidden="true" />)}
+          {current ? card(current, true) : <article className="focus-card focus-done" aria-labelledby="focus-act">
+            <h2 id="focus-act">Nothing needs you.</h2>
+            <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
+            <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
+          </article>}
+        </div>}
       {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming" data-layout={comingLayout}>
         <div className="focus-top">
           <h2 id="focus-coming">Coming up <span>{coming.length}</span></h2>
-          {coming.length > 1 && <button type="button" className="focus-all focus-switch" aria-label="Show upcoming bookings as a grid" aria-pressed={comingLayout === "grid"} onClick={switchComing}>
-            {comingLayout === "grid" ? <>{stackIcon}Stack view</> : <>{gridIcon}Grid view</>}
+          {coming.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={comingLayout === "grid"} onClick={switchComing}>
+            {comingLayout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
           </button>}
         </div>
         {comingLayout === "grid" || coming.length === 1 ? <ul className="focus-coming-grid">{coming.map((booking) => <li key={booking.id}>{tile(booking)}</li>)}</ul>

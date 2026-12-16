@@ -19,12 +19,11 @@ const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 type Snapshot = WorkspaceView & { checkedAt: number };
 
 /** Today in the new layout: tonight, three numbers, and the week ahead. */
-export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onPaymentHistory, onNew }: {
+export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
   snapshot: Snapshot;
   onOpen: (id: string) => void;
   onBookings: () => void;
   onPayments: () => void;
-  onPaymentHistory: () => void;
   onNew: () => void;
 }) {
   const day = today();
@@ -45,47 +44,41 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onPaymentH
 
   return (
     <section className="calm-page calm-today" aria-labelledby="calm-today-title">
-      <header className="calm-page-head">
-        <h1 id="calm-today-title">Today</h1>
-        <time dateTime={day}>{longDay.format(noon(day))}</time>
-      </header>
-      <div className="calm-today-board">
-        <article className="calm-hero-card calm-tonight" aria-labelledby="calm-tonight-title">
-          <div className="calm-tonight-head">
-            <h2 id="calm-tonight-title">Tonight</h2>
-            {tonight.length > 0 && <span>{tonight.length} {tonight.length === 1 ? "act" : "acts"}</span>}
-          </div>
-          {tonight.length ? <>
-            <ul className="calm-running">
-              {tonight.map((booking) => {
-                const times = showTimes(booking);
-                const { kind, text } = status.get(booking.id)!;
-                return <li key={booking.id}>
-                  <button type="button" onClick={() => onOpen(booking.id)}>
-                    <span className="calm-show-time">{times?.start ?? "TBC"}</span><b>{booking.act}</b>
-                    <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                  </button>
-                </li>;
-              })}
-            </ul>
-          </> : <>
-            <p className="calm-night-empty">No show tonight</p>
-            <p className="calm-hero-text">{next ? <>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</> : "No upcoming bookings yet."}</p>
-            {!next && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
-          </>}
-        </article>
+      <p className="calm-kicker">{longDay.format(noon(day))}</p>
+      <article className="calm-hero-card" aria-labelledby="calm-today-title">
+        {tonight.length ? <>
+          <p className="calm-hero-label">Tonight</p>
+          <h1 id="calm-today-title">{tonight.map((booking) => booking.act).join(" & ")}</h1>
+          <ul className="calm-running">
+            {tonight.map((booking) => {
+              const times = showTimes(booking);
+              const { kind, text } = status.get(booking.id)!;
+              return <li key={booking.id}>
+                <button type="button" onClick={() => onOpen(booking.id)}>
+                  <b>{times?.start ?? "—"}</b><span>{booking.act}</span>
+                  <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+                </button>
+              </li>;
+            })}
+          </ul>
+        </> : <>
+          <p className="calm-hero-label">Tonight</p>
+          <h1 id="calm-today-title" data-quiet="">No show tonight.</h1>
+          <p className="calm-hero-text">{next ? <>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</> : "No upcoming bookings yet."}</p>
+          {!next && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
+        </>}
+      </article>
 
-        <div className="calm-stats">
-          <button type="button" className="calm-stat" onClick={onBookings}>
-            <span>Needs attention</span><b>{todo}</b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
-          </button>
-          <button type="button" className="calm-stat" onClick={onPayments}>
-            <span>Ready to pay</span><b>{kr(readyAmount)}<i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
-          </button>
-          <button type="button" className="calm-stat" onClick={onPaymentHistory}>
-            <span>Paid in {monthOnly.format(noon(day))}</span><b>{kr(paid)}<i> kr.</i></b><small>Payment history →</small>
-          </button>
-        </div>
+      <div className="calm-stats">
+        <button type="button" className="calm-stat" onClick={onBookings}>
+          <span>Things to do</span><b>{todo}</b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
+        </button>
+        <button type="button" className="calm-stat" onClick={onPayments}>
+          <span>Ready to pay</span><b>{kr(readyAmount)}<i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
+        </button>
+        <button type="button" className="calm-stat" onClick={onPayments}>
+          <span>Paid in {monthOnly.format(noon(day))}</span><b>{kr(paid)}<i> kr.</i></b><small>By payment date →</small>
+        </button>
       </div>
 
       <section className="calm-section" aria-labelledby="calm-week">
@@ -135,12 +128,10 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   const agenda = [...byDay.entries()].filter(([date]) => date.startsWith(monthKey)).sort(([a], [b]) => a.localeCompare(b));
   const pending = visible.filter((booking) => !isDay(booking.date) && !booking.cancelled);
   const block = (booking: View) => {
-    const { kind, text } = status.get(booking.id)!;
+    const { kind } = status.get(booking.id)!;
     return <button key={booking.id} type="button" className="calm-block" data-kind={kind} data-cancelled={booking.cancelled || undefined}
-      title={`${booking.act} · ${text}`} onClick={() => onOpen(booking.id)}>
-      <StatusMark kind={kind} />
+      onClick={() => onOpen(booking.id)}>
       <small>{showTimes(booking)?.start ?? ""}</small><b>{booking.act}</b>
-      <span className="sr-only"> · {text}</span>
     </button>;
   };
 
@@ -155,18 +146,18 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           <button type="button" className="focus-all" onClick={onRunningOrder}>Running order</button>
         </div>
       </header>
-      <div className="calm-legend" role="group" aria-label="Calendar status legend">
+      <div className="calm-legend" aria-label="Colours">
         {(["you", "problem", "wait", "pencil", "done"] as const).map((kind) => <span key={kind}><StatusMark kind={kind} />
-          {{ you: "Needs action", problem: "Problem", wait: "Waiting", pencil: "Not confirmed", done: "Closed" }[kind]}</span>)}
+          {{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span>)}
       </div>
-      <div className="calm-grid" role="table" aria-labelledby="calm-month-title">
+      <div className="calm-grid" role="grid" aria-labelledby="calm-month-title">
         <div className="calm-grid-row calm-grid-weekdays" role="row">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
         </div>
         {Array.from({ length: cells.length / 7 }, (_, row) => <div key={row} className="calm-grid-row" role="row">
-          {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="cell" className="calm-cell"
+          {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="gridcell" className="calm-cell"
             data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
-            <time className="calm-cell-n" dateTime={cell.iso} aria-label={longDay.format(noon(cell.iso))} aria-current={cell.iso === day ? "date" : undefined}>{cell.n}</time>
+            <span className="calm-cell-n">{cell.n}</span>
             {(byDay.get(cell.iso) ?? []).map(block)}
           </div>)}
         </div>)}
@@ -221,13 +212,13 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
     <section className="calm-page calm-payments" aria-labelledby="calm-pay-title">
       <article className="calm-hero-card calm-pay-hero">
         <div>
-          <h1 id="calm-pay-title">Ready to pay</h1>
-          <p className="calm-pay-total">{kr(amountOf(all))}<i> kr.</i></p>
+          <p className="calm-hero-label">Ready to pay</p>
+          <h1 id="calm-pay-title">{kr(amountOf(all))}<i> kr.</i></h1>
           <p className="calm-hero-text">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
         </div>
         {all.length > 0 && <div className="calm-pay-actions">
           <button type="button" className="focus-all" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
-            {chosen.length === all.length ? "Clear selection" : "Select all"}</button>
+            {chosen.length === all.length ? "Clear" : "Pick all"}</button>
           <button type="button" className="calm-primary" disabled={!chosen.length || busy} onClick={() => setRecording(true)}>
             {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
         </div>}
