@@ -89,7 +89,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
     </header>
     <div className="inbox-grid">
       <div className="inbox-main">
-        {tonight.length > 0 && <TonightCard acts={tonight} open={() => navigate("Calendar")} />}
+        {tonight.length > 0 && <TonightCard id="desk-tonight-main" placement="main" acts={tonight} open={() => navigate("Calendar")} />}
         <section className="desk-portal-card inbox" aria-labelledby="desk-attention">
           <header>
             <div><h2 id="desk-attention">To do</h2>
@@ -117,6 +117,7 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
         </section>
       </div>
       <div className="inbox-rail">
+        {tonight.length > 0 && <TonightCard id="desk-tonight-rail" placement="rail" acts={tonight} open={() => navigate("Calendar")} />}
         <div className="desk-metrics">
           <article><span>Needs a venue action</span><strong>{queue.length}</strong><small>{oldestDays > 0 ? `Oldest overdue ${oldestDays} ${oldestDays === 1 ? "day" : "days"}` : `${waiting} waiting on a reply or show date`}</small></article>
           <button type="button" onClick={() => navigate("Calendar")}><span>Shows today</span><strong>{showsToday.length}</strong><small>Open Calendar →</small></button>
@@ -160,18 +161,19 @@ export default function DesktopOverview({ snapshot, navigate, accept }: {
 type Booking = WorkspaceView["bookings"][number];
 
 /** Tonight's running order, with one segment per act that fills when staff confirm who played. */
-function TonightCard({ acts, open }: { acts: Booking[]; open: () => void }) {
+function TonightCard({ id, placement, acts, open }: { id: string; placement: "main" | "rail"; acts: Booking[]; open: () => void }) {
   const live = acts.filter(act => !act.cancelled);
   const confirmed = live.filter(act => act.confirmedAt).length;
   const starts = live.map(act => showTimes(act)?.start).filter(Boolean).sort();
   const ends = live.map(act => showTimes(act)?.end).filter(Boolean).sort();
-  return <section className="desk-portal-card tonight-card" aria-labelledby="desk-tonight">
+  return <section className="desk-portal-card tonight-card" data-placement={placement} aria-labelledby={id}>
     <header>
-      <h2 id="desk-tonight">Tonight</h2>
+      <h2 id={id}>Tonight</h2>
       {starts.length > 0 && <p>{starts[0]}{ends.length ? " to " + ends.at(-1) : ""}</p>}
     </header>
     <ol className="tonight-card-acts">{acts.map(act => <li key={act.id} data-state={act.cancelled ? "cancelled" : act.confirmedAt ? "done" : undefined}>
       <time>{showTimes(act)?.start || "TBC"}</time><strong>{act.act}</strong>
+      <small>{act.cancelled ? "Cancelled" : act.confirmedAt ? "Confirmed" : ""}</small>
     </li>)}</ol>
     <div className="tonight-card-progress" aria-hidden="true">{live.map(act => <span key={act.id} data-done={act.confirmedAt ? "" : undefined} />)}</div>
     <p className="tonight-card-count">{confirmed} of {live.length} {live.length === 1 ? "act" : "acts"} confirmed</p>

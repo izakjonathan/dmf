@@ -1669,8 +1669,13 @@ export default function Bookings({
               <strong>
                   {money(readyCost)} <WorkspaceIcon name="arrow" />
               </strong>
+              <small>{readyFees.length} {readyFees.length === 1 ? "fee" : "fees"}</small>
             </button>
-            <p>{readyFees.length ? `${readyFees.length} ${readyFees.length === 1 ? "fee" : "fees"} ready · ` : ""}{money(pendingCost)} more in fees not ready yet</p>
+            <div className="payment-summary-stat">
+              <span>Not ready yet</span>
+              <strong>{money(pendingCost)}</strong>
+              <small>Waiting for shows or signatures</small>
+            </div>
             <p className="fine">Pay from your bank as usual, then record the payment here with the date it was paid.</p>
           </div>
           <div className="filter-pills payment-filter-strip" role="group" aria-label="Payment status">
