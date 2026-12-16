@@ -68,9 +68,11 @@ export function CalmBookingList({ bookings, onOpen, onNew }: {
 
   return (
     <section className="calm-home" aria-labelledby="calm-headline">
-      <header className="calm-hero">
-        <p>{longDay.format(noon(day))}</p>
-        <h1 id="calm-headline">{need === 0 ? "Nothing needs you" : need === 1 ? "1 booking needs you" : `${need} bookings need you`}</h1>
+      <header className="calm-head">
+        <div>
+          <h1 id="calm-headline">All bookings</h1>
+          <p>{need === 0 ? "Nothing needs you" : need === 1 ? "1 booking needs you" : `${need} bookings need you`} · {longDay.format(noon(day))}</p>
+        </div>
       </header>
       <div className="calm-chips" role="group" aria-label="Show bookings by status">
         {chips.filter((chip) => chip === "all" || counts[chip] > 0 || chip === filter).map((chip) => (
@@ -377,11 +379,14 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   };
 
   return (
-    <section className="focus-home" aria-labelledby="focus-count">
-      <div className="focus-top">
-        <p id="focus-count">{queue.length === 0 ? "Nothing to do" : queue.length === 1 ? "1 thing to do"
-          : layout === "grid" ? `${queue.length} things to do` : `1 of ${queue.length} things to do`}</p>
-        <span className="focus-top-actions">
+    <section className="focus-home" aria-labelledby="focus-title">
+      <header className="calm-head">
+        <div>
+          <h1 id="focus-title">Things to do</h1>
+          <p>{queue.length === 0 ? "Nothing needs you" : queue.length === 1 ? "1 booking needs you"
+            : layout === "grid" ? `${queue.length} bookings need you` : `1 of ${queue.length} bookings that need you`}</p>
+        </div>
+        <span className="calm-head-actions">
           {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
             {layout === "grid"
               ? <>{stackIcon}Stack</>
@@ -389,7 +394,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
           </button>}
           <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
         </span>
-      </div>
+      </header>
       {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
         : <div className="focus-stage">
           {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}

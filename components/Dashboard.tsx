@@ -817,7 +817,7 @@ export default function Dashboard({ control }: {
               <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
-        {calm && ["Bookings", "Overview", "Calendar", "Payments"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
+        {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
