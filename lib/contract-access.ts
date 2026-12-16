@@ -31,5 +31,5 @@ export function assertCurrentAgreement(state: Workspace, invite: Invite) {
   )
     throw new RequestError("This agreement was replaced or cancelled. Contact the venue for the current version.", 409);
   if (!bookingSigningEligible(booking, invite.memberId))
-    throw new RequestError("This contract is not available until the venue confirms that you performed.", 409);
+    throw new RequestError("This contract is not open for signing. Contact the venue if you expected to sign it.", 409);
 }

@@ -203,7 +203,7 @@ export default function Registration({ token }: { token: string }) {
             <p className="lead">
               {details.signingOnly && details.offer
                 ? details.offer.organizerSignedAt
-                  ? `${details.venue.name} has signed and confirmed you played. Check the terms, then sign with your name.`
+                  ? `${details.venue.name} has signed. Check the terms, then sign with your name.`
                   : "Check the terms, then sign with your name. The venue signs after the show."
                 : <>{details.offer?.bookingAct || details.venue.name}
                   {details.offer?.performanceDate && " · " + details.offer.performanceDate}</>}
@@ -300,12 +300,12 @@ export default function Registration({ token }: { token: string }) {
               <section className="signing-card" aria-labelledby="terms-heading">
                 <h2 id="terms-heading">The terms</h2>
                 <dl className="signing-summary">
-                  <div><dt>Performed</dt><dd>{longDate(details.offer.performanceDate)}</dd></div>
+                  <div><dt>Date</dt><dd>{longDate(details.offer.performanceDate)}</dd></div>
                   {details.offer.start && <div><dt>Time</dt><dd>{details.offer.start}{details.offer.end && ` to ${details.offer.end}`}</dd></div>}
                   {details.offer.bookingAct && <div><dt>Band</dt><dd>{details.offer.bookingAct}</dd></div>}
                   <div><dt>Your fee</dt><dd className="signing-fee">{money(details.offer.fee)}</dd></div>
                   <div className="signing-wide"><dt>Organiser</dt><dd>{details.offer.organizer.legalName}, CVR {details.offer.organizer.cvr}</dd></div>
-                  {details.offer.payOn && <div className="signing-wide"><dt>Paid on</dt><dd>{longDate(details.offer.payOn)}</dd></div>}
+                  {details.offer.payOn && <div className="signing-wide"><dt>Payment date</dt><dd>{longDate(details.offer.payOn)}</dd></div>}
                 </dl>
                 <details className="signing-full">
                   <summary>Read the full contract</summary>
