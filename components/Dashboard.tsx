@@ -673,7 +673,9 @@ export default function Dashboard({ control }: {
       {calm ? (
         <>
           <header className="calm-bar">
-            <strong className="calm-brand">stagebook<span>.</span></strong>
+            <button type="button" className="calm-brand" aria-label="Stagebook home" onClick={() => go("Overview")}>
+              stagebook<span>.</span>
+            </button>
             <nav className="calm-nav" aria-label="Main">
               {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
                 const badge = counts[item as keyof typeof counts];
@@ -684,13 +686,15 @@ export default function Dashboard({ control }: {
                 </button>;
               })}
               <button type="button" popoverTarget="calm-more" aria-haspopup="true"
-                aria-current={["Musicians", "Venue", "Contracts"].includes(page) ? "page" : undefined}>More</button>
+                aria-current={["Musicians", "Venue"].includes(page) ? "page" : undefined}>More</button>
             </nav>
             <div className="calm-bar-actions">
               <button type="button" className="calm-icon" aria-label="Search" title="Search (Ctrl K)" onClick={() => setPaletteOpen(true)}>
                 <WorkspaceIcon name="search" /></button>
-              <button type="button" className="calm-primary calm-new" onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="N">
-                <span className="calm-new-label">New booking</span><span className="calm-new-plus" aria-hidden="true">+</span><kbd aria-hidden="true">N</kbd></button>
+              <button type="button" className="calm-primary calm-new" aria-label="New booking"
+                onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="N">
+                <span className="calm-new-plus" aria-hidden="true">+</span><span className="calm-new-label">New booking</span>
+              </button>
             </div>
           </header>
           <div id="calm-more" className="calm-more" popover="auto">
@@ -768,12 +772,12 @@ export default function Dashboard({ control }: {
               aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
           </button>;
         })}
-        <button type="button" popoverTarget="control-more" aria-haspopup="true"
+        <button type="button" popoverTarget={calm ? "calm-more" : "control-more"} aria-haspopup="true"
           aria-current={page === "Musicians" || page === "Venue" ? "page" : undefined}>
           <WorkspaceIcon name="more" /><span>More</span>
         </button>
       </nav>}
-      {control && <div id="control-more" className="control-more" popover="auto">
+      {control && !calm && <div id="control-more" className="control-more" popover="auto">
         <p>{data.venue?.name || "Your venue"}</p>
         <nav aria-label="More">
           {(["Musicians", "Venue"] as Page[]).map((item) => <button type="button" key={item} className="workspace-nav-button"
@@ -859,6 +863,7 @@ export default function Dashboard({ control }: {
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {control && page === "Overview" && (calm
             ? <CalmToday snapshot={snapshot} onOpen={openBooking} onBookings={() => go("Bookings")} onPayments={() => go("Payments")}
+              onPaymentHistory={() => { go("Payments"); setPaymentView("history"); }}
               onNew={() => openBookingDesk({ create: true })} />
             : <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />)}
           {!control && page === "Overview" && (
