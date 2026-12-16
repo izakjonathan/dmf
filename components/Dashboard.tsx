@@ -12,6 +12,7 @@ import { money, net, today, type Musician, type Payment, type SignedContract, ha
 import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
 import DesktopOverview from "./DesktopOverview";
+import { CalmMonth, CalmToday } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
@@ -135,6 +136,7 @@ export default function Dashboard({ control }: {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [phoneSearch, setPhoneSearch] = useState(false);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
+  const [runningOrder, setRunningOrder] = useState(false);
   const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
     "loading" | "offline" | "connect" | "setup" | "login"
@@ -609,6 +611,7 @@ export default function Dashboard({ control }: {
   }
   openNew.current = () => openBookingDesk({ create: true });
   const calm = control && layout === "calm";
+
   function closeControlBooking() {
     window.history.pushState(null, "", href(workspacePath("Bookings")));
     setFocusBooking("");
@@ -814,7 +817,7 @@ export default function Dashboard({ control }: {
               <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
-        {calm && page === "Bookings" ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
+        {calm && ["Bookings", "Overview", "Calendar", "Payments"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content">
@@ -842,14 +845,22 @@ export default function Dashboard({ control }: {
               })}
             </div>
           )}
-          {page === "Calendar" && <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />}
+          {page === "Calendar" && (calm && !focusBooking && !runningOrder
+            ? <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={() => setRunningOrder(true)} />
+            : <>
+              {calm && !focusBooking && <button type="button" className="focus-back" onClick={() => setRunningOrder(false)}>← Month</button>}
+              <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />
+            </>)}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onSelectBooking={control ? selectControlBooking : undefined}
             calm={calm} onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
-          {control && page === "Overview" && <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />}
+          {control && page === "Overview" && (calm
+            ? <CalmToday snapshot={snapshot} onOpen={openBooking} onBookings={() => go("Bookings")} onPayments={() => go("Payments")}
+              onNew={() => openBookingDesk({ create: true })} />
+            : <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />)}
           {!control && page === "Overview" && (
             <>
               <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />
@@ -989,6 +1000,7 @@ export default function Dashboard({ control }: {
                   key={deskView}
                   {...bookingProps}
                   payments
+                  calm={calm}
                   desktop={control}
                   focusBooking={focusBooking}
                 />

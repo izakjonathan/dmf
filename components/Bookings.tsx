@@ -11,6 +11,7 @@ import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
 import { CalmBookingList, CalmDialog, CalmNewBooking, FocusHome } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
+import { CalmPayments } from "./CalmPages";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
@@ -1236,6 +1237,20 @@ export default function Bookings({
         {notice && <p className="banner" role="status">{notice}</p>}
         {content}
       </BookingToolDialog>
+    );
+  }
+
+  if (calm && payments && desktop && !linkedBooking) {
+    return (
+      <section ref={desk} className="calm-bookings" aria-label="Payments">
+        {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p className="banner" role="status">{notice}</p>}
+        <CalmPayments bookings={bookings} busy={busy}
+          onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
+          instructions={(booking, members) => <PaymentInstructions booking={booking} members={members} />}
+          dialog={(content, close) => <CalmDialog label="Record payment" onClose={() => { setError(""); close(); }}>
+            {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
+      </section>
     );
   }
 

@@ -324,37 +324,64 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     return [date, times?.start].filter(Boolean).join(" · ");
   };
 
+  const [layout, setLayout] = useState<"stack" | "grid">(() => {
+    try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
+  });
+  const switchLayout = () => {
+    const next = layout === "stack" ? "grid" : "stack";
+    try { localStorage.setItem("stagebook-focus-view", next); } catch { /* storage unavailable */ }
+    setLayout(next);
+  };
+  const card = (booking: View, stacked: boolean) => {
+    const { kind } = status.get(booking.id)!;
+    const action = renderAction(booking);
+    return <article className="focus-card" key={booking.id} aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
+      onClick={(event) => {
+        // The whole card opens the booking; its own buttons and links keep their job.
+        if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
+        onOpen(booking.id);
+      }}>
+      <div className="focus-card-top">
+        <span>{when(booking)}</span>
+        <span className="focus-chip" data-kind={kind}><StatusMark kind={kind} />{kind === "problem" ? "Problem" : "Needs you"}</span>
+      </div>
+      <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
+      <p className="focus-task">{describe(booking)}</p>
+      <div className="focus-card-actions">
+        {action ?? <button type="button" className="calm-primary" onClick={() => onOpen(booking.id)}>Open booking</button>}
+        <span>
+          {action !== null && <button type="button" className="focus-quiet" onClick={() => onOpen(booking.id)}>Open booking</button>}
+          {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
+            onClick={() => setLater((value) => [...value.filter((id) => id !== booking.id), booking.id])}>Later →</button>}
+        </span>
+      </div>
+    </article>;
+  };
+
   return (
     <section className="focus-home" aria-labelledby="focus-count">
       <div className="focus-top">
-        <p id="focus-count">{queue.length === 0 ? "Nothing to do" : queue.length === 1 ? "1 thing to do" : `1 of ${queue.length} things to do`}</p>
-        <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
+        <p id="focus-count">{queue.length === 0 ? "Nothing to do" : queue.length === 1 ? "1 thing to do"
+          : layout === "grid" ? `${queue.length} things to do` : `1 of ${queue.length} things to do`}</p>
+        <span className="focus-top-actions">
+          {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
+            {layout === "grid"
+              ? <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>Stack</>
+              : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>Show all</>}
+          </button>}
+          <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
+        </span>
       </div>
-      <div className="focus-stage">
-        {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}
-          data-depth={index + 1} aria-hidden="true" />)}
-        {current ? <article className="focus-card" key={current.id} aria-labelledby="focus-act">
-          <div className="focus-card-top">
-            <span>{when(current)}</span>
-            <span className="focus-chip" data-kind={status.get(current.id)!.kind}><StatusMark kind={status.get(current.id)!.kind} />
-              {status.get(current.id)!.kind === "problem" ? "Problem" : "Needs you"}</span>
-          </div>
-          <h2 id="focus-act">{current.act}</h2>
-          <p className="focus-task">{describe(current)}</p>
-          <div className="focus-card-actions">
-            {renderAction(current) ?? <button type="button" className="calm-primary" onClick={() => onOpen(current.id)}>Open booking</button>}
-            <span>
-              {renderAction(current) !== null && <button type="button" className="focus-quiet" onClick={() => onOpen(current.id)}>Open booking</button>}
-              {queue.length > 1 && <button type="button" className="focus-quiet" onClick={() => setLater((value) => [...value.filter((id) => id !== current.id), current.id])}>
-                Later →</button>}
-            </span>
-          </div>
-        </article> : <article className="focus-card focus-done" aria-labelledby="focus-act">
-          <h2 id="focus-act">Nothing needs you.</h2>
-          <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
-          <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
-        </article>}
-      </div>
+      {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
+        : <div className="focus-stage">
+          {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}
+            data-depth={index + 1} aria-hidden="true" />)}
+          {current ? card(current, true) : <article className="focus-card focus-done" aria-labelledby="focus-act">
+            <h2 id="focus-act">Nothing needs you.</h2>
+            <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
+            <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
+          </article>}
+        </div>}
       {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming">
         <h2 id="focus-coming">Coming up</h2>
         <ul>
