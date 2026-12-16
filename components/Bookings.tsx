@@ -8,13 +8,14 @@ import { signingDeadline } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
+import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
 import DesktopBookings from "./DesktopBookings";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
 import { calendarAttendance, calendarDays } from "@/lib/calendar-view";
 import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
-import { date, money, tariffWarning, today } from "@/lib/model";
+import { date, hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { workspacePath } from "@/lib/workspace-location";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -660,6 +661,77 @@ export default function Bookings({
     );
   }
 
+  /** The booking as a small dashboard (control center): next step, four step tiles, musicians, notes, shortcuts. */
+  function renderBookingDashboard(booking: View) {
+    const next = bookingNext(booking, true);
+    const attendance = attendanceReview(booking);
+    const live = !booking.cancelled && !booking.sourceError && !booking.retentionArchived;
+    const canChange = snapshot.database && !booking.retentionArchived;
+    const canCorrect = !booking.retentionArchived && !booking.cancelled && !booking.members.some((member) => member.paymentId);
+    const canShare = live && !booking.registrationClosed && !booking.registrationExpired;
+    const hasTasks = booking.members.some((member) => canResolveMember(booking, member) || signingTask(booking, member));
+    const tariff = tariffWarning(booking.date, booking.fee);
+    const attention = booking.sourceError || attendance || hasTasks || tariff ? <>
+      {booking.sourceError && <p className="error">{booking.sourceError}</p>}
+      {renderAttendanceReport(booking)}
+      {renderTaskList(booking, next.exceptionId)}
+      {tariff && <p className="fine">{tariff}</p>}
+    </> : undefined;
+    const musicians = new Map(snapshot.workspace.musicians.map((musician) => [musician.id, musician]));
+    const finalized = new Set(snapshot.workspace.contracts.filter((contract) => contract.finalized).map((contract) => contract.id));
+    const signedMembers = booking.members.filter((member) => member.signed && member.contractId && finalized.has(member.contractId));
+    const contact = <dl className="dash-contact">
+      <div><dt>Band contact</dt><dd>{booking.contactName || "Not given"}</dd></div>
+      {booking.contactEmail && <div><dt>Email</dt><dd><a href={`mailto:${booking.contactEmail}`}>{booking.contactEmail}</a></dd></div>}
+      {booking.contactPhone && <div><dt>Phone</dt><dd><a href={`tel:${booking.contactPhone.replace(/[^+\d]/g, "")}`}>{booking.contactPhone}</a></dd></div>}
+    </dl>;
+    const panels: DashboardPanel[] = [
+      { id: "links", label: canShare ? "Band links" : "Band contact", content: <>{contact}{canShare && renderBandLinks(booking)}</> },
+      { id: "email", label: "Emails", badge: booking.mail.length ? String(booking.mail.length) : undefined,
+        attention: booking.mail.some(needsEmailAttention), content: renderBookingTool(booking, "email", undefined, true) },
+    ];
+    if (signedMembers.length && onViewContract) panels.push({ id: "contracts", label: "Signed contracts", content: <ul className="booking-links">
+      {signedMembers.map((member) => <li key={member.id}><span><strong>{member.name}</strong></span>
+        <button type="button" className="secondary" aria-haspopup="dialog" disabled={viewingContract}
+          onClick={() => onViewContract(member.contractId!)}>View</button></li>)}
+    </ul> });
+    if (live && booking.date <= today() && booking.artistFirst)
+      panels.push({ id: "tickets", label: "Tickets", badge: booking.operations?.ticketsSold !== undefined ? String(booking.operations.ticketsSold) : undefined,
+        content: renderTicketSales(booking) });
+    if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
+      panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
+    if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel",
+      content: renderBookingTool(booking, "changes", undefined, true) });
+    const menu: DashboardMenuItem[] = [];
+    if (canCorrect) {
+      panels.push({ id: "correction", label: bookingToolLabels.correction, hidden: true, content: renderBookingTool(booking, "correction", undefined, true) });
+      menu.push({ label: bookingToolLabels.correction, panel: "correction" });
+    }
+    if (booking.performance && live && booking.contractsVersion !== booking.version && booking.approvedVersion !== booking.version) {
+      panels.push({ id: "schedule", label: "Performance schedule", hidden: true, content: <TechnicalSchedule
+        key={booking.id + ":" + booking.version} performance={booking.performance} busy={busy}
+        save={(fields) => void act("technicalSchedule", booking.id, fields)} /> });
+      menu.push({ label: "Edit performance schedule", panel: "schedule" });
+    }
+    if (!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm")
+      menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
+        href: href(bookingDestination(booking.id, "confirm")) });
+    return <BookingDashboard key={booking.id} booking={booking} today={today()}
+      next={{ text: next.text, panel: next.tool === "email" ? "email" : undefined, primary: next.tool === "details" ? null : next.primary }}
+      attention={attention}
+      cprMissing={(member) => { const musician = musicians.get(member.musicianId); return Boolean(musician && needsCpr(musician) && !hasCpr(musician)); }}
+      canEditNotes={live}
+      notesEditor={<form className="booking-form" onSubmit={(event) => {
+        event.preventDefault();
+        void act("venueNotes", booking.id, { venueNotes: String(new FormData(event.currentTarget).get("venueNotes") ?? "") });
+      }}>
+        <label>Notes for the band (shown on their night sheet)
+          <textarea name="venueNotes" rows={4} maxLength={1000} defaultValue={booking.venueNotes} /></label>
+        <button disabled={busy}>Save notes</button>
+      </form>}
+      panels={panels} menu={menu} />;
+  }
+
   function renderFocusedBooking(booking: View, inline = false) {
     const next = bookingNext(booking, true);
     const paidPayments = new Map(snapshot.workspace.payments.filter((payment) =>
@@ -701,32 +773,9 @@ export default function Bookings({
     </div>;
   }
 
-  function renderBookingTool(booking: View, tool: BookingTool, exceptionId?: string, inline = false) {
-    const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
-    const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
-    const action = nextAction(booking);
+  function renderAttendanceReport(booking: View) {
     const attendance = attendanceReview(booking);
-    const canShareRegistration = !booking.registrationClosed && !booking.registrationExpired;
-    const blocker = booking.workflow.action === "details" && !booking.sourceError && !tasks.length
-      ? booking.registrationExpired && booking.mail.some((mail) => mail.registration && needsEmailAttention(mail))
-        && !booking.mail.some((mail) => !mail.registration && needsEmailAttention(mail))
-        ? "Registration closed after the show."
-        : mailIssueText(booking.workflow.reason)
-      : undefined;
-    const needsRegistration = canShareRegistration && (!booking.performance || booking.members.length < booking.expectedMembers);
-    const emailTasks = booking.mail.filter((mail) => !(booking.registrationExpired && mail.registration) &&
-      (needsEmailAttention(mail) || mail.status === "pending"));
-    const sentCount = booking.mail.filter((mail) => mail.status === "sent").length;
-    const history = booking.mail.filter((mail) => !emailTasks.includes(mail));
-    const invitation = bookingInvitationProgress(booking.mail, snapshot.database);
-    const canManageInvitation = needsRegistration && !booking.performance;
-    const canResend = canManageInvitation && !booking.mail.some((mail) =>
-      mail.kind === "invitation" && ["pending", "uncertain", "failed"].includes(mail.status));
-    const MoreTools = inline ? "section" : "details";
-    const EmailHistory = inline ? "div" : "details";
-    const content = <>
-        {tool === "details" && <>
-          {booking.sourceError && <p className="error">{booking.sourceError}</p>}
+    return <>
           {attendance && <section className="booking-attendance-report" aria-label="Attendance report">
             <h3>{attendance.title}</h3>
             {booking.confirmedBy && <p className="fine">Recorded by {booking.confirmedBy}</p>}
@@ -741,16 +790,12 @@ export default function Bookings({
               </ul>
             </details>}
           </section>}
-          {!inline && action && <div className="booking-tool-next">{action}</div>}
-          {!inline && !action && !booking.sourceError && !tasks.length && !attendance?.needsAttention && <p className="booking-tool-summary">
-            {blocker || booking.workflow.label}
-          </p>}
-          {booking.registrationExpired && !booking.registrationClosed && blocker !== "Registration closed after the show." &&
-            <p className="booking-tool-summary">Registration closed after the show.</p>}
-          {!inline && needsRegistration && <button type="button" className="secondary" disabled={busy}
-            onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
-            {booking.performance ? "Copy musician registration link" : "Copy private band contact link"}
-          </button>}
+    </>;
+  }
+
+  function renderTaskList(booking: View, exceptionId?: string) {
+    const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
+    return <>
           {tasks.length > 0 && <ul className="booking-member-list booking-task-list">
             {tasks.map((member) => <li className="booking-task" key={member.id}>
               <strong>{member.name}</strong>
@@ -861,6 +906,13 @@ export default function Bookings({
 
             </li>)}
           </ul>}
+    </>;
+  }
+
+  function renderBandLinks(booking: View) {
+    const canShareRegistration = !booking.registrationClosed && !booking.registrationExpired;
+    const inline = true;
+    return <>
           {inline && canShareRegistration && !booking.cancelled && !booking.retentionArchived &&
             <section className="control-booking-section" aria-labelledby={"band-links-" + booking.id}>
               <h3 id={"band-links-" + booking.id}>Links for the band</h3>
@@ -871,6 +923,143 @@ export default function Bookings({
                   <button type="button" className="secondary" disabled={busy} onClick={() => void act("link", booking.id)}>Copy</button></li>
               </ul>
             </section>}
+    </>;
+  }
+
+  function renderTicketSales(booking: View) {
+    return <>
+            {booking.date <= today() &&
+              !booking.cancelled &&
+              !booking.sourceError &&
+              booking.artistFirst && (
+                <form
+                  className="booking-form"
+                  onSubmit={(event) => {
+                    const fields = values(event);
+                    void act("ticketSales", booking.id, {
+                      sold: Number(fields.sold),
+                    });
+                  }}
+                >
+                  <div className="row">
+                    <label>
+                      Tickets sold
+                      <input
+                        name="sold"
+                        type="number"
+                        step="1"
+                        min="0"
+                        max="1000000"
+                        defaultValue={
+                          booking.operations?.ticketsSold
+                        }
+                        required
+                      />
+                    </label>
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                    >
+                      Save ticket sales
+                    </button>
+                  </div>
+                  {booking.operations?.ticketsSold !==
+                    undefined &&
+                    typeof booking.operations.ticketPrice ===
+                      "number" && (
+                      <p className="fine">
+                        Ticket revenue ·{" "}
+                        {money(
+                          Math.round(
+                            booking.operations.ticketPrice *
+                              booking.operations.ticketsSold *
+                              100,
+                          ),
+                        )}
+                      </p>
+                    )}
+                </form>
+              )}
+    </>;
+  }
+
+  function renderPromotion(booking: View) {
+    return <>
+            {booking.promotion &&
+              (booking.promotion.bio ||
+                booking.promotion.photoUrl ||
+                booking.promotion.website) && (
+                <details className="booking-form quiet-disclosure">
+                  <summary>Promotion details</summary>
+                  {booking.promotion.bio && (
+                    <p>{booking.promotion.bio}</p>
+                  )}
+                  {booking.promotion.photoUrl && (
+                    <p>
+                      <a
+                        href={booking.promotion.photoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Press photo
+                      </a>
+                    </p>
+                  )}
+                  {booking.promotion.website && (
+                    <p>
+                      <a
+                        href={booking.promotion.website}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Artist website
+                      </a>
+                    </p>
+                  )}
+                </details>
+              )}
+    </>;
+  }
+
+  function renderBookingTool(booking: View, tool: BookingTool, exceptionId?: string, inline = false) {
+    const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
+    const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
+    const action = nextAction(booking);
+    const attendance = attendanceReview(booking);
+    const canShareRegistration = !booking.registrationClosed && !booking.registrationExpired;
+    const blocker = booking.workflow.action === "details" && !booking.sourceError && !tasks.length
+      ? booking.registrationExpired && booking.mail.some((mail) => mail.registration && needsEmailAttention(mail))
+        && !booking.mail.some((mail) => !mail.registration && needsEmailAttention(mail))
+        ? "Registration closed after the show."
+        : mailIssueText(booking.workflow.reason)
+      : undefined;
+    const needsRegistration = canShareRegistration && (!booking.performance || booking.members.length < booking.expectedMembers);
+    const emailTasks = booking.mail.filter((mail) => !(booking.registrationExpired && mail.registration) &&
+      (needsEmailAttention(mail) || mail.status === "pending"));
+    const sentCount = booking.mail.filter((mail) => mail.status === "sent").length;
+    const history = booking.mail.filter((mail) => !emailTasks.includes(mail));
+    const invitation = bookingInvitationProgress(booking.mail, snapshot.database);
+    const canManageInvitation = needsRegistration && !booking.performance;
+    const canResend = canManageInvitation && !booking.mail.some((mail) =>
+      mail.kind === "invitation" && ["pending", "uncertain", "failed"].includes(mail.status));
+    const MoreTools = inline ? "section" : "details";
+    const EmailHistory = inline ? "div" : "details";
+    const content = <>
+        {tool === "details" && <>
+          {booking.sourceError && <p className="error">{booking.sourceError}</p>}
+          {renderAttendanceReport(booking)}
+          {!inline && action && <div className="booking-tool-next">{action}</div>}
+          {!inline && !action && !booking.sourceError && !tasks.length && !attendance?.needsAttention && <p className="booking-tool-summary">
+            {blocker || booking.workflow.label}
+          </p>}
+          {booking.registrationExpired && !booking.registrationClosed && blocker !== "Registration closed after the show." &&
+            <p className="booking-tool-summary">Registration closed after the show.</p>}
+          {!inline && needsRegistration && <button type="button" className="secondary" disabled={busy}
+            onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
+            {booking.performance ? "Copy musician registration link" : "Copy private band contact link"}
+          </button>}
+          {renderTaskList(booking, exceptionId)}
+          {inline && renderBandLinks(booking)}
           {(!inline || (!booking.cancelled && !booking.retentionArchived)) && <MoreTools className={inline ? "control-booking-section" : "booking-tool-secondary quiet-disclosure"}>
             {inline ? <h3>Booking tools</h3> : <summary>More booking tools</summary>}
             {!inline && canShareRegistration && <div className="section-title">
@@ -926,91 +1115,8 @@ export default function Bookings({
                   }
                 />
               )}
-            {booking.date <= today() &&
-              !booking.cancelled &&
-              !booking.sourceError &&
-              booking.artistFirst && (
-                <form
-                  className="booking-form"
-                  onSubmit={(event) => {
-                    const fields = values(event);
-                    void act("ticketSales", booking.id, {
-                      sold: Number(fields.sold),
-                    });
-                  }}
-                >
-                  <div className="row">
-                    <label>
-                      Tickets sold
-                      <input
-                        name="sold"
-                        type="number"
-                        step="1"
-                        min="0"
-                        max="1000000"
-                        defaultValue={
-                          booking.operations?.ticketsSold
-                        }
-                        required
-                      />
-                    </label>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                    >
-                      Save ticket sales
-                    </button>
-                  </div>
-                  {booking.operations?.ticketsSold !==
-                    undefined &&
-                    typeof booking.operations.ticketPrice ===
-                      "number" && (
-                      <p className="fine">
-                        Ticket revenue ·{" "}
-                        {money(
-                          Math.round(
-                            booking.operations.ticketPrice *
-                              booking.operations.ticketsSold *
-                              100,
-                          ),
-                        )}
-                      </p>
-                    )}
-                </form>
-              )}
-            {booking.promotion &&
-              (booking.promotion.bio ||
-                booking.promotion.photoUrl ||
-                booking.promotion.website) && (
-                <details className="booking-form quiet-disclosure">
-                  <summary>Promotion details</summary>
-                  {booking.promotion.bio && (
-                    <p>{booking.promotion.bio}</p>
-                  )}
-                  {booking.promotion.photoUrl && (
-                    <p>
-                      <a
-                        href={booking.promotion.photoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Press photo
-                      </a>
-                    </p>
-                  )}
-                  {booking.promotion.website && (
-                    <p>
-                      <a
-                        href={booking.promotion.website}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Artist website
-                      </a>
-                    </p>
-                  )}
-                </details>
-              )}
+            {renderTicketSales(booking)}
+            {renderPromotion(booking)}
             {!inline && <details className="booking-form quiet-disclosure">
               <summary>Booking progress</summary>
               <BookingChecklist booking={booking} />
@@ -1521,7 +1627,7 @@ export default function Bookings({
           {showQueue && (desktop ? (
             <DesktopBookings key={createdBookingId} selectedId={linkedBooking || createdBookingId}
               onSelect={(id) => onSelectBooking?.(id)} bookings={bookings} query={bookingQuery} clearQuery={() => setBookingQuery("")}
-              renderBooking={(booking) => renderFocusedBooking(booking, true)} />
+              renderBooking={(booking) => renderBookingDashboard(booking)} />
           ) : <BookingsWorkbench bookings={bookings} query={bookingQuery} renderAct={renderAct} />)}
           {datesVisible && (!focusBooking || controlBookings) && (
             <div className="booking-toolbar">
