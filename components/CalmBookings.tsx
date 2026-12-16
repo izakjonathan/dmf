@@ -288,3 +288,88 @@ export function CalmNewBooking({ busy, error, onSave }: {
   );
 }
 
+
+/** Direction D: the one thing to do next, as a card, with the rest stacked behind it and a strip of what's coming up. */
+export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, describe }: {
+  bookings: readonly View[];
+  onOpen: (id: string) => void;
+  onNew: () => void;
+  onShowAll: () => void;
+  /** The button that does the next step for a booking, or null when the step needs the booking open. */
+  renderAction: (booking: View) => ReactNode;
+  /** One sentence saying what is needed. */
+  describe: (booking: View) => string;
+}) {
+  const day = today();
+  const visible = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled);
+  const status = calmStatus(visible);
+  const byDate = (a: View, b: View) => a.date.localeCompare(b.date);
+  const todo = visible.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
+  const [later, setLater] = useState<string[]>([]);
+  const queue = [...todo.filter((booking) => !later.includes(booking.id)), ...later.flatMap((id) => todo.filter((booking) => booking.id === id))];
+  const current = queue[0];
+  const behind = queue.slice(1, 3);
+  const coming = visible.filter((booking) => booking.id !== current?.id && status.get(booking.id)!.kind !== "done" &&
+    (!isDay(booking.date) || booking.date >= day)).sort(byDate).slice(0, 8);
+  const when = (booking: View) => {
+    const times = showTimes(booking);
+    const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
+      : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon(booking.date));
+    return [date, times?.start && (times.end ? `${times.start} to ${times.end}` : times.start)].filter(Boolean).join(" · ");
+  };
+  const shortWhen = (booking: View) => {
+    const times = showTimes(booking);
+    const date = !isDay(booking.date) ? "No date" : booking.date === day ? "Tonight"
+      : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(noon(booking.date));
+    return [date, times?.start].filter(Boolean).join(" · ");
+  };
+
+  return (
+    <section className="focus-home" aria-labelledby="focus-count">
+      <div className="focus-top">
+        <p id="focus-count">{queue.length === 0 ? "Nothing to do" : queue.length === 1 ? "1 thing to do" : `1 of ${queue.length} things to do`}</p>
+        <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
+      </div>
+      <div className="focus-stage">
+        {behind.map((booking, index) => <div key={booking.id} className="focus-peek" data-kind={status.get(booking.id)!.kind}
+          data-depth={index + 1} aria-hidden="true" />)}
+        {current ? <article className="focus-card" key={current.id} aria-labelledby="focus-act">
+          <div className="focus-card-top">
+            <span>{when(current)}</span>
+            <span className="focus-chip" data-kind={status.get(current.id)!.kind}><StatusMark kind={status.get(current.id)!.kind} />
+              {status.get(current.id)!.kind === "problem" ? "Problem" : "Needs you"}</span>
+          </div>
+          <h2 id="focus-act">{current.act}</h2>
+          <p className="focus-task">{describe(current)}</p>
+          <div className="focus-card-actions">
+            {renderAction(current) ?? <button type="button" className="calm-primary" onClick={() => onOpen(current.id)}>Open booking</button>}
+            <span>
+              {renderAction(current) !== null && <button type="button" className="focus-quiet" onClick={() => onOpen(current.id)}>Open booking</button>}
+              {queue.length > 1 && <button type="button" className="focus-quiet" onClick={() => setLater((value) => [...value.filter((id) => id !== current.id), current.id])}>
+                Later →</button>}
+            </span>
+          </div>
+        </article> : <article className="focus-card focus-done" aria-labelledby="focus-act">
+          <h2 id="focus-act">Nothing needs you.</h2>
+          <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
+          <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
+        </article>}
+      </div>
+      {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming">
+        <h2 id="focus-coming">Coming up</h2>
+        <ul>
+          {coming.map((booking) => {
+            const { kind, text } = status.get(booking.id)!;
+            return <li key={booking.id}>
+              <button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
+                <span className="focus-tile-when">{shortWhen(booking)}</span>
+                <b>{booking.act}</b>
+                <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+              </button>
+            </li>;
+          })}
+        </ul>
+      </section>}
+    </section>
+  );
+}

@@ -9,7 +9,7 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
-import { CalmBookingList, CalmDialog, CalmNewBooking } from "./CalmBookings";
+import { CalmBookingList, CalmDialog, CalmNewBooking, FocusHome } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -63,6 +63,7 @@ export default function Bookings({
   const [bookingQuery, setBookingQuery] = useState(initialQuery);
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
   const [createdBookingId, setCreatedBookingId] = useState("");
+  const [allBookings, setAllBookings] = useState(false);
   useEffect(() => {
     if (!desktop || !newBookingOpen) return;
     document.querySelector<HTMLInputElement>("#new-booking-form input")?.focus();
@@ -1247,8 +1248,15 @@ export default function Bookings({
     return (
       <section ref={desk} className="calm-bookings" aria-label="Bookings">
         {!open && !newBookingOpen && messages}
-        <CalmBookingList bookings={bookings} onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
-          onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }} />
+        {allBookings ? <>
+          <button type="button" className="focus-back" onClick={() => setAllBookings(false)}>← Things to do</button>
+          <CalmBookingList bookings={bookings} onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
+            onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }} />
+        </> : <FocusHome bookings={bookings} onShowAll={() => setAllBookings(true)}
+          onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
+          onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }}
+          renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
+          describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />}
         {open && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => { setError(""); setNotice(""); onCloseBooking?.(); }}>
           {messages}
           {renderBookingDashboard(open)}
