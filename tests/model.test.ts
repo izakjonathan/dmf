@@ -503,7 +503,7 @@ test("artist performance details require valid times and sets", async () => {
   assert.throws(() => artistPerformanceSchema.parse({ ...details, sets: 0 }));
 });
 
-test("band payments retain the selected payment type for every member", () => {
+test("band payments are bank transfers for every member, and other payment types are refused", () => {
   const state = demoWorkspace();
   const members = state.musicians.filter((m) => m.band === "Sofie Lund Trio");
   const payments = paymentRecords(state, {
@@ -515,14 +515,19 @@ test("band payments retain the selected payment type for every member", () => {
     performedOn: "2026-11-19",
     amount: 315000,
     kind: "Payment",
-    paymentType: "Mobilepay",
+    paymentType: "Bank transfer",
     reference: "",
     notes: "",
   });
   assert.equal(payments.length, 2);
   assert.ok(
-    payments.every((p) => p.paymentType === "Mobilepay" && p.amount === 315000),
+    payments.every((p) => p.paymentType === "Bank transfer" && p.amount === 315000),
   );
+  assert.throws(() => paymentRecords(state, {
+    id: crypto.randomUUID(), target: "band", band: "Sofie Lund Trio", memberIds: members.map((m) => m.id),
+    paidOn: "2026-11-19", performedOn: "2026-11-19", amount: 315000, kind: "Payment",
+    paymentType: "Mobilepay", reference: "", notes: "",
+  }), /bank transfer only/);
 });
 
 test("Sheets exports artist performance details and payment method in appended columns", () => {

@@ -136,6 +136,9 @@ function withPaymentValidation(allowSaved: boolean) {
       issue("businessType", "Choose whether the business is a sole trader or a company.");
     if (value.residence === "Abroad" && (value.country ?? "").length < 2)
       issue("country", "Enter the country you live in.");
+    // Musicians are paid by bank transfer only. Older profiles may still say Cash or MobilePay.
+    if (value.preferredPaymentType && value.preferredPaymentType !== "Bank transfer")
+      issue("preferredPaymentType", "Payments are made by bank transfer only.");
     if (value.cpr && !validCprFormat(value.cpr))
       issue("cpr", "Enter a valid 10-digit CPR number (ddmmyy-xxxx).");
     if (
@@ -406,6 +409,8 @@ export function linkRefundToPayment(payments: readonly Payment[], refund: Paymen
 
 export function paymentRecord(state: Workspace, input: unknown, requireRefundLink = false) {
   const payment = paymentSchema.parse(input);
+  if (payment.paymentType && payment.paymentType !== "Bank transfer")
+    throw Error("Payments are made by bank transfer only.");
   const musician = state.musicians.find(
     (item) => item.id === payment.musicianId,
   );

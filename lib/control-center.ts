@@ -12,8 +12,10 @@ export function controlCenter(bookings: WorkspaceView["bookings"], day: string) 
           href: bookingDestination(item.booking.id) + "#booking-details" }
       : { ...item, title: item.booking.workflow.label },
   );
-  const today = active.filter((b) => b.date === day);
-  const next = active.filter((b) => isIsoDate(b.date) && b.date >= day)
+  // Pencilled bookings are not shows yet: they stay out of tonight and the next show.
+  const booked = active.filter((b) => !b.tentative);
+  const today = booked.filter((b) => b.date === day);
+  const next = booked.filter((b) => isIsoDate(b.date) && b.date >= day)
     .sort((a, b) => a.date.localeCompare(b.date) ||
       (showTimes(a)?.start || "99:99").localeCompare(showTimes(b)?.start || "99:99") ||
       a.act.localeCompare(b.act))[0];

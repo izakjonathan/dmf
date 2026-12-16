@@ -262,13 +262,7 @@ export function PaymentForm({
                 onChange={(event) => setAmount(event.target.value)}
               />
             </Field>
-            <Field label="Payment type">
-              <select name="paymentType" required defaultValue="Bank transfer">
-                <option>Cash</option>
-                <option>Bank transfer</option>
-                <option>Mobilepay</option>
-              </select>
-            </Field>
+            <input type="hidden" name="paymentType" value="Bank transfer" />
             <Field label="Date paid">
               <input
                 name="paidOn"
@@ -388,9 +382,6 @@ export function MusicianEditor({
   restore: () => void;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState(
-    profile.preferredPaymentType || "Bank transfer",
-  );
   if (profile.deletedAt)
     return (
       <>
@@ -443,31 +434,9 @@ export function MusicianEditor({
         </Field>
         <TaxFields profile={profile} maskedCpr={masked?.cpr} venueSide />
       </div>
-      <Field label="Preferred payment method">
-        <select
-          name="preferredPaymentType"
-          value={paymentMethod}
-          onChange={(event) =>
-            setPaymentMethod(event.target.value as typeof paymentMethod)
-          }
-        >
-          <option>Bank transfer</option>
-          <option>Cash</option>
-          <option>Mobilepay</option>
-        </select>
-      </Field>
-      {paymentMethod === "Mobilepay" && (
-        <Field label="MobilePay number">
-          <input
-            name="mobilePayNumber"
-            type="tel"
-            autoComplete="off"
-            placeholder={masked?.mobilePayNumber}
-            required={!masked?.mobilePayNumber}
-          />
-        </Field>
-      )}
-      {paymentMethod === "Bank transfer" && <BankFields masked={masked} />}
+      {/* Musicians are paid by bank transfer only. */}
+      <input type="hidden" name="preferredPaymentType" value="Bank transfer" />
+      <BankFields masked={masked} />
       {masked && Object.values(masked).some(Boolean) && (
         <RevealSensitive
           target={{ musicianId: profile.id }}

@@ -10,7 +10,7 @@ export function showTimes(booking: { performance?: { start: string; end: string 
 }
 
 export type CalendarCard = Pick<CalendarBooking,
-  "id" | "date" | "act" | "expectedMembers" | "confirmedAt" | "confirmedBy" | "cancelled" | "retentionArchived"
+  "id" | "date" | "act" | "expectedMembers" | "confirmedAt" | "confirmedBy" | "cancelled" | "retentionArchived" | "tentative"
 > & {
   members: { name: string }[];
   performance?: Pick<NonNullable<CalendarBooking["performance"]>,
@@ -49,7 +49,9 @@ export function calendarDays<B extends CalendarCard>(bookings: readonly B[], tod
     acts.sort((a, b) =>
       (toMinutes(showTimes(a)?.start) ?? 1440) - (toMinutes(showTimes(b)?.start) ?? 1440)
       || a.act.localeCompare(b.act));
-    const scheduled = acts.filter((act) => !act.cancelled);
+    // Pencilled (not confirmed) acts are shown on the day but are not part of the night's running order.
+    const scheduled = acts.filter((act) => !act.cancelled && !act.tentative);
+    const tentativeCount = acts.filter((act) => !act.cancelled && act.tentative).length;
     const starts: number[] = [];
     const ends: number[] = [];
     let partlyScheduled = false;
@@ -63,7 +65,8 @@ export function calendarDays<B extends CalendarCard>(bookings: readonly B[], tod
     }
     const latestEnd = ends.length ? Math.max(...ends) : null;
     return {
-      date, acts, activeCount: scheduled.length, cancelledCount: acts.length - scheduled.length,
+      date, acts, activeCount: scheduled.length, tentativeCount,
+      cancelledCount: acts.length - scheduled.length - tentativeCount,
       start: starts.length ? displayTime(Math.min(...starts)) : "",
       end: latestEnd === null ? "" : displayTime(latestEnd),
       overnight: latestEnd !== null && latestEnd >= 1440,
@@ -84,7 +87,7 @@ export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: str
     if (!day.date || day.date < date) continue;
     for (const act of day.acts) {
       const start = showTimes(act)?.start;
-      if (act.cancelled || !start || toMinutes(start) === null || (day.date === date && start < time)) continue;
+      if (act.cancelled || act.tentative || !start || toMinutes(start) === null || (day.date === date && start < time)) continue;
       return { id: act.id, act: act.act, date: day.date, start };
     }
   }
@@ -92,7 +95,7 @@ export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: str
 }
 
 export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
-  const active = acts.filter((act) => !act.cancelled);
+  const active = acts.filter((act) => !act.cancelled && !act.tentative);
   const now = toMinutes(time) ?? 0;
   let running: CalendarCard | undefined;
   let latest: CalendarCard | undefined;
@@ -119,12 +122,15 @@ export function calendarMemberAttendanceLocked(
   booking: CalendarBooking,
   member: CalendarBooking["members"][number],
 ) {
-  return Boolean(member.paymentId || member.exceptionResolution || (booking.companyFirst && member.signed));
+  // Musicians can sign before the show; their attendance locks once it is recorded and they have signed.
+  return Boolean(member.paymentId || member.exceptionResolution || (booking.companyFirst && member.signed && booking.confirmedAt));
 }
 
 export function calendarAttendance(booking: CalendarBooking, today: string) {
   const reason = booking.cancelled
     ? "This act was cancelled."
+    : booking.tentative
+    ? "This booking isn’t confirmed."
     : booking.retentionArchived || booking.sourceError || !isIsoDate(booking.date)
       ? "Booking details need review before attendance can be recorded."
       : booking.date > today

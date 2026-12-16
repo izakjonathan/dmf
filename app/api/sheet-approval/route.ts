@@ -294,8 +294,7 @@ async function handlePost(req: Request) {
       });
       releaseCompanyContracts(state, booking, bookingSigningCredentials);
       await writeState(state, { sheetBookingId: booking.id });
-      return json({ message: booking.companyFirst && booking.approvedVersion === booking.version
-        ? "Performance confirmed. Eligible signing requests are queued." : "Performance confirmed." });
+      return json({ message: "Performance confirmed." });
     }
     const { booking, data, review } = reviewBooking(state, input.id);
     if (!data) {
@@ -329,7 +328,7 @@ async function handlePost(req: Request) {
       legacy ? undefined : { sheetBookingId: booking.id },
     );
     if (booking.companyFirst && !booking.confirmedAt)
-      return json({ message: "Company signature saved. Signing requests will be released when staff confirm the performance." });
+      return json({ message: "Company signature saved. Send the contracts to the musicians from the booking." });
     const ids = new Set(
       booking.members
         .filter(

@@ -238,7 +238,7 @@ function CalendarAct({ booking, date, time, action, onOpen }: {
     { label: "Special requests", value: schedule?.requests },
     { label: "Technical notes", value: schedule?.technicalNotes },
   ].filter((note) => note.value?.trim());
-  const label = booking.cancelled ? "Cancelled" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
+  const label = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
     : booking.date < date ? "Past set" : calendarSpotlight([booking], time)?.label || "Today’s running order";
   return (
     <article id={"calendar-act-" + booking.id} className="calendar-act show-poster"
@@ -438,7 +438,8 @@ function TonightView({ day, today, time, employee, onSave, onTickets, onOpen }: 
   onTickets: TicketSave;
   onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
 }) {
-  const active = day.acts.filter((act) => !act.cancelled);
+  // Tonight lists only booked acts; a pencilled act is not on tonight's running order.
+  const active = day.acts.filter((act) => !act.cancelled && !act.tentative);
   const confirmed = active.filter((act) => act.confirmedAt).length;
   const live = calendarSpotlight(active, time);
   const [by, setBy] = useState(employee);
@@ -456,9 +457,11 @@ function TonightView({ day, today, time, employee, onSave, onTickets, onOpen }: 
           onChange={(event) => setBy(event.target.value)} />
       </label>}
       <div className="tonight-acts">
-        {day.acts.map((booking) => <TonightAct key={booking.id} booking={booking} today={today}
+        {day.acts.filter((booking) => !booking.tentative).map((booking) => <TonightAct key={booking.id} booking={booking} today={today}
           onStage={live?.label === "Scheduled now" && live.id === booking.id} by={by} onSave={onSave} onTickets={onTickets} onOpen={onOpen} />)}
       </div>
+      {day.acts.some((booking) => booking.tentative && !booking.cancelled) &&
+        <p className="tonight-meta">Not confirmed: {day.acts.filter((booking) => booking.tentative && !booking.cancelled).map((booking) => booking.act).join(", ")}</p>}
     </section>
   );
 }

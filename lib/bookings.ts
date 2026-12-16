@@ -59,6 +59,15 @@ export type Booking = {
   contactPrivacyAcknowledgement?: PrivacyAcknowledgement;
   artistFirst?: boolean;
   companyFirst?: boolean;
+  /** Pencilled in: shown on the calendar as a possible booking, with no email to the band until it is confirmed. */
+  tentative?: boolean;
+  /** When the venue confirmed a pencilled booking and the band was invited. */
+  bookedAt?: string;
+  bookedBy?: string;
+  /** The booking version whose contracts the venue sent to the musicians, after signing. */
+  contractsSentVersion?: number;
+  contractsSentAt?: string;
+  contractsSentBy?: string;
   retentionArchived?: boolean;
   contractsVersion?: number;
   promotion?: { bio: string; photoUrl: string; website: string };
@@ -200,6 +209,7 @@ export function pendingReason(
   )
     return "Paid";
   if (booking.cancelled) return "Cancelled";
+  if (booking.tentative) return "Booking not confirmed";
   if (booking.sourceError) return "Booking sheet needs attention";
   if (member.exceptionResolution) return "Exception resolved";
   if (booking.confirmedAt && member.attendance === "absent")
@@ -336,7 +346,7 @@ export function issueBookingContracts(
         bookingAct: booking.act,
         bookedMusicians: booking.expectedMembers,
         fee: inputValues.fee,
-        paymentType: member.paymentType || booking.paymentType,
+        paymentType: "Bank transfer",
         payOn: inputValues.dueOn,
         performerEmail: member.email,
         returnBy,
@@ -387,9 +397,14 @@ function queueContractRequest(state: Workspace, booking: Booking, invite: Invite
 }
 
 export function bookingSigningEligible(booking: Booking, memberId: string | undefined) {
+  // Venue signs, then sends the contracts; musicians can sign before the show.
+  // Older bookings were released when attendance was confirmed, so that still counts as sent.
+  // Once attendance is recorded, only musicians who played can sign.
   return !booking.companyFirst || (
-    booking.approvedVersion === booking.version && Boolean(booking.confirmedAt) &&
-    booking.members.some((member) => member.id === memberId && member.attendance === "played" && !member.exceptionResolution)
+    booking.approvedVersion === booking.version &&
+    (booking.contractsSentVersion === booking.version || Boolean(booking.confirmedAt)) &&
+    booking.members.some((member) => member.id === memberId && !member.exceptionResolution &&
+      (!booking.confirmedAt || member.attendance === "played"))
   );
 }
 
@@ -398,13 +413,65 @@ export function releaseCompanyContracts(
   booking: Booking,
   signing: (id: string) => { hash: string; url: string },
 ) {
-  if (!booking.companyFirst || !booking.confirmedAt || booking.approvedVersion !== booking.version) return;
+  // Contracts go out only after the venue signs and presses "Send contracts".
+  if (!booking.companyFirst || booking.contractsSentVersion !== booking.version || booking.approvedVersion !== booking.version) return;
   for (const member of booking.members) {
     if (!bookingSigningEligible(booking, member.id)) continue;
     const invite = state.invites.find((i) => i.id === member.contractId && i.bookingVersion === booking.version);
     if (!invite?.offer?.organizerSignedAt || invite.revoked || invite.signedAt || invite.offer.returnBy < today()) continue;
     queueContractRequest(state, booking, invite, signing(invite.id).url);
   }
+}
+
+/** The venue has signed: email each musician their contract. */
+export function sendBookingContracts(
+  state: Workspace,
+  id: string,
+  by: string,
+  signing: (id: string) => { hash: string; url: string },
+) {
+  const booking = activeBooking(state, id);
+  if (booking.tentative) throw Error("Confirm the booking before sending contracts.");
+  if (booking.sourceError) throw Error(booking.sourceError);
+  if (!booking.companyFirst) throw Error("This booking sends contracts when they are issued.");
+  if (booking.approvedVersion !== booking.version) throw Error("Sign the contract as the venue before sending it to the band.");
+  if (booking.contractsSentVersion === booking.version) throw Error("The contracts for this version were already sent.");
+  const current = booking.members.filter((member) => state.invites.some((invite) =>
+    invite.id === member.contractId && invite.bookingVersion === booking.version && !invite.revoked && !invite.signedAt &&
+    invite.offer && invite.offer.returnBy >= today()));
+  if (!current.length) throw Error("No contract is waiting to be sent. Check the signing deadline, or reissue the contracts.");
+  Object.assign(booking, { contractsSentVersion: booking.version, contractsSentAt: new Date().toISOString(), contractsSentBy: by });
+  releaseCompanyContracts(state, booking, signing);
+  return booking;
+}
+
+/** The first email to the band contact: their private link and the link to share with the musicians. */
+export function queueBookingInvitation(state: Workspace, booking: Booking, bookingUrl: (id: string) => string) {
+  const id = "invitation:" + booking.id + ":" + (booking.sourceVersion ?? 1);
+  const mail = (state.bookingMail ??= []);
+  if (mail.some((item) => item.id === id)) return;
+  mail.push({
+    id, bookingId: booking.id, sourceVersion: booking.sourceVersion ?? 1,
+    to: booking.contactEmail, kind: "invitation", status: "pending", createdAt: new Date().toISOString(),
+    subject: "Complete your booking for " + booking.act,
+    body: "Add the show details using your private contact link:\n" + bookingUrl(contactBookingId(booking)) +
+      "\n\nShare this booking link with the musicians:\n" + bookingUrl(bookingGuestId(booking)),
+  });
+}
+
+export const confirmTentativeSchema = z.object({ by: z.string().trim().min(1).max(300) });
+
+/** Confirm a pencilled booking with one click: the band is invited and the normal workflow starts. */
+export function confirmTentativeBooking(state: Workspace, id: string, input: unknown, bookingUrl: (id: string) => string) {
+  const booking = activeBooking(state, id);
+  if (!booking.tentative) throw Error("This booking is already confirmed.");
+  if (booking.sourceError) throw Error(booking.sourceError);
+  if (booking.date < today()) throw Error("Change the date to today or later before confirming this booking.");
+  const { by } = confirmTentativeSchema.parse(input);
+  delete booking.tentative;
+  Object.assign(booking, { bookedAt: new Date().toISOString(), bookedBy: by });
+  queueBookingInvitation(state, booking, bookingUrl);
+  return booking;
 }
 
 export function reissueBookingContract(
@@ -509,14 +576,14 @@ export function reopenBooking(state: Workspace, id: string, input: unknown) {
       mail.status = "superseded";
 }
 type DateAttendanceAct = Pick<Booking,
-  "date" | "cancelled" | "retentionArchived" | "confirmedAt" | "sourceError" |
+  "date" | "cancelled" | "tentative" | "retentionArchived" | "confirmedAt" | "sourceError" |
   "expectedMembers" | "artistFirst" | "companyFirst" | "approvedVersion" | "version"
 > & {
   members: readonly Pick<BookingMember, "paymentId" | "exceptionResolution">[];
 };
 
 export function dateAttendancePlan<T extends DateAttendanceAct>(bookings: readonly T[], day: string, venueToday: string) {
-  const active = bookings.filter((booking) => booking.date === day && !booking.cancelled && !booking.retentionArchived);
+  const active = bookings.filter((booking) => booking.date === day && !booking.cancelled && !booking.tentative && !booking.retentionArchived);
   const acts = active.filter((booking) => !booking.confirmedAt);
   const available = Boolean(day && day <= venueToday && active.length > 1 && acts.length > 0 &&
     acts.every((booking) => !booking.sourceError && booking.expectedMembers > 0 &&
@@ -570,8 +637,10 @@ export function confirmBooking(state: Workspace, id: string, input: unknown) {
     booking.members.some(
       (member) =>
         (member.exceptionResolution ||
-          (booking.companyFirst && state.contracts?.some((contract) =>
-            contract.id === member.contractId && contract.bookingVersion === booking.version)) ||
+          // A musician who signed after the show confirmed their attendance by signing.
+          (booking.companyFirst && booking.confirmedAt && state.contracts?.some((contract) =>
+            contract.id === member.contractId && contract.bookingVersion === booking.version &&
+            contract.performerSignedAt >= booking.confirmedAt!)) ||
           (booking.artistFirst &&
             !booking.companyFirst && booking.approvedVersion === booking.version)) &&
         value.members.find((m) => m.id === member.id)?.status !==
@@ -623,8 +692,8 @@ export function markBookingsPaid(state: Workspace, input: unknown) {
       performedOn: booking.date,
       band: booking.act,
       amount: contract.offer.fee,
-      paymentType:
-        contract.offer.paymentType || member.paymentType || booking.paymentType,
+      // Payments are made by bank transfer only, whatever an older contract says.
+      paymentType: "Bank transfer",
       kind: "Payment",
       reference: value.reference,
       notes: "Payment confirmed by " + value.by,
@@ -657,17 +726,23 @@ export function isCurrentBookingMail(mail: BookingMail, booking: Booking) {
 
 export function bookingContractStatus(state: Workspace, booking: Booking) {
   if (booking.cancelled) return "Cancelled";
+  if (booking.tentative) return "Not confirmed";
   if (booking.sourceError) return "Booking sheet needs attention";
   if (booking.companyFirst) {
     if (booking.approvedVersion !== booking.version)
       return booking.performance && booking.members.length === booking.expectedMembers && booking.fee
         ? "Ready for company signature" : "Waiting for booking details";
-    if (!booking.confirmedAt) return "Company signed · Waiting for performance confirmation";
-    const played = booking.members.filter((member) => member.attendance === "played");
+    const sent = booking.contractsSentVersion === booking.version || Boolean(booking.confirmedAt);
+    if (!sent) return "Company signed · Ready to send contracts";
+    const played = booking.confirmedAt
+      ? booking.members.filter((member) => member.attendance === "played")
+      : booking.members;
     const signed = played.filter((member) => state.contracts?.some((c) =>
       c.id === member.contractId && c.bookingVersion === booking.version)).length;
     return !played.length ? "Performance exception needs review" :
-      signed === played.length ? "All performing musicians signed" : `Company signed · ${signed}/${played.length} musicians signed`;
+      signed === played.length
+        ? booking.confirmedAt ? "All performing musicians signed" : "All musicians signed · Waiting for performance confirmation"
+        : `Company signed · ${signed}/${played.length} musicians signed`;
   }
   if (booking.artistFirst) {
     if (booking.approvedVersion === booking.version)
@@ -757,7 +832,9 @@ export function bookingOverview(state: Workspace) {
           : booking.companyFirst && !bookingSigningEligible(booking, member.id)
             ? booking.approvedVersion !== booking.version
               ? "Awaiting company signature"
-              : booking.confirmedAt ? "Signing request not released" : "Held until performance is confirmed"
+              : booking.contractsSentVersion !== booking.version && !booking.confirmedAt
+                ? "Ready to send"
+                : "Signing request not released"
             : !invite
             ? booking.artistFirst
               ? "Awaiting contract"
@@ -920,6 +997,10 @@ export function bookingStage(state: Workspace, booking: Booking) {
   );
   return deriveBookingStage({
     cancelled: Boolean(booking.cancelled),
+    tentative: Boolean(booking.tentative),
+    contractsSent:
+      booking.contractsSentVersion === booking.version ||
+      mail.some((m) => m.kind === "contract"),
     sourceError: booking.sourceError,
     mailIssue:
       issue?.error ||

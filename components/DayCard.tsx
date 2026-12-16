@@ -54,9 +54,10 @@ export function ScheduledDayContent({
         {value && value.getUTCFullYear() !== Number(today.slice(0, 4)) && <> {value.getUTCFullYear()}</>}
         {" · "}{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
       </>}
-      meta={(window || day.cancelledCount > 0) ? <>
+      meta={(window || day.cancelledCount > 0 || day.tentativeCount > 0) ? <>
         {window}
-        {day.cancelledCount > 0 && <>{window && " · "}{day.cancelledCount} cancelled</>}
+        {day.tentativeCount > 0 && <>{window && " · "}{day.tentativeCount} not confirmed</>}
+        {day.cancelledCount > 0 && <>{(window || day.tentativeCount > 0) && " · "}{day.cancelledCount} cancelled</>}
       </> : undefined} />
   );
 }

@@ -89,10 +89,8 @@ export function contractProgress(booking: Booking) {
     (booking.workflow.action === "issue"
       ? "Signing requests need to be issued"
       : undefined) ||
-    (booking.companyFirst &&
-    booking.approvedVersion === booking.version &&
-    !booking.confirmedAt
-      ? "Requests held until performance is confirmed"
+    (booking.workflow.action === "send"
+      ? "Contracts ready to send"
       : undefined) ||
     (relevant.some((member) => !member.signed)
       ? "Waiting for musician signatures"

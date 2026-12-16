@@ -532,13 +532,13 @@ test("missing booking tabs get Google-assigned IDs and are reused on retries", (
   }
 });
 
-test("each band member's chosen payment method reaches their agreement and processed payment", () => {
+test("older Cash or MobilePay choices still become bank transfers in the agreement and the payment", () => {
   const { state, booking } = fixture();
   booking.members[0].paymentType = "Cash";
   booking.members[1].paymentType = "Mobilepay";
   approve(state, booking);
-  assert.equal(state.invites[0].offer?.paymentType, "Cash");
-  assert.equal(state.invites[1].offer?.paymentType, "Mobilepay");
+  assert.equal(state.invites[0].offer?.paymentType, "Bank transfer");
+  assert.equal(state.invites[1].offer?.paymentType, "Bank transfer");
   sign(state, booking);
   confirmBooking(state, booking.id, {
     by: "Employee",
@@ -555,7 +555,7 @@ test("each band member's chosen payment method reaches their agreement and proce
   });
   assert.deepEqual(
     state.payments.slice(-2).map((p) => p.paymentType),
-    ["Cash", "Mobilepay"],
+    ["Bank transfer", "Bank transfer"],
   );
 });
 

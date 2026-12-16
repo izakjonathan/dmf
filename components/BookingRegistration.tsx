@@ -256,7 +256,6 @@ export default function BookingRegistration({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [paymentType, setPaymentType] = useState("");
   const editor = useRef<HTMLDetailsElement>(null);
   const promotionEditor = useRef<HTMLDetailsElement>(null);
   const verificationEditor = useRef<HTMLDetailsElement>(null);
@@ -291,9 +290,6 @@ export default function BookingRegistration({ token }: { token: string }) {
       .then((data) => {
         if (active) {
           setDetails(data);
-          setPaymentType(
-            data.paymentType || data.profile?.preferredPaymentType || "",
-          );
         }
       })
       .catch((e) => {
@@ -737,39 +733,11 @@ export default function BookingRegistration({ token }: { token: string }) {
                       profile={details.profile}
                       maskedCpr={details.masked?.cpr}
                     />
-                    <label>
-                      Preferred payment method
-                      <select
-                        name="preferredPaymentType"
-                        value={paymentType}
-                        onChange={(e) => setPaymentType(e.target.value)}
-                        required
-                      >
-                        <option value="" disabled>
-                          Select payment method
-                        </option>
-                        <option>Cash</option>
-                        <option>Bank transfer</option>
-                        <option>Mobilepay</option>
-                      </select>
-                    </label>
-                    {paymentType === "Mobilepay" && (
-                      <label>
-                        MobilePay number
-                        <input
-                          name="mobilePayNumber"
-                          type="tel"
-                          autoComplete="off"
-                          placeholder={details.masked?.mobilePayNumber}
-                          required={!details.masked?.mobilePayNumber}
-                        />
-                      </label>
-                    )}
-                    {paymentType === "Bank transfer" && (
-                      <BankFields masked={details.masked} />
-                    )}
+                    {/* Musicians are paid by bank transfer only. */}
+                    <input type="hidden" name="preferredPaymentType" value="Bank transfer" />
+                    <BankFields masked={details.masked} />
                     <p className="fine">
-                      {paymentType && <>Payment method · {paymentType}. </>}{" "}
+                      Paid by bank transfer.{" "}
                       {!details.booking.venueFee && details.booking.fee > 0 && (
                         <>Fee per musician · {money(details.booking.fee)}.</>
                       )}

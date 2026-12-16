@@ -187,7 +187,7 @@ export default function BookingReview({
               maxLength={300}
             />
           </label>
-          {review.companyFirst && <p>Signing requests go only to musicians recorded as having played, after the performance is confirmed.</p>}
+          {review.companyFirst && <p>After you sign, send the contracts to the musicians from the booking. Only musicians who played are paid.</p>}
           <label className="check">
             <input type="checkbox" name="accepted" required />I confirm these
             terms and sign on behalf of the venue.

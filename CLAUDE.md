@@ -46,5 +46,5 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 
 ## Product rules
 - English only. Typed-name signing. One shared admin login.
-- Flow: Request, Contract, Show, Payment. Venue signs first, then attendance is confirmed, then musicians who played sign. Payments are made outside the app and recorded in it.
+- Flow: Request, Contract, Show, Payment. A booking may start as not confirmed (shown on the calendar, nothing emailed) until the venue presses Confirm booking. Venue signs first, then presses Send contracts; musicians can sign before the show. Attendance is confirmed on the night, and only musicians who played and signed are paid. Payments are made outside the app, by bank transfer only, and recorded in it.
 - Booking complete and payment complete are separate states.

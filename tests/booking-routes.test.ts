@@ -946,7 +946,13 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
   const held = state.invites.map((i) => ({ params: Promise.resolve({ token: hash("sign:" + i.id) }) }));
+  // Signed by the venue, but nothing reaches the musicians until the venue presses "Send contracts".
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[0])).status, 409);
+  assert.equal(bookingModel.bookingOverview(state)[0].workflow.action, "send");
+  assert.equal((await owner.POST(post({ action: "sendContracts", id: bookingId }))).status, 200);
+  assert.equal((await owner.POST(post({ action: "sendContracts", id: bookingId }))).status, 400);
+  assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 2);
+  assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 200);
   const [presentMember, absentMember] = state.bookings![0].members;
   const confirmCompanyShow = () => owner.POST(post({
     action: "attendance", id: bookingId,
@@ -956,11 +962,11 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal((await confirmCompanyShow()).status, 200);
   assert.equal((await confirmCompanyShow()).status, 200);
   const companyRequests = state.bookingMail!.filter((mail) => mail.kind === "contract");
-  assert.equal(companyRequests.length, 1);
-  assert.equal(companyRequests[0].memberId, presentMember.id);
+  assert.equal(companyRequests.length, 2);
   assert.equal(bookingModel.bookingOverview(state)[0].members[0].status, "Awaiting signature");
   assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
-  assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
+  assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
+  // Once attendance is recorded, a musician who did not play can no longer sign.
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 409);
   state.bookings![0].date = relativeDay(-1);
   for (const ctx of [contactContext, sharedContext]) {

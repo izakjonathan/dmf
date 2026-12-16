@@ -50,6 +50,7 @@ function findBooking(state: Workspace, raw: string) {
   if (
     !booking ||
     booking.cancelled ||
+    booking.tentative ||
     booking.retentionArchived ||
     booking.sourceError
   )
@@ -356,9 +357,10 @@ async function handlePost(req: Request, context: Context) {
         body.privacyAcknowledged,
       );
       const candidate = musicianProfileSchema.parse(body.profile);
+      // Musicians are paid by bank transfer only.
       const paymentType = z
-        .enum(["Cash", "Bank transfer", "Mobilepay"])
-        .parse(candidate.preferredPaymentType);
+        .literal("Bank transfer", { errorMap: () => ({ message: "Payments are made by bank transfer only." }) })
+        .parse(candidate.preferredPaymentType ?? "Bank transfer");
       const candidateEmail = candidate.email.trim().toLowerCase();
       if (proof && candidate.email !== proof.email)
         throw new RequestError("Use your verified email address.", 403);

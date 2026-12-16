@@ -143,7 +143,8 @@ export function changeBooking(
       mail.error = undefined;
     }
   }
-  if (!details.notify) return false;
+  // A pencilled booking was never sent to the band, so there is no one to tell.
+  if (!details.notify || booking.tentative) return false;
 
   const contact = booking.contactEmail.trim().toLowerCase();
   const recipients = new Set([contact, ...booking.members.map(member => member.email.trim().toLowerCase())]);

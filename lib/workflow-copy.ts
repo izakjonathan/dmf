@@ -18,6 +18,16 @@ export function venueNextStep(booking: VenueBooking) {
       detail:
         mailIssueText(reason) || "Open the booking to see what’s blocking it.",
     };
+  if (action === "book")
+    return {
+      title: "Not confirmed: pencilled in",
+      detail: "Confirm the booking to email the band. Until then nothing is sent.",
+    };
+  if (action === "send")
+    return {
+      title: "Venue: send the contracts",
+      detail: "You have signed. Send each musician their contract to sign.",
+    };
   if (action === "issue")
     return {
       title: "Venue: send signing requests",
@@ -31,7 +41,7 @@ export function venueNextStep(booking: VenueBooking) {
     };
   if (action === "sign")
     return booking.companyFirst
-      ? { title: "Venue: sign first", detail: "Review and sign the terms. Stagebook sends requests after staff confirm who performed." }
+      ? { title: "Venue: sign first", detail: "Review and sign the terms, then send the contracts to the musicians." }
       : booking.artistFirst
       ? {
           title: "Venue: countersign",
@@ -232,6 +242,8 @@ export function bookingInvitationProgress<T extends InvitationMail>(
 }
 
 export const bookingActionLabels = {
+  book: "Confirm booking",
+  send: "Send contracts",
   confirm: "Confirm performance",
   sign: "Review and sign",
   pay: "Record payment",
@@ -273,7 +285,8 @@ export function workbenchGroups<T extends WorkbenchBooking>(
       : "none";
     const hint = venueNextStep(booking);
     const group: WorkbenchGroup =
-      key === "details" ? "blockers" : key === "none" ? "waiting" : "venue";
+      // A pencilled booking is a possibility, not a to-do: it sits with the waiting items.
+      key === "details" ? "blockers" : key === "none" || key === "book" ? "waiting" : "venue";
     const invitation = bookingInvitationProgress(booking.mail || []);
     const invitationsPending =
       label === "Booked" &&

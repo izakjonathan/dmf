@@ -42,7 +42,7 @@ export const demoSecret = () => demo().secret;
 
 type NewBooking = {
   requestId: string; date: string; act: string; contactName: string;
-  contactEmail: string; contactPhone?: string; booker: string; fee: number; ticketPrice: number;
+  contactEmail: string; contactPhone?: string; booker: string; fee: number; ticketPrice: number; tentative?: boolean;
   start: string; end: string; venueNotes?: string;
 };
 
@@ -76,9 +76,10 @@ export function demoSheets(
         slot: { start: value.start, end: value.end }, ...(value.venueNotes && { venueNotes: value.venueNotes }),
         version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true,
         operations: { booker: value.booker, ticketPrice: value.ticketPrice / 100 },
+        ...(value.tentative && { tentative: true }),
       };
       bookings.push(booking);
-      (state.bookingMail ??= []).push({
+      if (!booking.tentative) (state.bookingMail ??= []).push({
         id: "invitation:" + booking.id, bookingId: booking.id, sourceVersion: 1,
         to: booking.contactEmail, kind: "invitation", status: "pending", createdAt: new Date().toISOString(),
         subject: "Test booking invitation", body: bookingUrl(contactBookingId(booking)) + "\n" + bookingUrl(booking.id),

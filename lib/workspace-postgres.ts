@@ -1,4 +1,4 @@
-import { bookingGuestId, contactBookingId, type Booking } from "./bookings.ts";
+import { queueBookingInvitation, type Booking } from "./bookings.ts";
 import { nextPaymentDay } from "./booking-changes.ts";
 import { today, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
@@ -6,7 +6,7 @@ import { dispatchDatabaseMail, queueDatabaseInvitations, workspaceMailConfigured
 
 type CreateBooking = {
   requestId: string; date: string; act: string; contactName: string; contactEmail: string;
-  contactPhone?: string; booker: string; fee: number; ticketPrice: number;
+  contactPhone?: string; booker: string; fee: number; ticketPrice: number; tentative?: boolean;
   start: string; end: string; venueNotes?: string;
 };
 
@@ -61,16 +61,11 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
       slot: { start: fields.start, end: fields.end }, ...(fields.venueNotes && { venueNotes: fields.venueNotes }),
       version: 1, sourceVersion: 1, artistFirst: true, companyFirst: true, venueFeeAgreed: true,
       operations: { booker: fields.booker, ticketPrice: fields.ticketPrice / 100 },
+      ...(fields.tentative && { tentative: true }),
     };
     state.bookings.push(booking);
-    state.bookingMail ??= [];
-    state.bookingMail.push({
-      id: "invitation:" + booking.id + ":1", bookingId: booking.id, sourceVersion: 1,
-      to: booking.contactEmail, kind: "invitation", status: "pending", createdAt: new Date().toISOString(),
-      subject: "Complete your booking for " + booking.act,
-      body: "Add the show details using your private contact link:\n" + bookingUrl(contactBookingId(booking)) +
-        "\n\nShare this booking link with the musicians:\n" + bookingUrl(bookingGuestId(booking)),
-    });
+    // A pencilled booking stays quiet until the venue confirms it.
+    if (!booking.tentative) queueBookingInvitation(state, booking, bookingUrl);
   } else if (action === "ticketSales" && Number.isInteger(data.sold) && data.sold! >= 0) {
     const booking = state.bookings?.find(entry => entry.id === data.id);
     if (!booking || booking.cancelled || booking.retentionArchived || booking.sourceError || booking.date > today())

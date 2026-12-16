@@ -2222,6 +2222,12 @@ function tariffWarning(date, fee) {
 function deriveBookingStage(f) {
     if (f.cancelled)
         return { label: "Cancelled", action: "none" };
+    if (f.tentative)
+        return {
+            label: "Not confirmed",
+            action: "book",
+            reason: "Pencilled in. Confirm the booking to email the band.",
+        };
     if (f.sourceError)
         return {
             label: "Needs attention",
@@ -2268,15 +2274,20 @@ function deriveBookingStage(f) {
         };
     if (f.legacyApproval)
         return { label: "Ready to sign", action: "sign" };
+    // Venue signs first, then sends the contracts with one button.
+    if (f.companyFirst && !f.contractsSent)
+        return {
+            label: "Ready to send contracts",
+            action: "send",
+            reason: "The venue has signed. Send the contracts to the musicians.",
+        };
     // Attendance and artist signatures are independent until countersigning.
     if (!f.confirmed && f.canConfirm) {
-        const reason = f.companyFirst
-            ? "Signing requests are released after confirmation"
-            : !f.issued
-                ? "Signing requests not yet issued"
-                : f.signed < f.signatureTarget
-                    ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
-                    : undefined;
+        const reason = !f.issued
+            ? "Signing requests not yet issued"
+            : f.signed < f.signatureTarget
+                ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
+                : undefined;
         return {
             label: "Ready to confirm",
             action: "confirm",
@@ -2290,8 +2301,6 @@ function deriveBookingStage(f) {
             action: "issue",
             reason: "Signing requests need issuing.",
         };
-    if (f.companyFirst && !f.confirmed)
-        return { label: "Booked", action: "none", reason: "Company signed. Signing requests are held until the performance is confirmed." };
     if (f.companyFirst && f.paymentStates.includes("Ready to pay"))
         return { label: "Ready to pay", action: "pay" };
     if (f.signed < f.signatureTarget) {
@@ -2332,6 +2341,8 @@ function pendingReason(state, booking, member) {
         return "Paid";
     if (booking.cancelled)
         return "Cancelled";
+    if (booking.tentative)
+        return "Booking not confirmed";
     if (booking.sourceError)
         return "Booking sheet needs attention";
     if (member.exceptionResolution)
@@ -2370,8 +2381,13 @@ function pendingReason(state, booking, member) {
     return "Ready to pay";
 }
 function bookingSigningEligible(booking, memberId) {
-    return !booking.companyFirst || (booking.approvedVersion === booking.version && Boolean(booking.confirmedAt) &&
-        booking.members.some((member) => member.id === memberId && member.attendance === "played" && !member.exceptionResolution));
+    // Venue signs, then sends the contracts; musicians can sign before the show.
+    // Older bookings were released when attendance was confirmed, so that still counts as sent.
+    // Once attendance is recorded, only musicians who played can sign.
+    return !booking.companyFirst || (booking.approvedVersion === booking.version &&
+        (booking.contractsSentVersion === booking.version || Boolean(booking.confirmedAt)) &&
+        booking.members.some((member) => member.id === memberId && !member.exceptionResolution &&
+            (!booking.confirmedAt || member.attendance === "played")));
 }
 function bookingStage(state, booking) {
     const mail = (state.bookingMail || []).filter((m) => m.bookingId === booking.id && currentBookingMail(m, booking));
@@ -2392,6 +2408,9 @@ function bookingStage(state, booking) {
         (invite.revoked || (invite.offer && invite.offer.returnBy < today()))));
     return deriveBookingStage({
         cancelled: Boolean(booking.cancelled),
+        tentative: Boolean(booking.tentative),
+        contractsSent: booking.contractsSentVersion === booking.version ||
+            mail.some((m) => m.kind === "contract"),
         sourceError: booking.sourceError,
         mailIssue: issue?.error ||
             (issue ? "Check " + issue.kind + " delivery." : undefined) ||

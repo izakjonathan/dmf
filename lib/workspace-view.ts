@@ -8,7 +8,7 @@ export function bookingView(state: Workspace) {
   return {
     bookings: bookingOverview(state).map((booking) => {
       const registrationExpired = bookingRegistrationExpired(booking);
-      const registrationClosed = Boolean(booking.cancelled || booking.retentionArchived ||
+      const registrationClosed = Boolean(booking.cancelled || booking.tentative || booking.retentionArchived ||
         booking.sourceError || bookingRegistrationClosed(booking));
       const available = !registrationExpired && !registrationClosed;
       return {

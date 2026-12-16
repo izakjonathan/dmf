@@ -57,7 +57,7 @@ export default function DesktopCalendar({ days, today, targetDay, onConfirm, onC
               </button></th>
               <td><span className="desk-ledger-date">{setTime(day.start, day.end)}{day.overnight && " +1"}</span>
                 {day.partlyScheduled && day.start && <small>Some times pending</small>}</td>
-              <td>{day.activeCount}{day.cancelledCount > 0 && <small>{day.cancelledCount} cancelled</small>}</td>
+              <td>{day.activeCount}{day.tentativeCount > 0 && <small>{day.tentativeCount} not confirmed</small>}{day.cancelledCount > 0 && <small>{day.cancelledCount} cancelled</small>}</td>
               <td>{!day.activeCount || !day.date || day.date > today ? "—" : <span className="desk-ledger-status"
                 data-tone={recorded === day.activeCount ? "venue" : undefined}>{recorded} / {day.activeCount} recorded</span>}</td>
             </tr>;
@@ -100,7 +100,7 @@ function NightPanel({ day, today, href, datePlan, onConfirm, onConfirmDate }: {
         onConfirmDate(day.date, datePlan.acts, event.currentTarget)}>Confirm the night</button>}
     </header>
     {showMeter && <div className="night-meter" data-done={recorded === day.activeCount || undefined}>
-      <ol aria-hidden="true">{day.acts.filter(act => !act.cancelled).map(act =>
+      <ol aria-hidden="true">{day.acts.filter(act => !act.cancelled && !act.tentative).map(act =>
         <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>
       <p>{recorded} of {plural(day.activeCount, "act")} confirmed</p>
     </div>}
@@ -114,7 +114,7 @@ function NightPanel({ day, today, href, datePlan, onConfirm, onConfirmDate }: {
           schedule?.requests ? ["Special requests", schedule.requests] : null,
           schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
         ].filter(note => note !== null);
-        const state = booking.cancelled ? "cancelled" : booking.confirmedAt ? "done" : "open";
+        const state = booking.cancelled ? "cancelled" : booking.tentative ? "tentative" : booking.confirmedAt ? "done" : "open";
         const status = booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Performance confirmed" : booking.workflow.label;
         return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-state={state}>
           <div className="run-time" aria-label={"Set time " + setTime(times?.start, times?.end)}>
@@ -125,7 +125,7 @@ function NightPanel({ day, today, href, datePlan, onConfirm, onConfirmDate }: {
             <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
               <a href={href(bookingDestination(booking.id))}>{booking.act}<span aria-hidden="true" className="run-chevron">›</span></a>
             </h3>
-            <p className="run-status" data-tone={booking.cancelled ? undefined : booking.confirmedAt ? "venue" : "waiting"}>
+            <p className="run-status" data-tone={booking.cancelled || booking.tentative ? undefined : booking.confirmedAt ? "venue" : "waiting"}>
               <span>{status}</span>{format && <span>{format}</span>}
             </p>
             {notes.length > 0 && <details className="run-notes"><summary>Notes from the band</summary>

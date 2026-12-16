@@ -31,6 +31,8 @@ import {
   bookingStage,
   bookingSigningEligible,
   releaseCompanyContracts,
+  sendBookingContracts,
+  confirmTentativeBooking,
   isCurrentBookingMail,
   confirmBooking,
   dateAttendancePlan,
@@ -93,6 +95,8 @@ const actionSchema = z.object({
   action: z.enum([
     "sync",
     "createBooking",
+    "confirmTentative",
+    "sendContracts",
     "ticketSales",
     "issueContracts",
     "resolveException",
@@ -153,6 +157,8 @@ async function handlePost(req: Request) {
           booker: z.string().trim().min(1).max(300).regex(/^[^=]/),
           fee: z.number().int().positive().max(100000000),
           ticketPrice: z.number().int().min(0).max(100000000),
+          /** Pencilled in: saved and shown on the calendar, but the band is not emailed yet. */
+          tentative: z.boolean().optional(),
         })
         .refine((value) => value.start !== value.end, {
           message: "The end time must differ from the start time.",
@@ -160,6 +166,8 @@ async function handlePost(req: Request) {
         })
         .parse(input.data);
       const result = await sheets("createBooking", { booking: data });
+      if (data.tentative)
+        return json({ ...project(result.state), bookingDate: data.date, message: "Saved as not confirmed. Nothing was sent to the band." });
       if (process.env.STAGEBOOK_STORAGE === "postgres") {
         try {
           const mailed = await dispatchBookingMail(data.requestId);
@@ -326,6 +334,14 @@ async function handlePost(req: Request) {
       if (venueNotes) booking.venueNotes = venueNotes;
       else delete booking.venueNotes;
     }
+    if (input.action === "confirmTentative") {
+      if (!input.id) throw new RequestError("Choose a booking.");
+      confirmTentativeBooking(state, input.id, { by: "Venue" }, id => appOrigin() + "/b/" + bookingToken(id));
+    }
+    if (input.action === "sendContracts") {
+      if (!input.id) throw new RequestError("Choose a booking.");
+      sendBookingContracts(state, input.id, "Venue", bookingSigningCredentials);
+    }
     if (input.action === "correctBooking") {
       if (!input.id) throw new RequestError("Choose a booking.");
       reopenBooking(state, input.id, input.data);
@@ -483,7 +499,7 @@ async function handlePost(req: Request) {
       state,
       rowChecks.size ? { sheetBookingIds: [...rowChecks] } : undefined,
     );
-    if (bookingNoticeQueued || ["approve", "retry", "reissue"].includes(input.action) ||
+    if (bookingNoticeQueued || ["approve", "retry", "reissue", "confirmTentative", "sendContracts"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {
         const result = await dispatchBookingMail(input.id);

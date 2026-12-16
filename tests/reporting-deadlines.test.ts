@@ -24,9 +24,11 @@ test("tax treatment follows who is paid and where they live", () => {
 test("musician details validate CPR, business type and country", () => {
   const base = {
     name: "Test Player", email: "player@example.test", phone: "", address: "Example Street 1",
-    band: "", cvr: "", cpr: "", payee: "Individual", preferredPaymentType: "Cash",
+    band: "", cvr: "", cpr: "", payee: "Individual", preferredPaymentType: "Bank transfer",
+    registration: "1234", account: "1234567",
   };
   assert.equal(musicianSchema.safeParse(base).success, true);
+  assert.equal(musicianSchema.safeParse({ ...base, preferredPaymentType: "Cash" }).success, false);
   assert.equal(musicianSchema.safeParse({ ...base, cpr: "321390-1234" }).success, false);
   assert.equal(musicianSchema.safeParse({ ...base, cpr: "010190-1234", gender: "" }).success, true);
   assert.equal(musicianSchema.safeParse({ ...base, gender: "Unknown" }).success, false);

@@ -277,6 +277,8 @@ export default function Bookings({
                     "Booking reopened. Review the corrected terms before issuing new contracts.",
                   issueContracts:
                     "Contracts queued. Check email status for delivery.",
+                  confirmTentative: "Booking confirmed. The band contact is emailed their link.",
+                  sendContracts: "Contracts sent to the musicians. Check email status for delivery.",
                   approve:
                     "Company signature saved. Check email status for each signing request.",
                   resendInvitation:
@@ -557,6 +559,13 @@ export default function Bookings({
 
   function nextAction(booking: View, focused = false) {
     const { action } = booking.workflow;
+    if (action === "book" || action === "send")
+      return (
+        <button type="button" className="action-primary" disabled={busy}
+          onClick={() => void act(action === "book" ? "confirmTentative" : "sendContracts", booking.id)}>
+          {bookingActionLabels[action]}
+        </button>
+      );
     if (action === "issue")
       return (
         <button type="button" className="action-primary" disabled={busy}
@@ -1366,10 +1375,13 @@ export default function Bookings({
                 <form
                   onSubmit={(event) => {
                     const form = event.currentTarget;
+                    // "Save as not confirmed" pencils the date in without emailing the band.
+                    const tentative = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "tentative";
                     const fields = values(event);
                     bookingRequest.current ||= crypto.randomUUID();
                     void act("createBooking", undefined, {
                       ...fields,
+                      tentative,
                       requestId: bookingRequest.current,
                       fee: Math.round(Number(fields.fee) * 100),
                       ticketPrice: Math.round(
@@ -1496,8 +1508,11 @@ export default function Bookings({
                     </label>
                   </fieldset>
                   <div className="booking-create-submit">
-                    <button className="action-primary" disabled={busy}>{busy ? "Saving…" : "Save and email the band"}</button>
-                    <p className="fine">The band contact gets a link to confirm the lineup.</p>
+                    <div className="booking-create-buttons">
+                      <button className="action-primary" value="confirmed" disabled={busy}>{busy ? "Saving…" : "Save and email the band"}</button>
+                      <button className="secondary" value="tentative" disabled={busy}>Save as not confirmed</button>
+                    </div>
+                    <p className="fine">The band contact gets a link to confirm the lineup. A booking saved as not confirmed only shows on the calendar until you confirm it.</p>
                   </div>
                 </form>
               </div>

@@ -1,5 +1,9 @@
 type StageFacts = {
   cancelled: boolean;
+  /** Pencilled in and not confirmed yet: no email has gone to the band. */
+  tentative?: boolean;
+  /** The venue pressed "Send contracts" (or, for older bookings, contracts were released). */
+  contractsSent?: boolean;
   sourceError?: string;
   mailIssue?: string;
   invited: boolean;
@@ -20,6 +24,12 @@ type StageFacts = {
 
 export function deriveBookingStage(f: StageFacts) {
   if (f.cancelled) return { label: "Cancelled", action: "none" } as const;
+  if (f.tentative)
+    return {
+      label: "Not confirmed",
+      action: "book",
+      reason: "Pencilled in. Confirm the booking to email the band.",
+    } as const;
   if (f.sourceError)
     return {
       label: "Needs attention",
@@ -70,11 +80,16 @@ export function deriveBookingStage(f: StageFacts) {
     } as const;
   if (f.legacyApproval)
     return { label: "Ready to sign", action: "sign" } as const;
+  // Venue signs first, then sends the contracts with one button.
+  if (f.companyFirst && !f.contractsSent)
+    return {
+      label: "Ready to send contracts",
+      action: "send",
+      reason: "The venue has signed. Send the contracts to the musicians.",
+    } as const;
   // Attendance and artist signatures are independent until countersigning.
   if (!f.confirmed && f.canConfirm) {
-    const reason = f.companyFirst
-      ? "Signing requests are released after confirmation"
-      : !f.issued
+    const reason = !f.issued
       ? "Signing requests not yet issued"
       : f.signed < f.signatureTarget
         ? `Musician signatures pending (${f.signed}/${f.signatureTarget})`
@@ -92,8 +107,6 @@ export function deriveBookingStage(f: StageFacts) {
       action: "issue",
       reason: "Signing requests need issuing.",
     } as const;
-  if (f.companyFirst && !f.confirmed)
-    return { label: "Booked", action: "none", reason: "Company signed. Signing requests are held until the performance is confirmed." } as const;
   if (f.companyFirst && f.paymentStates.includes("Ready to pay"))
     return { label: "Ready to pay", action: "pay" } as const;
   if (f.signed < f.signatureTarget) {
