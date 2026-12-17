@@ -1330,11 +1330,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   --sans: "Schibsted Grotesk Variable", system-ui, sans-serif; --display: var(--sans);
   /* One system for the whole layout: column, rhythm, corners, controls and type */
   --calm-col: 1120px; --calm-gutter: clamp(16px, 3.4vw, 48px);
-  --calm-section: 48px; --calm-stack: 20px; --calm-card-pad: clamp(18px, 2vw, 24px);
-  --calm-r-hero: 20px; --calm-r-card: 16px; --calm-r-tile: 12px; --calm-r-field: 10px;
+  --calm-section: 52px; --calm-stack: 24px; --calm-card-pad: clamp(18px, 1.8vw, 22px);
+  --calm-r-hero: 16px; --calm-r-card: 14px; --calm-r-tile: 10px; --calm-r-field: 8px;
   --calm-btn-lg: 44px; --calm-btn: 40px; --calm-btn-sm: 36px;
   --calm-soft: color-mix(in srgb, var(--calm-text) 60%, var(--calm-surface));
-  --calm-title: clamp(1.875rem, 3vw, 2.5rem); --calm-display: clamp(2rem, 3.6vw, 2.75rem); --calm-card-title: 1.25rem;
+  --calm-title: clamp(1.875rem, 2.6vw, 2.125rem); --calm-display: clamp(1.875rem, 3vw, 2.375rem); --calm-card-title: 1.125rem;
   font-family: var(--sans);
   /* Tabular figures in this face also widen the punctuation, so they are left off here. */
   font-variant-numeric: normal;
@@ -2505,9 +2505,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
    Compact type and controls leave the larger gaps for separation, not outlines.
    Semantic colour stays on status marks, primary actions, Tonight and today. */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-bar { height: 68px; }
-  & .calm-brand { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.035em; }
-  & .calm-nav { gap: 2px; padding: 3px; }
+  & .calm-bar { height: 64px; }
+  & .calm-brand { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.035em; }
+  & .calm-nav { gap: 4px; padding: 3px; background: transparent; }
   & .calm-nav > button { height: 36px; padding-inline: 14px; font-size: var(--text-md); }
   & .calm-icon { width: 40px; height: 40px; }
   & .calm-bar-actions { gap: 8px; }
@@ -2519,9 +2519,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     font-weight: 650; line-height: 1.12; letter-spacing: -0.035em;
   }
   & :is(.calm-head, .control-desk-pagehead) p { margin-top: 6px; font: 450 var(--text-md)/1.5 var(--sans); }
-  & .calm-head { margin-bottom: 12px; }
-  & .control-desk-pagehead { padding-block: 36px 28px; }
-  & .content { padding-top: 36px; }
+  & .calm-head { margin-bottom: 16px; }
+  & .control-desk-pagehead { padding-block: 40px 32px; }
+  & .content { padding-top: 40px; }
   & .main:has(> .control-desk-pagehead) > .content { padding-top: 0; }
   & :is(.calm-page, .focus-home) > :is(.calm-section, .focus-coming) { margin-top: 28px; }
   & :is(.calm-section h2, .focus-coming h2, .calm-group h2, .report-rows h2, .board-month h2, .todo-deck h2) {
@@ -2529,15 +2529,15 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   }
   & :is(.calm-primary, .calm-secondary) { font-size: var(--text-md); padding-inline: 18px; }
   & :is(.focus-all, .focus-back, .calm-chip, .dash-shortcut) { padding-inline: 14px; }
-  & :is(.calm-secondary, .focus-quiet) { border: 0; background: var(--calm-raised); color: var(--calm-text); }
+  & :is(.calm-secondary, .focus-quiet) { border: 0; background: transparent; color: var(--calm-text); }
   & :is(.calm-secondary, .focus-quiet):hover:not(:disabled) { background: color-mix(in srgb, var(--calm-raised) 85%, var(--calm-text)); }
   & .focus-card :is(.action-primary, .calm-primary) { font: 650 var(--text-md)/1.15 var(--sans); }
   & .focus-card[data-layout="stack"], & .focus-card[data-layout="grid"] { border: 0; box-shadow: none; }
-  & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 240px; }
+  & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 220px; }
   & .focus-card[data-layout="grid"] { min-height: 220px; padding: var(--calm-card-pad); }
   & .focus-card[data-layout="stack"] h2, & .focus-card[data-layout="grid"] h2,
   & .todo-deck .focus-card[data-layout="stack"] h2 {
-    margin-top: 16px; font: 650 clamp(1.5rem, 2.8vw, 2.125rem)/1.15 var(--sans); letter-spacing: -0.03em;
+    margin-top: 16px; font: 620 clamp(1.5rem, 2.4vw, 1.875rem)/1.18 var(--sans); letter-spacing: -0.03em;
   }
   & .focus-card[data-layout] .focus-task { margin-top: 8px; font: 450 var(--text-md)/1.5 var(--sans); }
   & .focus-card[data-layout="stack"] .focus-card-actions { padding-top: 24px; }
@@ -2555,11 +2555,12 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   & .today-tonight h2 { font-weight: 650; }
   & .today-tonight .calm-status[data-kind] { color: inherit; }
   & .today-tonight .calm-shape[data-kind="you"] { background: currentColor; box-shadow: none; }
-  & .today-acts button { padding: 10px 12px; gap: 10px; }
+  & .today-acts button { padding: 8px 0; gap: 10px; background: transparent; }
+  & .today-acts button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
   & .today-acts b { font: 650 1.125rem/1.2 var(--sans); }
   & .today-acts strong { font: 650 var(--text-md)/1.35 var(--sans); }
   & .today-pill { background: transparent; padding: 0; font-size: var(--text-xs); font-weight: 550; }
-  & .today-money .calm-stat { min-height: 108px; }
+  & .today-money .calm-stat { box-sizing: border-box; min-height: 106px; padding: 16px 18px; gap: 8px; }
   & .today-money .calm-stat b { font: 650 clamp(1.5rem, 2.4vw, 1.875rem)/1.15 var(--sans); letter-spacing: -0.025em; }
   & :is(.calm-stat, .honorarium-totals > div) { min-height: 120px; gap: 12px; }
   & :is(.calm-stat b, .honorarium-totals dd) { font: 650 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--sans); letter-spacing: -0.03em; }
@@ -2587,21 +2588,23 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   & .calm-legend { gap: 8px 18px; }
   & .board-month { gap: 16px; }
   & .board-month + .board-month { margin-top: 32px; }
-  & .board-grid { gap: 16px; }
-  & .board-card { padding: 16px 18px; gap: 5px; }
+  & .board-grid { gap: 20px; }
+  & .board-card { padding: 16px 18px; gap: 4px; }
   & .board-card[data-kind="pencil"], & .focus-tile[data-kind="pencil"] { background: var(--calm-surface); box-shadow: none; }
   & .board-top { margin-bottom: 6px; }
-  & .board-date b { font: 650 1.75rem/1.05 var(--sans); letter-spacing: -0.035em; }
+  & .board-date b { font: 620 1.625rem/1.1 var(--sans); letter-spacing: -0.035em; }
   & .board-act { font: 650 1.0625rem/1.3 var(--sans); }
   & .board-steps { margin-top: 8px; }
-  & .board-steps i { height: 4px; }
+  & .board-steps i { height: 3px; }
   & .board-steps i[data-state="done"] { background: color-mix(in srgb, var(--calm-text) 50%, var(--calm-line)); }
   & .board-step-name { font: 500 var(--text-xs)/1.4 var(--sans); }
-  & .control-subtabs.board-filters button { border-color: transparent; background: var(--calm-tile); font-weight: 550; }
+  & .control-subtabs.board-filters button { border: 0; background: transparent; font-weight: 550; }
   & .control-subtabs.board-filters button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-bg); }
   & .control-subtabs.board-filters button[aria-pressed="true"] .calm-shape { filter: grayscale(1); }
   & .control-subtabs.board-filters button:hover:not([aria-pressed="true"]) { background: var(--calm-raised); }
   & .control-subtabs:not(.board-filters) button { box-sizing: border-box; height: var(--calm-btn-sm); padding: 0 14px; font-weight: 550; }
+  & :is(.control-subtabs:not(.board-filters), .contract-screen-switch) { background: transparent; gap: 6px; padding: 0; }
+  & :is(.control-subtabs:not(.board-filters), .contract-screen-switch) button:not([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]):hover { background: var(--calm-tile); color: var(--calm-text); }
   & .run-date { padding-block: 10px; }
   & .run-date b { font: 650 1.625rem/1.15 var(--sans); letter-spacing: -0.03em; }
   & .run-night-head h2 { font-weight: 650; line-height: 1.15; }
@@ -2635,11 +2638,34 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   & .report-rows td:last-child, & .honorarium-months button.action-quiet strong { font-size: 1.375rem; font-weight: 650; }
   & .venue-form h2 { font-weight: 650; }
   & .venue-form input { min-height: 44px; }
+  & .venue-form .grid { gap: 18px 24px; }
+  & .venue-form > button { font-size: var(--text-md); }
+  /* A row selection still reads as selected without a second accent stripe. */
+  & .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :first-child { box-shadow: none; }
+  & .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--calm-raised); }
+  & .desk-ledger-table tbody tr:focus-visible { outline: 2px solid var(--calm-text); outline-offset: -2px; }
   /* White cards already contrast with the original lime canvas; don't outline them. */
   html[data-scheme="light"] & :is(.focus-card, .board-card, .calm-stat, .calm-cell:not([data-out]), .calm-pay-card, .calm-hero-card, .focus-tile, .calm-agenda > li, .calm-empty, .calm-nav) { box-shadow: none; }
   @media (min-width: 821px) {
-    & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding-block: 12px; }
+    & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding: 11px 16px; border-top-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
+    & .desk-ledger-table thead th { padding: 12px 16px; border-bottom-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
     & .desk-ledger-table tbody tr:not(:last-child) > * { border-bottom: 0; }
+    & .desk-ledger-table tfoot :is(th, td) { background: var(--calm-surface); }
+    & .contract-grid > div { min-width: 0; }
+    & .contract-grid .desk-ledger-table-wrap { overflow: auto; }
+    & .contract-table { min-width: 0; table-layout: fixed; }
+    & .contract-table thead th:nth-child(1) { width: 30%; }
+    & .contract-table thead th:nth-child(2) { width: 17%; }
+    & .contract-table thead th:nth-child(3) { width: 25%; }
+    & .contract-table thead th:nth-child(4) { width: 11%; }
+    & .contract-table thead th:nth-child(5) { width: 17%; }
+    & .contract-table :is(th, td) { box-sizing: border-box; overflow-wrap: anywhere; }
+    & .contract-table .desk-status { white-space: normal; align-items: baseline; }
+    & .contract-table .row-action-link { white-space: normal; height: auto; min-height: 36px; padding: 6px 10px; text-align: center; line-height: 1.3; }
+    & .calm-cell { min-height: 84px; }
+  }
+  @media (min-width: 821px) and (pointer: fine) {
+    & .venue-form input { font-size: var(--text-md); }
   }
   @media (max-width: 820px) {
     --calm-btn: 44px; --calm-btn-sm: 44px; --calm-btn-lg: 48px;
@@ -2655,6 +2681,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     & .control-tabbar > button { min-height: 48px; }
     & .control-tabbar > button svg { width: 20px; height: 20px; }
     & .control-subtabs button { min-height: 44px; }
+    & .control-subtabs.board-filters button:not([aria-pressed="true"]) { background: var(--calm-tile); }
     & .calm-stat, & .today-money .calm-stat { min-height: 0; }
     & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 236px; }
     & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 24px 16px 32px; }
@@ -2666,8 +2693,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   }
 }
 @media (min-width: 821px) {
-  .calm-more[popover] { inset-block-start: 68px; }
+  .calm-more[popover] { inset-block-start: 64px; }
   @supports (anchor-name: --calm-more-trigger) {
     .calm-more[popover] { inset-block-start: calc(anchor(bottom) + 8px); }
   }
 }
+
+.shell.workspace-shell.control-desk.calm-desk .calm-more[popover] { border: 0; box-shadow: 0 16px 36px var(--calm-scrim); }
