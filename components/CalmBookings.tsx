@@ -6,6 +6,7 @@ import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { useLeadCardMotion } from "./CalmMotion";
+import { dashboardTiles } from "./BookingDashboard";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -41,24 +42,39 @@ const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeri
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
-/** The calm home: a headline, status filters and roomy booking rows. */
-export function CalmBookingList({ bookings, onOpen, onNew }: {
+const stepNames = ["Request", "Contract", "Show", "Payment"] as const;
+type BoardFilter = "upcoming" | "you" | "wait" | "pencil" | "past";
+const boardFilters: [BoardFilter, string][] = [["upcoming", "Upcoming"], ["you", "Needs you"], ["wait", "Waiting on band"], ["pencil", "Not confirmed"], ["past", "Past"]];
+
+/** Every booking as a card, a month at a time, with where it stands in its four steps. */
+export function CalmBookingBoard({ bookings, onOpen, onNew }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
   onNew: () => void;
 }) {
-  const [filter, setFilter] = useState<CalmStatus | "all">("all");
+  const [filter, setFilter] = useState<BoardFilter>("upcoming");
+  const [query, setQuery] = useState("");
   const day = today();
   const visible = bookings.filter((booking) => !booking.retentionArchived);
   const status = calmStatus(visible);
-  const counts = { you: 0, problem: 0, wait: 0, pencil: 0, done: 0 } as Record<CalmStatus, number>;
-  for (const booking of visible) counts[status.get(booking.id)!.kind]++;
+  const past = (booking: View) => isDay(booking.date) && booking.date < day && status.get(booking.id)!.kind === "done";
+  const matches = (booking: View, which: BoardFilter) => {
+    const kind = status.get(booking.id)!.kind;
+    if (which === "past") return past(booking) || (booking.cancelled && isDay(booking.date) && booking.date < day);
+    if (past(booking) || booking.cancelled && isDay(booking.date) && booking.date < day) return false;
+    if (which === "upcoming") return true;
+    if (which === "you") return kind === "you" || kind === "problem";
+    return kind === which;
+  };
+  const counts = Object.fromEntries(boardFilters.map(([id]) => [id, visible.filter((booking) => matches(booking, id)).length])) as Record<BoardFilter, number>;
+  const needle = query.trim().toLowerCase();
   const shown = visible
-    .filter((booking) => {
-      const kind = status.get(booking.id)!.kind;
-      return filter === "all" ? kind !== "done" : kind === filter;
-    })
-    .sort((a, b) => filter === "done" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+    .filter((booking) => matches(booking, filter))
+    .filter((booking) => !needle || [booking.act, booking.contactName ?? ""].some((text) => text.toLowerCase().includes(needle)))
+    .sort((a, b) => {
+      if (!isDay(a.date) || !isDay(b.date)) return isDay(a.date) ? -1 : isDay(b.date) ? 1 : 0;
+      return filter === "past" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+    });
   const groups: { title: string; items: View[] }[] = [];
   for (const booking of shown) {
     const title = isDay(booking.date) ? monthName.format(noon(booking.date)) : "Date to be agreed";
@@ -66,55 +82,63 @@ export function CalmBookingList({ bookings, onOpen, onNew }: {
     if (group?.title === title) group.items.push(booking);
     else groups.push({ title, items: [booking] });
   }
-  const need = counts.you + counts.problem;
-  const chips: (CalmStatus | "all")[] = ["all", "you", "problem", "wait", "pencil", "done"];
+  const upcoming = counts.upcoming;
 
   return (
-    <section className="calm-home" aria-labelledby="calm-headline">
+    <section className="calm-page calm-board" aria-labelledby="calm-board-title">
       <header className="calm-head">
         <div>
-          <h1 id="calm-headline">All bookings</h1>
-          <p>{need === 0 ? "Nothing needs you" : need === 1 ? "1 booking needs you" : `${need} bookings need you`} · {longDay.format(noon(day))}</p>
+          <h1 id="calm-board-title">Bookings</h1>
+          <p>{upcoming === 1 ? "1 upcoming" : `${upcoming} upcoming`} · {counts.you === 0 ? "nothing needs you" : counts.you === 1 ? "1 needs you" : `${counts.you} need you`}</p>
+        </div>
+        <div className="calm-head-actions">
+          <label className="board-search">
+            <span className="sr-only">Find a booking</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input type="search" value={query} placeholder="Find a booking" onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <button type="button" className="calm-primary" onClick={onNew}>New booking</button>
         </div>
       </header>
-      <div className="calm-chips" role="group" aria-label="Show bookings by status">
-        {chips.filter((chip) => chip === "all" || counts[chip] > 0 || chip === filter).map((chip) => (
-          <button key={chip} type="button" className="calm-chip" aria-pressed={filter === chip} onClick={() => setFilter(chip)}>
-            {chip !== "all" && <StatusMark kind={chip} />}
-            {chip === "all" ? "All" : statusNames[chip]}
-            <b>{chip === "all" ? visible.length - counts.done : counts[chip]}</b>
-          </button>
-        ))}
+      <div className="control-subtabs board-filters" role="group" aria-label="Show bookings">
+        {boardFilters.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+          {id !== "upcoming" && id !== "past" && <StatusMark kind={id} />}{label}<span className="board-count">{counts[id]}</span>
+        </button>)}
       </div>
       {groups.length ? groups.map((group) => (
-        <section key={group.title} className="calm-group" aria-label={group.title}>
-          <h2>{group.title}</h2>
-          <ul className="calm-list">
+        <section key={group.title} className="board-month" aria-labelledby={"board-" + group.title.replace(/\W+/g, "-")}>
+          <h2 id={"board-" + group.title.replace(/\W+/g, "-")}>{group.title} <span>{group.items.length === 1 ? "1 show" : `${group.items.length} shows`}</span></h2>
+          <ul className="board-grid">
             {group.items.map((booking) => {
               const { kind, text } = status.get(booking.id)!;
               const times = showTimes(booking);
+              const { state } = dashboardTiles(booking, day);
+              const steps = stepNames.map((_, index) => state(index));
+              const now = steps.findIndex((step) => step === "current");
               return <li key={booking.id}>
-                <button type="button" className="calm-row" data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
-                  <span className="calm-date">
-                    <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "—"}</b>
-                    <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : ""}</small>
+                <button type="button" className="board-card" data-kind={kind} data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
+                  <span className="board-top">
+                    <span className="board-date" data-today={booking.date === day || undefined}>
+                      <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "—"}</b>
+                      <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small>
+                    </span>
                   </span>
-                  <span className="calm-name">
-                    <strong>{booking.act}</strong>
-                    <small>{[times?.start, booking.tentative ? "pencilled in" : booking.members.length
-                      ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "lineup coming"].filter(Boolean).join(" · ")}</small>
-                  </span>
+                  <strong className="board-act">{booking.act}</strong>
+                  <span className="board-meta">{[times?.start && (times.end ? `${times.start}–${times.end}` : times.start),
+                    booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span>
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                  <svg className="calm-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                  <span className="board-steps" aria-label={booking.cancelled ? "Cancelled" : now < 0 ? "All four steps done" : `Step ${now + 1} of 4: ${stepNames[now]}`}>
+                    {steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}
+                  </span>
+                  <span className="board-step-name" aria-hidden="true">{booking.cancelled ? "Cancelled" : now < 0 ? "All done" : stepNames[now]}</span>
                 </button>
               </li>;
             })}
           </ul>
         </section>
       )) : <div className="calm-empty">
-        <p>{filter === "all" ? "No upcoming bookings." : `Nothing under ${statusNames[filter as CalmStatus].toLowerCase()}.`}</p>
-        {filter === "all" && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
+        <p>{needle ? `No bookings match “${query.trim()}”.` : filter === "upcoming" ? "No upcoming bookings." : "Nothing here right now."}</p>
+        {filter === "upcoming" && !needle && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
       </div>}
     </section>
   );
@@ -341,12 +365,11 @@ export function CalmNewBooking({ busy, error, onSave }: {
 const gridIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>;
 const stackIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>;
 
-/** The actionable booking queue and the upcoming schedule, each with a stack and grid view. */
-export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, describe }: {
+/** Today's things to do: the one that needs you next as a card, the rest stacked behind it, or all of them as a grid. */
+export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
   onNew: () => void;
-  onShowAll: () => void;
   /** The button that does the next step for a booking, or null when the step needs the booking open. */
   renderAction: (booking: View) => ReactNode;
   /** One sentence saying what is needed. */
@@ -370,26 +393,19 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     focusAfterLater.current = false;
     frontCard.current?.focus({ preventScroll: true });
   }, [current?.id, frontCard]);
-  const coming = visible.filter((booking) => status.get(booking.id)!.kind !== "done" &&
-    (!isDay(booking.date) || booking.date >= day)).sort(byDate);
+  const next = visible.filter((booking) => isDay(booking.date) && booking.date >= day).sort(byDate)[0];
   const when = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
       : shortDay.format(noon(booking.date));
     return [date, times?.start && (times.end ? `${times.start} to ${times.end}` : times.start)].filter(Boolean).join(" · ");
   };
-  const shortWhen = (booking: View) => {
-    const times = showTimes(booking);
-    const date = !isDay(booking.date) ? "No date" : booking.date === day ? "Tonight"
-      : weekdayDate.format(noon(booking.date));
-    return [date, times?.start].filter(Boolean).join(" · ");
-  };
 
   const switchLayout = () => {
-    const next = layout === "stack" ? "grid" : "stack";
-    try { localStorage.setItem("stagebook-focus-view", next); } catch { /* storage unavailable */ }
+    const value = layout === "stack" ? "grid" : "stack";
+    try { localStorage.setItem("stagebook-focus-view", value); } catch { /* storage unavailable */ }
     rememberFront();
-    setLayout(next);
+    setLayout(value);
   };
   const card = (booking: View, stacked: boolean) => {
     const { kind } = status.get(booking.id)!;
@@ -418,63 +434,22 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     </article>;
   };
 
-  const [comingLayout, setComingLayout] = useState<"stack" | "grid">(() => {
-    try { return localStorage.getItem("stagebook-coming-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
-  });
-  const { card: firstUpcoming, rememberPosition: rememberUpcoming } = useLeadCardMotion<HTMLButtonElement>(comingLayout);
-  const switchComing = () => {
-    const next = comingLayout === "stack" ? "grid" : "stack";
-    try { localStorage.setItem("stagebook-coming-view", next); } catch { /* storage unavailable */ }
-    rememberUpcoming();
-    setComingLayout(next);
-  };
-  const tile = (booking: View) => {
-    const { kind, text } = status.get(booking.id)!;
-    return <button key={booking.id} ref={booking.id === coming[0]?.id ? firstUpcoming : undefined}
-      type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
-      <span className="focus-tile-when">{shortWhen(booking)}</span>
-      <b>{booking.act}</b>
-      <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-    </button>;
-  };
-
   return (
-    <section className="focus-home" aria-labelledby="focus-title">
-      <header className="calm-head">
-        <div>
-          <h1 id="focus-title">Things to do</h1>
-          <p>{queue.length === 0 ? "Nothing needs you" : queue.length === 1 ? "1 booking needs you"
-            : `${queue.length} bookings need you`}</p>
-        </div>
-        <span className="calm-head-actions">
-          {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
-            {layout === "grid"
-              ? <>{stackIcon}Stack</>
-              : <>{gridIcon}Show all</>}
-          </button>}
-          <button type="button" className="focus-all" onClick={onShowAll}>All bookings</button>
-        </span>
-      </header>
+    <section className="focus-home todo-deck" data-layout={layout === "grid" && queue.length > 1 ? "grid" : "stack"} aria-labelledby="todo-title">
+      <div className="focus-top">
+        <h2 id="todo-title">Things to do <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
+        {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
+          {layout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
+        </button>}
+      </div>
       {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
         : <div className="focus-stage focus-deck" data-layers={queue.length > 1 ? Math.min(queue.length - 1, 2) : undefined}>
           {current ? card(current, true) : <article className="focus-card focus-done" data-layout="stack" aria-labelledby="focus-act">
             <h2 id="focus-act">Nothing needs you.</h2>
-            <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
+            <p className="focus-task">{next ? `Next up: ${next.act}, ${when(next).toLowerCase()}.` : "No upcoming bookings yet."}</p>
             <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
           </article>}
         </div>}
-      {coming.length > 0 && <section className="focus-coming" aria-labelledby="focus-coming" data-layout={comingLayout}>
-        <div className="focus-top">
-          <h2 id="focus-coming">Coming up <span>{coming.length}</span></h2>
-          {coming.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={comingLayout === "grid"} onClick={switchComing}>
-            {comingLayout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
-          </button>}
-        </div>
-        {comingLayout === "grid" || coming.length === 1 ? <ul className="focus-coming-grid">{coming.map((booking) => <li key={booking.id}>{tile(booking)}</li>)}</ul>
-          : <div className="focus-coming-stack focus-deck" data-layers={Math.min(coming.length - 1, 2)}>
-            {tile(coming[0])}
-          </div>}
-      </section>}
     </section>
   );
 }

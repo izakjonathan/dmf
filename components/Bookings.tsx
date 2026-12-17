@@ -9,9 +9,9 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
-import { CalmBookingList, CalmDialog, CalmNewBooking, FocusHome } from "./CalmBookings";
+import { CalmBookingBoard, CalmDialog, CalmNewBooking, TodoDeck } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
-import { CalmPayments } from "./CalmPages";
+import { CalmPayments, CalmToday } from "./CalmPages";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { DayCardContent, ScheduledDayContent } from "./DayCard";
@@ -40,6 +40,8 @@ export default function Bookings({
   onSelectBooking,
   calm = false,
   onCloseBooking,
+  calmPage = "bookings",
+  onNavigate,
 }: {
   payments?: boolean;
   contracts?: boolean;
@@ -56,6 +58,10 @@ export default function Bookings({
   /** The calm layout: a list of bookings, with a booking or a new booking opening in a dialog. */
   calm?: boolean;
   onCloseBooking?: () => void;
+  /** In the new layout: Today's dashboard or the Bookings board. */
+  calmPage?: "today" | "bookings";
+  /** Moves to another page of the new layout. */
+  onNavigate?: (page: "Payments" | "Calendar" | "Running order") => void;
 }) {
   const href = useWorkspaceHref();
   const { bookings, sheet, checkedAt } = snapshot;
@@ -64,7 +70,7 @@ export default function Bookings({
   const [bookingQuery, setBookingQuery] = useState(initialQuery);
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
   const [createdBookingId, setCreatedBookingId] = useState("");
-  const [allBookings, setAllBookings] = useState(false);
+  const [localBooking, setLocalBooking] = useState("");
   useEffect(() => {
     if (!desktop || !newBookingOpen) return;
     document.querySelector<HTMLInputElement>("#new-booking-form input")?.focus();
@@ -1255,7 +1261,13 @@ export default function Bookings({
   }
 
   if (calm && controlBookings) {
-    const open = bookings.find((booking) => booking.id === linkedBooking);
+    const open = bookings.find((booking) => booking.id === (localBooking || linkedBooking));
+    const openCalm = (id: string) => {
+      setError(""); setNotice("");
+      // On Today the booking opens over Today; elsewhere it gets its own address.
+      if (calmPage === "today") setLocalBooking(id); else onSelectBooking?.(id);
+    };
+    const newCalm = () => { setError(""); setNotice(""); setNewBookingOpen(true); };
     const messages = <>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="banner" role="status">{notice}</p>}
@@ -1263,16 +1275,16 @@ export default function Bookings({
     return (
       <section ref={desk} className="calm-bookings" aria-label="Bookings">
         {!open && !newBookingOpen && messages}
-        {allBookings ? <>
-          <button type="button" className="focus-back" onClick={() => setAllBookings(false)}>← Things to do</button>
-          <CalmBookingList bookings={bookings} onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
-            onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }} />
-        </> : <FocusHome bookings={bookings} onShowAll={() => setAllBookings(true)}
-          onNew={() => { setError(""); setNotice(""); setNewBookingOpen(true); }}
-          onOpen={(id) => { setError(""); setNotice(""); onSelectBooking?.(id); }}
-          renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
-          describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />}
-        {open && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => { setError(""); setNotice(""); onCloseBooking?.(); }}>
+        {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
+          onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
+          todo={<TodoDeck bookings={bookings} onNew={newCalm} onOpen={openCalm}
+            renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
+            describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />} />
+          : <CalmBookingBoard bookings={bookings} onNew={newCalm} onOpen={openCalm} />}
+        {open && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => {
+          setError(""); setNotice("");
+          if (localBooking) setLocalBooking(""); else onCloseBooking?.();
+        }}>
           {messages}
           {renderBookingDashboard(open)}
         </CalmDialog>}

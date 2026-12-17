@@ -12,7 +12,7 @@ import { money, net, today, type Musician, type Payment, type SignedContract, ha
 import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
 import DesktopOverview from "./DesktopOverview";
-import { CalmMonth, CalmToday } from "./CalmPages";
+import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
@@ -341,6 +341,7 @@ export default function Dashboard({ control }: {
   }, [control]);
 
   function go(next: Page) {
+    setRunningOrder(false);
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     if (control) setDeskEntry({});
     if (next !== page || reviewId || focusBooking) {
@@ -665,6 +666,10 @@ export default function Dashboard({ control }: {
   openNew.current = () => openBookingDesk({ create: true });
   const calm = control && layout === "calm";
 
+  function closeCalendarFocus() {
+    window.history.pushState(null, "", href(workspacePath("Calendar")));
+    setFocusBooking("");
+  }
   function closeControlBooking() {
     window.history.pushState(null, "", href(workspacePath("Bookings")));
     setFocusBooking("");
@@ -904,10 +909,8 @@ export default function Dashboard({ control }: {
           )}
           {page === "Calendar" && (calm && !focusBooking && !runningOrder
             ? <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={() => setRunningOrder(true)} />
-            : <>
-              {calm && !focusBooking && <button type="button" className="focus-back" onClick={() => setRunningOrder(false)}>← Month</button>}
-              <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control} />
-            </>)}
+            : <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control}
+              calm={calm} onBack={calm ? () => { setRunningOrder(false); if (focusBooking) closeCalendarFocus(); } : undefined} />)}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onSelectBooking={control ? selectControlBooking : undefined}
@@ -915,8 +918,12 @@ export default function Dashboard({ control }: {
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
           {control && page === "Overview" && (calm
-            ? <CalmToday snapshot={snapshot} onOpen={openBooking} onBookings={() => go("Bookings")} onPayments={() => go("Payments")}
-              onNew={() => openBookingDesk({ create: true })} />
+            ? <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
+              onNavigate={(target) => {
+                if (target === "Running order") { go("Calendar"); setRunningOrder(true); }
+                else go(target);
+              }}
+              onViewContract={viewContract} viewingContract={busy} />
             : <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />)}
           {!control && page === "Overview" && (
             <>

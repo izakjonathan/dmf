@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -22,29 +22,32 @@ const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox=
 
 type Snapshot = WorkspaceView & { checkedAt: number };
 
-/** Today in the new layout: tonight, three numbers, and the week ahead. */
-export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
+/** Today in the new layout: what needs doing, tonight, money, and the days ahead, on one screen. */
+export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
   snapshot: Snapshot;
+  /** The things-to-do deck, which carries the booking actions. */
+  todo: ReactNode;
   onOpen: (id: string) => void;
-  onBookings: () => void;
   onPayments: () => void;
+  onRunningOrder: () => void;
+  onCalendar: () => void;
   onNew: () => void;
 }) {
   const day = today();
   const bookings = snapshot.bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived);
   const status = calmStatus(bookings);
-  const tonight = bookings.filter((booking) => booking.date === day && !booking.tentative)
+  const tonight = bookings.filter((booking) => booking.date === day)
     .sort((a, b) => (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? ""));
-  const todo = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).length;
   const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
   const month = day.slice(0, 7);
   const paid = snapshot.workspace.payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
     .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
-  const end = new Date(noon(day).getTime() + 7 * 86400000).toISOString().slice(0, 10);
-  const week = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date <= end)
+  const end = new Date(noon(day).getTime() + 14 * 86400000).toISOString().slice(0, 10);
+  const ahead = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date));
   const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const confirmed = tonight.filter((booking) => booking.confirmedAt).length;
 
   return (
     <section className="calm-page calm-today" aria-labelledby="calm-today-title">
@@ -54,46 +57,49 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
           <p>{longDay.format(noon(day))}</p>
         </div>
       </header>
-      <article className="calm-hero-card" aria-labelledby="calm-tonight">
-        {tonight.length ? <>
-          <p className="calm-hero-label">Tonight</p>
-          <h2 id="calm-tonight">{tonight.map((booking) => booking.act).join(" & ")}</h2>
-          <ul className="calm-running">
-            {tonight.map((booking) => {
-              const times = showTimes(booking);
-              const { kind, text } = status.get(booking.id)!;
-              return <li key={booking.id}>
-                <button type="button" onClick={() => onOpen(booking.id)}>
-                  <b>{times?.start ?? "—"}</b><span>{booking.act}</span>
-                  <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                </button>
-              </li>;
-            })}
-          </ul>
-        </> : <>
-          <p className="calm-hero-label">Tonight</p>
-          <h2 id="calm-tonight" data-quiet="">No show tonight.</h2>
-          <p className="calm-hero-text">{next ? <>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</> : "No upcoming bookings yet."}</p>
-          {!next && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
-        </>}
-      </article>
-
-      <div className="calm-stats">
-        <button type="button" className="calm-stat" onClick={onBookings}>
-          <span>Things to do</span><b><CalmCount value={todo} format={String} /></b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
-        </button>
-        <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
-        </button>
-        <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date →</small>
-        </button>
+      <div className="today-grid">
+        <div className="today-main">{todo}</div>
+        <aside className="today-side" aria-label="Tonight and money">
+          <article className="today-tonight" aria-labelledby="calm-tonight">
+            <div className="today-card-head">
+              <h2 id="calm-tonight">Tonight</h2>
+              {tonight.length > 0 && <span className="today-pill">{confirmed} of {tonight.length} confirmed</span>}
+            </div>
+            {tonight.length ? <ul className="today-acts">
+              {tonight.map((booking) => {
+                const times = showTimes(booking);
+                const { kind, text } = status.get(booking.id)!;
+                return <li key={booking.id}>
+                  <button type="button" onClick={() => onOpen(booking.id)}>
+                    <b>{times?.start ?? "—"}</b>
+                    <span><strong>{booking.act}</strong>
+                      <span className="calm-status" data-kind={booking.confirmedAt ? "done" : kind}>
+                        <StatusMark kind={booking.confirmedAt ? "done" : kind} />{booking.confirmedAt ? "Played" : text}</span></span>
+                  </button>
+                </li>;
+              })}
+            </ul> : <p className="today-quiet">No show tonight.{next && <> Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</>}</p>}
+            {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order</button>
+              : !next && <button type="button" className="calm-primary today-run" onClick={onNew}>New booking</button>}
+          </article>
+          <div className="today-money">
+            <button type="button" className="calm-stat" onClick={onPayments}>
+              <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small>
+            </button>
+            <button type="button" className="calm-stat" onClick={onPayments}>
+              <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small>
+            </button>
+          </div>
+        </aside>
       </div>
 
       <section className="calm-section" aria-labelledby="calm-week">
-        <h2 id="calm-week">This week</h2>
-        {week.length ? <ul className="calm-tiles">
-          {week.map((booking) => {
+        <div className="focus-top">
+          <h2 id="calm-week">Next two weeks <span>{ahead.length}</span></h2>
+          <button type="button" className="focus-all" onClick={onCalendar}>Calendar</button>
+        </div>
+        {ahead.length ? <ul className="calm-tiles">
+          {ahead.map((booking) => {
             const { kind, text } = status.get(booking.id)!;
             return <li key={booking.id}><button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
               <span className="focus-tile-when">{shortDay.format(noon(booking.date))}{showTimes(booking)?.start ? " · " + showTimes(booking)!.start : ""}</span>
@@ -101,7 +107,7 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
               <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
             </button></li>;
           })}
-        </ul> : <p className="calm-muted">Nothing else in the next seven days.</p>}
+        </ul> : <p className="calm-muted">Nothing booked in the next two weeks.</p>}
       </section>
     </section>
   );
