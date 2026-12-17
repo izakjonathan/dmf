@@ -393,7 +393,7 @@ export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
     focusAfterLater.current = false;
     frontCard.current?.focus({ preventScroll: true });
   }, [current?.id, frontCard]);
-  const next = visible.filter((booking) => !booking.tentative && isDay(booking.date) && booking.date >= day).sort(byDate)[0];
+  const next = visible.filter((booking) => isDay(booking.date) && booking.date >= day).sort(byDate)[0];
   const when = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
@@ -421,9 +421,7 @@ export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
         <span>{when(booking)}</span>
         <span className="focus-chip" data-kind={kind}><StatusMark kind={kind} />{kind === "problem" ? "Problem" : "Needs you"}</span>
       </div>
-      {/* The act name is the card's accessible way in: the card itself opens on click or Enter. */}
-      <h2 id={"focus-act-" + booking.id}><button type="button" className="focus-card-title" aria-haspopup="dialog"
-        onClick={() => onOpen(booking.id)}>{booking.act}</button></h2>
+      <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
       <p className="focus-task">{describe(booking)}</p>
       {(action || stacked) && <div className="focus-card-actions">
         {action ?? <button type="button" className="calm-primary" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
