@@ -5,6 +5,7 @@ import { showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
+import { useLeadCardMotion } from "./CalmMotion";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -360,13 +361,16 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const queue = [...todo.filter((booking) => !later.includes(booking.id)), ...later.flatMap((id) => todo.filter((booking) => booking.id === id))];
   const current = queue[0];
   const behind = queue.slice(1, 3);
-  const frontCard = useRef<HTMLElement>(null);
+  const [layout, setLayout] = useState<"stack" | "grid">(() => {
+    try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
+  });
+  const { card: frontCard, rememberPosition: rememberFront } = useLeadCardMotion<HTMLElement>(layout);
   const focusAfterLater = useRef(false);
   useLayoutEffect(() => {
     if (!focusAfterLater.current) return;
     focusAfterLater.current = false;
     frontCard.current?.focus({ preventScroll: true });
-  }, [current?.id]);
+  }, [current?.id, frontCard]);
   const coming = visible.filter((booking) => booking.id !== current?.id && status.get(booking.id)!.kind !== "done" &&
     (!isDay(booking.date) || booking.date >= day)).sort(byDate);
   const when = (booking: View) => {
@@ -382,18 +386,16 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     return [date, times?.start].filter(Boolean).join(" · ");
   };
 
-  const [layout, setLayout] = useState<"stack" | "grid">(() => {
-    try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
-  });
   const switchLayout = () => {
     const next = layout === "stack" ? "grid" : "stack";
     try { localStorage.setItem("stagebook-focus-view", next); } catch { /* storage unavailable */ }
+    rememberFront();
     setLayout(next);
   };
   const card = (booking: View, stacked: boolean) => {
     const { kind } = status.get(booking.id)!;
     const action = renderAction(booking);
-    return <article key={booking.id} ref={stacked ? frontCard : undefined} className="focus-card" aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
+    return <article key={booking.id} ref={booking.id === current?.id ? frontCard : undefined} className="focus-card" aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
       tabIndex={0} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(booking.id); } }}
       onClick={(event) => {
         // The whole card opens the booking; its own buttons and links keep their job.
@@ -420,14 +422,17 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const [comingLayout, setComingLayout] = useState<"stack" | "grid">(() => {
     try { return localStorage.getItem("stagebook-coming-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
   });
+  const { card: firstUpcoming, rememberPosition: rememberUpcoming } = useLeadCardMotion<HTMLButtonElement>(comingLayout);
   const switchComing = () => {
     const next = comingLayout === "stack" ? "grid" : "stack";
     try { localStorage.setItem("stagebook-coming-view", next); } catch { /* storage unavailable */ }
+    rememberUpcoming();
     setComingLayout(next);
   };
   const tile = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
-    return <button key={booking.id} type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
+    return <button key={booking.id} ref={booking.id === coming[0]?.id ? firstUpcoming : undefined}
+      type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
       <span className="focus-tile-when">{shortWhen(booking)}</span>
       <b>{booking.act}</b>
       <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>

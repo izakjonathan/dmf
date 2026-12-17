@@ -5,6 +5,7 @@ import { showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { calmStatus, StatusMark } from "./CalmBookings";
+import { CalmCount } from "./CalmMotion";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -79,13 +80,13 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
 
       <div className="calm-stats">
         <button type="button" className="calm-stat" onClick={onBookings}>
-          <span>Things to do</span><b>{todo}</b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
+          <span>Things to do</span><b><CalmCount value={todo} format={String} /></b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
         </button>
         <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Ready to pay</span><b>{kr(readyAmount)}<i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
+          <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
         </button>
         <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Paid in {monthOnly.format(noon(day))}</span><b>{kr(paid)}<i> kr.</i></b><small>By payment date →</small>
+          <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date →</small>
         </button>
       </div>
 
@@ -233,7 +234,7 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
       <article className="calm-hero-card calm-pay-hero">
         <div>
           <p className="calm-hero-label">Ready to pay</p>
-          <h2 id="calm-pay-title">{kr(amountOf(all))}<i> kr.</i></h2>
+          <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
           <p className="calm-hero-text">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
         </div>
         {all.length > 0 && <div className="calm-pay-actions">

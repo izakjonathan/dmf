@@ -2728,6 +2728,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
 .shell.workspace-shell.control-desk.calm-desk {
   & .calm-month-body { display: grid; gap: var(--calm-stack); }
+  & .calm-count { display: inline-grid; justify-items: end; }
+  & .calm-stat .calm-count, & .calm-count > span { font: inherit; }
+  & .calm-count > [aria-hidden="true"] { grid-area: 1 / 1; }
+  & .calm-count-size { visibility: hidden; }
 
   & .calm-nav { position: relative; isolation: isolate; }
   & .control-tabbar { isolation: isolate; }
@@ -2744,13 +2748,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.calm-nav, .control-tabbar)[data-pill="on"] > button[aria-current="page"],
   html[data-scheme="light"] & .calm-nav[data-pill="on"] > button[aria-current="page"] { background: transparent; }
 
-  /* Keep the scrim outside the dialog so it also renders when Safari omits the native backdrop. */
+  /* The native dialog sits in the top layer and stays sharp above the backdrop. */
   &::after {
     content: ""; position: fixed; inset: 0; z-index: var(--z-overlay);
     pointer-events: none; background: var(--calm-scrim); opacity: 0; visibility: hidden;
   }
   html[data-calm-dialog] &::after { opacity: 1; visibility: visible; }
   html[data-calm-dialog="bare"] &::after { background: color-mix(in srgb, var(--calm-bg) 82%, transparent); }
+  html[data-calm-dialog] & > :is(.calm-bar, .control-tabbar, .main) { filter: blur(8px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
