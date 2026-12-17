@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
-import { animate, reducedMotion } from "./Motion";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
@@ -118,7 +117,7 @@ export function CalmBookingList({ bookings, onOpen, onNew }: {
   );
 }
 
-/** A native modal dialog over a dimmed, blurred page. Esc, the close button or a click outside closes it. */
+/** A native modal dialog. Esc, the close button or a click outside dismisses it. */
 export function CalmDialog({ label, onClose, children, wide = false, bare = false }: {
   label: string;
   onClose: () => void;
@@ -129,31 +128,47 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
   const ref = useRef<HTMLDialogElement>(null);
   const [closing, setClosing] = useState(false);
   const close = useRef(onClose);
-  // Play the closing animation first, then let the parent remove the dialog.
-  close.current = () => {
-    if (closing) return;
-    if (reducedMotion()) { onClose(); return; }
+  const closeTimer = useRef<number | undefined>(undefined);
+  close.current = onClose;
+  const finishClose = useCallback(() => {
+    if (closeTimer.current === undefined) return;
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = undefined;
+    close.current();
+  }, []);
+  const dismiss = useCallback(() => {
+    if (closeTimer.current !== undefined) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      close.current();
+      return;
+    }
     setClosing(true);
-    window.setTimeout(onClose, 200);
-  };
+    // A close can start before the first painted frame, when no transition event will fire.
+    closeTimer.current = window.setTimeout(finishClose, 220);
+  }, [finishClose]);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
     if (!dialog.open) dialog.showModal();
-    const cancel = (event: Event) => { event.preventDefault(); close.current(); };
+    const cancel = (event: Event) => { event.preventDefault(); dismiss(); };
     dialog.addEventListener("cancel", cancel);
     return () => {
       dialog.removeEventListener("cancel", cancel);
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
       if (dialog.open) dialog.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [dismiss]);
   return (
     <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} data-closing={closing || undefined} aria-label={label}
-      onClick={(event) => { if (event.target === event.currentTarget) close.current(); }}>
-      <div className="calm-dialog-body">
-        <button type="button" className="calm-close" aria-label="Close" onClick={() => close.current()}>
+      onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && event.propertyName === "opacity" && !event.nativeEvent.pseudoElement) finishClose();
+      }}>
+      <div className="calm-dialog-body" inert={closing || undefined}>
+        <button type="button" className="calm-close" aria-label="Close" onClick={dismiss}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {children}
@@ -198,7 +213,10 @@ export function CalmNewBooking({ busy, error, onSave }: {
     try { sessionStorage.setItem(draftKey, JSON.stringify(answers)); } catch { /* storage unavailable */ }
   }, [answers]);
   useEffect(() => {
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, textarea, .calm-primary")?.focus());
+    const frame = requestAnimationFrame(() => {
+      box.current?.querySelector<HTMLElement>("input, textarea, .calm-primary")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [step]);
 
   function check(index: number) {
@@ -211,7 +229,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
   function next() {
     const message = check(step);
     setProblem(message);
-    if (!message) animate("step-forward", () => setStep((value) => Math.min(steps.length, value + 1)));
+    if (!message) setStep((value) => Math.min(steps.length, value + 1));
   }
   async function save(tentative: boolean) {
     if (await onSave(answers, tentative)) {
@@ -250,15 +268,12 @@ export function CalmNewBooking({ busy, error, onSave }: {
         <p className="calm-flow-count">{review ? "Review" : `${step + 1} of ${steps.length}`}</p>
       </div>
       <div className="calm-flow-stage" ref={box}>
-        <ViewTransition key={review ? "review" : current.id} default="none"
-          enter={{ "step-forward": "step-forward", "step-back": "step-back", default: "none" }}
-          exit={{ "step-forward": "step-forward", "step-back": "step-back", default: "none" }}>
         {review ? <div className="calm-question" key="review">
           <h2>All set. Send it?</h2>
           <dl className="calm-summary">
             {summary.map(([label, value, index]) => <div key={label}>
               <dt>{label}</dt><dd>{value || "—"}</dd>
-              <dd><button type="button" className="calm-link" onClick={() => animate("step-back", () => setStep(index))}>Edit</button></dd>
+              <dd><button type="button" className="calm-link" onClick={() => setStep(index)}>Edit</button></dd>
             </div>)}
           </dl>
           {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
@@ -292,30 +307,15 @@ export function CalmNewBooking({ busy, error, onSave }: {
             <span className="calm-hint calm-enter">press <kbd>Enter ↵</kbd></span>
           </div>
         </div>}
-        </ViewTransition>
         <p className="calm-error" role="alert">{problem || error}</p>
       </div>
-      {step > 0 && <button type="button" className="calm-back" onClick={() => { setProblem(""); animate("step-back", () => setStep(step - 1)); }}>
+      {step > 0 && <button type="button" className="calm-back" onClick={() => { setProblem(""); setStep(step - 1); }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>Back
       </button>}
     </div>
   );
 }
 
-
-/** How a to-do card moves: it morphs between the stack and the grid, and slides away when put off till later. */
-const cardMotion = {
-  default: "none",
-  share: { "focus-layout": "calm-morph", "focus-later": "calm-morph", default: "none" },
-  enter: { "focus-layout": "calm-pop", "focus-later": "calm-card-in", default: "none" },
-  exit: { "focus-layout": "calm-fade-out", "focus-later": "calm-card-out", default: "none" },
-} as const;
-const tileMotion = {
-  default: "none",
-  share: { "coming-layout": "calm-morph", default: "none" },
-  enter: { "coming-layout": "calm-pop", default: "none" },
-  exit: { "coming-layout": "calm-fade-out", default: "none" },
-} as const;
 
 const gridIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>;
 const stackIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>;
@@ -361,12 +361,12 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const switchLayout = () => {
     const next = layout === "stack" ? "grid" : "stack";
     try { localStorage.setItem("stagebook-focus-view", next); } catch { /* storage unavailable */ }
-    animate("focus-layout", () => setLayout(next));
+    setLayout(next);
   };
   const card = (booking: View, stacked: boolean) => {
     const { kind } = status.get(booking.id)!;
     const action = renderAction(booking);
-    return <ViewTransition key={booking.id} name={"focus-" + booking.id} {...cardMotion}><article className="focus-card" aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
+    return <article key={booking.id} className="focus-card" aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
       tabIndex={0} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(booking.id); } }}
       onClick={(event) => {
         // The whole card opens the booking; its own buttons and links keep their job.
@@ -382,9 +382,9 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
       {(action || (stacked && queue.length > 1)) && <div className="focus-card-actions">
         {action}
         {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
-          onClick={() => animate("focus-later", () => setLater((value) => [...value.filter((id) => id !== booking.id), booking.id]))}>Later →</button>}
+          onClick={() => setLater((value) => [...value.filter((id) => id !== booking.id), booking.id])}>Later →</button>}
       </div>}
-    </article></ViewTransition>;
+    </article>;
   };
 
   const [comingLayout, setComingLayout] = useState<"stack" | "grid">(() => {
@@ -393,15 +393,15 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const switchComing = () => {
     const next = comingLayout === "stack" ? "grid" : "stack";
     try { localStorage.setItem("stagebook-coming-view", next); } catch { /* storage unavailable */ }
-    animate("coming-layout", () => setComingLayout(next));
+    setComingLayout(next);
   };
   const tile = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
-    return <ViewTransition key={booking.id} name={"coming-" + booking.id} {...tileMotion}><button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
+    return <button key={booking.id} type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
       <span className="focus-tile-when">{shortWhen(booking)}</span>
       <b>{booking.act}</b>
       <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-    </button></ViewTransition>;
+    </button>;
   };
 
   return (
@@ -423,8 +423,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
       </header>
       {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
         : <div className="focus-stage">
-          {behind.map((booking, index) => <ViewTransition key={booking.id} name={"focus-" + booking.id} {...cardMotion}>
-            <div className="focus-peek" data-kind={status.get(booking.id)!.kind} data-depth={index + 1} aria-hidden="true" /></ViewTransition>)}
+          {behind.map((booking, index) => <div key={booking.id} className="focus-peek"
+            data-kind={status.get(booking.id)!.kind} data-depth={index + 1} aria-hidden="true" />)}
           {current ? card(current, true) : <article className="focus-card focus-done" aria-labelledby="focus-act">
             <h2 id="focus-act">Nothing needs you.</h2>
             <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
@@ -440,8 +440,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
         </div>
         {comingLayout === "grid" || coming.length === 1 ? <ul className="focus-coming-grid">{coming.map((booking) => <li key={booking.id}>{tile(booking)}</li>)}</ul>
           : <div className="focus-coming-stack">
-            {coming.slice(1, 3).map((booking, index) => <ViewTransition key={booking.id} name={"coming-" + booking.id} {...tileMotion}>
-              <div className="focus-tile-peek" data-depth={index + 1} aria-hidden="true" /></ViewTransition>)}
+            {coming.slice(1, 3).map((booking, index) => <div key={booking.id} className="focus-tile-peek"
+              data-depth={index + 1} aria-hidden="true" />)}
             {tile(coming[0])}
             <p>{coming.length - 1} more after this</p>
           </div>}
