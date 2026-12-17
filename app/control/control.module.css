@@ -1018,3 +1018,17 @@
   .shell .sidebar { border-right: 0; }
   .shell :is(th, td) { padding-block: 10px; }
 }
+
+/* Match Control's editorial hierarchy in the directory and access screens. */
+.shell h1 { font-weight: 850; letter-spacing: -0.055em; line-height: 1.05; }
+.shell .wordmark { font-weight: 850; text-transform: uppercase; letter-spacing: -0.065em; }
+.shell :is(.venueCard, .directory, .board > article, .segments, .segments button, .notice, .gateMain article) {
+  border-radius: var(--radius-sm);
+}
+.shell .board > article h3, .shell .listHead h2 { font-weight: 720; letter-spacing: -0.025em; }
+.shell th { background: transparent; font-weight: 600; }
+.shell .sidebar nav a { border-radius: var(--radius-sm); }
+@media (min-width: 861px) {
+  .shell .main { padding-block-start: 44px; }
+  .pagehead { margin-bottom: 36px; }
+}
