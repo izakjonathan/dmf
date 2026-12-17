@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { rankCommands, type CommandItem } from "@/lib/command-search";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 
 export default function CommandPalette({ open, items, onRun, onClose }: {
   open: boolean;
@@ -10,44 +11,59 @@ export default function CommandPalette({ open, items, onRun, onClose }: {
 }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const opener = useRef<Element | null>(null);
   const listId = useId();
   const results = useMemo(() => rankCommands(items, query), [items, query]);
 
   useEffect(() => {
-    if (!open) return;
-    opener.current = document.activeElement;
+    const element = dialog.current;
+    if (!open || !element) return;
     setQuery("");
     setActive(0);
-    const frame = requestAnimationFrame(() => input.current?.focus());
-    return () => {
-      cancelAnimationFrame(frame);
-      if (opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true });
-    };
+    element.showModal();
+    input.current?.focus();
+    return () => { if (element.open) element.close(); };
   }, [open]);
-  useEffect(() => setActive(0), [query]);
   useEffect(() => {
     list.current?.querySelector<HTMLElement>("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+  }, [active, query]);
 
   if (!open) return null;
-  const choose = (id: string) => { onClose(); onRun(id); };
+  const dismiss = () => {
+    dialog.current?.close();
+    onClose();
+  };
+  const choose = (id: string) => { dismiss(); onRun(id); };
   let lastGroup = "";
-  return <div className="command-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") { event.preventDefault(); onClose(); }
-        else if (event.key === "ArrowDown") { event.preventDefault(); setActive((n) => results.length ? (n + 1) % results.length : 0); }
-        else if (event.key === "ArrowUp") { event.preventDefault(); setActive((n) => results.length ? (n - 1 + results.length) % results.length : 0); }
-        else if (event.key === "Enter" && results[active]) { event.preventDefault(); choose(results[active].id); }
-        else if (event.key === "Tab") { event.preventDefault(); input.current?.focus(); }
-      }}>
-      <input ref={input} className="command-input" type="text" role="combobox" aria-expanded="true"
-        aria-controls={listId} aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
-        aria-label="Search pages, bookings and musicians or run an action" placeholder="Search bookings, musicians, pages or actions…"
-        autoComplete="off" spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} />
+  return <dialog ref={dialog} className="command-palette" aria-label="Workspace search"
+    onCancel={(event) => { event.preventDefault(); dismiss(); }}
+    onClick={(event) => {
+      if (event.target !== event.currentTarget) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+    }}>
+      <div className="command-header">
+        <input ref={input} className="command-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list"
+          aria-controls={listId} aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
+          aria-label="Search pages, bookings and musicians" placeholder="Search Stagebook"
+          autoComplete="off" spellCheck={false} value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || !results.length) return;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActive((n) => (n + step + results.length) % results.length);
+            } else if (event.key === "Enter" && results[active]) {
+              event.preventDefault();
+              choose(results[active].id);
+            }
+          }} />
+        <button type="button" className="calm-icon" aria-label="Close search" onClick={dismiss}>
+          <WorkspaceIcon name="close" />
+        </button>
+      </div>
       <ul ref={list} id={listId} className="command-list" role="listbox" aria-label="Results">
         {results.map((item, index) => {
           const heading = item.group !== lastGroup;
@@ -60,9 +76,8 @@ export default function CommandPalette({ open, items, onRun, onClose }: {
             </div>
           </li>;
         })}
-        {!results.length && <li className="command-empty" role="presentation">No matches for “{query}”.</li>}
       </ul>
+      {!results.length && <p className="command-empty" role="status">No matches for “{query}”.</p>}
       <footer className="command-foot" aria-hidden="true"><span>↑↓ to move</span><span>↵ to open</span><span>esc to close</span></footer>
-    </div>
-  </div>;
+  </dialog>;
 }

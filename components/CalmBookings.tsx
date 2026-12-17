@@ -43,8 +43,11 @@ const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
 const stepNames = ["Request", "Contract", "Show", "Payment"] as const;
-type BoardFilter = "upcoming" | "you" | "wait" | "pencil" | "past";
-const boardFilters: [BoardFilter, string][] = [["upcoming", "Upcoming"], ["you", "Needs you"], ["wait", "Waiting on band"], ["pencil", "Not confirmed"], ["past", "Past"]];
+type BoardFilter = "active" | "you" | "wait" | "pencil" | "past" | "all";
+const boardFilters: [BoardFilter, string][] = [
+  ["active", "Active"], ["you", "Needs you"], ["wait", "Waiting"],
+  ["pencil", "Not confirmed"], ["past", "Past"], ["all", "All"],
+];
 
 /** Every booking as a card, a month at a time, with where it stands in its four steps. */
 export function CalmBookingBoard({ bookings, onOpen, onNew }: {
@@ -52,28 +55,28 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
   onOpen: (id: string) => void;
   onNew: () => void;
 }) {
-  const [filter, setFilter] = useState<BoardFilter>("upcoming");
+  const [filter, setFilter] = useState<BoardFilter>("active");
   const [query, setQuery] = useState("");
   const day = today();
   const visible = bookings.filter((booking) => !booking.retentionArchived);
   const status = calmStatus(visible);
-  const past = (booking: View) => isDay(booking.date) && booking.date < day && status.get(booking.id)!.kind === "done";
+  const past = (booking: View) => isDay(booking.date) && booking.date < day;
   const matches = (booking: View, which: BoardFilter) => {
     const kind = status.get(booking.id)!.kind;
-    if (which === "past") return past(booking) || (booking.cancelled && isDay(booking.date) && booking.date < day);
-    if (past(booking) || booking.cancelled && isDay(booking.date) && booking.date < day) return false;
-    if (which === "upcoming") return true;
+    if (which === "all") return true;
+    if (which === "past") return past(booking);
+    if (booking.cancelled) return false;
+    if (which === "active") return !past(booking) || kind !== "done";
     if (which === "you") return kind === "you" || kind === "problem";
     return kind === which;
   };
-  const counts = Object.fromEntries(boardFilters.map(([id]) => [id, visible.filter((booking) => matches(booking, id)).length])) as Record<BoardFilter, number>;
   const needle = query.trim().toLowerCase();
-  const shown = visible
-    .filter((booking) => matches(booking, filter))
-    .filter((booking) => !needle || [booking.act, booking.contactName ?? ""].some((text) => text.toLowerCase().includes(needle)))
+  const matching = visible.filter((booking) => !needle || [booking.act, booking.contactName ?? ""].some((text) => text.toLowerCase().includes(needle)));
+  const counts = Object.fromEntries(boardFilters.map(([id]) => [id, matching.filter((booking) => matches(booking, id)).length])) as Record<BoardFilter, number>;
+  const shown = matching.filter((booking) => matches(booking, filter))
     .sort((a, b) => {
       if (!isDay(a.date) || !isDay(b.date)) return isDay(a.date) ? -1 : isDay(b.date) ? 1 : 0;
-      return filter === "past" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+      return filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
     });
   const groups: { title: string; items: View[] }[] = [];
   for (const booking of shown) {
@@ -82,14 +85,15 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
     if (group?.title === title) group.items.push(booking);
     else groups.push({ title, items: [booking] });
   }
-  const upcoming = counts.upcoming;
+  const active = visible.filter((booking) => matches(booking, "active")).length;
+  const needsYou = visible.filter((booking) => matches(booking, "you")).length;
 
   return (
     <section className="calm-page calm-board" aria-labelledby="calm-board-title">
       <header className="calm-head">
         <div>
           <h1 id="calm-board-title">Bookings</h1>
-          <p>{upcoming === 1 ? "1 upcoming" : `${upcoming} upcoming`} · {counts.you === 0 ? "nothing needs you" : counts.you === 1 ? "1 needs you" : `${counts.you} need you`}</p>
+          <p>{active} active · {needsYou === 0 ? "nothing needs you" : needsYou === 1 ? "1 needs you" : `${needsYou} need you`}</p>
         </div>
         <div className="calm-head-actions">
           <label className="board-search">
@@ -102,9 +106,10 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
       </header>
       <div className="control-subtabs board-filters" role="group" aria-label="Show bookings">
         {boardFilters.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-          {id !== "upcoming" && id !== "past" && <StatusMark kind={id} />}{label}<span className="board-count">{counts[id]}</span>
+          {(id === "you" || id === "wait" || id === "pencil") && <StatusMark kind={id} />}{label}<span className="board-count">{counts[id]}</span>
         </button>)}
       </div>
+      <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
       {groups.length ? groups.map((group) => (
         <section key={group.title} className="board-month" aria-labelledby={"board-" + group.title.replace(/\W+/g, "-")}>
           <h2 id={"board-" + group.title.replace(/\W+/g, "-")}>{group.title} <span>{group.items.length === 1 ? "1 show" : `${group.items.length} shows`}</span></h2>
@@ -127,18 +132,20 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
                   <span className="board-meta">{[times?.start && (times.end ? `${times.start}–${times.end}` : times.start),
                     booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span>
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                  <span className="board-steps" aria-label={booking.cancelled ? "Cancelled" : now < 0 ? "All four steps done" : `Step ${now + 1} of 4: ${stepNames[now]}`}>
+                  <span className="board-steps" aria-hidden="true">
                     {steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}
                   </span>
-                  <span className="board-step-name" aria-hidden="true">{booking.cancelled ? "Cancelled" : now < 0 ? "All done" : stepNames[now]}</span>
+                  {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : `Step ${now + 1} of 4 · ${stepNames[now]}`}</span>}
                 </button>
               </li>;
             })}
           </ul>
         </section>
       )) : <div className="calm-empty">
-        <p>{needle ? `No bookings match “${query.trim()}”.` : filter === "upcoming" ? "No upcoming bookings." : "Nothing here right now."}</p>
-        {filter === "upcoming" && !needle && <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
+        <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
+        {needle && filter !== "all" && counts.all > 0
+          ? <button type="button" className="focus-all" onClick={() => setFilter("all")}>Show all matching bookings</button>
+          : filter === "active" && !needle ? <button type="button" className="calm-primary" onClick={onNew}>New booking</button> : null}
       </div>}
     </section>
   );
@@ -152,12 +159,13 @@ function markDialog(dialog: HTMLDialogElement, open: boolean) {
   else delete document.documentElement.dataset.calmDialog;
 }
 
-export function CalmDialog({ label, onClose, children, wide = false, bare = false }: {
+export function CalmDialog({ label, onClose, children, wide = false, bare = false, busy = false }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
   bare?: boolean;
+  busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
@@ -166,7 +174,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
   close.current = onClose;
   dismiss.current = () => {
     const dialog = ref.current;
-    if (!dialog?.open || exit.current) return;
+    if (!dialog?.open || exit.current || busy) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !dialog.animate) {
       close.current();
       return;
@@ -208,7 +216,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss.current(); }}>
       <div className="calm-dialog-body">
-        <button type="button" className="calm-close" aria-label="Close" onClick={() => dismiss.current()}>
+        <button type="button" className="calm-close" aria-label="Close" disabled={busy} onClick={() => dismiss.current()}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {children}
@@ -263,8 +271,15 @@ export function CalmNewBooking({ busy, error, onSave }: {
   function check(index: number) {
     const fields = Array.from(box.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea") ?? []);
     const invalid = fields.find((field) => !field.checkValidity());
-    if (invalid) return invalid.validity.valueMissing ? "Fill this in to continue." : invalid.validationMessage || "Check this answer.";
-    if (steps[index]?.id === "time" && answers.start === answers.end) return "The end time must differ from the start time.";
+    if (invalid) {
+      invalid.focus();
+      const label = steps[index].fields.find((field) => field.name === invalid.name)?.label;
+      return invalid.validity.valueMissing && label ? `Enter ${label.toLowerCase()} to continue.` : invalid.validationMessage || "Check this answer.";
+    }
+    if (steps[index]?.id === "time" && answers.start === answers.end) {
+      fields.find((field) => field.name === "end")?.focus();
+      return "The end time must differ from the start time.";
+    }
     return "";
   }
   function moveStep(nextStep: number) {
@@ -298,7 +313,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
 
   return (
     <div className="calm-flow" onKeyDown={(event) => {
-      if (event.key !== "Enter" || review) return;
+      if (event.key !== "Enter" || event.nativeEvent.isComposing || review) return;
       const target = event.target as HTMLElement;
       if (target.tagName === "BUTTON") return;
       if (target.tagName === "TEXTAREA" && !(event.metaKey || event.ctrlKey)) return;
@@ -314,11 +329,11 @@ export function CalmNewBooking({ busy, error, onSave }: {
       </div>
       <div className="calm-flow-stage" ref={box}>
         {review ? <div className="calm-question" key="review" data-calm-step-motion={stepDirection}>
-          <h2>All set. Send it?</h2>
+          <h2>Review booking</h2>
           <dl className="calm-summary">
             {summary.map(([label, value, index]) => <div key={label}>
               <dt>{label}</dt><dd>{value || "—"}</dd>
-              <dd><button type="button" className="calm-link" onClick={() => moveStep(index)}>Edit</button></dd>
+              <dd><button type="button" className="calm-link" aria-label={`Edit ${label.toLowerCase()}`} disabled={busy} onClick={() => moveStep(index)}>Edit</button></dd>
             </div>)}
           </dl>
           {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
@@ -354,7 +369,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
         </div>}
         <p className="calm-error" role="alert">{problem || error}</p>
       </div>
-      {step > 0 && <button type="button" className="calm-back" onClick={() => { setProblem(""); moveStep(step - 1); }}>
+      {step > 0 && <button type="button" className="calm-back" disabled={busy} onClick={() => { setProblem(""); moveStep(step - 1); }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>Back
       </button>}
     </div>
