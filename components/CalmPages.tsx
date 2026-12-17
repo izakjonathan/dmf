@@ -16,6 +16,8 @@ const shortDay = fmt({ weekday: "short", day: "numeric", month: "short" });
 const monthTitle = fmt({ month: "long", year: "numeric" });
 const monthOnly = fmt({ month: "long" });
 const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
+const waitingForPayment = (member: View["members"][number]) =>
+  !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status);
 
 const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
@@ -150,10 +152,16 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   const pending = visible.filter((booking) => !isDay(booking.date) && !booking.cancelled);
   const monthCount = agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled).length, 0);
   const block = (booking: View) => {
-    const { kind } = status.get(booking.id)!;
+    const { kind, text } = status.get(booking.id)!;
+    const start = showTimes(booking)?.start;
     return <button key={booking.id} type="button" className="calm-block" data-kind={kind} data-cancelled={booking.cancelled || undefined}
+      title={booking.act + " · " + text}
       onClick={() => onOpen(booking.id)}>
-      <small>{showTimes(booking)?.start ?? ""}</small><b>{booking.act}</b>
+      <b>{booking.act}</b>
+      <small className="calm-block-status">
+        {!booking.cancelled && <StatusMark kind={kind} />}
+        <span>{[start, text].filter(Boolean).join(" · ")}</span>
+      </small>
     </button>;
   };
 
@@ -162,7 +170,8 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       <header className="calm-head calm-month-head">
         <div>
           <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}>{monthTitle.format(first)}</h1>
-          <p>{monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
+          <p aria-live="polite"><span className="sr-only">{monthTitle.format(first)}. </span>
+            {monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
         </div>
         <div className="calm-head-actions calm-month-nav">
           <button type="button" className="calm-round" aria-label="Previous month" onClick={() => moveMonth(-1)}>{chevron("left")}</button>
@@ -171,19 +180,21 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           <button type="button" className="focus-all" onClick={onRunningOrder}>Running order</button>
         </div>
       </header>
-      <div className="calm-legend" aria-label="Colours">
+      <div className="calm-legend" role="group" aria-label="Booking statuses">
         {(["you", "problem", "wait", "pencil", "done"] as const).map((kind) => <span key={kind}><StatusMark kind={kind} />
           {{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span>)}
       </div>
       <div className="calm-month-body">
-        <div className="calm-grid" role="grid" aria-labelledby="calm-month-title">
+        <div className="calm-grid" role="table" aria-labelledby="calm-month-title">
           <div className="calm-grid-row calm-grid-weekdays" role="row">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
           </div>
           {Array.from({ length: cells.length / 7 }, (_, row) => <div key={row} className="calm-grid-row" role="row">
-            {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="gridcell" className="calm-cell"
+            {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="cell" className="calm-cell"
               data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
-              <span className="calm-cell-n">{cell.n}</span>
+              <time className="calm-cell-n" dateTime={cell.iso} aria-current={cell.iso === day ? "date" : undefined}>
+                <span aria-hidden="true">{cell.n}</span><span className="sr-only">{longDay.format(noon(cell.iso))}</span>
+              </time>
               {(byDay.get(cell.iso) ?? []).map(block)}
             </div>)}
           </div>)}
@@ -218,18 +229,19 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
   const active = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled);
   const ready = active.filter((booking) => booking.members.some((member) => member.status === "Ready to pay"))
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
-  const waiting = active.filter((booking) => !ready.includes(booking) &&
-    booking.members.some((member) => !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status)) &&
+  const waiting = active.filter((booking) => booking.members.some(waitingForPayment) &&
     booking.workflow.label !== "Complete").sort((a, b) => a.date.localeCompare(b.date));
-  const all = ready.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map((member) => booking.id + ":" + member.id));
+  const amounts = new Map(ready.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay")
+    .map((member) => [booking.id + ":" + member.id, member.amount] as const)));
+  const all = [...amounts.keys()];
   const [picked, setPicked] = useState<string[]>([]);
-  const [recording, setRecording] = useState(false);
-  const chosen = picked.filter((key) => all.includes(key));
-  const amountOf = (keys: string[]) => ready.reduce((sum, booking) => sum + booking.members
-    .filter((member) => keys.includes(booking.id + ":" + member.id)).reduce((total, member) => total + member.amount, 0), 0);
+  const [recording, setRecording] = useState<Map<string, number> | null>(null);
+  const chosen = picked.filter((key) => amounts.has(key));
+  const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
+  const selectionChanged = recording && [...recording].some(([key, amount]) => amounts.get(key) !== amount);
   const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
   const reason = (booking: View) => {
-    const open = booking.members.filter((member) => !["Paid", "Cancelled", "Ready to pay"].includes(member.status));
+    const open = booking.members.filter(waitingForPayment);
     const counts = new Map<string, number>();
     for (const member of open) counts.set(member.status, (counts.get(member.status) ?? 0) + 1);
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
@@ -246,7 +258,8 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
         {all.length > 0 && <div className="calm-pay-actions">
           <button type="button" className="focus-all" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
             {chosen.length === all.length ? "Clear" : "Pick all"}</button>
-          <button type="button" className="calm-primary" disabled={!chosen.length || busy} onClick={() => setRecording(true)}>
+          <button type="button" className="calm-primary" disabled={!chosen.length || busy}
+            onClick={() => setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!])))}>
             {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
         </div>}
       </article>
@@ -256,7 +269,7 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
           const members = booking.members.filter((member) => member.status === "Ready to pay");
           return <article key={booking.id} className="calm-pay-card">
             <header><b>{booking.act}</b><span>{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"} · pay by {isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "—"}
-              {booking.dueOn < day && <em> · overdue</em>}</span></header>
+              {isDay(booking.dueOn) && booking.dueOn < day && <em> · overdue</em>}</span></header>
             <ul>
               {members.map((member) => {
                 const key = booking.id + ":" + member.id;
@@ -283,23 +296,26 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
 
       {recording && dialog(<form className="calm-record" onSubmit={async (event) => {
         event.preventDefault();
+        if (selectionChanged || busy) return;
         const data = new FormData(event.currentTarget);
-        const saved = await onRecord(chosen.map((key) => { const [bookingId, memberId] = key.split(":"); return { bookingId, memberId }; }), {
+        const saved = await onRecord([...recording.keys()].map((key) => { const [bookingId, memberId] = key.split(":"); return { bookingId, memberId }; }), {
           paidOn: String(data.get("paidOn") ?? ""), reference: String(data.get("reference") ?? ""), by: String(data.get("by") ?? ""),
         });
-        if (saved) { setRecording(false); setPicked([]); }
+        if (saved) { setRecording(null); setPicked([]); }
       }}>
-        <h2>Record {kr(amountOf(chosen))} kr. as paid</h2>
-        <p className="calm-muted">{chosen.length} {chosen.length === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
-        {ready.filter((booking) => booking.members.some((member) => chosen.includes(booking.id + ":" + member.id)))
-          .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => chosen.includes(booking.id + ":" + member.id)))}</div>)}
+        <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
+        {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
+        <p className="calm-muted">{recording.size} {recording.size === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
+        {ready.filter((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id)))
+          .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => recording.has(booking.id + ":" + member.id)))}</div>)}
         <div className="calm-record-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
           <label>Bank reference<input name="reference" maxLength={300} /></label>
           <label>Your name<input name="by" required minLength={2} maxLength={300} /></label>
         </div>
         <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>
-      </form>, () => setRecording(false))}
+        </>}
+      </form>, () => setRecording(null))}
     </section>
   );
 }

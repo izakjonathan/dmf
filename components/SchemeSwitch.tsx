@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 // Light or dark for the control center, remembered per device. "system" follows the phone or computer.
 export type Scheme = "light" | "dark" | "system";
 export const schemeKey = "stagebook-scheme";
+const schemeChange = "stagebook-scheme-change";
 
 // Runs before the page paints (see app/control/layout.tsx), so a light page never flashes dark.
 export const schemeScript = `try{var s=localStorage.getItem("${schemeKey}")||"dark";if(s==="system")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.scheme=s}catch(e){document.documentElement.dataset.scheme="dark"}`;
@@ -46,20 +47,27 @@ const options: { value: Scheme; label: string; icon: React.ReactNode }[] = [
 
 export function SchemeSwitch() {
   const [scheme, setScheme] = useState<Scheme>("dark");
-  useEffect(() => setScheme(readScheme()), []);
+  const name = useId();
+  useEffect(() => {
+    setScheme(readScheme());
+    const sync = (event: Event) => setScheme((event as CustomEvent<Scheme>).detail);
+    window.addEventListener(schemeChange, sync);
+    return () => window.removeEventListener(schemeChange, sync);
+  }, []);
   return (
     <div className="scheme-switch" role="radiogroup" aria-label="Appearance">
       {options.map((option) => (
-        <button key={option.value} type="button" role="radio" aria-checked={scheme === option.value}
-          aria-label={option.label} title={option.label}
-          onClick={() => {
-            try { localStorage.setItem(schemeKey, option.value); } catch { /* storage unavailable: applies for this visit */ }
-            setScheme(option.value);
-            apply(option.value);
-          }}>
+        <label key={option.value} title={option.label}>
+          <input className="sr-only" type="radio" name={name} value={option.value} checked={scheme === option.value}
+            onChange={() => {
+              try { localStorage.setItem(schemeKey, option.value); } catch { /* Applies for this visit. */ }
+              apply(option.value);
+              window.dispatchEvent(new CustomEvent<Scheme>(schemeChange, { detail: option.value }));
+            }} />
+          <span className="sr-only">{option.label}</span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{option.icon}</svg>
-        </button>
+        </label>
       ))}
     </div>
   );

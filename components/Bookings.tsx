@@ -1248,13 +1248,13 @@ export default function Bookings({
 
   if (calm && payments && desktop && !linkedBooking) {
     return (
-      <section ref={desk} className="calm-bookings" aria-label="Payments">
+      <section ref={desk} className="calm-bookings">
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="banner" role="status">{notice}</p>}
         <CalmPayments bookings={bookings} busy={busy}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
           instructions={(booking, members) => <PaymentInstructions booking={booking} members={members} />}
-          dialog={(content, close) => <CalmDialog label="Record payment" onClose={() => { setError(""); close(); }}>
+          dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
       </section>
     );
@@ -1273,7 +1273,7 @@ export default function Bookings({
       {notice && <p className="banner" role="status">{notice}</p>}
     </>;
     return (
-      <section ref={desk} className="calm-bookings" aria-label="Bookings">
+      <section ref={desk} className="calm-bookings">
         {!open && !newBookingOpen && messages}
         {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
           onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
@@ -1288,7 +1288,7 @@ export default function Bookings({
           {messages}
           {renderBookingDashboard(open)}
         </CalmDialog>}
-        {newBookingOpen && <CalmDialog label="New booking" bare onClose={() => { setError(""); setNewBookingOpen(false); }}>
+        {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); }}>
           <CalmNewBooking busy={busy} error={error} onSave={async (answers, tentative) => {
             bookingRequest.current ||= crypto.randomUUID();
             const saved = await act("createBooking", undefined, {
