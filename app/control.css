@@ -2660,6 +2660,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     & .contract-table thead th:nth-child(4) { width: 11%; }
     & .contract-table thead th:nth-child(5) { width: 17%; }
     & .contract-table :is(th, td) { box-sizing: border-box; overflow-wrap: anywhere; }
+    & .contract-table tbody th[scope="row"], & .contract-table tbody th[scope="row"] small { white-space: normal; }
+    & .contract-table tbody td:not(.num, .row-action) { white-space: normal; }
     & .contract-table .desk-status { white-space: normal; align-items: baseline; }
     & .contract-table .row-action-link { white-space: normal; height: auto; min-height: 36px; padding: 6px 10px; text-align: center; line-height: 1.3; }
     & .calm-cell { min-height: 84px; }
