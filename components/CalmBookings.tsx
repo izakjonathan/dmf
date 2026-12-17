@@ -101,7 +101,6 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input type="search" value={query} placeholder="Find a booking" onChange={(event) => setQuery(event.target.value)} />
           </label>
-          <button type="button" className="calm-primary" onClick={onNew}>New booking</button>
         </div>
       </header>
       <div className="control-subtabs board-filters" role="group" aria-label="Show bookings">

@@ -818,11 +818,12 @@ export default function Dashboard({ control }: {
       {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
         <Fragment key={calm ? page : "page"}>
+        {/* Above the page title on every page, so the heading always starts the page the same way. */}
+        {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content" data-calm-page-motion={calm ? pageDirection : undefined}>
-          {snapshot.demo && <p className="workspace-refresh-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
           {error && !modal && (
             <p className="error" role="alert">
               {error}
@@ -838,10 +839,17 @@ export default function Dashboard({ control }: {
           )}
           {control && page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
             <div className="control-subtabs" role="group" aria-label="Views">
-              {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
-                const badge = counts[tab as keyof typeof counts];
-                return <button key={tab} type="button" aria-pressed={page === tab} onClick={() => go(tab as Page)}>
-                  {tab}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
+              {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
+              {(navGroup(page) === "Bookings"
+                ? [{ tab: "Bookings" as Page, label: "Bookings" }, { tab: "Contracts" as Page, label: "Contracts" }]
+                : [{ tab: "Payments" as Page, label: "To pay", view: "queue" as const },
+                  { tab: "Payments" as Page, label: "Payment history", view: "history" as const },
+                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting" }]
+              ).map(({ tab, label, view }: { tab: Page; label: string; view?: "queue" | "history" }) => {
+                const badge = view === "history" ? undefined : counts[tab as keyof typeof counts];
+                return <button key={label} type="button" aria-pressed={page === tab && (!view || paymentView === view)}
+                  onClick={() => { go(tab); if (view) setPaymentView(view); }}>
+                  {label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
                 </button>;
               })}
             </div>
@@ -990,7 +998,7 @@ export default function Dashboard({ control }: {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              {!focusBooking && (
+              {!focusBooking && !control && (
                 <div className="screen-switch payment-screen-switch" role="group" aria-label="Payment sections">
                   <button type="button" aria-pressed={paymentView === "queue"} onClick={() => setPaymentView("queue")}>To pay</button>
                   <button type="button" aria-pressed={paymentView === "history"} onClick={() => setPaymentView("history")}>Payment history</button>

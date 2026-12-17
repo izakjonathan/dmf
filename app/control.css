@@ -1323,7 +1323,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
 /* Direction D ("one thing at a time"): dark is near-black with lime; light is a lime page with white cards. */
 .shell.workspace-shell.control-desk.calm-desk {
   --calm-bg: #121212; --calm-surface: #1c1c1c; --calm-raised: #262626; --calm-line: #2e2e2e;
-  --calm-text: #f2f2f2; --calm-muted: #9a9a9a; --calm-faint: #5c5c5c; --calm-ink-soft: #c9c9c9;
+  --calm-text: #f2f2f2; --calm-muted: #9a9a9a; --calm-faint: #8f8f8f; --calm-ink-soft: #c9c9c9;
   --calm-accent: #d7f75b; --calm-on-accent: #101010; --calm-scrim: rgb(0 0 0 / 0.6); --calm-tile: #1c1c1c;
   --st-you: #d7f75b; --st-you-text: #d7f75b; --st-problem: #ff7a59; --st-wait: #7fb0ff; --st-done: #4fd08a; --st-pencil: #8a8a8a;
   --st-you-tint: #2b3311; --st-problem-tint: #3a2019;
@@ -1343,12 +1343,13 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   & :is(.main, .content) { background: transparent; }
 }
 html:has(.calm-desk) body { background: var(--calm-page, #121212); }
-html[data-scheme="light"]:has(.calm-desk) body { --calm-page: #d7f75b; }
+html[data-scheme="light"]:has(.calm-desk) body { --calm-page: #efefea; }
 html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
-  --calm-bg: #d7f75b; --calm-surface: #ffffff; --calm-raised: #f2f2ee; --calm-line: rgb(16 16 16 / 0.12);
-  --calm-text: #101010; --calm-muted: #4a5520; --calm-faint: #7d8a45; --calm-ink-soft: #3a3a3a;
-  --calm-accent: #101010; --calm-on-accent: #ffffff; --calm-scrim: rgb(16 16 16 / 0.35); --calm-tile: rgb(16 16 16 / 0.06);
-  --st-you: #7fa300; --st-you-text: #3d4a12; --st-problem: #d9401f; --st-wait: #1f5fd1; --st-done: #1d7a3a; --st-pencil: #4a5520;
+  /* A neutral page with white cards; lime keeps the same two jobs as in dark (the main action and "Needs you"). */
+  --calm-bg: #efefea; --calm-surface: #ffffff; --calm-raised: #f2f2ee; --calm-line: rgb(16 16 16 / 0.12);
+  --calm-text: #101010; --calm-muted: #55554f; --calm-faint: #6b6b64; --calm-ink-soft: #3a3a3a;
+  --calm-accent: #d7f75b; --calm-on-accent: #101010; --calm-scrim: rgb(16 16 16 / 0.35); --calm-tile: rgb(16 16 16 / 0.06);
+  --st-you: #d7f75b; --st-you-text: #3d4a12; --st-problem: #b8361a; --st-wait: #1f5fd1; --st-done: #1d7a3a; --st-pencil: #55554f;
   --st-you-tint: #eefbb8; --st-problem-tint: #ffd2c4;
 }
 .shell.workspace-shell.control-desk.calm-desk {
@@ -1441,7 +1442,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-next .action-primary { border: 0; background: var(--calm-on-accent); color: var(--calm-accent); border-radius: var(--radius-pill); min-height: 48px; }
   html[data-scheme="light"] & .dash-next[data-tone="you"] { border: 0; background: var(--calm-accent); }
   html[data-scheme="light"] & .dash-next[data-tone="you"] :is(h3, .dash-next-text, .dash-next-label) { color: var(--calm-on-accent); }
-  html[data-scheme="light"] & .dash-next[data-tone="you"] .action-primary { background: var(--calm-bg); color: var(--calm-text); }
+  html[data-scheme="light"] & .dash-next[data-tone="you"] .action-primary { background: var(--calm-on-accent); color: var(--calm-accent); }
   & .dash-next[data-tone="wait"] { background: var(--calm-raised); color: var(--calm-text); }
   & .dash-next[data-tone="wait"] :is(h3, .dash-next-text) { color: var(--calm-text); }
   & .dash-next[data-tone="wait"] .dash-next-label { color: var(--calm-muted); }
@@ -2414,7 +2415,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-panel { background: var(--calm-surface); }
 }
 html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare]) .dash-next :is(.action-primary, a.button, button) {
-  background: var(--calm-bg); color: var(--calm-text); }
+  background: var(--calm-on-accent); color: var(--calm-accent); }
 
 /* Confirming a performance or a night, in the new layout */
 .shell.workspace-shell.control-desk.calm-desk dialog.calendar-dialog {
@@ -2434,4 +2435,78 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   & .calendar-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   & .action-primary { min-height: var(--calm-btn); padding: 0 24px; border: 0; border-radius: var(--radius-pill); background: var(--calm-accent); color: var(--calm-on-accent); font: 600 var(--text-base) var(--sans); }
   & .action-quiet { min-height: var(--calm-btn); padding: 0 20px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text); font: 600 var(--text-base) var(--sans); }
+}
+
+/* ══ Visual audit, December 2026: one accent, one grid, one header pattern ══
+   Lime has two jobs only: the main action and "Needs you". Summaries and today-markers use neutral surfaces. */
+.shell.workspace-shell.control-desk.calm-desk {
+  /* The top bar is solid and shares the page column, so its edges line up with the content below. */
+  & .calm-bar { background: var(--calm-bg); padding-inline: max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); }
+  html[data-scheme="light"] & .calm-primary { box-shadow: inset 0 0 0 1.5px var(--calm-text); }
+
+  /* Tonight is a summary, not an action: a normal card. Its "Needs you" dots keep their own colour. */
+  & .today-tonight { background: var(--calm-surface); color: var(--calm-text); box-shadow: inset 0 0 0 1px var(--calm-line); }
+  & .today-pill { background: var(--calm-raised); color: var(--calm-text); }
+  & .today-acts button { background: var(--calm-raised); }
+  & .today-acts button:hover { background: color-mix(in srgb, var(--calm-text) 10%, var(--calm-raised)); }
+  & .today-run.calm-primary { background: transparent; color: var(--calm-text); box-shadow: inset 0 0 0 1px var(--calm-line); }
+
+  /* Today: both columns end together, so no dead block opens up under the task card. */
+  @media (min-width: 821px) {
+    & .today-grid:not(:has(.todo-deck[data-layout="grid"])) { align-items: stretch; }
+    & .today-grid:not(:has(.todo-deck[data-layout="grid"])) .today-main { display: grid; }
+    & .today-grid:not(:has(.todo-deck[data-layout="grid"])) .todo-deck { grid-template-rows: auto minmax(0, 1fr); }
+    & .today-grid:not(:has(.todo-deck[data-layout="grid"])) .focus-stage { height: 100%; }
+    & .today-grid:not(:has(.todo-deck[data-layout="grid"])) .focus-card[data-layout="stack"] { height: 100%; box-sizing: border-box; align-content: space-between; }
+  }
+
+  /* Calendar: today is marked in ink, not lime; act names wrap instead of being cut; times are readable. */
+  & .calm-cell[data-today] .calm-cell-n { background: var(--calm-text); color: var(--calm-bg); }
+  & .calm-block small { font-size: var(--text-sm); opacity: 1; }
+  & .calm-block b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  & .calm-block[data-kind="problem"] { color: var(--calm-on-accent); }
+  html[data-scheme="light"] & .calm-block[data-kind="problem"] { color: var(--calm-surface); }
+
+  /* Booking cards: the date label and step name are readable, and the step is named in full. */
+  & .board-date small { font-size: var(--text-sm); }
+  & .board-step-name { font: 600 var(--text-sm)/1.2 var(--sans); }
+
+  /* Filters look like filters: separate outlined chips, unlike the solid segmented page tabs. */
+  & .control-subtabs.board-filters { gap: 8px; padding: 0; background: none; }
+  & .control-subtabs.board-filters button { display: inline-flex; align-items: center; gap: 6px; height: var(--calm-btn-sm); padding: 0 14px; box-sizing: border-box;
+    border: 1px solid var(--calm-line); border-radius: var(--radius-pill); color: var(--calm-text); }
+  & .control-subtabs.board-filters button[aria-pressed="true"] { border-color: var(--calm-text); background: var(--calm-text); color: var(--calm-bg); }
+
+  /* Page tabs start at the page's left edge, under the title, like every other page. */
+  & .control-subtabs:not(.board-filters) { margin-inline: 0; }
+
+  /* The demo note sits above the title on every page. */
+  & .calm-demo-note { width: fit-content; max-width: calc(100% - 2 * var(--calm-gutter)); margin: 16px 0 0 max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); box-sizing: border-box; }
+
+  /* On a light page, white cards get a hairline so they read as cards. */
+  html[data-scheme="light"] & :is(.focus-card, .board-card, .calm-stat, .calm-cell:not([data-out]), .calm-pay-card, .calm-hero-card, .focus-tile, .calm-agenda > li, .calm-empty, .calm-nav) {
+    box-shadow: 0 0 0 1px var(--calm-line); }
+
+  /* New booking covers the page completely: one question, nothing behind it. */
+  html[data-calm-dialog="bare"] &::after { background: var(--calm-bg); }
+}
+
+/* More opens under its own button where the browser can anchor it; elsewhere it keeps the right-hand position. */
+@supports (anchor-name: --calm-more-trigger) {
+  @media (min-width: 821px) {
+    .shell.workspace-shell.control-desk.calm-desk .calm-nav > button[popovertarget="calm-more"] { anchor-name: --calm-more-trigger; }
+    .calm-more[popover] { position-anchor: --calm-more-trigger; inset: auto; top: calc(anchor(bottom) + 8px); right: anchor(right); }
+  }
+}
+
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk.calm-desk {
+    /* Two booking cards side by side once there is room, instead of one stretched card. */
+    & .board-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    /* The agenda keeps the colour key, as a scrolling row. */
+    & .calm-legend { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+    & .calm-legend span { flex: none; }
+    /* The booking sheet lifts off the dimmed page. */
+    & .calm-dialog:not([data-bare]) { box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25); }
+  }
 }
