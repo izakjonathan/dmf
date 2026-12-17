@@ -16,7 +16,6 @@ import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
-import { controlNavigation } from "./control-navigation";
 import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
 import TaxReporting from "./TaxReporting";
@@ -83,8 +82,7 @@ const pageIcons = {
   Venue: "settings",
 } as const;
 const controlIcons = { ...pageIcons, Bookings: "list", "Tax reporting": "receipt" } as const;
-const controlMorePages = ["Contracts", "Reports", "Tax reporting", "Musicians", "Venue"] as const;
-
+const controlMorePages = ["Contracts", "Musicians", "Venue"] as const;
 const controlHeadings: Record<Page, [string, string]> = {
   Overview: ["Overview", "What needs the venue’s attention, and how money and shows are moving."],
   Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
@@ -725,36 +723,6 @@ export default function Dashboard({ control }: {
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       {calm ? (
         <>
-          <aside className="control-rail" aria-label="Control workspace">
-            <div className="control-rail-identity">
-              <strong className="calm-brand">stagebook<span>.</span></strong>
-              <span>{data.venue?.name || "Your venue"}</span>
-            </div>
-            <nav aria-label="Control workspace navigation">
-              {controlNavigation.map((group) => (
-                <div className="control-rail-group" key={group.label}>
-                  <p>{group.label}</p>
-                  {group.pages.map((item) => {
-                    const badge = counts[item as keyof typeof counts];
-                    return <button type="button" className="control-rail-link" key={item}
-                      aria-current={page === item ? "page" : undefined} onClick={() => go(item)}>
-                      <WorkspaceIcon name={controlIcons[item]} />
-                      <span>{item === "Overview" ? "Today" : item}</span>
-                      {badge && <em className="nav-badge" data-tone={badge.tone}
-                        aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
-                    </button>;
-                  })}
-                  {group.label === "Management" && <a className="control-rail-link" href="/control?directory=1">
-                    <WorkspaceIcon name="people" /><span>Artist directory</span>
-                  </a>}
-                </div>
-              ))}
-            </nav>
-            <div className="control-rail-footer">
-              <div><span>Appearance</span><SchemeSwitch /></div>
-              {!snapshot.demo && signOut}
-            </div>
-          </aside>
           <header className="calm-bar">
             <strong className="calm-brand">stagebook<span>.</span></strong>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
@@ -772,9 +740,9 @@ export default function Dashboard({ control }: {
               <span className="calm-nav-pill" aria-hidden="true" />
             </nav>
             <div className="calm-bar-actions">
-              <button type="button" className="calm-icon control-search-trigger" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"
+              <button type="button" className="calm-icon" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"
                 title="Search (Ctrl or ⌘ K)" onClick={() => setPaletteOpen(true)}>
-                <WorkspaceIcon name="search" /><span>Search workspace</span></button>
+                <WorkspaceIcon name="search" /></button>
               <button type="button" className="calm-primary calm-new" aria-label="New booking" aria-haspopup="dialog"
                 onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="Alt+N">
                 <span className="calm-new-label">New booking</span><span className="calm-new-plus" aria-hidden="true">+</span></button>
@@ -869,7 +837,7 @@ export default function Dashboard({ control }: {
             </div>
           )}
           {control && page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
-            <div className="control-subtabs control-group-tabs" role="group" aria-label="Views">
+            <div className="control-subtabs" role="group" aria-label="Views">
               {(navGroup(page) === "Bookings" ? ["Bookings", "Contracts"] : ["Payments", "Reports", "Tax reporting"] as Page[]).map((tab) => {
                 const badge = counts[tab as keyof typeof counts];
                 return <button key={tab} type="button" aria-pressed={page === tab} onClick={() => go(tab as Page)}>

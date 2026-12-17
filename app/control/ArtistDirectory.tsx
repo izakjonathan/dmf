@@ -72,7 +72,7 @@ export default function ArtistDirectory({ directory, editable, query, onSave }: 
         <thead><tr><th>Musician</th><th>Instrument</th><th>Band memberships</th></tr></thead>
         <tbody>{filtered.map(profile => <tr key={profile.id}>
           <td><button className={styles.act} onClick={() => open({ ...profile, kind: "musician", create: false })}>{profile.name}</button></td>
-          <td data-label="Instrument">{profile.instrument || "—"}</td><td data-label="Band memberships">{bandNames(profile).join(", ") || "Independent"}</td>
+          <td>{profile.instrument}</td><td>{bandNames(profile).join(", ") || "Independent"}</td>
         </tr>)}</tbody>
       </table>{!filtered.length && <p>No matching musicians.</p>}</div>
     </>}
