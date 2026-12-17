@@ -1330,11 +1330,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   --sans: "Schibsted Grotesk Variable", system-ui, sans-serif; --display: var(--sans);
   /* One system for the whole layout: column, rhythm, corners, controls and type */
   --calm-col: 1120px; --calm-gutter: clamp(16px, 3.4vw, 48px);
-  --calm-section: 40px; --calm-stack: 16px; --calm-card-pad: clamp(20px, 2.6vw, 32px);
-  --calm-r-hero: 32px; --calm-r-card: 24px; --calm-r-tile: 18px; --calm-r-field: 14px;
-  --calm-btn-lg: 56px; --calm-btn: 48px; --calm-btn-sm: 40px;
+  --calm-section: 48px; --calm-stack: 20px; --calm-card-pad: clamp(18px, 2vw, 24px);
+  --calm-r-hero: 20px; --calm-r-card: 16px; --calm-r-tile: 12px; --calm-r-field: 10px;
+  --calm-btn-lg: 44px; --calm-btn: 40px; --calm-btn-sm: 36px;
   --calm-soft: color-mix(in srgb, var(--calm-text) 60%, var(--calm-surface));
-  --calm-title: clamp(2.25rem, 4vw, 3.25rem); --calm-display: clamp(2.5rem, 5vw, 3.75rem); --calm-card-title: 1.5rem;
+  --calm-title: clamp(1.875rem, 3vw, 2.5rem); --calm-display: clamp(2rem, 3.6vw, 2.75rem); --calm-card-title: 1.25rem;
   font-family: var(--sans);
   /* Tabular figures in this face also widen the punctuation, so they are left off here. */
   font-variant-numeric: normal;
@@ -2497,5 +2497,177 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     & .calm-legend span { flex: none; }
     /* The booking sheet lifts off the dimmed page. */
     & .calm-dialog:not([data-bare]) { box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25); }
+  }
+}
+
+
+/* Production Control refinement: keep the lime/ink surfaces and page geometry.
+   Compact type and controls leave the larger gaps for separation, not outlines.
+   Semantic colour stays on status marks, primary actions, Tonight and today. */
+.shell.workspace-shell.control-desk.calm-desk {
+  & .calm-bar { height: 68px; }
+  & .calm-brand { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.035em; }
+  & .calm-nav { gap: 2px; padding: 3px; }
+  & .calm-nav > button { height: 36px; padding-inline: 14px; font-size: var(--text-md); }
+  & .calm-icon { width: 40px; height: 40px; }
+  & .calm-bar-actions { gap: 8px; }
+  & .calm-new { font-size: var(--text-md); }
+  & .calm-nav .nav-badge, & .control-tabbar .nav-badge, & .control-subtabs .nav-badge {
+    background: color-mix(in srgb, currentColor 12%, transparent); color: inherit;
+  }
+  & :is(.calm-head, .control-desk-pagehead) h1 {
+    font-weight: 650; line-height: 1.12; letter-spacing: -0.035em;
+  }
+  & :is(.calm-head, .control-desk-pagehead) p { margin-top: 6px; font: 450 var(--text-md)/1.5 var(--sans); }
+  & .calm-head { margin-bottom: 12px; }
+  & .control-desk-pagehead { padding-block: 36px 28px; }
+  & .content { padding-top: 36px; }
+  & .main:has(> .control-desk-pagehead) > .content { padding-top: 0; }
+  & :is(.calm-page, .focus-home) > :is(.calm-section, .focus-coming) { margin-top: 28px; }
+  & :is(.calm-section h2, .focus-coming h2, .calm-group h2, .report-rows h2, .board-month h2, .todo-deck h2) {
+    font: 650 var(--text-base)/1.35 var(--sans); letter-spacing: -0.015em;
+  }
+  & :is(.calm-primary, .calm-secondary) { font-size: var(--text-md); padding-inline: 18px; }
+  & :is(.focus-all, .focus-back, .calm-chip, .dash-shortcut) { padding-inline: 14px; }
+  & :is(.calm-secondary, .focus-quiet) { border: 0; background: var(--calm-raised); color: var(--calm-text); }
+  & :is(.calm-secondary, .focus-quiet):hover:not(:disabled) { background: color-mix(in srgb, var(--calm-raised) 85%, var(--calm-text)); }
+  & .focus-card :is(.action-primary, .calm-primary) { font: 650 var(--text-md)/1.15 var(--sans); }
+  & .focus-card[data-layout="stack"], & .focus-card[data-layout="grid"] { border: 0; box-shadow: none; }
+  & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 240px; }
+  & .focus-card[data-layout="grid"] { min-height: 220px; padding: var(--calm-card-pad); }
+  & .focus-card[data-layout="stack"] h2, & .focus-card[data-layout="grid"] h2,
+  & .todo-deck .focus-card[data-layout="stack"] h2 {
+    margin-top: 16px; font: 650 clamp(1.5rem, 2.8vw, 2.125rem)/1.15 var(--sans); letter-spacing: -0.03em;
+  }
+  & .focus-card[data-layout] .focus-task { margin-top: 8px; font: 450 var(--text-md)/1.5 var(--sans); }
+  & .focus-card[data-layout="stack"] .focus-card-actions { padding-top: 24px; }
+  & .focus-card[data-layout="grid"] .focus-card-actions { padding-top: 18px; }
+  & .focus-deck[data-layers]::after, & .focus-deck[data-layers="2"]::before { border: 0; }
+  & .focus-deck { --deck-step: 5px; }
+  & .focus-chip, & .focus-chip[data-kind="problem"], html[data-scheme="light"] & .focus-chip[data-kind="problem"] {
+    padding-inline: 0; height: auto; min-height: 24px; background: none; color: var(--calm-text); font-weight: 550;
+  }
+  & .calm-status[data-kind] { color: var(--calm-text); font-weight: 550; gap: 7px; }
+  & .calm-shape { width: 10px; height: 10px; }
+  & .calm-shape[data-kind="problem"] { width: 12px; }
+  & .calm-shape[data-kind="wait"] { border-width: 2px; }
+  & .today-tonight { gap: 12px; }
+  & .today-tonight h2 { font-weight: 650; }
+  & .today-tonight .calm-status[data-kind] { color: inherit; }
+  & .today-tonight .calm-shape[data-kind="you"] { background: currentColor; box-shadow: none; }
+  & .today-acts button { padding: 10px 12px; gap: 10px; }
+  & .today-acts b { font: 650 1.125rem/1.2 var(--sans); }
+  & .today-acts strong { font: 650 var(--text-md)/1.35 var(--sans); }
+  & .today-pill { background: transparent; padding: 0; font-size: var(--text-xs); font-weight: 550; }
+  & .today-money .calm-stat { min-height: 108px; }
+  & .today-money .calm-stat b { font: 650 clamp(1.5rem, 2.4vw, 1.875rem)/1.15 var(--sans); letter-spacing: -0.025em; }
+  & :is(.calm-stat, .honorarium-totals > div) { min-height: 120px; gap: 12px; }
+  & :is(.calm-stat b, .honorarium-totals dd) { font: 650 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--sans); letter-spacing: -0.03em; }
+  & :is(.calm-stat span, .honorarium-totals dt) { font-weight: 550; }
+  & :is(.calm-hero-card, .report-total, .run-night) { padding: var(--calm-card-pad); }
+  & :is(.report-total, .honorarium-totals > div:first-child, .calm-stat:first-child) { background: var(--calm-surface); color: var(--calm-text); }
+  & .calm-hero-card h2#calm-pay-title, & .report-total strong { font-weight: 650; line-height: 1.12; }
+  & .calm-hero-text { font: 450 var(--text-md)/1.5 var(--sans); }
+  & .calm-pay-hero > div:first-child { gap: 10px; }
+  & .calm-pay-card header b, & .calm-record h2, & .desk-portal-card h2, & .honorarium-report h2 { font-weight: 650; }
+  & .calm-pick[data-on] { background: var(--calm-raised); color: var(--calm-text); box-shadow: inset 0 0 0 1px var(--calm-text); }
+  & .calm-grid, & .calm-grid-row { gap: 8px; }
+  & .calm-cell { min-height: 96px; padding: 8px; }
+  & .calm-cell[data-out] { box-shadow: none; }
+  & .calm-cell-n { font-weight: 600; }
+  & .calm-block { padding: 6px 8px; border-radius: var(--radius-sm); }
+  & .calm-block[data-kind], html[data-scheme="light"] & .calm-block[data-kind="problem"] {
+    background: var(--calm-raised); color: var(--calm-text); box-shadow: none;
+  }
+  & .calm-block b { font-weight: 600; }
+  & .calm-block small { font-size: var(--text-xs); }
+  & .calm-grid .calm-block-status { align-items: flex-start; }
+  & .calm-grid .calm-block-status .calm-shape { margin-block-start: 3px; }
+  & .calm-grid .calm-block-status > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+  & .calm-legend { gap: 8px 18px; }
+  & .board-month { gap: 16px; }
+  & .board-month + .board-month { margin-top: 32px; }
+  & .board-grid { gap: 16px; }
+  & .board-card { padding: 16px 18px; gap: 5px; }
+  & .board-card[data-kind="pencil"], & .focus-tile[data-kind="pencil"] { background: var(--calm-surface); box-shadow: none; }
+  & .board-top { margin-bottom: 6px; }
+  & .board-date b { font: 650 1.75rem/1.05 var(--sans); letter-spacing: -0.035em; }
+  & .board-act { font: 650 1.0625rem/1.3 var(--sans); }
+  & .board-steps { margin-top: 8px; }
+  & .board-steps i { height: 4px; }
+  & .board-steps i[data-state="done"] { background: color-mix(in srgb, var(--calm-text) 50%, var(--calm-line)); }
+  & .board-step-name { font: 500 var(--text-xs)/1.4 var(--sans); }
+  & .control-subtabs.board-filters button { border-color: transparent; background: var(--calm-tile); font-weight: 550; }
+  & .control-subtabs.board-filters button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-bg); }
+  & .control-subtabs.board-filters button[aria-pressed="true"] .calm-shape { filter: grayscale(1); }
+  & .control-subtabs.board-filters button:hover:not([aria-pressed="true"]) { background: var(--calm-raised); }
+  & .control-subtabs:not(.board-filters) button { box-sizing: border-box; height: var(--calm-btn-sm); padding: 0 14px; font-weight: 550; }
+  & .run-date { padding-block: 10px; }
+  & .run-date b { font: 650 1.625rem/1.15 var(--sans); letter-spacing: -0.03em; }
+  & .run-night-head h2 { font-weight: 650; line-height: 1.15; }
+  & .run-clock b { font: 650 1.25rem/1.15 var(--sans); }
+  & .run-card h3 { font: 650 1.125rem/1.3 var(--sans); }
+  & .run-card { padding: 16px 18px; }
+  & .run-slot[data-state="done"] .run-card, & .run-slot[data-state="tentative"] .run-card { background: var(--calm-raised); box-shadow: none; }
+  & .run-chip[data-state="done"], & .run-date[data-done] .run-date-acts { background: var(--calm-surface); color: var(--calm-text); }
+  & .run-date[aria-pressed="true"] .run-date-acts { color: inherit; background: color-mix(in srgb, var(--calm-on-accent) 12%, transparent); }
+  & .run-meter li { height: 5px; }
+  & .run-meter[data-done] p { color: var(--calm-text); }
+  & .booking-dashboard .dash-header h2 { font: 650 clamp(1.75rem, 3.6vw, 2.375rem)/1.12 var(--sans); letter-spacing: -0.035em; }
+  & .dash-big { font: 650 1.75rem/1.12 var(--sans); letter-spacing: -0.025em; }
+  & .dash-card h3 { font-weight: 650; }
+  & .calm-question h2 { font: 650 clamp(1.625rem, 3vw, 2.125rem)/1.18 var(--sans); }
+  & .calm-dialog:not([data-bare]) {
+    & .dash-tile { padding: 16px; gap: 8px; }
+    & .dash-tile[data-state="current"] { box-shadow: none; background: var(--calm-raised); }
+    & .dash-next[data-tone] { background: var(--calm-surface); color: var(--calm-text); padding: 20px; }
+    & .dash-next :is(h3, .dash-next-label, .dash-next-text),
+    html[data-scheme="light"] & .dash-next[data-tone="you"] :is(h3, .dash-next-label, .dash-next-text) { color: var(--calm-text); }
+    & .dash-next h3 { font: 650 var(--calm-card-title)/1.3 var(--sans); }
+    & .dash-next :is(.action-primary, a.button, button), html[data-scheme="light"] & .dash-next :is(.action-primary, a.button, button) {
+      min-height: var(--calm-btn); padding-inline: 18px; font-size: var(--text-md); background: var(--calm-accent); color: var(--calm-on-accent);
+    }
+    & .dash-attention { background: var(--calm-raised); }
+    & .dash-card { padding: 20px; }
+  }
+  & .honorarium-report > details > summary, & .desk-portal-card summary { min-height: 44px; font: 600 var(--text-md)/1.3 var(--sans); }
+  & .report-rows tr { padding: 16px 18px; }
+  & .report-rows td:last-child, & .honorarium-months button.action-quiet strong { font-size: 1.375rem; font-weight: 650; }
+  & .venue-form h2 { font-weight: 650; }
+  & .venue-form input { min-height: 44px; }
+  /* White cards already contrast with the original lime canvas; don't outline them. */
+  html[data-scheme="light"] & :is(.focus-card, .board-card, .calm-stat, .calm-cell:not([data-out]), .calm-pay-card, .calm-hero-card, .focus-tile, .calm-agenda > li, .calm-empty, .calm-nav) { box-shadow: none; }
+  @media (min-width: 821px) {
+    & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding-block: 12px; }
+    & .desk-ledger-table tbody tr:not(:last-child) > * { border-bottom: 0; }
+  }
+  @media (max-width: 820px) {
+    --calm-btn: 44px; --calm-btn-sm: 44px; --calm-btn-lg: 48px;
+    --calm-stack: 16px; --calm-card-pad: 18px;
+    & .calm-bar { height: 64px; }
+    & .calm-icon { width: 44px; height: 44px; }
+    & .calm-new { padding-inline: 0; }
+    & .content { padding-top: 24px; }
+    & .control-desk-pagehead { padding-block: 24px; }
+    & :is(.calm-head, .control-desk-pagehead) h1 { font-size: 1.875rem; }
+    & :is(.calm-page, .focus-home) > :is(.calm-section, .focus-coming) { margin-top: 20px; }
+    & .calm-cell { min-height: 0; }
+    & .control-tabbar > button { min-height: 48px; }
+    & .control-tabbar > button svg { width: 20px; height: 20px; }
+    & .control-subtabs button { min-height: 44px; }
+    & .calm-stat, & .today-money .calm-stat { min-height: 0; }
+    & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 236px; }
+    & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 24px 16px 32px; }
+  }
+  @media (pointer: coarse) {
+    --calm-btn: 44px; --calm-btn-sm: 44px; --calm-btn-lg: 48px;
+    & .calm-icon, & .calm-nav > button { min-height: 44px; }
+    & .calm-icon { width: 44px; }
+  }
+}
+@media (min-width: 821px) {
+  .calm-more[popover] { inset-block-start: 68px; }
+  @supports (anchor-name: --calm-more-trigger) {
+    .calm-more[popover] { inset-block-start: calc(anchor(bottom) + 8px); }
   }
 }
