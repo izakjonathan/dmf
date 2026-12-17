@@ -341,7 +341,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
 const gridIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>;
 const stackIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>;
 
-/** Direction D: the one thing to do next, as a card, with the rest stacked behind it and what's coming up, stacked or as a grid. */
+/** The actionable booking queue and the upcoming schedule, each with a stack and grid view. */
 export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, describe }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
@@ -360,7 +360,6 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const [later, setLater] = useState<string[]>([]);
   const queue = [...todo.filter((booking) => !later.includes(booking.id)), ...later.flatMap((id) => todo.filter((booking) => booking.id === id))];
   const current = queue[0];
-  const behind = queue.slice(1, 3);
   const [layout, setLayout] = useState<"stack" | "grid">(() => {
     try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
   });
@@ -371,7 +370,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
     focusAfterLater.current = false;
     frontCard.current?.focus({ preventScroll: true });
   }, [current?.id, frontCard]);
-  const coming = visible.filter((booking) => booking.id !== current?.id && status.get(booking.id)!.kind !== "done" &&
+  const coming = visible.filter((booking) => status.get(booking.id)!.kind !== "done" &&
     (!isDay(booking.date) || booking.date >= day)).sort(byDate);
   const when = (booking: View) => {
     const times = showTimes(booking);
@@ -408,13 +407,13 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
       </div>
       <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
       <p className="focus-task">{describe(booking)}</p>
-      {(action || (stacked && queue.length > 1)) && <div className="focus-card-actions">
-        {action}
+      {(action || stacked) && <div className="focus-card-actions">
+        {action ?? <button type="button" className="calm-primary" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
         {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
           onClick={(event) => {
             focusAfterLater.current = event.detail === 0;
             setLater((value) => [...value.filter((id) => id !== booking.id), booking.id]);
-          }}>Later →</button>}
+          }}>Later <span aria-hidden="true">→</span></button>}
       </div>}
     </article>;
   };
@@ -445,7 +444,7 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
         <div>
           <h1 id="focus-title">Things to do</h1>
           <p>{queue.length === 0 ? "Nothing needs you" : queue.length === 1 ? "1 booking needs you"
-            : layout === "grid" ? `${queue.length} bookings need you` : `1 of ${queue.length} bookings that need you`}</p>
+            : `${queue.length} bookings need you`}</p>
         </div>
         <span className="calm-head-actions">
           {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
@@ -457,10 +456,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
         </span>
       </header>
       {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
-        : <div className="focus-stage">
-          {behind.map((booking, index) => <div key={booking.id} className="focus-peek"
-            data-kind={status.get(booking.id)!.kind} data-depth={index + 1} aria-hidden="true" />)}
-          {current ? card(current, true) : <article className="focus-card focus-done" aria-labelledby="focus-act">
+        : <div className="focus-stage focus-deck" data-layers={queue.length > 1 ? Math.min(queue.length - 1, 2) : undefined}>
+          {current ? card(current, true) : <article className="focus-card focus-done" data-layout="stack" aria-labelledby="focus-act">
             <h2 id="focus-act">Nothing needs you.</h2>
             <p className="focus-task">{coming[0] ? `Next up: ${coming[0].act}, ${when(coming[0]).toLowerCase()}.` : "No upcoming bookings yet."}</p>
             <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
@@ -474,11 +471,8 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
           </button>}
         </div>
         {comingLayout === "grid" || coming.length === 1 ? <ul className="focus-coming-grid">{coming.map((booking) => <li key={booking.id}>{tile(booking)}</li>)}</ul>
-          : <div className="focus-coming-stack">
-            {coming.slice(1, 3).map((booking, index) => <div key={booking.id} className="focus-tile-peek"
-              data-depth={index + 1} aria-hidden="true" />)}
+          : <div className="focus-coming-stack focus-deck" data-layers={Math.min(coming.length - 1, 2)}>
             {tile(coming[0])}
-            <p>{coming.length - 1} more after this</p>
           </div>}
       </section>}
     </section>
