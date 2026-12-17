@@ -22,6 +22,10 @@ const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox=
 
 type Snapshot = WorkspaceView & { checkedAt: number };
 
+/** Payment hold-ups the venue clears itself (see pendingReason in lib/bookings.ts). */
+const venueSteps = new Set(["Company approval needed", "Performance confirmation needed", "Venue signature needed",
+  "Attendance not recorded", "Performance issue", "Booking sheet needs attention"]);
+
 /** Today in the new layout: what needs doing, tonight, money, and the days ahead, on one screen. */
 export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
   snapshot: Snapshot;
@@ -36,8 +40,10 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
   const day = today();
   const bookings = snapshot.bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived);
   const status = calmStatus(bookings);
-  const tonight = bookings.filter((booking) => booking.date === day)
-    .sort((a, b) => (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? ""));
+  // Pencilled bookings are not shows yet: they stay out of tonight and "next up".
+  const booked = bookings.filter((booking) => !booking.tentative);
+  const tonight = booked.filter((booking) => booking.date === day)
+    .sort((a, b) => (showTimes(a)?.start ?? "99:99").localeCompare(showTimes(b)?.start ?? "99:99"));
   const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
   const month = day.slice(0, 7);
@@ -46,7 +52,7 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
   const end = new Date(noon(day).getTime() + 14 * 86400000).toISOString().slice(0, 10);
   const ahead = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const next = booked.filter((booking) => isDay(booking.date) && booking.date > day).sort((a, b) => a.date.localeCompare(b.date))[0];
   const confirmed = tonight.filter((booking) => booking.confirmedAt).length;
 
   return (
@@ -63,22 +69,22 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
           <article className="today-tonight" aria-labelledby="calm-tonight">
             <div className="today-card-head">
               <h2 id="calm-tonight">Tonight</h2>
-              {tonight.length > 0 && <span className="today-pill">{confirmed} of {tonight.length} confirmed</span>}
+              {tonight.length > 0 && <span className="today-pill">{confirmed} of {tonight.length} played</span>}
             </div>
             {tonight.length ? <ul className="today-acts">
               {tonight.map((booking) => {
                 const times = showTimes(booking);
                 const { kind, text } = status.get(booking.id)!;
                 return <li key={booking.id}>
-                  <button type="button" onClick={() => onOpen(booking.id)}>
-                    <b>{times?.start ?? "—"}</b>
+                  <button type="button" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
+                    <b>{times?.start ?? <span className="today-tbc">Time TBC</span>}</b>
                     <span><strong>{booking.act}</strong>
                       <span className="calm-status" data-kind={booking.confirmedAt ? "done" : kind}>
                         <StatusMark kind={booking.confirmedAt ? "done" : kind} />{booking.confirmedAt ? "Played" : text}</span></span>
                   </button>
                 </li>;
               })}
-            </ul> : <p className="today-quiet">No show tonight.{next && <> Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</>}</p>}
+            </ul> : <p className="today-quiet">No show tonight.{next && <> Next up: <button type="button" className="calm-inline" aria-haspopup="dialog" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</>}</p>}
             {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order</button>
               : !next && <button type="button" className="calm-primary today-run" onClick={onNew}>New booking</button>}
           </article>
@@ -101,7 +107,7 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
         {ahead.length ? <ul className="calm-tiles">
           {ahead.map((booking) => {
             const { kind, text } = status.get(booking.id)!;
-            return <li key={booking.id}><button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
+            return <li key={booking.id}><button type="button" className="focus-tile" data-kind={kind} aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
               <span className="focus-tile-when">{shortDay.format(noon(booking.date))}{showTimes(booking)?.start ? " · " + showTimes(booking)!.start : ""}</span>
               <b>{booking.act}</b>
               <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
@@ -234,6 +240,12 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
     for (const member of open) counts.set(member.status, (counts.get(member.status) ?? 0) + 1);
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
+  // Who the hold-up is on: the venue's own steps read as "Needs you", not "Waiting on band".
+  const holdUp = (booking: View): "you" | "wait" | "pencil" => {
+    const open = booking.members.filter((member) => !["Paid", "Cancelled", "Ready to pay"].includes(member.status)).map((member) => member.status);
+    if (open.some((status) => venueSteps.has(status))) return "you";
+    return booking.tentative ? "pencil" : "wait";
+  };
 
   return (
     <section className="calm-page calm-payments" aria-labelledby="calm-pay-title">
@@ -273,11 +285,11 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
       {waiting.length > 0 && <section className="calm-section" aria-labelledby="calm-pay-waiting">
         <h2 id="calm-pay-waiting">Not ready yet</h2>
         <ul className="calm-tiles">
-          {waiting.map((booking) => <li key={booking.id}><div className="focus-tile" data-kind="wait">
+          {waiting.map((booking) => { const kind = holdUp(booking); return <li key={booking.id}><div className="focus-tile" data-kind={kind}>
             <span className="focus-tile-when">{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</span>
             <b>{booking.act}</b>
-            <span className="calm-status" data-kind="wait"><StatusMark kind="wait" />{reason(booking)}</span>
-          </div></li>)}
+            <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{reason(booking)}</span>
+          </div></li>; })}
         </ul>
       </section>}
 
