@@ -103,7 +103,7 @@ const contractViews = [
 ] as const;
 type ContractView = (typeof contractViews)[number][0];
 
-/** The order pages sit in, left to right, so moving between them slides the right way. */
+const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default function Dashboard({ control }: {
   control?: boolean;
@@ -648,14 +648,14 @@ export default function Dashboard({ control }: {
     window.history.pushState(null, "", href(bookingDestination(id)));
     setFocusBooking(id);
   }
-  const paletteItems: CommandItem[] = control ? [
+  const paletteItems: CommandItem[] = control && paletteOpen ? [
     { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
       ({ id: "page:" + name, group: "Pages", label: name, hint: controlHeadings[name][1] })),
     { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
     ...snapshot.bookings.filter((b) => !b.cancelled && !b.retentionArchived).map((b): CommandItem => ({
       id: "booking:" + b.id, group: "Bookings", label: b.act,
-      hint: [/^\d{4}-\d{2}-\d{2}$/.test(b.date) ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(b.date + "T12:00:00Z")) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
+      hint: [/^\d{4}-\d{2}-\d{2}$/.test(b.date) ? paletteDate.format(new Date(b.date + "T12:00:00Z")) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
     })),
     ...data.musicians.map((m): CommandItem => ({ id: "musician:" + m.id, group: "Musicians", label: m.name, hint: m.band || "Independent" })),
   ] : [];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
@@ -34,6 +34,8 @@ export function StatusMark({ kind }: { kind: CalmStatus }) {
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const weekdayDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
@@ -126,49 +128,26 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
   bare?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [closing, setClosing] = useState(false);
   const close = useRef(onClose);
-  const closeTimer = useRef<number | undefined>(undefined);
   close.current = onClose;
-  const finishClose = useCallback(() => {
-    if (closeTimer.current === undefined) return;
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = undefined;
-    close.current();
-  }, []);
-  const dismiss = useCallback(() => {
-    if (closeTimer.current !== undefined) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      close.current();
-      return;
-    }
-    setClosing(true);
-    // A close can start before the first painted frame, when no transition event will fire.
-    closeTimer.current = window.setTimeout(finishClose, 220);
-  }, [finishClose]);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
     if (!dialog.open) dialog.showModal();
-    const cancel = (event: Event) => { event.preventDefault(); dismiss(); };
+    const cancel = (event: Event) => { event.preventDefault(); close.current(); };
     dialog.addEventListener("cancel", cancel);
     return () => {
       dialog.removeEventListener("cancel", cancel);
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = undefined;
       if (dialog.open) dialog.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [dismiss]);
+  }, []);
   return (
-    <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} data-closing={closing || undefined} aria-label={label}
-      onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget && event.propertyName === "opacity" && !event.nativeEvent.pseudoElement) finishClose();
-      }}>
-      <div className="calm-dialog-body" inert={closing || undefined}>
-        <button type="button" className="calm-close" aria-label="Close" onClick={dismiss}>
+    <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="calm-dialog-body">
+        <button type="button" className="calm-close" aria-label="Close" onClick={onClose}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {children}
@@ -345,13 +324,13 @@ export function FocusHome({ bookings, onOpen, onNew, onShowAll, renderAction, de
   const when = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
-      : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(noon(booking.date));
+      : shortDay.format(noon(booking.date));
     return [date, times?.start && (times.end ? `${times.start} to ${times.end}` : times.start)].filter(Boolean).join(" · ");
   };
   const shortWhen = (booking: View) => {
     const times = showTimes(booking);
     const date = !isDay(booking.date) ? "No date" : booking.date === day ? "Tonight"
-      : new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(noon(booking.date));
+      : weekdayDate.format(noon(booking.date));
     return [date, times?.start].filter(Boolean).join(" · ");
   };
 

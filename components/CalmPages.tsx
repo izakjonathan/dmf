@@ -148,7 +148,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
     <section className="calm-page calm-month" aria-labelledby="calm-month-title">
       <header className="calm-head calm-month-head">
         <div>
-          <h1 id="calm-month-title" key={monthKey}>{monthTitle.format(first)}</h1>
+          <h1 id="calm-month-title">{monthTitle.format(first)}</h1>
           <p>{monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
         </div>
         <div className="calm-head-actions calm-month-nav">
