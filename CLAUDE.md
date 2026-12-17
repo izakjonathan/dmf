@@ -43,7 +43,7 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 - Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
-- `/control` has two layouts, switchable per device (`components/LayoutSwitch.tsx`, stored as `stagebook-layout`): the new layout (default; "one thing at a time": `FocusHome` and the dialogs in `components/CalmBookings.tsx`, `.calm-desk` in `app/control.css`, Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`) and the classic one. Both must keep working, in light and dark. The last classic-only version is saved as the branch `classic-control-2026-12-16`.
+- `/control` has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
 
 ## Product rules
 - English only. Typed-name signing. One shared admin login.

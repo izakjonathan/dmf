@@ -10,7 +10,6 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { ScheduledDayContent } from "./DayCard";
-import DesktopCalendar from "./DesktopCalendar";
 import CalmRunningOrder from "./CalmRunningOrder";
 
 const employeeKey = "stagebook-employee";
@@ -20,7 +19,6 @@ export default function BookingCalendar({
   refresh,
   focusBooking,
   desktop = false,
-  calm = false,
   onBack,
 }: {
   snapshot: WorkspaceView & { checkedAt: number };
@@ -28,8 +26,6 @@ export default function BookingCalendar({
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
   desktop?: boolean;
-  /** The new layout: the running order as a timeline of cards. */
-  calm?: boolean;
   onBack?: () => void;
 }) {
   const [employee, setEmployee] = useState("");
@@ -138,20 +134,11 @@ export default function BookingCalendar({
   }
 
   return (
-    <section ref={root} className={desktop ? "desk-calendar" + (calm ? " calm-calendar" : "") : "calendar-page"} data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
+    <section ref={root} className={desktop ? "desk-calendar calm-calendar" : "calendar-page"} data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
       {!desktop && <h1 className="sr-only">Calendar</h1>}
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
-      {desktop && calm ? <CalmRunningOrder days={days} today={date} targetDay={targetDay} key={focusBooking} onBack={onBack}
-        onConfirm={(booking, button) => {
-          openingButton.current = button;
-          setNotice("");
-          setDialogId(booking.id);
-        }} onConfirmDate={(date, acts, button) => {
-          openingButton.current = button;
-          setNotice("");
-          setDateReview({ date, acts });
-        }} /> : desktop ? <DesktopCalendar days={days} today={date} targetDay={targetDay} key={focusBooking}
+      {desktop ? <CalmRunningOrder days={days} today={date} targetDay={targetDay} key={focusBooking} onBack={onBack}
         onConfirm={(booking, button) => {
           openingButton.current = button;
           setNotice("");

@@ -1,6 +1,5 @@
 "use client";
 import { SchemeSwitch } from "./SchemeSwitch";
-import { LayoutSwitch, useControlLayout } from "./LayoutSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import CommandPalette from "./CommandPalette";
@@ -11,7 +10,6 @@ import { money, net, today, type Musician, type Payment, type SignedContract, ha
 
 import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
-import DesktopOverview from "./DesktopOverview";
 import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
@@ -112,7 +110,6 @@ export default function Dashboard({ control }: {
   control?: boolean;
 } = {}) {
   const href = useWorkspaceHref();
-  const layout = useControlLayout();
   const openNew = useRef<() => void>(() => {});
   const defaultPage = control ? "Overview" : "Calendar";
   const [reviewId, setReviewId] = useState("");
@@ -137,9 +134,7 @@ export default function Dashboard({ control }: {
   }, [control, page]);
   const [deskView, setDeskView] = useState(0);
   const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
-  const deskSearch = useRef<HTMLInputElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [phoneSearch, setPhoneSearch] = useState(false);
   const [paymentView, setPaymentView] = useState<"queue" | "history">("queue");
   const [runningOrder, setRunningOrder] = useState(false);
   const [contractView, setContractView] = useState<ContractView>("review");
@@ -239,7 +234,7 @@ export default function Dashboard({ control }: {
 
   const signedIn = Boolean(data);
   useLayoutEffect(() => {
-    if (!control || layout !== "calm" || !signedIn) return;
+    if (!control || !signedIn) return;
     const bars = [calmNav.current, calmTabs.current].filter((bar) => bar !== null);
     let frame = 0;
     // Measure after the browser has laid out the incoming page.
@@ -278,7 +273,7 @@ export default function Dashboard({ control }: {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [control, layout, page, signedIn]);
+  }, [control, page, signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {
@@ -327,7 +322,7 @@ export default function Dashboard({ control }: {
       } else if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey &&
         !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) {
         event.preventDefault();
-        deskSearch.current?.focus();
+        setPaletteOpen(true);
       } else if (event.key.toLowerCase() === "n" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey &&
         !document.querySelector("dialog[open]") &&
         !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) {
@@ -664,7 +659,8 @@ export default function Dashboard({ control }: {
     setDeskView(current => current + 1);
   }
   openNew.current = () => openBookingDesk({ create: true });
-  const calm = control && layout === "calm";
+  // /control has one layout; `calm` marks it, and the staff site at / is everything else.
+  const calm = Boolean(control);
 
   function closeCalendarFocus() {
     window.history.pushState(null, "", href(workspacePath("Calendar")));
@@ -762,36 +758,9 @@ export default function Dashboard({ control }: {
               <a href="/control?directory=1">Artist directory</a>
             </nav>
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
-            <LayoutSwitch className="calm-more-link" />
             {!snapshot.demo && signOut}
           </div>
         </>
-      ) : control ? (
-        <aside className="control-desk-sidebar">
-          <div className="control-desk-brand"><strong>stagebook<span>.</span></strong><small>Control Center</small></div>
-          <div className="control-desk-venue"><strong>{data.venue?.name || "Your venue"}</strong><small>Venue workspace</small></div>
-          <div className="control-desk-nav">
-          <nav aria-label="Operations">
-            <span className="control-desk-group">Operations</span>
-            {(["Overview", "Bookings", "Calendar"] as Page[]).map(navButton)}
-          </nav>
-          <nav aria-label="Reporting">
-            <span className="control-desk-group">Finance</span>
-            {(["Payments"] as Page[]).map(navButton)}
-          </nav>
-          <nav aria-label="Administration">
-            <span className="control-desk-group">Administration</span>
-            {(["Musicians", "Venue"] as Page[]).map(navButton)}
-            <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /> <span>Artist directory</span></a>
-          </nav>
-          </div>
-          <footer>
-            <LayoutSwitch className="control-layout-switch" />
-            <SchemeSwitch />
-            {snapshot.demo && <span className="control-desk-env">Test workspace</span>}
-            {!snapshot.demo && signOut}
-          </footer>
-        </aside>
       ) : (
         <>
           <nav className="workspace-nav workspace-dock" aria-label="Workspace">
@@ -846,38 +815,9 @@ export default function Dashboard({ control }: {
           {!snapshot.demo && signOut}
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
-        <LayoutSwitch className="workspace-nav-button control-more-layout" />
       </div>}
       {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
       <main id="workspace-content" className="main" tabIndex={-1}>
-        {control && !calm && (
-          <header className="control-desk-appbar">
-            <span className="control-desk-crumb">Control Center <i aria-hidden="true">/</i> <strong>{page}</strong></span>
-            <p className="control-phone-title" aria-hidden="true">{page === "Overview" ? "Today" : navGroup(page)}</p>
-            <button type="button" className="control-phone-search" aria-label={phoneSearch ? "Close search" : "Search bookings"}
-              aria-expanded={phoneSearch} onClick={() => {
-                setPhoneSearch(!phoneSearch);
-                if (!phoneSearch) requestAnimationFrame(() => deskSearch.current?.focus());
-              }}><WorkspaceIcon name={phoneSearch ? "close" : "search"} /></button>
-            <form role="search" data-open={phoneSearch || undefined} onSubmit={(event) => {
-              event.preventDefault();
-              const query = deskSearch.current?.value.trim();
-              if (query) openBookingDesk({ query });
-            }}>
-              <input ref={deskSearch} aria-label="Search bookings" placeholder="Search bookings" type="search" />
-              <button type="submit" className="action-quiet" aria-label="Submit booking search"><WorkspaceIcon name="search" /></button>
-            </form>
-            <button type="button" className="control-sync" onClick={() => refreshQuietly(true)} disabled={busy}
-              title="Check for changes now">
-              <i aria-hidden="true" />Synced {new Date(snapshot.checkedAt).toLocaleTimeString("en-DK", { hour: "2-digit", minute: "2-digit" })}
-            </button>
-            <button type="button" className="control-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
-              Jump to… <kbd>Ctrl K</kbd>
-            </button>
-            <button type="button" className="action-primary control-new" aria-label="New booking" onClick={() => openBookingDesk({ create: true })}>
-              <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
-          </header>
-        )}
         <Fragment key={calm ? page : "page"}>
         {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
@@ -910,21 +850,19 @@ export default function Dashboard({ control }: {
           {page === "Calendar" && (calm && !focusBooking && !runningOrder
             ? <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={() => setRunningOrder(true)} />
             : <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control}
-              calm={calm} onBack={calm ? () => { setRunningOrder(false); if (focusBooking) closeCalendarFocus(); } : undefined} />)}
+              onBack={calm ? () => { setRunningOrder(false); if (focusBooking) closeCalendarFocus(); } : undefined} />)}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
             initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
             onSelectBooking={control ? selectControlBooking : undefined}
             calm={calm} onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
-          {control && page === "Overview" && (calm
-            ? <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
-              onNavigate={(target) => {
-                if (target === "Running order") { go("Calendar"); setRunningOrder(true); }
-                else go(target);
-              }}
-              onViewContract={viewContract} viewingContract={busy} />
-            : <DesktopOverview snapshot={snapshot} navigate={go} accept={accept} />)}
+          {control && page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
+            onNavigate={(target) => {
+              if (target === "Running order") { go("Calendar"); setRunningOrder(true); }
+              else go(target);
+            }}
+            onViewContract={viewContract} viewingContract={busy} />}
           {!control && page === "Overview" && (
             <>
               <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />
