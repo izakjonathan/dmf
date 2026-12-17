@@ -999,3 +999,85 @@
 .shell .gateMain { width: min(440px, 100%); padding: 12vh 20px 40px; }
 .shell .gateMain h1 { font: 680 1.5rem/1.2 var(--sans, sans-serif); letter-spacing: -0.02em; }
 .shell .gateMain article { border-color: var(--cd-line); border-radius: 12px; padding: 22px; }
+
+/* Control workspace visual system; also applies to the signed-out directory gate. */
+.shell {
+  --sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --control-canvas: #141615;
+  --control-panel: #1d201e;
+  --control-raised: #292d29;
+  --control-text: #f3f5ef;
+  --control-muted: #b0b8ae;
+  --control-rule: #383d38;
+  --control-accent: #d7f75b;
+  --control-action-text: #182116;
+  --control-selected: color-mix(in srgb, var(--control-accent) 12%, var(--control-panel));
+  --calm-text: var(--control-text);
+  --calm-muted: var(--control-muted);
+  --calm-surface: var(--control-panel);
+  --ink: var(--control-text);
+  --control-gutter: clamp(16px, 2.8vw, 40px);
+  font: 450 var(--text-md)/1.45 var(--sans);
+  letter-spacing: -0.01em;
+}
+:global(html[data-scheme="light"]) .shell {
+  --control-canvas: #f4f5f0;
+  --control-panel: #fff;
+  --control-raised: #e9ece5;
+  --control-text: #1a211a;
+  --control-muted: #515c51;
+  --control-rule: #d4d9d0;
+  --control-accent: #405900;
+  --control-action-text: #fff;
+  --control-selected: #e5efc2;
+  color-scheme: light;
+}
+.shell h1 { font: 730 clamp(2rem, 3.2vw, 2.625rem)/1.08 var(--sans); letter-spacing: -0.045em; }
+.shell .wordmark { font-weight: 750; font-size: 1.45rem; letter-spacing: -0.065em; }
+.shell .sidebar { background: var(--control-panel); border-color: var(--control-rule); }
+.shell .main { padding: 24px var(--control-gutter) 72px; min-width: 0; }
+.shell .pagehead { margin-bottom: 20px; }
+.shell .pagehead p { margin-top: 6px; font-size: var(--text-md); }
+.shell .sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 42px; color: var(--control-muted); text-decoration: none; border-radius: var(--radius-sm); }
+.shell .sidebar nav a[aria-current="page"] { background: var(--control-selected); color: var(--control-accent); font-weight: 700; }
+.shell .sidebar nav a[aria-current="page"]::before { display: none; }
+.shell .sidebarFooter :global(.scheme-switch) { display: inline-flex; margin: 0 0 8px 0; background: var(--control-raised); }
+.shell .sidebarFooter :global(.scheme-switch label) { width: 40px; height: 40px; }
+.shell .listHead { gap: 12px; flex-wrap: wrap; }
+.shell .directory .tableWrap { max-width: 100%; }
+.shell .directory .tableWrap td { overflow-wrap: anywhere; }
+.shell .board { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.shell .board > article { min-width: 0; }
+.shell .gateMain { grid-column: 1 / -1; }
+@media (min-width: 1080px) {
+  .shell { grid-template-columns: 220px minmax(0, 1fr); }
+  .shell .sidebar { padding: 24px 12px 16px; gap: 16px; }
+  .shell.gate { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell .sidebar { gap: 8px; }
+  .shell .sidebar nav { flex-wrap: wrap; overflow: visible; }
+  .shell .sidebarFooter { justify-content: space-between; }
+  .shell .sidebarFooter :global(.scheme-switch) { margin: 0; }
+  .shell .main { padding: 16px var(--control-gutter) 48px; }
+  .shell .directory .listHead { align-items: flex-start; }
+  .shell .directory .listHead h2 { flex: 1 1 100%; }
+  .shell .directory .toolbar { flex-wrap: wrap; }
+  .shell .directory .toolbar select { min-width: 0; max-width: 100%; flex: 1 1 160px; }
+  .shell .directory .tableWrap table { display: block; min-width: 0; width: 100%; }
+  .shell .directory .tableWrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .shell .directory .tableWrap tbody { display: grid; }
+  .shell .directory .tableWrap tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--control-rule); }
+  .shell .directory .tableWrap td { display: grid; gap: 3px; padding: 0; width: 100%; border: 0; white-space: normal; }
+  .shell .directory .tableWrap td[data-label]::before { content: attr(data-label); color: var(--control-muted); font-size: var(--text-xs); }
+  .shell .directory .tableWrap td:first-child .act { justify-self: start; text-align: start; white-space: normal; }
+}
+.directoryNavGroup { display: none; }
+@media (min-width: 1080px) {
+  .shell .directoryBack { display: none; }
+  .directoryNavGroup { display: grid; gap: 3px; margin-bottom: 12px; }
+  .directoryNavGroup p { margin: 0 0 4px; padding-inline: 12px; font: 600 var(--text-xs)/1.4 var(--sans); }
+  .shell .sidebar nav { margin-top: 0; gap: 3px; }
+  .shell .sidebar .venueCard { margin: 0; }
+}

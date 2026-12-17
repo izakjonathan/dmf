@@ -502,6 +502,23 @@ export default function Bookings({
   });
   const issuable = contractRows.filter((r) => r.canIssue);
   const inspectedContract = contractRows.find((r) => r.booking.id === contractSelection);
+  const contractInspector = useRef<HTMLElement>(null);
+  function openContractInspector(id: string) {
+    setContractSelection(id);
+    // Keep keyboard row navigation intact on wide desktops. On a stacked layout,
+    // take the user to the selected record rather than a panel below a long ledger.
+    if (window.matchMedia("(max-width: 1379px)").matches) {
+      requestAnimationFrame(() => contractInspector.current?.focus());
+    }
+  }
+  function closeContractInspector() {
+    const id = contractSelection;
+    setContractSelection("");
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(
+      `.contract-table [data-row-id="${CSS.escape(id)}"]`
+    )?.focus());
+  }
+
   function sortContracts(key: string) {
     if (contractSort === key) setContractDir(contractDir === "asc" ? "desc" : "asc");
     else { setContractSort(key); setContractDir("asc"); }
@@ -1350,7 +1367,7 @@ export default function Bookings({
         <p className="panel">This booking is unavailable.</p>
       )}
       {contracts && desktop ? (
-        <div className="desk-ledger-grid contract-grid">
+        <div className="desk-ledger-grid contract-grid" data-inspecting={Boolean(inspectedContract) || undefined}>
           <div>
             {issuable.length > 1 && (
               <div className="bulk-bar">
@@ -1372,7 +1389,7 @@ export default function Bookings({
                     <th scope="col">Status</th>
                     <th scope="col" className="num" aria-sort={contractSort === "signed" ? (contractDir === "asc" ? "ascending" : "descending") : "none"}>
                       <button type="button" className="sort-button" onClick={() => sortContracts("signed")}>Signed <span aria-hidden="true">{contractSort === "signed" ? (contractDir === "asc" ? "▲" : "▼") : ""}</span></button></th>
-                    <th scope="col"><span className="sr-only">Action</span></th>
+                    <th scope="col" className="contract-action-heading">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1381,11 +1398,11 @@ export default function Bookings({
                     return (
                       <tr key={booking.id} tabIndex={0} data-row-id={booking.id}
                         aria-selected={contractSelection === booking.id}
-                        onClick={() => setContractSelection(contractSelection === booking.id ? "" : booking.id)}
+                        onClick={() => contractSelection === booking.id ? setContractSelection("") : openContractInspector(booking.id)}
                         onKeyDown={(event) => {
                           if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
                             event.preventDefault();
-                            setContractSelection(booking.id);
+                            openContractInspector(booking.id);
                           } else if (event.key === "Escape") setContractSelection("");
                           else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                             event.preventDefault();
@@ -1419,10 +1436,8 @@ export default function Bookings({
               {!sortedContracts.length && <p className="compact-empty">No booking contracts to review.</p>}
             </div>
           </div>
-          <aside className="desk-ledger-detail contract-inspector" aria-label="Contract details">
-            {inspectedContract ? (
-              <>
-                <button type="button" className="action-quiet inspector-close" onClick={() => setContractSelection("")}>Close <kbd>Esc</kbd></button>
+          {inspectedContract && <aside ref={contractInspector} tabIndex={-1} className="desk-ledger-detail contract-inspector" aria-label="Contract details" onKeyDown={(event) => { if (event.key === "Escape") closeContractInspector(); }}>
+                <button type="button" className="action-quiet inspector-close" onClick={closeContractInspector}>Close <kbd>Esc</kbd></button>
                 {desktop && snapshot.database && !inspectedContract.booking.retentionArchived && <button type="button" className="action-quiet" aria-haspopup="dialog"
                       onClick={(event) => openBookingTool(inspectedContract.booking.id, "changes", event.currentTarget)}>Change history</button>}
                 <ul className="contract-card-list">
@@ -1433,11 +1448,7 @@ export default function Bookings({
                     {!inspectedContract.canSign && !inspectedContract.canIssue && <a className="action-quiet contract-card-button" href={href(bookingDestination(inspectedContract.booking.id))}>Open booking</a>}
                   </BookingContractProgress>
                 </ul>
-              </>
-            ) : (
-              <p className="inspector-empty">Select a contract to see who has signed. <kbd>↑</kbd> <kbd>↓</kbd> moves between rows.</p>
-            )}
-          </aside>
+          </aside>}
         </div>
       ) : contracts ? (
         <ul className="contract-card-list" aria-label="Contracts to review">

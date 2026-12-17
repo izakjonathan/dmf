@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SchemeSwitch } from "@/components/SchemeSwitch";
+import { controlNavigation, controlNavigationIcons } from "@/components/control-navigation";
+import { controlWorkspaceHref, workspacePath } from "@/lib/workspace-location";
 import { WorkspaceIcon } from "@/components/WorkspaceChrome";
 import ArtistDirectory from "./ArtistDirectory";
 import { signOutWorkbook } from "./workbook-actions";
@@ -72,10 +75,17 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
           <small>{activeVenue.role === "admin" ? "Administrator" : activeVenue.role === "booker" ? "Booker" : "Finance"}</small>
         </div>
         <nav aria-label="Control Center">
-          <a href="/control"><WorkspaceIcon name="overview" /> Back to Control Center</a>
+          <a className={styles.directoryBack} href="/control"><WorkspaceIcon name="overview" /> Back to Control Center</a>
+          {controlNavigation.map((group) => <div key={group.label} className={styles.directoryNavGroup}>
+            <p>{group.label}</p>
+            {group.pages.map((item) => <a href={controlWorkspaceHref(workspacePath(item))} key={item}>
+              <WorkspaceIcon name={controlNavigationIcons[item]} />{item === "Overview" ? "Today" : item}
+            </a>)}
+          </div>)}
           <a href="/control?directory=1" aria-current="page"><WorkspaceIcon name="people" /> Artist directory</a>
         </nav>
         <footer className={styles.sidebarFooter}>
+          <SchemeSwitch />
           <form action={signOutWorkbook}><button><WorkspaceIcon name="logout" /> Sign out</button></form>
         </footer>
       </aside>
