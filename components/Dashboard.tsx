@@ -6,13 +6,12 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import CommandPalette from "./CommandPalette";
 import { navCounts } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
-import { useCallback, useEffect, useMemo, useState, useRef, type FormEvent, ViewTransition, useLayoutEffect } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent, useLayoutEffect } from "react";
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
 import DesktopOverview from "./DesktopOverview";
-import { animate } from "./Motion";
 import { CalmMonth, CalmToday } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
@@ -190,26 +189,7 @@ export default function Dashboard({ control }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const calmNav = useRef<HTMLElement>(null);
   const calmTabs = useRef<HTMLElement>(null);
-  // The current tab sits on a pill that slides to whichever tab is chosen.
-  useLayoutEffect(() => {
-    if (!(control && layout === "calm")) return;
-    const place = () => {
-      for (const bar of [calmNav.current, calmTabs.current]) {
-        if (!bar) continue;
-        const active = bar.querySelector<HTMLElement>(':scope > button[aria-current="page"]');
-        bar.dataset.pill = active ? "on" : "off";
-        if (!active) continue;
-        bar.style.setProperty("--pill-x", active.offsetLeft + "px");
-        bar.style.setProperty("--pill-y", active.offsetTop + "px");
-        bar.style.setProperty("--pill-w", active.offsetWidth + "px");
-        bar.style.setProperty("--pill-h", active.offsetHeight + "px");
-        if (!bar.dataset.ready) requestAnimationFrame(() => { bar.dataset.ready = "1"; });
-      }
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  });
+  const [pageDirection, setPageDirection] = useState<"forward" | "back">();
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
     if (control) clearBookingDraft();
@@ -258,6 +238,47 @@ export default function Dashboard({ control }: {
   }, [refresh]);
 
   const signedIn = Boolean(data);
+  useLayoutEffect(() => {
+    if (!control || layout !== "calm" || !signedIn) return;
+    const bars = [calmNav.current, calmTabs.current].filter((bar) => bar !== null);
+    let frame = 0;
+    // Measure after the browser has laid out the incoming page.
+    const place = () => {
+      const positions = bars.map((bar) => {
+        const active = bar.querySelector<HTMLElement>(':scope > button[aria-current="page"]');
+        return active?.offsetWidth
+          ? [active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight]
+          : null;
+      });
+      bars.forEach((bar, index) => {
+        const position = positions[index];
+        bar.dataset.pill = position ? "on" : "off";
+        if (!position) return;
+        const [x, y, width, height] = position;
+        bar.style.setProperty("--pill-x", x + "px");
+        bar.style.setProperty("--pill-y", y + "px");
+        bar.style.setProperty("--pill-w", width + "px");
+        bar.style.setProperty("--pill-h", height + "px");
+      });
+      if (bars.some((bar) => bar.dataset.pill === "on" && !bar.dataset.ready)) {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          for (const bar of bars) {
+            if (bar.dataset.pill === "on") bar.dataset.ready = "1";
+          }
+        });
+      }
+    };
+    const observer = new ResizeObserver(place);
+    for (const bar of bars) {
+      observer.observe(bar);
+      for (const button of bar.querySelectorAll("button")) observer.observe(button);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [control, layout, page, signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {
@@ -274,6 +295,7 @@ export default function Dashboard({ control }: {
     const readLocation = () => {
       const current = workspaceLocation(location.search, location.hash, defaultPage);
       setPage(current.page);
+      setPageDirection(undefined);
       setDeskEntry({});
       setReviewId(current.review);
       setFocusBooking(current.booking);
@@ -320,18 +342,16 @@ export default function Dashboard({ control }: {
 
   function go(next: Page) {
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-    const change = () => {
-      if (control) setDeskEntry({});
-      if (next !== page || reviewId || focusBooking) {
-        window.history.pushState(null, "", href(workspacePath(next)));
-        setReviewId("");
-        setFocusBooking("");
-      }
-      setPage(next);
-    };
-    // In the new layout a page change slides the content the way the tabs are ordered.
-    if (calm && next !== page) animate(pageOrder.indexOf(next) < pageOrder.indexOf(page) ? "page-back" : "page-forward", change);
-    else change();
+    if (control) setDeskEntry({});
+    if (next !== page || reviewId || focusBooking) {
+      window.history.pushState(null, "", href(workspacePath(next)));
+      setReviewId("");
+      setFocusBooking("");
+    }
+    if (calm && next !== page) {
+      setPageDirection(pageOrder.indexOf(next) < pageOrder.indexOf(page) ? "back" : "forward");
+    }
+    setPage(next);
     if (next !== page) refreshQuietly();
     else if (
       (next === "Bookings" || next === "Payments") &&
@@ -717,7 +737,7 @@ export default function Dashboard({ control }: {
                 </button>;
               })}
               <button type="button" popoverTarget="calm-more" aria-haspopup="true"
-                aria-current={["Musicians", "Venue", "Contracts"].includes(page) ? "page" : undefined}>
+                aria-current={["Musicians", "Venue"].includes(page) ? "page" : undefined}>
                 More</button>
               <span className="calm-nav-pill" aria-hidden="true" />
             </nav>
@@ -853,13 +873,11 @@ export default function Dashboard({ control }: {
               <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
-        <ViewTransition key={calm ? page : "page"} default="none"
-          enter={{ "page-forward": "page-forward", "page-back": "page-back", default: "none" }}
-          exit={{ "page-forward": "page-forward", "page-back": "page-back", default: "none" }}>
-        {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
+        <Fragment key={calm ? page : "page"}>
+        {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
-        <section className="content">
+        <section className="content" data-calm-page-motion={calm ? pageDirection : undefined}>
           {snapshot.demo && <p className="workspace-refresh-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
           {error && !modal && (
             <p className="error" role="alert">
@@ -1227,7 +1245,7 @@ export default function Dashboard({ control }: {
             </section>
           )}
         </section>
-        </ViewTransition>
+        </Fragment>
       </main>
       {notice && (
         <div className="toast" role="status">
