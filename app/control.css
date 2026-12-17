@@ -1852,7 +1852,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   background: var(--calm-bg); color: var(--calm-text);
   & :is(.main, .content) { background: transparent; }
   /* While a dialog is open the page behind it is blurred as well as dimmed. */
-  &:has(.calm-dialog[open]) :is(.calm-bar, .calm-home, .focus-home, .focus-back, .workspace-refresh-note, .control-tabbar, .calm-bookings > :is(.error, .banner)) {
+  &:has(.calm-dialog[open]:not([data-closing])) :is(.calm-bar, .calm-home, .focus-home, .focus-back, .workspace-refresh-note, .control-tabbar, .calm-bookings > :is(.error, .banner)) {
     filter: blur(14px); transition: filter 0.28s ease-out;
   }
 }
@@ -2239,8 +2239,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.control-subtabs, .payment-screen-switch) button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-surface); }
   & :is(.control-subtabs, .payment-screen-switch) button:focus-visible { outline: 2px solid var(--calm-text); outline-offset: 2px; }
   & .payments-page { width: min(1180px, 100%); margin: 0 auto; }
-  &:has(.calm-dialog[open]) :is(.calm-page, .control-subtabs, .payment-screen-switch) { filter: blur(14px); transition: filter 0.28s ease-out; }
-  &:has(.calm-dialog[open]) .calm-dialog :is(.calm-page) { filter: none; }
+  &:has(.calm-dialog[open]:not([data-closing])) :is(.calm-page, .control-subtabs, .payment-screen-switch) { filter: blur(14px); transition: filter 0.28s ease-out; }
+  &:has(.calm-dialog[open]:not([data-closing])) .calm-dialog :is(.calm-page) { filter: none; }
 }
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk.calm-desk {
@@ -2737,4 +2737,185 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   .shell.workspace-shell.control-desk.calm-desk .calm-running button { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .shell.workspace-shell.control-desk.calm-desk .calm-running .calm-status { grid-column: auto; }
 }
-.shell.workspace-shell.control-desk.calm-desk:has(.calm-dialog[open]) :is(.control-desk-pagehead, .content > .workspace-refresh-note, .content > .control-subtabs) { filter: blur(14px); transition: filter 0.28s ease-out; }
+.shell.workspace-shell.control-desk.calm-desk:has(.calm-dialog[open]:not([data-closing])) :is(.control-desk-pagehead, .content > .workspace-refresh-note, .content > .control-subtabs) { filter: blur(14px); transition: filter 0.28s ease-out; }
+
+/* Motion: one set of curves and durations for the new layout. Everything here is skipped when the system asks for less motion. */
+.shell.workspace-shell.control-desk.calm-desk {
+  --calm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --calm-ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --calm-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --calm-fast: 160ms; --calm-med: 260ms; --calm-slow: 440ms;
+  & .calm-month-body { display: grid; gap: var(--calm-stack); }
+
+  /* The active tab is a pill that slides from tab to tab */
+  & .calm-nav { position: relative; isolation: isolate; }
+  & .calm-nav > button[aria-current="page"], html[data-scheme="light"] & .calm-nav > button[aria-current="page"] { background: transparent; }
+  html[data-scheme="light"] & .calm-nav > button[aria-current="page"] { color: var(--calm-surface); }
+  & :is(.calm-nav-pill, .calm-tab-pill) { position: absolute; left: 0; top: 0; z-index: -1; width: var(--pill-w, 0); height: var(--pill-h, 0); pointer-events: none;
+    transform: translate(var(--pill-x, 0), var(--pill-y, 0)); opacity: 0; }
+  & .calm-nav-pill { border-radius: var(--radius-pill); background: var(--calm-raised); }
+  html[data-scheme="light"] & .calm-nav-pill { background: var(--calm-text); }
+  & .calm-tab-pill { border-radius: var(--calm-r-field); background: var(--calm-surface); }
+  & :is(.calm-nav, .control-tabbar)[data-pill="on"] > :is(.calm-nav-pill, .calm-tab-pill) { opacity: 1; }
+  & .control-tabbar { isolation: isolate; }
+  & .control-tabbar > .calm-tab-pill { display: none; }
+}
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk.calm-desk .control-tabbar > button[aria-current="page"] { background: transparent; }
+  .shell.workspace-shell.control-desk.calm-desk .control-tabbar > .calm-tab-pill { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell.workspace-shell.control-desk.calm-desk :is(.calm-nav, .control-tabbar)[data-ready] > :is(.calm-nav-pill, .calm-tab-pill) {
+    transition: transform 420ms cubic-bezier(0.34, 1.25, 0.64, 1), width 420ms cubic-bezier(0.34, 1.25, 0.64, 1), opacity 200ms ease; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell.workspace-shell.control-desk.calm-desk {
+    /* Things you press answer the press */
+    & :is(.calm-primary, .calm-secondary, .focus-all, .focus-back, .focus-quiet, .calm-chip, .calm-round, .calm-icon, .dash-shortcut, .calm-close, .calm-nav > button,
+      .control-subtabs button, .payment-screen-switch button, .desk-ledger-filters button, .filter-pills button, .row-action-link, .calm-pick, .control-tabbar > button,
+      .action-primary, .content .secondary, .content .button) {
+      transition: background-color var(--calm-fast) ease, color var(--calm-fast) ease, box-shadow var(--calm-fast) ease, transform var(--calm-fast) var(--calm-ease), opacity var(--calm-fast) ease;
+    }
+    & :is(.calm-primary, .calm-secondary, .focus-all, .focus-back, .calm-chip, .calm-round, .calm-icon, .dash-shortcut, .calm-close, .calm-nav > button,
+      .control-subtabs button, .desk-ledger-filters button, .filter-pills button, .row-action-link, .action-primary, .content .secondary, .content .button):active:not(:disabled) { transform: scale(0.96); }
+    & .calm-pick:active { transform: scale(0.98); }
+
+    /* Cards you can open lift a little under the pointer */
+    & :is(.focus-tile, .calm-stat, .calm-row, .calm-running button, .focus-card[data-layout="grid"], .desk-workbook-list a, .honorarium-months button.action-quiet, .calm-pay-card) {
+      transition: transform var(--calm-med) var(--calm-ease), box-shadow var(--calm-med) var(--calm-ease), background-color var(--calm-fast) ease, filter var(--calm-fast) ease;
+    }
+    & :is(.focus-tile, .calm-stat, .calm-running button, .focus-card[data-layout="grid"], .desk-workbook-list a, .honorarium-months button.action-quiet):hover {
+      transform: translateY(-3px); box-shadow: 0 12px 28px rgb(16 16 16 / 0.12); }
+    & .calm-row:hover { transform: translateX(4px); }
+    & :is(.focus-tile, .calm-stat, .calm-running button, .focus-card[data-layout="grid"]):active { transform: translateY(0) scale(0.985); transition-duration: var(--calm-fast); }
+    & .calm-block { transition: transform var(--calm-fast) var(--calm-ease), filter var(--calm-fast) ease; }
+    & .calm-block:hover { transform: scale(1.03); }
+    & .calm-cell { transition: background-color var(--calm-med) ease; }
+
+    /* The card on top of the stack leans forward; the ones behind fan out */
+    & .focus-card[data-layout="stack"] { transition: transform var(--calm-slow) var(--calm-ease), box-shadow var(--calm-slow) var(--calm-ease); }
+    & .focus-stage:hover .focus-card[data-layout="stack"] { transform: translateY(-4px); }
+    & .focus-peek { transition: transform var(--calm-slow) var(--calm-ease), opacity var(--calm-slow) ease; }
+    & .focus-stage:hover .focus-peek[data-depth="1"] { transform: rotate(-5deg) translate(-10px, 8px); }
+    & .focus-stage:hover .focus-peek[data-depth="2"] { transform: rotate(6deg) translate(12px, 14px); }
+    & .focus-tile-peek { transition: transform var(--calm-slow) var(--calm-ease); }
+    & .focus-coming-stack:hover .focus-tile-peek[data-depth="1"] { transform: translate(16px, 10px) rotate(3deg); }
+    & .focus-coming-stack:hover .focus-tile-peek[data-depth="2"] { transform: translate(30px, 20px) rotate(6deg); }
+
+    /* Things arrive: a short rise, staggered across a group */
+    & :is(.calm-head, .calm-hero-card, .report-total, .calm-month-head, .calm-legend) { animation: calm-arrive var(--calm-slow) var(--calm-ease) backwards; }
+    & :is(.calm-hero-card, .report-total) { animation-delay: 40ms; }
+    & .focus-card { animation: none; }
+    & .focus-stage { animation: calm-stack-in 560ms var(--calm-spring) backwards; animation-delay: 60ms; }
+    & :is(.calm-stats > *, .calm-tiles > li, .focus-grid > *, .focus-coming-grid > li, .calm-pay-grid > *, .honorarium-totals > div, .report-rows tbody tr,
+      .honorarium-months > li, .desk-workbook-list > li, .calm-list > li, .calm-agenda > li, .payment-history-cards > *, .honorarium-report > :is(section, details), .desk-portal-card) {
+      animation: calm-arrive var(--calm-slow) var(--calm-ease) backwards; animation-delay: calc(80ms + var(--calm-i, 0) * 45ms); }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(2) { --calm-i: 1; }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(3) { --calm-i: 2; }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(4) { --calm-i: 3; }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(5) { --calm-i: 4; }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(6) { --calm-i: 5; }
+    & :is(.calm-stats, .calm-tiles, .focus-grid, .focus-coming-grid, .calm-pay-grid, .honorarium-totals, .report-rows tbody, .honorarium-months, .desk-workbook-list,
+      .calm-list, .calm-agenda, .payment-history-cards, .honorarium-report) > :nth-child(n + 7) { --calm-i: 6; }
+    & .calm-grid-row:not(.calm-grid-weekdays) .calm-block { animation: calm-pop-in var(--calm-med) var(--calm-spring) backwards; animation-delay: 160ms; }
+    & :is(.desk-ledger-table-wrap, .desk-ledger-detail, .venue-form, .control-subtabs, .payment-screen-switch, .directory-tools, .payment-history-tools, .desk-ledger-toolbar) {
+      animation: calm-arrive var(--calm-slow) var(--calm-ease) backwards; animation-delay: 60ms; }
+
+    /* Panels that open inside the booking window unfold */
+    & .calm-dialog :is(.dash-panel, .dash-card, .dash-tile, .dash-next, .dash-attention) { animation: calm-arrive var(--calm-slow) var(--calm-ease) backwards; }
+    & .calm-dialog .dash-tile:nth-child(2) { animation-delay: 40ms; }
+    & .calm-dialog .dash-tile:nth-child(3) { animation-delay: 80ms; }
+    & .calm-dialog .dash-tile:nth-child(4) { animation-delay: 120ms; }
+    & .calm-dialog .dash-card { animation-delay: 140ms; }
+
+    /* Messages slide in */
+    & :is(.toast, .banner, .content > .error, .calm-error:not(:empty), .calm-hint[role="status"]) { animation: calm-drop var(--calm-med) var(--calm-ease) backwards; }
+
+    /* Progress through a new booking */
+    & .calm-progress li { transition: background-color var(--calm-med) ease, transform var(--calm-med) var(--calm-spring); transform-origin: left center; }
+    & .calm-progress li[data-state="now"] { transform: scaleY(1.5); }
+    & .calm-question { animation: none; }
+
+    /* The page behind a window blurs in and out */
+    & :is(.calm-bar, .calm-home, .focus-home, .focus-back, .workspace-refresh-note, .control-tabbar, .calm-page, .control-subtabs, .payment-screen-switch, .control-desk-pagehead) {
+      transition: filter 0.3s var(--calm-ease); }
+  }
+
+  /* The booking window and other dialogs grow in and settle out */
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog[open] { animation: calm-dialog-in 420ms var(--calm-spring) both; }
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog[open]::backdrop { animation: calm-fade 300ms ease-out both; }
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog[open][data-closing] { animation: calm-dialog-out 200ms var(--calm-ease-in) both; }
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog[open][data-closing]::backdrop { animation: calm-fade 200ms ease-in reverse both; }
+
+  /* The More menu */
+  .calm-more[popover] { transition: opacity 200ms ease, transform 280ms cubic-bezier(0.34, 1.36, 0.64, 1), overlay 200ms allow-discrete, display 200ms allow-discrete;
+    opacity: 0; transform: translateY(-6px) scale(0.96); transform-origin: top right; }
+  .calm-more[popover]:popover-open { opacity: 1; transform: none; }
+  @starting-style { .calm-more[popover]:popover-open { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 820px) {
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare])[open] { animation: calm-sheet-in 460ms var(--calm-ease) both; }
+  .shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare])[open][data-closing] { animation: calm-sheet-out 220ms var(--calm-ease-in) both; }
+  .calm-more[popover] { transform-origin: bottom center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell.workspace-shell.control-desk.calm-desk :is(.calm-dialog[open], .calm-dialog[open]::backdrop, .focus-card) { animation: none; }
+}
+
+@keyframes calm-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes calm-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes calm-pop-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes calm-stack-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes calm-dialog-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes calm-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes calm-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes calm-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+
+/* View transitions: pages slide the way the tabs run, steps and months slide forward and back, cards morph */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+/* The top bar and tab bar stay put while the page under them moves */
+.shell.workspace-shell.control-desk.calm-desk:not(:has(.calm-dialog[open])) .calm-bar { view-transition-name: calm-bar; }
+::view-transition-group(calm-bar) { animation: none; z-index: 3; }
+::view-transition-old(calm-bar) { display: none; }
+::view-transition-new(calm-bar) { animation: none; }
+
+::view-transition-old(.page-forward) { --calm-shift: -32px; animation: 160ms ease-in both calm-vt-fade reverse, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide reverse; }
+::view-transition-new(.page-forward) { --calm-shift: 32px; animation: 260ms ease-out 100ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide; }
+::view-transition-old(.page-back) { --calm-shift: 32px; animation: 160ms ease-in both calm-vt-fade reverse, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide reverse; }
+::view-transition-new(.page-back) { --calm-shift: -32px; animation: 260ms ease-out 100ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide; }
+
+::view-transition-old(.step-forward) { --calm-rise: -28px; animation: 180ms ease-in both calm-vt-fade reverse, 360ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-rise reverse; }
+::view-transition-new(.step-forward) { --calm-rise: 36px; animation: 260ms ease-out 80ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-rise; }
+::view-transition-old(.step-back) { --calm-rise: 28px; animation: 180ms ease-in both calm-vt-fade reverse, 360ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-rise reverse; }
+::view-transition-new(.step-back) { --calm-rise: -36px; animation: 260ms ease-out 80ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-rise; }
+
+::view-transition-old(.month-next) { --calm-shift: -56px; animation: 160ms ease-in both calm-vt-fade reverse, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide reverse; }
+::view-transition-new(.month-next) { --calm-shift: 56px; animation: 260ms ease-out 80ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide; }
+::view-transition-old(.month-prev) { --calm-shift: 56px; animation: 160ms ease-in both calm-vt-fade reverse, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide reverse; }
+::view-transition-new(.month-prev) { --calm-shift: -56px; animation: 260ms ease-out 80ms both calm-vt-fade, 420ms cubic-bezier(0.22, 1, 0.36, 1) both calm-vt-slide; }
+
+::view-transition-group(.calm-morph) { animation-duration: 520ms; animation-timing-function: cubic-bezier(0.32, 1.12, 0.5, 1); }
+::view-transition-image-pair(.calm-morph) { isolation: isolate; }
+::view-transition-old(.calm-morph), ::view-transition-new(.calm-morph) { height: 100%; object-fit: cover; animation-duration: 300ms; }
+::view-transition-new(.calm-pop) { animation: 420ms cubic-bezier(0.34, 1.36, 0.64, 1) 120ms both calm-vt-pop; }
+::view-transition-old(.calm-fade-out) { animation: 200ms ease-in both calm-vt-fade reverse; }
+::view-transition-old(.calm-card-out) { animation: 420ms cubic-bezier(0.55, 0, 0.75, 0.2) both calm-vt-toss; }
+::view-transition-new(.calm-card-in) { animation: 480ms cubic-bezier(0.34, 1.36, 0.64, 1) 80ms both calm-vt-pop; }
+
+@keyframes calm-vt-fade { from { opacity: 0; } }
+@keyframes calm-vt-slide { from { translate: var(--calm-shift) 0; } }
+@keyframes calm-vt-rise { from { translate: 0 var(--calm-rise); } }
+@keyframes calm-vt-pop { from { opacity: 0; scale: 0.92; translate: 0 12px; } }
+@keyframes calm-vt-toss { to { opacity: 0; translate: -120px 24px; rotate: -8deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}
