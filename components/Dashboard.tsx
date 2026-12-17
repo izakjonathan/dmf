@@ -6,12 +6,13 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import CommandPalette from "./CommandPalette";
 import { navCounts } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
-import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef, type FormEvent, ViewTransition, useLayoutEffect } from "react";
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
 import ControlCenter from "./ControlCenter";
 import DesktopOverview from "./DesktopOverview";
+import { animate } from "./Motion";
 import { CalmMonth, CalmToday } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
@@ -105,6 +106,9 @@ type ContractView = (typeof contractViews)[number][0];
 
 const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+/** The order pages sit in, left to right, so moving between them slides the right way. */
+const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Payments", "Reports", "Tax reporting", "Musicians", "Venue"];
+
 export default function Dashboard({ control }: {
   control?: boolean;
 } = {}) {
@@ -184,6 +188,28 @@ export default function Dashboard({ control }: {
   }>();
   const [emailChecking, setEmailChecking] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const calmNav = useRef<HTMLElement>(null);
+  const calmTabs = useRef<HTMLElement>(null);
+  // The current tab sits on a pill that slides to whichever tab is chosen.
+  useLayoutEffect(() => {
+    if (!(control && layout === "calm")) return;
+    const place = () => {
+      for (const bar of [calmNav.current, calmTabs.current]) {
+        if (!bar) continue;
+        const active = bar.querySelector<HTMLElement>(':scope > button[aria-current="page"]');
+        bar.dataset.pill = active ? "on" : "off";
+        if (!active) continue;
+        bar.style.setProperty("--pill-x", active.offsetLeft + "px");
+        bar.style.setProperty("--pill-y", active.offsetTop + "px");
+        bar.style.setProperty("--pill-w", active.offsetWidth + "px");
+        bar.style.setProperty("--pill-h", active.offsetHeight + "px");
+        if (!bar.dataset.ready) requestAnimationFrame(() => { bar.dataset.ready = "1"; });
+      }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  });
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
     if (control) clearBookingDraft();
@@ -294,13 +320,18 @@ export default function Dashboard({ control }: {
 
   function go(next: Page) {
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-    if (control) setDeskEntry({});
-    if (next !== page || reviewId || focusBooking) {
-      window.history.pushState(null, "", href(workspacePath(next)));
-      setReviewId("");
-      setFocusBooking("");
-    }
-    setPage(next);
+    const change = () => {
+      if (control) setDeskEntry({});
+      if (next !== page || reviewId || focusBooking) {
+        window.history.pushState(null, "", href(workspacePath(next)));
+        setReviewId("");
+        setFocusBooking("");
+      }
+      setPage(next);
+    };
+    // In the new layout a page change slides the content the way the tabs are ordered.
+    if (calm && next !== page) animate(pageOrder.indexOf(next) < pageOrder.indexOf(page) ? "page-back" : "page-forward", change);
+    else change();
     if (next !== page) refreshQuietly();
     else if (
       (next === "Bookings" || next === "Payments") &&
@@ -676,7 +707,7 @@ export default function Dashboard({ control }: {
         <>
           <header className="calm-bar">
             <strong className="calm-brand">stagebook<span>.</span></strong>
-            <nav className="calm-nav" aria-label="Main">
+            <nav className="calm-nav" aria-label="Main" ref={calmNav}>
               {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
                 const badge = counts[item as keyof typeof counts];
                 return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
@@ -688,6 +719,7 @@ export default function Dashboard({ control }: {
               <button type="button" popoverTarget="calm-more" aria-haspopup="true"
                 aria-current={["Musicians", "Venue", "Contracts"].includes(page) ? "page" : undefined}>
                 More</button>
+              <span className="calm-nav-pill" aria-hidden="true" />
             </nav>
             <div className="calm-bar-actions">
               <button type="button" className="calm-icon" aria-label="Search" title="Search (Ctrl K)" onClick={() => setPaletteOpen(true)}>
@@ -761,7 +793,8 @@ export default function Dashboard({ control }: {
           </div>
         </>
       )}
-      {control && <nav className="control-tabbar" aria-label="Main">
+      {control && <nav className="control-tabbar" aria-label="Main" ref={calmTabs}>
+        {calm && <span className="calm-tab-pill" aria-hidden="true" />}
         {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
           const badge = counts[item as keyof typeof counts];
           return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
@@ -820,7 +853,9 @@ export default function Dashboard({ control }: {
               <span className="control-new-plus" aria-hidden="true">+</span><span className="control-new-label"> New booking</span></button>
           </header>
         )}
-        <Fragment key={calm ? page : "page"}>
+        <ViewTransition key={calm ? page : "page"} default="none"
+          enter={{ "page-forward": "page-forward", "page-back": "page-back", default: "none" }}
+          exit={{ "page-forward": "page-forward", "page-back": "page-back", default: "none" }}>
         {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead">
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
@@ -1192,7 +1227,7 @@ export default function Dashboard({ control }: {
             </section>
           )}
         </section>
-        </Fragment>
+        </ViewTransition>
       </main>
       {notice && (
         <div className="toast" role="status">

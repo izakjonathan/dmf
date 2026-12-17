@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
+import { animate, CountUp } from "./Motion";
 import { showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -79,13 +80,13 @@ export function CalmToday({ snapshot, onOpen, onBookings, onPayments, onNew }: {
 
       <div className="calm-stats">
         <button type="button" className="calm-stat" onClick={onBookings}>
-          <span>Things to do</span><b>{todo}</b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
+          <span>Things to do</span><b><CountUp value={todo} format={String} duration={500} /></b><small>{todo === 0 ? "All clear" : "Open bookings →"}</small>
         </button>
         <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Ready to pay</span><b>{kr(readyAmount)}<i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
+          <span>Ready to pay</span><b><CountUp value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`} →</small>
         </button>
         <button type="button" className="calm-stat" onClick={onPayments}>
-          <span>Paid in {monthOnly.format(noon(day))}</span><b>{kr(paid)}<i> kr.</i></b><small>By payment date →</small>
+          <span>Paid in {monthOnly.format(noon(day))}</span><b><CountUp value={paid} format={kr} /><i> kr.</i></b><small>By payment date →</small>
         </button>
       </div>
 
@@ -152,9 +153,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           <p>{monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
         </div>
         <div className="calm-head-actions calm-month-nav">
-          <button type="button" className="calm-round" aria-label="Previous month" onClick={() => setOffset((value) => value - 1)}>{chevron("left")}</button>
-          <button type="button" className="focus-all" onClick={() => setOffset(0)} disabled={offset === 0}>Today</button>
-          <button type="button" className="calm-round" aria-label="Next month" onClick={() => setOffset((value) => value + 1)}>{chevron("right")}</button>
+          <button type="button" className="calm-round" aria-label="Previous month" onClick={() => animate("month-prev", () => setOffset(offset - 1))}>{chevron("left")}</button>
+          <button type="button" className="focus-all" onClick={() => animate(offset > 0 ? "month-prev" : "month-next", () => setOffset(0))} disabled={offset === 0}>Today</button>
+          <button type="button" className="calm-round" aria-label="Next month" onClick={() => animate("month-next", () => setOffset(offset + 1))}>{chevron("right")}</button>
           <button type="button" className="focus-all" onClick={onRunningOrder}>Running order</button>
         </div>
       </header>
@@ -162,26 +163,30 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         {(["you", "problem", "wait", "pencil", "done"] as const).map((kind) => <span key={kind}><StatusMark kind={kind} />
           {{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span>)}
       </div>
+      <ViewTransition key={monthKey} default="none"
+        enter={{ "month-next": "month-next", "month-prev": "month-prev", default: "none" }}
+        exit={{ "month-next": "month-next", "month-prev": "month-prev", default: "none" }}>
       <div className="calm-month-body">
-        <div className="calm-grid" role="grid" aria-labelledby="calm-month-title">
-          <div className="calm-grid-row calm-grid-weekdays" role="row">
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
-          </div>
-          {Array.from({ length: cells.length / 7 }, (_, row) => <div key={row} className="calm-grid-row" role="row">
-            {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="gridcell" className="calm-cell"
-              data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
-              <span className="calm-cell-n">{cell.n}</span>
-              {(byDay.get(cell.iso) ?? []).map(block)}
-            </div>)}
-          </div>)}
+      <div className="calm-grid" role="grid" aria-labelledby="calm-month-title">
+        <div className="calm-grid-row calm-grid-weekdays" role="row">
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
         </div>
-        <ol className="calm-agenda" aria-label={"Shows in " + monthTitle.format(first)}>
-          {agenda.length ? agenda.map(([date, items]) => <li key={date}>
-            <p data-today={date === day || undefined}>{date === day ? "Today" : shortDay.format(noon(date))}</p>
-            <div>{items.map(block)}</div>
-          </li>) : <li className="calm-muted">No shows this month.</li>}
-        </ol>
+        {Array.from({ length: cells.length / 7 }, (_, row) => <div key={row} className="calm-grid-row" role="row">
+          {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="gridcell" className="calm-cell"
+            data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
+            <span className="calm-cell-n">{cell.n}</span>
+            {(byDay.get(cell.iso) ?? []).map(block)}
+          </div>)}
+        </div>)}
       </div>
+      <ol className="calm-agenda" aria-label={"Shows in " + monthTitle.format(first)}>
+        {agenda.length ? agenda.map(([date, items]) => <li key={date}>
+          <p data-today={date === day || undefined}>{date === day ? "Today" : shortDay.format(noon(date))}</p>
+          <div>{items.map(block)}</div>
+        </li>) : <li className="calm-muted">No shows this month.</li>}
+      </ol>
+      </div>
+      </ViewTransition>
       {pending.length > 0 && <section className="calm-section" aria-labelledby="calm-pending">
         <h2 id="calm-pending">Date to be agreed</h2>
         <div className="calm-pending">{pending.map(block)}</div>
@@ -227,7 +232,7 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
       <article className="calm-hero-card calm-pay-hero">
         <div>
           <p className="calm-hero-label">Ready to pay</p>
-          <h2 id="calm-pay-title">{kr(amountOf(all))}<i> kr.</i></h2>
+          <h2 id="calm-pay-title"><CountUp value={amountOf(all)} format={kr} /><i> kr.</i></h2>
           <p className="calm-hero-text">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
         </div>
         {all.length > 0 && <div className="calm-pay-actions">
