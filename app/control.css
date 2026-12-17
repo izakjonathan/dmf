@@ -2515,6 +2515,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
   & .calm-nav .nav-badge, & .control-tabbar .nav-badge, & .control-subtabs .nav-badge {
     background: color-mix(in srgb, currentColor 12%, transparent); color: inherit;
   }
+  /* The overdue badge retains its semantic red in the lime theme, with readable ink. */
+  html[data-scheme="light"] & :is(.calm-nav, .control-tabbar, .control-subtabs) .nav-badge[data-tone="late"] {
+    background: var(--sb-danger); color: var(--calm-surface);
+  }
   & :is(.calm-head, .control-desk-pagehead) h1 {
     font-weight: 650; line-height: 1.12; letter-spacing: -0.035em;
   }
@@ -2684,6 +2688,15 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     & .control-tabbar > button svg { width: 20px; height: 20px; }
     & .control-subtabs button { min-height: 44px; }
     & .control-subtabs.board-filters button:not([aria-pressed="true"]) { background: var(--calm-tile); }
+    /* Keep the phone search and stacked contract rows within their columns. */
+    & .board-search { min-width: 0; width: 100%; box-sizing: border-box; }
+    & .board-search input { width: 0; min-width: 0; flex: 1 1 0; }
+    & .contract-grid > div { min-width: 0; }
+    & table.contract-table tbody tr > :is(th, td) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+    & .contract-table tbody th[scope="row"] small, & .contract-table .desk-status { white-space: normal; overflow-wrap: anywhere; }
+    & .contract-table .desk-status { align-items: baseline; }
+    & .contract-table .row-action-link { min-height: 44px; height: auto; white-space: normal; }
+    & .contract-table tbody tr > td.row-action:empty { display: none; }
     & .calm-stat, & .today-money .calm-stat { min-height: 0; }
     & .focus-card[data-layout="stack"]:not(.focus-done) { min-height: 236px; }
     & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 24px 16px 32px; }
