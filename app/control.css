@@ -1951,14 +1951,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 .shell.workspace-shell.control-desk.calm-desk .calm-dialog {
   width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100svh - 64px); margin: auto; padding: 0; border: 0; border-radius: var(--calm-r-card);
   background: var(--calm-surface); color: var(--calm-text); box-shadow: 0 40px 120px rgb(0 0 0 / 0.5); overflow: auto; overscroll-behavior: contain;
-  &::backdrop { background: var(--calm-scrim, rgb(6 6 9 / 0.62)); }
+  &::backdrop { background: transparent; }
   & .calm-dialog-body { position: relative; padding: 28px; }
   & .calm-close { position: absolute; top: 24px; right: 24px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
     background: var(--calm-raised); color: var(--calm-text); cursor: pointer; }
   &[data-bare] { width: 100vw; height: 100svh; max-height: none; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
   &[data-bare] .calm-dialog-body { height: 100%; box-sizing: border-box; padding: 0; }
   &[data-bare] .calm-close { top: 18px; right: clamp(16px, 3.4vw, 48px); }
-  &[data-bare]::backdrop { background: color-mix(in srgb, var(--calm-bg, #0b0b0f) 82%, transparent); }
+  &[data-bare]::backdrop { background: transparent; }
   & > .calm-dialog-body > :is(.error, .banner) { margin: 0 64px 12px 0; }
 
   /* The booking dashboard inside the dialog */
@@ -2745,3 +2745,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   from { opacity: 0.75; }
   to { opacity: 1; }
 }
+
+/* Behind any window the page is dimmed by a fixed layer and blurred, both switched by a flag on <html>,
+   because Safari on iPhone and iPad didn't reliably draw the dialog's ::backdrop. */
+.shell.workspace-shell.control-desk.calm-desk::after {
+  content: ""; position: fixed; inset: 0; z-index: var(--z-overlay); pointer-events: none; background: var(--calm-scrim); opacity: 0;
+}
+html[data-calm-dialog] .shell.workspace-shell.control-desk.calm-desk::after { opacity: 1; }
+html[data-calm-dialog="bare"] .shell.workspace-shell.control-desk.calm-desk::after { background: color-mix(in srgb, var(--calm-bg) 82%, transparent); }
+/* Blur everything beside the path down to the open window, never the window itself or anything that holds it. */
+html[data-calm-dialog] .shell.workspace-shell.control-desk.calm-desk :is(.calm-bar, .control-tabbar, .control-desk-pagehead, .content:not(:has(.calm-dialog[open])),
+  :is(.content, .content *):has(.calm-dialog[open]) > :not(:has(.calm-dialog[open]), .calm-dialog)) { filter: blur(14px); }

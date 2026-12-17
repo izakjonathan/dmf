@@ -120,6 +120,14 @@ export function CalmBookingList({ bookings, onOpen, onNew }: {
 }
 
 /** A native modal dialog. Esc, the close button or a click outside dismisses it. */
+/** Open dialogs. While any is open a flag on <html> dims and blurs the page behind it; Safari on iPhone and iPad didn't reliably draw ::backdrop. */
+const openDialogs = new Set<HTMLDialogElement>();
+function markDialog(dialog: HTMLDialogElement, open: boolean) {
+  if (open) openDialogs.add(dialog); else openDialogs.delete(dialog);
+  if (openDialogs.size) document.documentElement.dataset.calmDialog = [...openDialogs].some((item) => item.dataset.bare) ? "bare" : "open";
+  else delete document.documentElement.dataset.calmDialog;
+}
+
 export function CalmDialog({ label, onClose, children, wide = false, bare = false }: {
   label: string;
   onClose: () => void;
@@ -135,9 +143,11 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
     if (!dialog.open) dialog.showModal();
+    markDialog(dialog, true);
     const cancel = (event: Event) => { event.preventDefault(); close.current(); };
     dialog.addEventListener("cancel", cancel);
     return () => {
+      markDialog(dialog, false);
       dialog.removeEventListener("cancel", cancel);
       if (dialog.open) dialog.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
