@@ -7,6 +7,7 @@ import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { useLeadCardMotion } from "./CalmMotion";
 import { dashboardTiles } from "./BookingDashboard";
+import { PerformanceIdentity, ScoreArrow } from "./PerformanceScore";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -114,7 +115,7 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
           <h2 id={"board-" + group.title.replace(/\W+/g, "-")}>{group.title} <span>{group.items.length === 1 ? "1 show" : `${group.items.length} shows`}</span></h2>
           <div className="register-columns" aria-hidden="true"><span>Date</span><span>Performance</span><span>Next action / status</span><span className="register-stage-labels">{stepNames.map((name) => <span key={name}>{name}</span>)}</span><span></span></div>
           <ul className="board-grid">
-            {group.items.map((booking) => {
+            {group.items.map((booking, index) => {
               const { kind, text } = status.get(booking.id)!;
               const times = showTimes(booking);
               const { state } = dashboardTiles(booking, day);
@@ -123,20 +124,18 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
               return <li key={booking.id}>
                 <button type="button" className="board-card" data-kind={kind} data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
                   <span className="board-top">
-                    <span className="board-date" data-today={booking.date === day || undefined}>
+                    <span className="board-date" data-today={booking.date === day || undefined} data-repeat={index > 0 && group.items[index - 1].date === booking.date || undefined}>
                       <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "—"}</b>
                       <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small>
                     </span>
                   </span>
-                  <span className="board-identity"><strong className="board-act">{booking.act}</strong>
-                  <span className="board-meta">{[times?.start && (times.end ? `${times.start}–${times.end}` : times.start),
-                    booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span></span>
+                  <PerformanceIdentity name={booking.act} meta={[times?.start && (times.end ? `${times.start}–${times.end}` : times.start), booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")} />
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
                   <span className="board-progress"><span className="board-steps" role="img" aria-label={stepNames.map((name,index) => name + ": " + ({done:"Complete",current:"Current stage",todo:"Pending",off:"Not applicable"}[steps[index]])).join("; ")}>
                     {steps.map((step, index) => <i key={stepNames[index]} data-state={step} title={stepNames[index] + ": " + ({done:"Complete",current:"Current stage",todo:"Pending",off:"Not applicable"}[step])} aria-hidden="true">{step === "done" ? <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 8 3 3 7-7" /></svg> : <span aria-hidden="true" />}</i>)}
                   </span>
                   {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : stepNames[now]}</span>}</span>
-                  <svg className="board-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg>
+                  <ScoreArrow />
                 </button>
               </li>;
             })}
@@ -453,7 +452,7 @@ export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
   return (
     <section className="focus-home todo-deck" data-layout={layout === "grid" && queue.length > 1 ? "grid" : "stack"} aria-labelledby="todo-title">
       <div className="focus-top">
-        <h2 id="todo-title">Action queue <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
+        <h2 id="todo-title">Needs attention <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
         {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
           {layout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
         </button>}
