@@ -2998,3 +2998,20 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk .calm-di
     & .programme-date > span { font-size: .78rem; }
   }
 }
+
+/* Lime is back as the highlight colour (owner's call, December 2026).
+   Dark: lime panels with ink text on the near-black page. Light: the page itself is lime, so the same panels are ink.
+   The programme's "stage" colour follows the accent, so Tonight, the payment hero, calendar acts and picks are lime again. */
+.shell.workspace-shell.control-desk.calm-desk {
+  --programme-stage: var(--calm-accent);
+  --programme-stage-text: var(--calm-on-accent);
+  & :is(.report-total, .honorarium-totals > div:first-child, .calm-stat:first-child),
+  & .today-money .calm-stat:first-child { background: var(--calm-accent); color: var(--calm-on-accent); }
+  & .today-money .calm-stat:first-child { padding: 16px 20px; border-radius: var(--calm-r-card); }
+  & .today-money .calm-stat:first-child:hover { background: color-mix(in srgb, var(--calm-on-accent) 8%, var(--calm-accent)); }
+  & .calm-dialog:not([data-bare]) .dash-next[data-tone] { background: var(--calm-accent); color: var(--calm-on-accent); }
+  & .calm-dialog:not([data-bare]) .dash-next :is(h3, .dash-next-label, .dash-next-text),
+  html[data-scheme="light"] & .calm-dialog:not([data-bare]) .dash-next[data-tone="you"] :is(h3, .dash-next-label, .dash-next-text) { color: var(--calm-on-accent); }
+  & .calm-dialog:not([data-bare]) .dash-next :is(.action-primary, a.button, button),
+  html[data-scheme="light"] & .calm-dialog:not([data-bare]) .dash-next :is(.action-primary, a.button, button) { background: var(--calm-on-accent); color: var(--calm-accent); }
+}
