@@ -42,7 +42,7 @@ export default function CalmRunningOrder({ days, today, targetDay, onBack, onCon
 
   return (
     <section className="calm-page calm-run" aria-labelledby="calm-run-title">
-      <header className="calm-head">
+      <aside className="folio-run-rail"><header className="calm-head">
         <div>
           <h1 id="calm-run-title">Running order</h1>
           <p>Who plays when, and confirming who played. Times are Copenhagen time.</p>
@@ -60,8 +60,7 @@ export default function CalmRunningOrder({ days, today, targetDay, onBack, onCon
           onClick={() => { setRange(id); setDay(undefined); }}>{label}<span className="board-count">{days.filter((day) => rangeOf(day) === id).length}</span></button>)}
       </div>
 
-      {ordered.length > 0 ? <>
-        <div className="run-strip" role="group" aria-label="Choose a night">
+      {ordered.length > 0 && <div className="run-strip" role="group" aria-label="Choose a night">
           {ordered.map((day) => {
             const recorded = day.acts.filter((act) => !act.cancelled && act.confirmedAt).length;
             const done = Boolean(day.date) && day.activeCount > 0 && recorded === day.activeCount;
@@ -74,10 +73,9 @@ export default function CalmRunningOrder({ days, today, targetDay, onBack, onCon
               <span className="run-date-acts">{plural(day.activeCount, "act")}</span>
             </button>;
           })}
-        </div>
-
-        {selected && <Night day={selected} today={today} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
-      </> : <div className="calm-empty"><p>No shows in this range.</p></div>}
+        </div>}
+      </aside>
+      {selected ? <Night day={selected} today={today} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} /> : <div className="calm-empty"><p>No shows in this range.</p></div>}
     </section>
   );
 }

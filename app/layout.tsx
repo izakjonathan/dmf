@@ -3,6 +3,7 @@ import "./foundation.css";
 import "./screens.css";
 import "./control.css";
 import "./control-score.css";
+import "./control-folio.css";
 import { GeistSans } from "geist/font/sans";
 import { ThemeRuntime } from "@/components/ThemeRuntime";
 export const metadata: Metadata = {

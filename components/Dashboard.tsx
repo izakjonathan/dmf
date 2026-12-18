@@ -668,6 +668,8 @@ export default function Dashboard({ control }: {
     setFocusBooking("");
   }
   const counts = control ? navCounts(snapshot.bookings, today()) : {};
+  const folioReadyFees = snapshot.bookings.filter(booking => !booking.cancelled && !booking.retentionArchived)
+    .reduce((n, booking) => n + booking.members.filter(member => member.status === "Ready to pay").length, 0);
   const navGroup = (current: Page): Page =>
     current === "Contracts" ? "Bookings" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
   const navButton = (item: Page) => {
@@ -821,7 +823,8 @@ export default function Dashboard({ control }: {
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
-          <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
+          <h1>{controlHeadings[page][0]}</h1>
+          {calm && page === "Payments" && paymentView === "queue" && !focusBooking ? <div className="folio-payment-index"><strong>{folioReadyFees}</strong><span>{folioReadyFees === 1 ? "fee ready to pay" : "fees ready to pay"}</span></div> : <p>{controlHeadings[page][1]}</p>}
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content" data-calm-page-motion={calm ? pageDirection : undefined}>
           {error && !modal && (

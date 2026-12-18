@@ -91,10 +91,10 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
 
   return (
     <section className="calm-page calm-board" aria-labelledby="calm-board-title">
-      <header className="calm-head">
+      <aside className="folio-booking-rail"><header className="calm-head">
         <div>
           <h1 id="calm-board-title">Bookings</h1>
-          <p>{active} active · {needsYou === 0 ? "nothing needs you" : needsYou === 1 ? "1 needs you" : `${needsYou} need you`}</p>
+          <div className="folio-booking-total"><strong>{active}</strong><span>active bookings<small>{needsYou === 0 ? "nothing needs you" : needsYou === 1 ? "1 needs you" : `${needsYou} need you`}</small></span></div>
         </div>
         <div className="calm-head-actions">
           <label className="board-search">
@@ -109,26 +109,23 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
           {(id === "you" || id === "wait" || id === "pencil") && <StatusMark kind={id} />}{label}<span className="board-count">{counts[id]}</span>
         </button>)}
       </div>
-      <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
+      </aside><div className="folio-booking-register"><p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
       {groups.length ? groups.map((group) => (
         <section key={group.title} className="board-month" aria-labelledby={"board-" + group.title.replace(/\W+/g, "-")}>
           <h2 id={"board-" + group.title.replace(/\W+/g, "-")}>{group.title} <span>{group.items.length === 1 ? "1 show" : `${group.items.length} shows`}</span></h2>
           <div className="register-columns" aria-hidden="true"><span>Date</span><span>Performance</span><span>Next action / status</span><span className="register-stage-labels">{stepNames.map((name) => <span key={name}>{name}</span>)}</span><span></span></div>
           <ul className="board-grid">
-            {group.items.map((booking, index) => {
+            {Array.from(new Set(group.items.map((booking) => booking.date))).map((date) => (
+              <li className="folio-date-group" key={date}>
+                <div className="folio-date-stamp"><b>{isDay(date) ? Number(date.slice(8)) : "—"}</b><span>{date === day ? "Tonight" : isDay(date) ? weekday.format(noon(date)) : "No date"}</span></div>
+                <ul className="folio-date-records">{group.items.filter((booking) => booking.date === date).map((booking) => {
               const { kind, text } = status.get(booking.id)!;
               const times = showTimes(booking);
               const { state } = dashboardTiles(booking, day);
               const steps = stepNames.map((_, index) => state(index));
               const now = steps.findIndex((step) => step === "current");
               return <li key={booking.id}>
-                <button type="button" className="board-card" data-kind={kind} data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
-                  <span className="board-top">
-                    <span className="board-date" data-today={booking.date === day || undefined} data-repeat={index > 0 && group.items[index - 1].date === booking.date || undefined}>
-                      <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "—"}</b>
-                      <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small>
-                    </span>
-                  </span>
+                <button type="button" className="board-card" aria-label={booking.act + ", " + (isDay(booking.date) ? shortDay.format(noon(booking.date)) : "date to be agreed") + ", " + text} data-kind={kind} data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
                   <PerformanceIdentity name={booking.act} meta={[times?.start && (times.end ? `${times.start}–${times.end}` : times.start), booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")} />
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
                   <span className="board-progress"><span className="board-steps" role="img" aria-label={stepNames.map((name,index) => name + ": " + ({done:"Complete",current:"Current stage",todo:"Pending",off:"Not applicable"}[steps[index]])).join("; ")}>
@@ -138,7 +135,8 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
                   <ScoreArrow />
                 </button>
               </li>;
-            })}
+            })}</ul></li>
+            ))}
           </ul>
         </section>
       )) : <div className="calm-empty">
@@ -146,7 +144,7 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
         {needle && filter !== "all" && counts.all > 0
           ? <button type="button" className="focus-all" onClick={() => setFilter("all")}>Show all matching bookings</button>
           : filter === "active" && !needle ? <button type="button" className="calm-primary" onClick={onNew}>New booking</button> : null}
-      </div>}
+      </div>}</div>
     </section>
   );
 }

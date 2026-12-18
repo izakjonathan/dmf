@@ -7,7 +7,7 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import { CalmCount } from "./CalmMotion";
 import type { View } from "./BookingParts";
-import { PerformanceScore, ScoreArrow } from "./PerformanceScore";
+import { PerformanceIdentity, ScoreArrow } from "./PerformanceScore";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
@@ -24,6 +24,31 @@ const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox=
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
 
 type Snapshot = WorkspaceView & { checkedAt: number };
+
+function FolioSetList({ bookings, status, onOpen, performedStatus = false }: {
+  bookings: readonly View[]; status: ReturnType<typeof calmStatus>; onOpen: (id: string) => void; performedStatus?: boolean;
+}) {
+  const groups = new Map<string, View[]>();
+  for (const booking of bookings) {
+    const start = showTimes(booking)?.start || "TBC";
+    groups.set(start, [...(groups.get(start) ?? []), booking]);
+  }
+  return <ul className="folio-set-list">
+    {[...groups.entries()].map(([start, shows]) => <li className="folio-set-group" key={start}>
+      <div className="folio-set-stamp"><b>{start}</b><span>{shows.length === 1 ? "1 act" : shows.length + " acts"}</span></div>
+      <ul className="folio-set-records">{shows.map(booking => {
+        const times = showTimes(booking);
+        const { kind, text } = status.get(booking.id)!;
+        const played = performedStatus && Boolean(booking.confirmedAt);
+        return <li key={booking.id}><button className="folio-set-record" type="button" onClick={() => onOpen(booking.id)}
+          data-cancelled={booking.cancelled || undefined} aria-label={booking.act + ", " + start + ", " + (played ? "Played" : text)}>
+          <PerformanceIdentity name={booking.act} meta={[times?.end ? "Until " + times.end : "", booking.members.length ? booking.members.length + (booking.members.length === 1 ? " musician" : " musicians") : "Lineup pending"].filter(Boolean).join(" · ")} />
+          <span className="score-cue"><span className="calm-status" data-kind={played ? "done" : kind}><StatusMark kind={played ? "done" : kind} />{played ? "Played" : text}</span><ScoreArrow /></span>
+        </button></li>;
+      })}</ul>
+    </li>)}
+  </ul>;
+}
 
 /** Today in the new layout: what needs doing, tonight, money, and the days ahead, on one screen. */
 export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
@@ -51,6 +76,21 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
     .sort((a, b) => a.date.localeCompare(b.date));
   const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort((a, b) => a.date.localeCompare(b.date))[0];
   const confirmed = tonight.filter((booking) => booking.confirmedAt).length;
+  const minute = (time?: string) => {
+    if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
+    const [h,m] = time.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const formattedMinute = (n: number) => String(Math.floor(n / 60) % 24).padStart(2, "0") + ":" + String(n % 60).padStart(2,"0");
+  const spans = tonight.flatMap((booking) => {
+    const times = showTimes(booking);
+    const start = minute(times?.start), finish = minute(times?.end);
+    if (start === null || finish === null || start === finish) return [];
+    return [{ booking, start, end: finish < start ? finish + 1440 : finish }];
+  });
+  const firstMinute = spans.length ? Math.min(...spans.map(s => s.start)) : 0;
+  const lastMinute = spans.length ? Math.max(...spans.map(s => s.end)) : 0;
+  const spanMinutes = lastMinute - firstMinute;
 
   return (
     <section className="calm-page calm-today" aria-labelledby="calm-today-title">
@@ -63,23 +103,36 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
           <strong>{tonight.length}</strong><span>{tonight.length === 1 ? "performance" : "performances"}<small>{confirmed} confirmed</small></span>
         </div>
         <button type="button" className="score-run-link" onClick={onRunningOrder}>Running order <ScoreArrow /></button>
+        {spanMinutes > 0 && <section className="folio-set-map" aria-label="Show times">
+          <h2>Show times</h2>
+          <div className="folio-set-scale"><time>{formattedMinute(firstMinute)}</time><time>{formattedMinute(lastMinute)}</time></div>
+          <div className="folio-set-tracks">
+            {spans.map(({booking,start,end}) => <button key={booking.id} className="folio-set-track" type="button"
+              onClick={() => onOpen(booking.id)} aria-label={booking.act + ", " + formattedMinute(start) + " to " + formattedMinute(end)}
+              title={booking.act + " · " + formattedMinute(start) + "–" + formattedMinute(end)}
+              style={{"--set-start": ((start-firstMinute)/spanMinutes*100) + "%", "--set-length": ((end-start)/spanMinutes*100) + "%"} as React.CSSProperties}>
+              <span data-confirmed={booking.confirmedAt ? "yes" : undefined} />
+            </button>)}
+          </div>
+        </section>}
       </header>
-      <div className="score-queue">{todo}</div>
-      <article className="score-bill" aria-labelledby="calm-tonight">
+      <div className="folio-today-main"><article className="score-bill" aria-labelledby="calm-tonight">
         <header className="score-bill-head"><h2 id="calm-tonight">Tonight</h2><span>Performance</span><span>Next action / status</span></header>
-        {tonight.length ? <ul>
-          {tonight.map((booking) => {
-            const times = showTimes(booking);
-            const { kind, text } = status.get(booking.id)!;
-            return <li key={booking.id}><PerformanceScore name={booking.act} start={times?.start} end={times?.end}
-              meta={booking.members.length ? booking.members.length + (booking.members.length === 1 ? " musician" : " musicians") : "Lineup pending"}
-              cue={<span className="calm-status" data-kind={booking.confirmedAt ? "done" : kind}><StatusMark kind={booking.confirmedAt ? "done" : kind} />{booking.confirmedAt ? "Played" : text}</span>}
-              onOpen={() => onOpen(booking.id)} /></li>;
-          })}
-        </ul> : <div className="score-no-show"><strong>No show tonight.</strong>{next ? <p>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</p> : <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}</div>}
-      </article>
-      <div className="score-underbill">
-        <section className="score-upcoming" aria-labelledby="calm-week">
+        {tonight.length ? <FolioSetList bookings={tonight} status={status} onOpen={onOpen} performedStatus /> : <div className="score-no-show"><strong>No show tonight.</strong>{next ? <p>Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</p> : <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}</div>}
+      </article></div>
+      <aside className="folio-today-side"><div className="score-queue">{todo}</div>
+
+        <section className="score-money" aria-label="Payment overview">
+          <h2>Fees</h2>
+          <button type="button" className="calm-stat" onClick={onPayments}>
+            <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small><ScoreArrow />
+          </button>
+          <button type="button" className="calm-stat" onClick={onPayments}>
+            <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small><ScoreArrow />
+          </button>
+        </section>
+      </aside>
+      <div className="score-underbill"><section className="score-upcoming" aria-labelledby="calm-week">
           <div className="focus-top"><h2 id="calm-week">Next two weeks <span>{ahead.length}</span></h2><button type="button" className="focus-all" onClick={onCalendar}>Calendar <ScoreArrow /></button></div>
           {ahead.length ? <ul className="calm-tiles">
             {ahead.map((booking) => {
@@ -91,15 +144,7 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
             })}
           </ul> : <p className="calm-muted">Nothing booked in the next two weeks.</p>}
         </section>
-        <section className="score-money" aria-label="Payment overview">
-          <h2>Fees</h2>
-          <button type="button" className="calm-stat" onClick={onPayments}>
-            <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small><ScoreArrow />
-          </button>
-          <button type="button" className="calm-stat" onClick={onPayments}>
-            <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small><ScoreArrow />
-          </button>
-        </section>
+
       </div>
     </section>
   );
@@ -162,9 +207,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
 
   return (
     <section className="calm-page calm-month" aria-labelledby="calm-month-title">
-      <header className="calm-head calm-month-head">
+      <aside className="folio-calendar-rail"><header className="calm-head calm-month-head">
         <div>
-          <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}>{monthTitle.format(first)}</h1>
+          <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}><span className="folio-calendar-label">Calendar</span><abbr className="folio-month-name" title={monthOnly.format(first)}>{fmt({ month: "short" }).format(first)}</abbr><span className="folio-year">{year}</span></h1>
           <p aria-live="polite"><span className="sr-only">{monthTitle.format(first)}. </span>
             {monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
         </div>
@@ -179,7 +224,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         {(["you", "problem", "wait", "pencil", "done"] as const).map((kind) => <span key={kind}><StatusMark kind={kind} />
           {{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span>)}
       </div>
-      <div className="calm-month-body">
+      </aside><div className="calm-month-body">
         <div className="calm-grid" role="table" aria-labelledby="calm-month-title">
           <div className="calm-grid-row calm-grid-weekdays" role="row">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
@@ -200,14 +245,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         </div>
         <section className="calendar-dispatch" aria-label="Selected date" aria-live="polite">
           <header><span>{fmt({ weekday: "long" }).format(noon(selectedDay))}</span><h2>{fmt({ day: "numeric", month: "short" }).format(noon(selectedDay))}</h2><p>{selectedShows.length} {selectedShows.length === 1 ? "show" : "shows"}</p></header>
-          {selectedShows.length ? <ul>{selectedShows.map((booking) => {
-            const { kind, text } = status.get(booking.id)!;
-            const times = showTimes(booking);
-            return <li key={booking.id}><PerformanceScore name={booking.act} start={times?.start} end={times?.end}
-              meta={booking.members.length ? booking.members.length + (booking.members.length === 1 ? " musician" : " musicians") : "Lineup pending"}
-              cue={<span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>}
-              cancelled={booking.cancelled} onOpen={() => onOpen(booking.id)} /></li>;
-          })}</ul> : <p className="calm-muted">No shows on this date.</p>}
+          {selectedShows.length ? <FolioSetList bookings={selectedShows} status={status} onOpen={onOpen} /> : <p className="calm-muted">No shows on this date.</p>}
         </section>
         <section className="score-month-programme" aria-labelledby="score-month-programme-title">
           <h2 id="score-month-programme-title">Month programme <small>{monthCount} shows</small></h2>
@@ -260,9 +298,15 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
 
+  const waitingGroups = new Map<string, View[]>();
+  for (const booking of waiting) {
+    const key = reason(booking);
+    waitingGroups.set(key, [...(waitingGroups.get(key) ?? []), booking]);
+  }
+
   return (
     <section className="calm-page calm-payments" aria-labelledby="calm-pay-title">
-      <article className="calm-hero-card calm-pay-hero" data-empty={all.length === 0 || undefined}>
+      <div className="folio-pay-due"><article className="calm-hero-card calm-pay-hero" data-empty={all.length === 0 || undefined}>
         <div>
           <p className="calm-hero-label">Ready to pay</p>
           <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
@@ -296,15 +340,18 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
         })}
       </div>}
 
+      </div>
       {waiting.length > 0 && <section className="calm-section" aria-labelledby="calm-pay-waiting">
         <h2 id="calm-pay-waiting">Not ready yet</h2>
-        <ul className="calm-tiles">
-          {waiting.map((booking) => <li key={booking.id}><div className="focus-tile" data-kind="wait">
-            <span className="focus-tile-when">{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</span>
-            <b>{booking.act}</b>
-            <span className="calm-status" data-kind="wait"><StatusMark kind="wait" />{reason(booking)}</span>
-          </div></li>)}
-        </ul>
+        <div className="folio-payment-holds">
+          {[...waitingGroups.entries()].map(([label, items]) => <section key={label} className="folio-payment-hold">
+            <h3><StatusMark kind="wait" />{label}<span>{items.length}</span></h3>
+            <ul>{items.map(booking => <li key={booking.id}>
+              <time dateTime={isDay(booking.date) ? booking.date : undefined}>{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</time>
+              <strong>{booking.act}</strong>
+            </li>)}</ul>
+          </section>)}
+        </div>
       </section>}
 
       {recording && dialog(<form className="calm-record" onSubmit={async (event) => {
