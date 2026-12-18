@@ -1343,9 +1343,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
   & :is(.main, .content) { background: transparent; }
 }
 html:has(.calm-desk) body { background: var(--calm-page, #121212); }
-html[data-scheme="light"]:has(.calm-desk) body { --calm-page: color-mix(in srgb, #d7f75b 6%, white); }
+html[data-scheme="light"]:has(.calm-desk) body { --calm-page: #d7f75b; }
 html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
-  --calm-bg: color-mix(in srgb, #d7f75b 6%, white); --calm-surface: #ffffff; --calm-raised: #f2f2ee; --calm-line: rgb(16 16 16 / 0.12);
+  --calm-bg: #d7f75b; --calm-surface: #ffffff; --calm-raised: #f2f2ee; --calm-line: rgb(16 16 16 / 0.12);
   --calm-text: #101010; --calm-muted: #4a5520; --calm-faint: #7d8a45; --calm-ink-soft: #3a3a3a;
   --calm-accent: #101010; --calm-on-accent: #ffffff; --calm-scrim: rgb(16 16 16 / 0.35); --calm-tile: rgb(16 16 16 / 0.06);
   --st-you: #7fa300; --st-you-text: #3d4a12; --st-problem: #d9401f; --st-wait: #1f5fd1; --st-done: #1d7a3a; --st-pencil: #4a5520;
