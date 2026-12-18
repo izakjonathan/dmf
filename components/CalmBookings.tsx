@@ -76,7 +76,7 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
   const shown = matching.filter((booking) => matches(booking, filter))
     .sort((a, b) => {
       if (!isDay(a.date) || !isDay(b.date)) return isDay(a.date) ? -1 : isDay(b.date) ? 1 : 0;
-      return filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+      return (filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? "");
     });
   const groups: { title: string; items: View[] }[] = [];
   for (const booking of shown) {
@@ -112,6 +112,7 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
       {groups.length ? groups.map((group) => (
         <section key={group.title} className="board-month" aria-labelledby={"board-" + group.title.replace(/\W+/g, "-")}>
           <h2 id={"board-" + group.title.replace(/\W+/g, "-")}>{group.title} <span>{group.items.length === 1 ? "1 show" : `${group.items.length} shows`}</span></h2>
+          <div className="register-columns" aria-hidden="true"><span>Date</span><span>Performance</span><span>Next action / status</span><span className="register-stage-labels">{stepNames.map((name) => <span key={name}>{name}</span>)}</span><span></span></div>
           <ul className="board-grid">
             {group.items.map((booking) => {
               const { kind, text } = status.get(booking.id)!;
@@ -131,10 +132,10 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
                   <span className="board-meta">{[times?.start && (times.end ? `${times.start}–${times.end}` : times.start),
                     booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span></span>
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                  <span className="board-progress"><span className="board-steps" aria-hidden="true">
-                    {steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}
+                  <span className="board-progress"><span className="board-steps" role="img" aria-label={stepNames.map((name,index) => name + ": " + ({done:"Complete",current:"Current stage",todo:"Pending",off:"Not applicable"}[steps[index]])).join("; ")}>
+                    {steps.map((step, index) => <i key={stepNames[index]} data-state={step} title={stepNames[index] + ": " + ({done:"Complete",current:"Current stage",todo:"Pending",off:"Not applicable"}[step])} aria-hidden="true">{step === "done" ? <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 8 3 3 7-7" /></svg> : <span aria-hidden="true" />}</i>)}
                   </span>
-                  {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : `Step ${now + 1} of 4 · ${stepNames[now]}`}</span>}</span>
+                  {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : stepNames[now]}</span>}</span>
                   <svg className="board-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg>
                 </button>
               </li>;
@@ -452,7 +453,7 @@ export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
   return (
     <section className="focus-home todo-deck" data-layout={layout === "grid" && queue.length > 1 ? "grid" : "stack"} aria-labelledby="todo-title">
       <div className="focus-top">
-        <h2 id="todo-title">Things to do <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
+        <h2 id="todo-title">Action queue <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
         {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
           {layout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
         </button>}

@@ -724,19 +724,19 @@ export default function Dashboard({ control }: {
       {calm ? (
         <>
           <header className="calm-bar">
-            <strong className="calm-brand">stagebook<span>.</span></strong>
+            <div className="desk-brand"><strong className="calm-brand">stagebook<span>.</span></strong><span className="desk-venue">{data.venue?.name || "Your venue"}</span></div>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
               {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
                 const badge = counts[item as keyof typeof counts];
                 return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
-                  {item === "Overview" ? "Today" : item}
+                  <WorkspaceIcon name={controlIcons[item]} /><span>{item === "Overview" ? "Today" : item}</span>
                   {badge && <em className="nav-badge" data-tone={badge.tone}
                     aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
                 </button>;
               })}
               <button type="button" popoverTarget="calm-more"
                 aria-current={["Musicians", "Venue"].includes(page) ? "page" : undefined}>
-                More</button>
+                <WorkspaceIcon name="more" /><span>More</span></button>
               <span className="calm-nav-pill" aria-hidden="true" />
             </nav>
             <div className="calm-bar-actions">

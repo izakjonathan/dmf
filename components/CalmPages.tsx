@@ -56,13 +56,23 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
       <header className="calm-head">
         <div>
           <h1 id="calm-today-title">Today</h1>
-          <p>{fmt({ weekday: "long" }).format(noon(day))}</p>
+          <p>{fmt({ weekday: "long" }).format(noon(day))} · {day.slice(0, 4)}</p>
         </div>
         <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
-          <b>{day.slice(8)}</b><span>{monthOnly.format(noon(day))}<small>{day.slice(0, 4)}</small></span>
+          <b>{day.slice(8)}<i>.</i>{day.slice(5, 7)}</b>
         </time>
       </header>
       <div className="today-grid">
+        <div className="today-main">{todo}
+          <div className="today-money" aria-label="Payment overview">
+            <button type="button" className="calm-stat" onClick={onPayments}>
+              <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small>
+            </button>
+            <button type="button" className="calm-stat" onClick={onPayments}>
+              <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small>
+            </button>
+      </div>
+        </div>
         <aside className="today-side" aria-label="Tonight">
           <article className="today-tonight" aria-labelledby="calm-tonight">
             <div className="today-card-head">
@@ -76,29 +86,18 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
                 return <li key={booking.id}>
                   <button type="button" onClick={() => onOpen(booking.id)}>
                     <b>{times?.start ?? "—"}</b>
-                    <span><strong>{booking.act}</strong>
+                    <span><strong>{booking.act}</strong><small className="show-meta">{[times?.end && "Until " + times.end, booking.members.length ? booking.members.length + (booking.members.length === 1 ? " musician" : " musicians") : "Lineup pending"].filter(Boolean).join(" · ")}</small>
                       <span className="calm-status" data-kind={booking.confirmedAt ? "done" : kind}>
                         <StatusMark kind={booking.confirmedAt ? "done" : kind} />{booking.confirmedAt ? "Played" : text}</span></span>
+                    <svg className="show-open" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg>
                   </button>
                 </li>;
               })}
             </ul> : <p className="today-quiet">No show tonight.{next && <> Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</>}</p>}
-            {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order</button>
+            {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg></button>
               : !next && <button type="button" className="calm-primary today-run" onClick={onNew}>New booking</button>}
           </article>
-        </aside>
-        <div className="today-main">{todo}</div>
-      </div>
-      <div className="today-money" aria-label="Payment overview">
-            <button type="button" className="calm-stat" onClick={onPayments}>
-              <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small>
-            </button>
-            <button type="button" className="calm-stat" onClick={onPayments}>
-              <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small>
-            </button>
-      </div>
-
-      <section className="calm-section" aria-labelledby="calm-week">
+          <section className="calm-section" aria-labelledby="calm-week">
         <div className="focus-top">
           <h2 id="calm-week">Next two weeks <span>{ahead.length}</span></h2>
           <button type="button" className="focus-all" onClick={onCalendar}>Calendar</button>
@@ -113,7 +112,9 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
             </button></li>;
           })}
         </ul> : <p className="calm-muted">Nothing booked in the next two weeks.</p>}
-      </section>
+          </section>
+        </aside>
+      </div>
     </section>
   );
 }
@@ -125,8 +126,10 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   onRunningOrder: () => void;
 }) {
   const day = today();
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [{ offset, direction }, setMonth] = useState<{ offset: number; direction?: "forward" | "back" }>({ offset: 0 });
   function moveMonth(delta: -1 | 0 | 1) {
+    setPickedDay(null);
     setMonth((month) => {
       const offset = delta === 0 ? 0 : month.offset + delta;
       return { offset, direction: offset > month.offset ? "forward" : "back" };
@@ -150,8 +153,11 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
     if (!isDay(booking.date)) continue;
     byDay.set(booking.date, [...(byDay.get(booking.date) ?? []), booking]);
   }
+  for (const items of byDay.values()) items.sort((a, b) => (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? ""));
   const monthKey = first.toISOString().slice(0, 7);
   const agenda = [...byDay.entries()].filter(([date]) => date.startsWith(monthKey)).sort(([a], [b]) => a.localeCompare(b));
+  const selectedDay = pickedDay?.startsWith(monthKey) ? pickedDay : day.startsWith(monthKey) ? day : agenda[0]?.[0] ?? monthKey + "-01";
+  const selectedShows = byDay.get(selectedDay) ?? [];
   const pending = visible.filter((booking) => !isDay(booking.date) && !booking.cancelled);
   const monthCount = agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled).length, 0);
   const block = (booking: View) => {
@@ -163,7 +169,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       <b>{booking.act}</b>
       <small className="calm-block-status">
         {!booking.cancelled && <StatusMark kind={kind} />}
-        <span>{[start, text].filter(Boolean).join(" · ")}</span>
+        <span className="calm-block-caption">{start && <span className="calm-block-time">{start}</span>}<span className="calm-block-label">{start && " · "}{text}</span></span>
       </small>
     </button>;
   };
@@ -194,14 +200,26 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           </div>
           {Array.from({ length: cells.length / 7 }, (_, row) => <div key={row} className="calm-grid-row" role="row">
             {cells.slice(row * 7, row * 7 + 7).map((cell) => <div key={cell.iso} role="cell" className="calm-cell"
-              data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
-              <time className="calm-cell-n" dateTime={cell.iso} aria-current={cell.iso === day ? "date" : undefined}>
-                <span aria-hidden="true">{cell.n}</span><span className="sr-only">{longDay.format(noon(cell.iso))}</span>
-              </time>
+              data-selected={cell.iso === selectedDay || undefined} data-out={!cell.inMonth || undefined} data-today={cell.iso === day || undefined} data-past={cell.iso < day || undefined}>
+              <button type="button" className="calm-cell-n" disabled={!cell.inMonth} aria-pressed={cell.iso === selectedDay} aria-current={cell.iso === day ? "date" : undefined} onClick={() => setPickedDay(cell.iso)} aria-label={longDay.format(noon(cell.iso))}>
+                <time dateTime={cell.iso}>{cell.n}</time>
+              </button>
               {(byDay.get(cell.iso) ?? []).map(block)}
             </div>)}
           </div>)}
         </div>
+        <section className="calendar-dispatch" aria-label="Selected date" aria-live="polite">
+          <header><span>{fmt({ weekday: "long" }).format(noon(selectedDay))}</span><h2>{fmt({ day: "numeric", month: "short" }).format(noon(selectedDay))}</h2><p>{selectedShows.length} {selectedShows.length === 1 ? "show" : "shows"}</p></header>
+          {selectedShows.length ? <ul>{selectedShows.map((booking) => {
+            const { kind, text } = status.get(booking.id)!;
+            const times = showTimes(booking);
+            return <li key={booking.id}><button type="button" onClick={() => onOpen(booking.id)}>
+              <span className="dispatch-time">{times?.start ?? "—"}{times?.end ? " – " + times.end : ""}</span>
+              <strong>{booking.act}</strong>
+              <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+            </button></li>;
+          })}</ul> : <p className="calm-muted">No shows on this date.</p>}
+        </section>
         <ol className="calm-agenda" aria-label={"Shows in " + monthTitle.format(first)}>
           {agenda.length ? agenda.map(([date, items]) => <li key={date}>
             <p data-today={date === day || undefined}>{date === day ? "Today" : shortDay.format(noon(date))}</p>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./foundation.css";
 import "./screens.css";
 import "./control.css";
+import "./control-dispatch.css";
 import { GeistSans } from "geist/font/sans";
 import { ThemeRuntime } from "@/components/ThemeRuntime";
 export const metadata: Metadata = {
