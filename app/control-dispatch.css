@@ -417,3 +417,12 @@ html:not([data-scheme="light"]) .shell.workspace-shell.control-desk.calm-desk {
   }
 }
 .shell.workspace-shell.control-desk.calm-desk :is(.calm-nav,.control-tabbar,.control-subtabs) .nav-badge[data-tone="late"] { background: #78162f; color: #ffe4d5; }
+@media (min-width: 821px) {
+  .shell.workspace-shell.control-desk.calm-desk {
+    --desk-rail: clamp(190px,14vw,208px);
+    & .calm-nav, & .calm-nav > button { min-width: 0; max-width: 100%; }
+    & .calm-bar-actions { grid-template-columns: 35px minmax(0,1fr); gap: 4px; }
+    & .calm-bar-actions .calm-icon { width: 35px; }
+    & .calm-new { min-width: 0; width: 100%; padding-inline: 8px; }
+  }
+}
