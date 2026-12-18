@@ -15,3 +15,5 @@ The first month index was too sparse and required choosing a date to identify an
 
 ## Release decision
 Candidate for review, not production. Functional verification is not proof of award-standard design. Deeper dialogs and universal alignment still require refinement; synthetic data only, no live venue records.
+
+The booking-detail inspection exposed a legacy selector collision causing indigo text on an indigo action area. The review pass explicitly pairs contrasting foreground and background colors, and changes the detail's tile surfaces to ruled working records.

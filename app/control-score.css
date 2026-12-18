@@ -357,3 +357,21 @@ html:not([data-scheme="light"]) .shell.workspace-shell.control-desk.calm-desk {
     & .control-subtabs:not(.board-filters) button { min-height: 38px; padding-inline: 9px; }
   }
 }
+
+/* The detail window is the same working record, not four unrelated cards.
+   Explicit tone pairs also override legacy light-theme detail rules. */
+html[data-scheme] .shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare]) {
+  & .booking-dashboard .dash-header h2 { font: 660 clamp(2.15rem,4vw,3.8rem)/1 var(--score-display); letter-spacing: -.055em; }
+  & .dash-next[data-tone] { border-radius: 0; border: 0; background: var(--score-signal); color: var(--score-signal-ink); padding: 18px; }
+  & .dash-next[data-tone] :is(h3,.dash-next-label,.dash-next-text) { color: var(--score-signal-ink); opacity: 1; }
+  & .dash-next[data-tone] h3 { font: 650 1.6rem/1.1 var(--score-display); letter-spacing: -.045em; }
+  & .dash-next[data-tone] :is(.action-primary,a.button,button) { background: var(--score-signal-ink); color: var(--score-signal); border-radius: 0; }
+  & .dash-next[data-tone="wait"] { background: transparent; color: var(--calm-text); border-block: 1px solid var(--score-rule); }
+  & .dash-next[data-tone="wait"] :is(h3,.dash-next-label,.dash-next-text) { color: var(--calm-text); }
+  & .dash-tile, & .dash-tile[data-state="done"] { background: transparent; border-radius: 0; box-shadow: none; border-block: 1px solid var(--score-rule); }
+  & .dash-tile[data-state="current"] { background: var(--score-wash); border-top: 4px solid var(--calm-text); box-shadow: none; }
+  & .dash-big { font: 650 1.8rem/1 var(--score-display); letter-spacing: -.055em; }
+  & .dash-card { background: transparent; border-block-start: 1px solid var(--score-rule); padding: 14px 0; border-radius: 0; }
+  & .dash-musicians tbody tr, & .dash-notes-grid > div { background: var(--score-wash); border-radius: 0; }
+  & .dash-shortcut, & .calm-close, & .dash-menu > summary { border-radius: 0; }
+}
