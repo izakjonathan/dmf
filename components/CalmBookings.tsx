@@ -127,14 +127,15 @@ export function CalmBookingBoard({ bookings, onOpen, onNew }: {
                       <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small>
                     </span>
                   </span>
-                  <strong className="board-act">{booking.act}</strong>
+                  <span className="board-identity"><strong className="board-act">{booking.act}</strong>
                   <span className="board-meta">{[times?.start && (times.end ? `${times.start}–${times.end}` : times.start),
-                    booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span>
+                    booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(" · ")}</span></span>
                   <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                  <span className="board-steps" aria-hidden="true">
+                  <span className="board-progress"><span className="board-steps" aria-hidden="true">
                     {steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}
                   </span>
-                  {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : `Step ${now + 1} of 4 · ${stepNames[now]}`}</span>}
+                  {!booking.cancelled && <span className="board-step-name">{now < 0 ? "All steps complete" : `Step ${now + 1} of 4 · ${stepNames[now]}`}</span>}</span>
+                  <svg className="board-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19 19 5M8 5h11v11" /></svg>
                 </button>
               </li>;
             })}

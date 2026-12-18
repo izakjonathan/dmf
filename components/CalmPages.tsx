@@ -56,12 +56,14 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
       <header className="calm-head">
         <div>
           <h1 id="calm-today-title">Today</h1>
-          <p>{longDay.format(noon(day))}</p>
+          <p>{fmt({ weekday: "long" }).format(noon(day))}</p>
         </div>
+        <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
+          <b>{day.slice(8)}</b><span>{monthOnly.format(noon(day))}<small>{day.slice(0, 4)}</small></span>
+        </time>
       </header>
       <div className="today-grid">
-        <div className="today-main">{todo}</div>
-        <aside className="today-side" aria-label="Tonight and money">
+        <aside className="today-side" aria-label="Tonight">
           <article className="today-tonight" aria-labelledby="calm-tonight">
             <div className="today-card-head">
               <h2 id="calm-tonight">Tonight</h2>
@@ -84,15 +86,16 @@ export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, 
             {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order</button>
               : !next && <button type="button" className="calm-primary today-run" onClick={onNew}>New booking</button>}
           </article>
-          <div className="today-money">
+        </aside>
+        <div className="today-main">{todo}</div>
+      </div>
+      <div className="today-money" aria-label="Payment overview">
             <button type="button" className="calm-stat" onClick={onPayments}>
               <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small>
             </button>
             <button type="button" className="calm-stat" onClick={onPayments}>
               <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small>
             </button>
-          </div>
-        </aside>
       </div>
 
       <section className="calm-section" aria-labelledby="calm-week">
@@ -249,7 +252,7 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
 
   return (
     <section className="calm-page calm-payments" aria-labelledby="calm-pay-title">
-      <article className="calm-hero-card calm-pay-hero">
+      <article className="calm-hero-card calm-pay-hero" data-empty={all.length === 0 || undefined}>
         <div>
           <p className="calm-hero-label">Ready to pay</p>
           <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
