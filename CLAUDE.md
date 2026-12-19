@@ -45,6 +45,13 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
 - `/control` has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
 
+### Visual direction
+Avoid generic AI aesthetics; make creative, distinctive choices within the rules above. If they conflict, the rules above win.
+- Commit to a single dominant color with one sharp accent, using the existing theme variables.
+- Never use purple-to-blue gradients on white backgrounds.
+- Prefer layered CSS gradients or geometric patterns over flat solid backgrounds. Hero sections need atmospheric depth.
+- One well-orchestrated page-load reveal beats scattered micro-interactions. Respect the reduced-motion rules in `app/foundation.css`.
+
 ## Product rules
 - English only. Typed-name signing. One shared admin login.
 - Flow: Request, Contract, Show, Payment. A booking may start as not confirmed (shown on the calendar, nothing emailed) until the venue presses Confirm booking. Venue signs first, then presses Send contracts; musicians can sign before the show. Attendance is confirmed on the night, and only musicians who played and signed are paid. Payments are made outside the app, by bank transfer only, and recorded in it.
