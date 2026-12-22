@@ -1440,41 +1440,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-tiles div.focus-tile { cursor: default; }
 
   /* Month */
-  & .calm-month-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
-  & .calm-month-head h1 { margin: 0; font: 800 clamp(2.5rem, 6vw, 4.5rem)/0.95 var(--sans); letter-spacing: -0.045em; color: var(--calm-text); }
-  & .calm-month-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-  & .calm-month-nav .focus-all:disabled { opacity: 0.45; cursor: default; }
-  & .calm-round { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--calm-surface);
-    color: var(--calm-text); font: 600 1.5rem/1 var(--sans); cursor: pointer; }
-  & .calm-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 500 var(--text-sm) var(--sans); color: var(--calm-text); }
-  & .calm-legend span { display: inline-flex; align-items: center; gap: 8px; }
-  & .calm-grid { display: grid; gap: 6px; }
-  & .calm-grid-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  & .calm-grid-weekdays span { padding: 0 10px; font: 600 var(--text-sm) var(--sans); color: var(--calm-muted); }
-  html[data-scheme="light"] & .calm-grid-weekdays span { color: var(--calm-text); }
-  & .calm-cell { display: flex; flex-direction: column; gap: 4px; min-height: 120px; padding: 8px; border-radius: var(--calm-r-tile); background: var(--calm-surface); min-width: 0; }
-  & .calm-cell[data-out] { background: transparent; box-shadow: inset 0 0 0 1px var(--calm-line); }
-  & .calm-cell[data-out] .calm-cell-n { color: var(--calm-muted); }
-  & .calm-cell[data-past]:not([data-out]) { background: color-mix(in srgb, var(--calm-surface) 55%, transparent); }
-  & .calm-cell-n { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--text-md) var(--sans); color: var(--calm-text); }
-  & .calm-cell[data-today] .calm-cell-n { background: var(--calm-accent); color: var(--calm-on-accent); }
-  & .calm-block { display: grid; justify-content: stretch; justify-items: start; gap: 1px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius-md); background: var(--calm-raised); color: var(--calm-text);
-    text-align: start; cursor: pointer; min-width: 0; }
-  & .calm-block-status { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0;
-    font: 600 var(--text-xs) var(--sans); color: var(--calm-soft); }
-  & .calm-block-status .calm-shape { width: 8px; height: 8px; }
-  & .calm-grid .calm-block-status > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .calm-block b { max-width: 100%; }
-  & .calm-block b { font: 700 var(--text-sm)/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .calm-block[data-kind="you"] { background: var(--st-you-tint); }
-  & .calm-block[data-kind="problem"] { background: var(--st-problem-tint); }
-  & .calm-block[data-kind="wait"] { background: color-mix(in srgb, var(--st-wait) 13%, var(--calm-surface)); }
-  & .calm-block[data-kind="pencil"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--calm-line); border: 0; }
-  & .calm-block[data-cancelled] b { text-decoration: line-through; }
-  & .calm-block:hover { filter: brightness(1.06); }
-  & .calm-agenda { display: none; margin: 0; padding: 0; list-style: none; }
-  & .calm-pending { display: flex; flex-wrap: wrap; gap: 8px; }
-  & .calm-pending .calm-block { width: auto; padding: 10px 14px; }
 
   /* Payments */
   & .calm-pay-hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; }
@@ -1511,16 +1476,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 }
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk.calm-desk {
-    & .calm-grid, & .calm-legend { display: none; }
-    & .calm-agenda { display: grid; gap: 12px; }
-    & .calm-agenda > li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px; border-radius: var(--calm-r-tile); background: var(--calm-surface); }
-    & .calm-agenda > li.calm-muted { display: block; }
-    & .calm-agenda p { margin: 6px 0 0; font: 700 var(--text-md) var(--sans); color: var(--calm-text); }
-    & .calm-agenda p[data-today] { color: var(--st-you-text); }
-    html[data-scheme="light"] & .calm-agenda p[data-today] { color: var(--calm-text); text-decoration: underline; }
-    & .calm-agenda > li > div { display: grid; gap: 6px; }
-    & .calm-agenda .calm-block { min-height: 44px; padding: 10px 12px; }
-    & .calm-agenda .calm-block b { white-space: normal; overflow-wrap: anywhere; }
     & .calm-pay-hero { grid-template-columns: minmax(0, 1fr); }
     & .calm-pay-actions { justify-content: stretch; }
     & .calm-pay-actions .calm-primary { flex: 1; white-space: normal; }
@@ -1677,7 +1632,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .control-desk-pagehead { display: block; width: 100%; max-width: calc(var(--calm-col) + 2 * var(--calm-gutter)); margin: 0 auto; padding: 32px var(--calm-gutter) 32px; box-sizing: border-box; }
   & :is(.calm-head, .control-desk-pagehead) h1 { margin: 0; font: 800 var(--calm-title)/1 var(--sans); letter-spacing: -0.04em; color: var(--calm-text); overflow-wrap: anywhere; }
   & :is(.calm-head, .control-desk-pagehead) p { margin: 10px 0 0; max-width: 62ch; font: 500 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); opacity: 1; }
-  & :is(.calm-head-actions, .calm-month-nav) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  & :is(.calm-head-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   & .calm-head { margin-bottom: 16px; }
 
   /* Rhythm: 16 between cards that belong together, 40 before a new section */
@@ -1690,10 +1645,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* Controls: 56 for the one action on a card, 48 for page actions, 40 for toolbars and filters */
   & :is(.focus-all, .calm-chip) { display: inline-flex; align-items: center; gap: 8px; height: var(--calm-btn-sm); min-height: 0; padding: 0 16px;
     font: 600 var(--text-md)/1 var(--sans); white-space: nowrap; }
-  & .calm-round { width: var(--calm-btn-sm); height: var(--calm-btn-sm); }
-  & .calm-month-nav .focus-all:disabled { display: none; }
   & :is(.calm-primary, .calm-secondary) { min-height: var(--calm-btn); font: 600 var(--text-base)/1 var(--sans); }
-  & :is(.focus-all, .calm-chip, .calm-round, .calm-primary, .calm-secondary, .focus-tile, .calm-block, .calm-row, .calm-pick):focus-visible {
+  & :is(.focus-all, .calm-chip, .calm-primary, .calm-secondary, .focus-tile, .calm-row, .calm-pick):focus-visible {
     outline: 2px solid var(--calm-text); outline-offset: 3px; }
 
   /* Sub-navigation under Payments and Bookings: one segmented control, then plain tabs */
@@ -1737,12 +1690,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     min-height: var(--calm-btn-sm); padding: 0 18px; font: 600 var(--text-md)/1 var(--sans); }
 
   /* Calendar */
-  & .calm-legend { gap: 8px 20px; font: 500 var(--text-sm) var(--sans); }
-  & .calm-grid, & .calm-grid-row { gap: 8px; }
-  & .calm-cell { min-height: 112px; padding: 10px; border-radius: var(--calm-r-tile); }
-  & .calm-cell-n { width: 28px; height: 28px; font: 700 var(--text-md)/1 var(--sans); }
-  & .calm-block { padding: 7px 10px; }
-  & .calm-agenda > li { border-radius: var(--calm-r-tile); }
 
   /* Payments */
   & .calm-pay-grid { gap: var(--calm-stack); }
@@ -1829,7 +1776,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .calm-head { align-items: flex-start; flex-direction: column; margin-bottom: 8px; }
     & .calm-head p { font-size: var(--text-md); }
     & :is(.calm-page) > :is(.calm-section) { margin-top: 16px; }
-    & .calm-cell { min-height: 0; }
     & .payment-screen-switch { margin-bottom: 16px; }
     & .directory-tools .search, & .payment-history-tools .search { max-width: none; }
     & .venue-form .grid { grid-template-columns: minmax(0, 1fr); }
@@ -1869,7 +1815,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 }
 
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-month-body { display: grid; gap: var(--calm-stack); }
   & .calm-count { display: inline-grid; justify-items: end; }
   & .calm-count > span { font: inherit; }
   & .calm-count > [aria-hidden="true"] { grid-area: 1 / 1; }
@@ -1907,10 +1852,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & :is(.calm-nav, .control-tabbar)[data-ready] > :is(.calm-nav-pill, .calm-tab-pill) {
       transition: transform 160ms var(--calm-ease), opacity 120ms ease-out;
     }
-    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-round, .focus-all, .calm-close):not(:disabled) {
+    & :is(.calm-primary, .calm-secondary, .calm-icon, .focus-all, .calm-close):not(:disabled) {
       transition: transform 100ms var(--calm-ease);
     }
-    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-round, .focus-all, .calm-close):active:not(:disabled) {
+    & :is(.calm-primary, .calm-secondary, .calm-icon, .focus-all, .calm-close):active:not(:disabled) {
       transform: scale(0.98);
     }
 
@@ -1973,63 +1918,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 /* The running order: a strip of nights, then the chosen night as a timeline */
 .shell.workspace-shell.control-desk.calm-desk {
   & .calm-calendar { display: block; padding: 0; border: 0; background: none; }
-  & .run-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; margin: 0 -2px; scrollbar-width: thin; scroll-snap-type: x proximity; }
-  & .run-date { flex: none; display: grid; justify-items: center; gap: 2px; width: 88px; padding: 12px 8px 10px; border: 0; border-radius: var(--calm-r-tile);
-    background: var(--calm-surface); color: var(--calm-text); scroll-snap-align: start; cursor: pointer; }
-  & .run-date small { font: 600 var(--text-xs)/1.2 var(--sans); color: var(--calm-soft); }
-  & .run-date b { font: 800 2rem/1 var(--sans); letter-spacing: -0.04em; }
-  & .run-date-acts { margin-top: 6px; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--calm-raised); font: 600 var(--text-xs)/1 var(--sans); }
-  & .run-date[data-today] { box-shadow: inset 0 0 0 2px var(--calm-text); }
-  & .run-date[data-done] .run-date-acts { background: color-mix(in srgb, var(--st-done) 18%, transparent); color: var(--st-done); }
-  & .run-date[aria-pressed="true"] { background: var(--calm-accent); color: var(--calm-on-accent); box-shadow: none; }
-  & .run-date[aria-pressed="true"] small { color: inherit; opacity: 0.7; }
-  & .run-date[aria-pressed="true"] .run-date-acts { background: color-mix(in srgb, var(--calm-on-accent) 16%, transparent); color: inherit; }
-  & .run-night { display: grid; gap: 20px; padding: clamp(24px, 3.4vw, 40px); border-radius: var(--calm-r-hero); background: var(--calm-surface); color: var(--calm-text); }
-  & .run-night-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
-  & .run-night-head h2 { margin: 0; font: 800 var(--calm-title)/1 var(--sans); letter-spacing: -0.04em; }
-  & .run-night-head p { margin: 10px 0 0; font: 500 var(--text-base)/1.4 var(--sans); color: var(--calm-soft); }
-  & .run-meter { display: grid; gap: 8px; }
-  & .run-meter ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  & .run-meter li { flex: 1; height: 8px; border-radius: var(--radius-pill); background: var(--calm-raised); }
-  & .run-meter li[data-done] { background: var(--st-done); }
-  & .run-meter p { margin: 0; font: 600 var(--text-sm) var(--sans); color: var(--calm-soft); }
-  & .run-meter[data-done] p { color: var(--st-done); }
-  & .run-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-  & .run-slot { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding-bottom: 12px; }
-  & .run-slot::before { content: ""; position: absolute; left: 47px; top: 72px; bottom: 0; width: 2px; border-radius: var(--radius-pill); background: var(--calm-line); }
-  & .run-slot:last-child::before { display: none; }
-  & .run-clock { display: grid; justify-items: center; align-content: start; gap: 2px; padding-top: 18px; }
-  & .run-clock b { font: 800 1.5rem/1 var(--sans); letter-spacing: -0.03em; }
-  & .run-clock span { font: 500 var(--text-sm) var(--sans); color: var(--calm-soft); }
-  & .run-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--calm-r-card); background: var(--calm-raised); }
-  & .run-slot[data-state="done"] .run-card { background: color-mix(in srgb, var(--st-done) 10%, var(--calm-raised)); }
-  & .run-slot[data-state="tentative"] .run-card { background: transparent; box-shadow: inset 0 0 0 1.5px var(--calm-line); }
-  & .run-slot[data-state="cancelled"] .run-card { opacity: 0.6; }
-  & .run-slot[data-state="cancelled"] h3 { text-decoration: line-through; }
-  & .run-card-main { display: grid; gap: 8px; min-width: 0; flex: 1 1 260px; }
-  & .run-card h3 { margin: 0; font: 800 1.5rem/1.1 var(--sans); letter-spacing: -0.025em; }
-  & .run-card h3 a { color: var(--calm-text); text-decoration: none; overflow-wrap: anywhere; }
-  & .run-card h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
-  & .run-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font: 500 var(--text-sm) var(--sans); color: var(--calm-soft); }
-  & .run-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--calm-surface);
-    color: var(--calm-text); font: 600 var(--text-sm)/1.2 var(--sans); overflow-wrap: anywhere; }
-  & .run-chip[data-state="done"] { background: color-mix(in srgb, var(--st-done) 18%, transparent); color: var(--st-done); }
-  & .run-card-notes summary { cursor: pointer; font: 600 var(--text-sm) var(--sans); color: var(--calm-text); }
-  & .run-card-notes dl { display: grid; gap: 8px; margin: 10px 0 0; }
-  & .run-card-notes dt { font: 600 var(--text-xs) var(--sans); color: var(--calm-soft); }
-  & .run-card-notes dd { margin: 2px 0 0; font: 500 var(--text-md)/1.45 var(--sans); }
-  & .run-card .calm-primary { min-height: var(--calm-btn); }
 }
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk.calm-desk {
     & .calm-board .calm-head-actions { width: 100%; }
     & .calm-board .calm-head .calm-primary { display: none; }
-    & .run-slot { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; }
-    & .run-slot::before { left: 31px; top: 68px; }
-    & .run-clock b { font-size: 1.25rem; }
-    & .run-card { padding: 16px; }
-    & .run-card .calm-primary, & .run-card .focus-all { width: 100%; justify-content: center; }
-    & .run-card .calm-primary { white-space: normal; }
   }
   html:has(.calm-desk) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
 }
@@ -2068,10 +1961,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* Today: both columns end together, so no dead block opens up under the task card. */
 
   /* Calendar: act names wrap instead of being cut; times are readable. */
-  & .calm-block small { font-size: var(--text-sm); opacity: 1; }
-  & .calm-block b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
-  & .calm-block[data-kind="problem"] { color: var(--calm-on-accent); }
-  html[data-scheme="light"] & .calm-block[data-kind="problem"] { color: var(--calm-surface); }
 
   /* Booking cards: the date label and step name are readable, and the step is named in full. */
 
@@ -2084,7 +1973,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-demo-note { width: fit-content; max-width: calc(100% - 2 * var(--calm-gutter)); margin: 16px 0 0 max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); box-sizing: border-box; }
 
   /* On a light page, white cards get a hairline so they read as cards. */
-  html[data-scheme="light"] & :is(.calm-cell:not([data-out]), .calm-pay-card, .calm-hero-card, .focus-tile, .calm-agenda > li, .calm-empty, .calm-nav) {
+  html[data-scheme="light"] & :is(.calm-pay-card, .calm-hero-card, .focus-tile, .calm-empty, .calm-nav) {
     box-shadow: 0 0 0 1px var(--calm-line); }
 
   /* New booking covers the page completely: one question, nothing behind it. */
@@ -2103,8 +1992,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   .shell.workspace-shell.control-desk.calm-desk {
     /* Two booking cards side by side once there is room, instead of one stretched card. */
     /* The agenda keeps the colour key, as a scrolling row. */
-    & .calm-legend { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
-    & .calm-legend span { flex: none; }
     /* The booking sheet lifts off the dimmed page. */
     & .calm-dialog:not([data-bare]) { box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25); }
   }
@@ -2152,42 +2039,17 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.honorarium-totals > div) { min-height: 120px; gap: 12px; }
   & :is(.honorarium-totals dd) { font: 650 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--sans); letter-spacing: -0.03em; }
   & :is(.honorarium-totals dt) { font-weight: 550; }
-  & :is(.calm-hero-card, .report-total, .run-night) { padding: var(--calm-card-pad); }
+  & :is(.calm-hero-card, .report-total) { padding: var(--calm-card-pad); }
   & :is(.report-total, .honorarium-totals > div:first-child) { background: var(--calm-surface); color: var(--calm-text); }
   & .calm-hero-card h2#calm-pay-title, & .report-total strong { font-weight: 650; line-height: 1.12; }
   & .calm-hero-text { font: 450 var(--text-md)/1.5 var(--sans); }
   & .calm-pay-hero > div:first-child { gap: 10px; }
   & .calm-pay-card header b, & .calm-record h2, & .desk-portal-card h2, & .honorarium-report h2 { font-weight: 650; }
   & .calm-pick[data-on] { background: var(--calm-raised); color: var(--calm-text); box-shadow: inset 0 0 0 1px var(--calm-text); }
-  & .calm-grid, & .calm-grid-row { gap: 8px; }
-  & .calm-cell { min-height: 96px; padding: 8px; }
-  & .calm-cell[data-out] { box-shadow: none; }
-  & .calm-cell-n { font-weight: 600; }
-  & .calm-block { padding: 6px 8px; border-radius: var(--radius-sm); }
-  & .calm-block[data-kind], html[data-scheme="light"] & .calm-block[data-kind="problem"] {
-    background: var(--calm-raised); color: var(--calm-text); box-shadow: none;
-  }
-  & .calm-block b { font-weight: 600; }
-  & .calm-block small { font-size: var(--text-xs); }
-  & .calm-grid .calm-block-status { align-items: flex-start; }
-  & .calm-grid .calm-block-status .calm-shape { margin-block-start: 3px; }
-  & .calm-grid .calm-block-status > span:last-child { white-space: normal; overflow-wrap: anywhere; }
-  & .calm-legend { gap: 8px 18px; }
   & .focus-tile[data-kind="pencil"] { background: var(--calm-surface); box-shadow: none; }
   & .control-subtabs:not(.board-filters) button { box-sizing: border-box; height: var(--calm-btn-sm); padding: 0 14px; font-weight: 550; }
   & :is(.control-subtabs:not(.board-filters), .contract-screen-switch) { background: transparent; gap: 6px; padding: 0; }
   & :is(.control-subtabs:not(.board-filters), .contract-screen-switch) button:not([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]):hover { background: var(--calm-tile); color: var(--calm-text); }
-  & .run-date { padding-block: 10px; }
-  & .run-date b { font: 650 1.625rem/1.15 var(--sans); letter-spacing: -0.03em; }
-  & .run-night-head h2 { font-weight: 650; line-height: 1.15; }
-  & .run-clock b { font: 650 1.25rem/1.15 var(--sans); }
-  & .run-card h3 { font: 650 1.125rem/1.3 var(--sans); }
-  & .run-card { padding: 16px 18px; }
-  & .run-slot[data-state="done"] .run-card, & .run-slot[data-state="tentative"] .run-card { background: var(--calm-raised); box-shadow: none; }
-  & .run-chip[data-state="done"], & .run-date[data-done] .run-date-acts { background: var(--calm-surface); color: var(--calm-text); }
-  & .run-date[aria-pressed="true"] .run-date-acts { color: inherit; background: color-mix(in srgb, var(--calm-on-accent) 12%, transparent); }
-  & .run-meter li { height: 5px; }
-  & .run-meter[data-done] p { color: var(--calm-text); }
   & .calm-question h2 { font: 650 clamp(1.625rem, 3vw, 2.125rem)/1.18 var(--sans); }
   & .honorarium-report > details > summary, & .desk-portal-card summary { min-height: 44px; font: 600 var(--text-md)/1.3 var(--sans); }
   & .report-rows tr { padding: 16px 18px; }
@@ -2201,7 +2063,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--calm-raised); }
   & .desk-ledger-table tbody tr:focus-visible { outline: 2px solid var(--calm-text); outline-offset: -2px; }
   /* White cards already contrast with the original lime canvas; don't outline them. */
-  html[data-scheme="light"] & :is(.calm-cell:not([data-out]), .calm-pay-card, .calm-hero-card, .focus-tile, .calm-agenda > li, .calm-empty, .calm-nav) { box-shadow: none; }
+  html[data-scheme="light"] & :is(.calm-pay-card, .calm-hero-card, .focus-tile, .calm-empty, .calm-nav) { box-shadow: none; }
   @media (min-width: 821px) {
     & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding: 11px 16px; border-top-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
     & .desk-ledger-table thead th { padding: 12px 16px; border-bottom-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
@@ -2220,7 +2082,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .contract-table tbody td:not(.num, .row-action) { white-space: normal; }
     & .contract-table .desk-status { white-space: normal; align-items: baseline; }
     & .contract-table .row-action-link { white-space: normal; height: auto; min-height: 36px; padding: 6px 10px; text-align: center; line-height: 1.3; }
-    & .calm-cell { min-height: 84px; }
   }
   @media (min-width: 821px) and (pointer: fine) {
     & .venue-form input { font-size: var(--text-md); }
@@ -2235,7 +2096,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .control-desk-pagehead { padding-block: 24px; }
     & :is(.calm-head, .control-desk-pagehead) h1 { font-size: 1.875rem; }
     & :is(.calm-page) > :is(.calm-section) { margin-top: 20px; }
-    & .calm-cell { min-height: 0; }
     & .control-tabbar > button { min-height: 48px; }
     & .control-tabbar > button svg { width: 20px; height: 20px; }
     & .control-subtabs button { min-height: 44px; }
@@ -2288,10 +2148,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     border: 0; box-shadow: none; border-radius: var(--calm-r-card);
   }
   & .focus-tile:hover { background: var(--calm-raised); }
-  & .run-night-head h2, & .run-date b, & .run-clock b { font-weight: 800; letter-spacing: -0.045em; }
-  & .run-card { border-radius: var(--calm-r-card); }
-  & .calm-block { border-radius: var(--calm-r-tile); }
-  & .calm-cell:not([data-out]) { border-radius: var(--calm-r-tile); }
   & .calm-dialog:not([data-bare]), & .calm-more[popover] { border-radius: var(--calm-r-hero); }
   & :is(.calm-primary, .calm-secondary, .calm-nav > button, .focus-tile):focus-visible {
     outline: 2px solid var(--calm-text); outline-offset: 3px;
@@ -2353,26 +2209,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
   & .calm-tiles button.focus-tile:hover { background: var(--programme-hover); transform: none; }
   & .calm-tiles .focus-tile b { font-size: 1.1rem; letter-spacing: -.03em; overflow-wrap: anywhere; }
-  & .calm-month-nav .calm-round { background: transparent; border: 1px solid var(--programme-rule); border-radius: 2px; }
-  & .calm-grid, & .calm-grid-row { gap: 0; }
-  & .calm-grid { border: 1px solid var(--programme-rule); }
-  & .calm-grid-row > * + * { border-left: 1px solid var(--programme-rule); }
-  & .calm-grid-row + .calm-grid-row { border-top: 1px solid var(--programme-rule); }
-  & .calm-grid-weekdays span { padding: 10px; font-size: .8rem; }
-  & .calm-cell, & .calm-cell[data-past]:not([data-out]), & .calm-cell[data-out] {
-    min-height: 112px; padding: 8px; background: transparent; border-radius: 0; box-shadow: none;
-  }
-  & .calm-cell[data-out] { background: var(--programme-hover); }
-  & .calm-cell[data-today] { background: var(--programme-hover); }
-  & .calm-cell-n { font-weight: 800; border-radius: 0; font-size: 1.25rem; justify-content: start; padding-inline: 5px; }
-  & .calm-block[data-kind], html[data-scheme="light"] & .calm-block[data-kind="problem"] {
-    background: var(--programme-stage); color: var(--programme-stage-text); border-radius: 2px; box-shadow: none; padding: 7px;
-  }
-  & .calm-block-status { color: inherit; }
-  & .calm-block[data-kind="pencil"] { background: transparent; color: var(--calm-text); outline: 1px dashed var(--programme-rule); outline-offset: -1px; }
-  & .calm-block .calm-shape[data-kind="you"] { background: var(--programme-stock); }
-  & .calm-block .calm-shape[data-kind="wait"] { border-color: currentColor; }
-  & .calm-block b { white-space: normal; overflow-wrap: anywhere; }
   & .calm-pay-hero { background: var(--programme-stage); color: var(--programme-stage-text); padding: clamp(18px, 3vw, 34px); border: 0; border-radius: 3px; }
   & .calm-pay-hero :is(.calm-hero-text, .calm-hero-label, h2#calm-pay-title, h2#calm-pay-title i) { color: inherit; }
   & .calm-pay-hero .calm-primary { background: var(--programme-stage-text); color: var(--programme-stage); }
@@ -2386,9 +2222,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-pay-card header b { font-size: 1.4rem; letter-spacing: -.045em; }
   & .calm-pick { border-radius: 0; background: var(--programme-hover); }
   & .calm-pick[data-on] { background: var(--programme-stage); color: var(--programme-stage-text); }
-  & .run-night, & .report-total { border-radius: 0; }
-  & .run-night-head h2, & .report-total strong { letter-spacing: -.055em; }
-  & .run-card { border-radius: 2px; }
+  & .report-total { border-radius: 0; }
+  & .report-total strong { letter-spacing: -.055em; }
   & .desk-ledger-table { border-radius: 0; }
   /* Registers remain on the working stock. The selected row is a light
      ink wash; the totals are ruled off like the programme's money strip. */
@@ -2415,16 +2250,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & :is(.calm-head, .control-desk-pagehead) h1 { font-size: clamp(2.4rem, 8vw, 4rem); }
     & .programme-date b { font-size: clamp(3rem, 9vw, 5rem); }
     & .programme-date { gap: 8px; }
-    & .calm-legend { flex-wrap: wrap; white-space: normal; overflow: visible; gap: 8px 14px; }
-    & .calm-legend > span { flex: 0 0 auto; }
     & .control-tabbar > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar > button[aria-current="page"] { color: var(--calm-bg); background: var(--calm-text); }
     & .control-tabbar .calm-tab-pill { background: var(--calm-text); }
     & .control-tabbar[data-pill="on"] > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar[data-pill="on"] > button[aria-current="page"] { background: transparent; }
     & .control-subtabs:not(.board-filters) { width: 100%; flex-wrap: wrap; gap: 2px; }
     & .control-subtabs:not(.board-filters) button { padding-inline: 8px; border-radius: 2px; font-size: .79rem; }
-    & .calm-month-nav .calm-round { background: transparent; border: 1px solid var(--programme-rule); border-radius: 2px; }
-    & .calm-agenda > li { background: transparent; border-radius: 0; border-bottom: 1px solid var(--programme-rule); }
-    & .calm-agenda .calm-block { min-height: 52px; padding: 10px; }
     & .calm-pay-card header b { font-size: 1.25rem; }
   }
   @media (max-width: 480px) {
@@ -2611,6 +2441,81 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .ahead-when b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.03em; }
   & .ahead-when > span { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); text-align: end; }
 
+  /* Calendar and running order: laid out for the desktop, and still usable on a phone */
+  & :is(.calm-month, .calm-run) > .calm-head { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  & :is(.calm-month, .calm-run) > .calm-head p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
+  & .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  & .calm-head .desk-soft { min-height: 48px; background: var(--calm-surface); box-shadow: var(--desk-shadow); }
+  & .month-step { display: flex; padding: 2px; border-radius: var(--calm-r-field); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
+  & .month-step button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
+  & .month-step button:hover:not(:disabled) { background: var(--calm-raised); }
+  & .month-step button:disabled { opacity: 1; color: var(--calm-muted); font-weight: 400; cursor: default; }
+  & .month-card { display: grid; gap: 8px; padding: 12px; }
+  & .month-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  & .month-names span { padding: 6px 10px 2px; font: 700 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .month-day { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; min-height: 100px; padding: 8px; border-radius: var(--calm-r-tile); background: var(--calm-raised); }
+  & .month-day[data-past] { background: color-mix(in srgb, var(--calm-raised) 55%, var(--calm-surface)); }
+  & .month-day[data-out] { background: transparent; }
+  & .month-day > time { display: grid; place-items: center; align-self: flex-start; box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; border-radius: var(--radius-pill); font: 700 var(--text-base)/1 var(--sans); color: var(--calm-text); }
+  & .month-day:is([data-past], [data-out]) > time { font-weight: 400; color: var(--calm-muted); }
+  & .month-day[data-today] { background: var(--st-you-tint); }
+  & .month-day[data-today] > time { background: var(--calm-text); color: var(--calm-bg); }
+  & .month-show { display: flex; align-items: baseline; justify-content: flex-start; gap: 8px; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: var(--calm-surface); color: var(--calm-text); text-align: start; cursor: pointer; }
+  & .month-show[data-kind="you"] { background: var(--calm-accent); color: var(--calm-on-accent); }
+  & .month-show[data-kind="you"] .calm-shape { background: currentColor; }
+  & .month-show[data-kind="problem"] { background: var(--st-problem-tint); }
+  & .month-show[data-kind="done"] { background: var(--st-done-tint); }
+  & .month-show:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  & .month-show[data-cancelled] b { text-decoration: line-through; }
+  & .month-show > span:last-child { min-width: 0; }
+  & .month-show b { font: 700 var(--text-sm)/1.35 var(--sans); overflow-wrap: anywhere; }
+  & .month-show small { margin-left: 6px; font: 400 var(--text-sm)/1.35 var(--sans); color: inherit; }
+  & .month-key { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0 12px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-text); }
+  & .month-key span { display: inline-flex; align-items: center; gap: 8px; } & .month-key .calm-shape { margin: 0; }
+  & .month-list { display: none; }
+  & :is(.month-list, .month-pending, .run-nights) { padding: 12px; }
+  & :is(.month-list, .month-pending, .run-nights) ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  & :is(.month-list, .month-pending) .board-row { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  & :is(.month-pending, .run-nights) h2 { margin: 0; padding: 8px 12px; font: 700 1.25rem/1.4 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); }
+  & :is(.month-pending, .run-nights) h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
+
+  & .run-split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--calm-stack); align-items: start; }
+  & .run-none { margin: 0; padding: 32px 24px; font: 400 var(--text-base)/1.5 var(--sans); }
+  & .night-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 12px; border: 0; border-radius: var(--calm-r-tile); background: transparent; color: var(--calm-text); text-align: start; cursor: pointer; }
+  & .night-row:hover { background: var(--calm-raised); }
+  & .night-row[aria-pressed="true"] { background: var(--st-you-tint); }
+  & .night-row:is(:hover, [aria-pressed="true"]) .row-date:not([data-today]) { background: var(--calm-surface); }
+  & .run-tonight { display: grid; gap: 16px; padding: 24px 12px 12px; }
+  & .run-tonight > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 0 12px; }
+  & .run-tonight h2 { margin: 0; font: 700 clamp(1.5rem, 2.4vw, 2rem)/1.12 var(--sans); letter-spacing: -0.03em; color: var(--calm-text); }
+  & .run-tonight header p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
+  & .run-count { display: flex; align-items: center; gap: 16px; padding: 0 12px; }
+  & .run-count ol { flex: 1; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  & .run-count li { flex: 1; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
+  & .run-count li[data-done] { background: var(--st-done); }
+  & .run-count p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .run-acts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  & .run-act { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; min-height: 64px; padding: 16px; border-radius: var(--radius-lg); background: var(--calm-raised); }
+  & .run-act[data-played] { background: var(--st-done-tint); }
+  & .run-act[data-played] .desk-pill { background: var(--calm-surface); }
+  & .run-act .desk-pill[data-kind="wait"], & .run-act .desk-pill[data-kind="pencil"] { background: var(--calm-surface); }
+  & .run-act > .desk-pill:not(:has(+ button)) { grid-column: 3 / -1; justify-self: end; }
+  & .run-act[data-cancelled] h3 { text-decoration: line-through; }
+  & .act-time { display: grid; }
+  & .act-time b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.03em; }
+  & .act-time small, & .act-what p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .act-what h3 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.02em; }
+  & .act-what a { color: var(--calm-text); text-decoration: none; overflow-wrap: anywhere; } & .act-what a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  & .run-act .desk-soft { background: var(--calm-surface); }
+  & .run-act dl { grid-column: 2 / -1; display: grid; gap: 8px; margin: 8px 0 0; }
+  & .run-act dt { font: 400 var(--text-sm)/1.4 var(--sans); color: var(--calm-muted); } & .run-act dd { margin: 0; font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
+  & .calm-run .calm-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+  & dialog.calendar-dialog { background: var(--calm-surface); }
+  & dialog.calendar-dialog .action-icon.close { background: var(--calm-raised); }
+  & dialog.calendar-dialog :is(.calendar-confirm-form, .calendar-exceptions) { padding: 0; background: transparent; }
+  & dialog.calendar-dialog .calendar-dialog-heading :is(h2, h3) { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.025em; }
+  & dialog.calendar-dialog :is(.action-primary, .action-quiet) { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+
   /* Bookings: the list, and the selected booking beside it when there is room */
   & .calm-board > .calm-head { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   & .calm-board > .calm-head p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
@@ -2752,7 +2657,16 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .calm-nav > button { padding-inline: 13px; }
     & .today-bento > *, & .today-bento > :is(.today-stage, .today-needs) { grid-column: 1 / -1; }
   }
+  @media (max-width: 1100px) {
+    & .run-split { grid-template-columns: minmax(0, 1fr); }
+    & .run-nights h2 { display: none; }
+    & .run-nights { padding: 8px; }
+    & .run-nights ul { display: flex; overflow-x: auto; scrollbar-width: none; }
+    & .run-nights li { flex: 0 0 auto; } & .night-row { padding-right: 20px; }
+  }
   @media (max-width: 820px) {
+    & .month-card, & .month-key { display: none; }
+    & .month-list { display: block; }
     & .calm-bar { top: 8px; height: 60px; margin-top: 8px; padding: 5px 5px 5px 20px; grid-template-columns: 1fr auto; }
     & .calm-new { width: 48px; padding: 0; }
     & .content { padding: 20px var(--calm-gutter) calc(120px + env(safe-area-inset-bottom)); }
@@ -2772,6 +2686,12 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .board-row { grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 4px 12px; padding: 12px; }
     & .board-row .row-date { grid-row: 1 / 3; align-self: start; }
     & .board-row .desk-pill { grid-column: 2 / 4; }
+    & :is(.month-list, .month-pending) .board-row { grid-template-columns: 52px minmax(0, 1fr); }
+    & :is(.month-list, .month-pending) .board-row .desk-pill { grid-column: 2; }
+    & .run-act { grid-template-columns: 72px minmax(0, 1fr); gap: 8px 12px; }
+    & .act-time b { font-size: 1.5rem; }
+    & .run-act > :is(.desk-pill, dl), & .run-act > .desk-pill:not(:has(+ button)) { grid-column: 2; justify-self: start; }
+    & .run-act > button, & .run-tonight > header > button { grid-column: 1 / -1; width: 100%; min-height: 48px; }
     & .row-steps { grid-column: 3; grid-row: 1; } & .row-steps small { display: none; }
   }
   @media (max-width: 560px) {

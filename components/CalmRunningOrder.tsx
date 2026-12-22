@@ -4,6 +4,7 @@ import { useState } from "react";
 import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
+import { StatusMark } from "./CalmBookings";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
@@ -13,12 +14,12 @@ type Range = (typeof ranges)[number][0];
 const at = (day: string) => new Date(day + "T12:00:00Z");
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
 const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
-const weekdayShort = fmt({ weekday: "short" });
+const weekdayLong = fmt({ weekday: "long" });
 const monthShort = fmt({ month: "short" });
 const plural = (count: number, word: string) => count + " " + word + (count === 1 ? "" : "s");
 
 /**
- * The running order in the new layout: a strip of show dates, then the chosen night as a timeline of acts.
+ * The running order in the new layout: the nights on the left, and the chosen night with its acts beside them.
  * Confirming a performance or a whole night hands back to the calendar, which owns the confirmation dialogs.
  */
 export default function CalmRunningOrder({ days, today, targetDay, onBack, onConfirm, onConfirmDate }: {
@@ -45,39 +46,42 @@ export default function CalmRunningOrder({ days, today, targetDay, onBack, onCon
       <header className="calm-head">
         <div>
           <h1 id="calm-run-title">Running order</h1>
-          <p>Who plays when, and confirming who played. Times are Copenhagen time.</p>
+          <p>Who plays when, and confirming who played</p>
         </div>
-        {onBack && <div className="calm-head-actions">
-          <button type="button" className="focus-all" onClick={onBack}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-            Month
-          </button>
-        </div>}
+        {onBack && <div className="head-tools"><button type="button" className="desk-soft" onClick={onBack}>Month view</button></div>}
       </header>
 
-      <div className="control-subtabs" role="group" aria-label="Show dates">
+      <div className="desk-segments" role="group" aria-label="Show dates">
         {ranges.map(([id, label]) => <button key={id} type="button" aria-pressed={range === id}
-          onClick={() => { setRange(id); setDay(undefined); }}>{label}<span className="board-count">{days.filter((day) => rangeOf(day) === id).length}</span></button>)}
+          onClick={() => { setRange(id); setDay(undefined); }}>{label}<span>{days.filter((day) => rangeOf(day) === id).length}</span></button>)}
       </div>
 
-      {ordered.length > 0 ? <>
-        <div className="run-strip" role="group" aria-label="Choose a night">
-          {ordered.map((day) => {
-            const recorded = day.acts.filter((act) => !act.cancelled && act.confirmedAt).length;
-            const done = Boolean(day.date) && day.activeCount > 0 && recorded === day.activeCount;
-            return <button key={day.date || "undated"} type="button" className="run-date" aria-pressed={selected?.date === day.date}
-              aria-controls="calm-night" data-today={day.date === today || undefined} data-done={done || undefined}
-              onClick={() => setDay(day.date)}>
-              <small>{!day.date ? "Date" : day.date === today ? "Tonight" : weekdayShort.format(at(day.date))}</small>
-              <b>{day.date ? Number(day.date.slice(8)) : "—"}</b>
-              <small>{day.date ? monthShort.format(at(day.date)) : "pending"}</small>
-              <span className="run-date-acts">{plural(day.activeCount, "act")}</span>
-            </button>;
-          })}
-        </div>
+      {ordered.length > 0 ? <div className="run-split">
+        <section className="run-nights desk-card" aria-labelledby="run-nights-title">
+          <h2 id="run-nights-title">Nights <span>{ordered.length}</span></h2>
+          <ul>
+            {ordered.map((day) => {
+              const recorded = day.acts.filter((act) => !act.cancelled && act.confirmedAt).length;
+              const done = Boolean(day.date) && day.activeCount > 0 && recorded === day.activeCount;
+              return <li key={day.date || "undated"}><button type="button" className="night-row" aria-pressed={selected?.date === day.date}
+                aria-controls="calm-night" onClick={() => setDay(day.date)}>
+                <span className="row-date" data-today={day.date === today || undefined}>
+                  <b>{day.date ? Number(day.date.slice(8)) : "?"}</b>
+                  <small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small>
+                </span>
+                <span className="row-what">
+                  <strong>{!day.date ? "Date pending" : day.date === today ? "Tonight" : weekdayLong.format(at(day.date))}</strong>
+                  <small>{day.activeCount ? [plural(day.activeCount, "act"), day.start && "from " + day.start].filter(Boolean).join(", ")
+                    : day.acts.some((act) => act.tentative) ? "Not confirmed" : "Cancelled"}</small>
+                </span>
+                {done && <span className="desk-pill" data-kind="done"><StatusMark kind="done" />Confirmed</span>}
+              </button></li>;
+            })}
+          </ul>
+        </section>
 
         {selected && <Night day={selected} today={today} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
-      </> : <div className="calm-empty"><p>No shows in this range.</p></div>}
+      </div> : <p className="run-none desk-card">No shows in this range.</p>}
     </section>
   );
 }
@@ -97,11 +101,13 @@ function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
   const when = !day.date ? "Set a date on the booking first."
     : [day.date === today ? longDay.format(at(day.date)) : "",
       day.start ? (day.end ? `${day.start} to ${day.end}${day.overnight ? " (next day)" : ""}` : `from ${day.start}`) : "times pending",
-      plural(day.activeCount, "act")].filter(Boolean).join(" · ");
+      plural(day.activeCount, "act")].filter(Boolean).join(", ");
+  // One solid button per view: the whole night when that is possible, otherwise the first act still to confirm.
+  const lead = plan?.available ? undefined : day.acts.find((act) => !act.confirmedAt && !calendarAttendance(act, today).reason)?.id;
 
   return (
-    <article id="calm-night" className="run-night" aria-labelledby="calm-night-title" aria-live="polite">
-      <header className="run-night-head">
+    <article id="calm-night" className="run-tonight desk-card" aria-labelledby="calm-night-title" aria-live="polite">
+      <header>
         <div>
           <h2 id="calm-night-title">{title}</h2>
           <p>{when}{day.partlyScheduled && ", some times pending"}</p>
@@ -110,49 +116,39 @@ function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
           Confirm the night</button>}
       </header>
 
-      {showMeter && <div className="run-meter" data-done={recorded === counted.length || undefined}>
+      {showMeter && <div className="run-count" data-done={recorded === counted.length || undefined}>
         <ol aria-hidden="true">{counted.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>
         <p>{recorded === counted.length ? "Every act confirmed" : `${recorded} of ${plural(counted.length, "act")} confirmed`}</p>
       </div>}
 
-      <ol className="run-timeline">
+      <ol className="run-acts">
         {day.acts.map((booking) => {
           const schedule = booking.performance;
           const times = showTimes(booking);
           const { reason } = calendarAttendance(booking, today);
-          const format = schedule?.sets && schedule.minutesPerSet ? schedule.sets + " × " + schedule.minutesPerSet + " min" : "";
+          const meta = [
+            schedule?.sets && schedule.minutesPerSet ? schedule.sets + " × " + schedule.minutesPerSet + " min" : "",
+            booking.members.length > 0 ? plural(booking.members.length, "musician") : "Lineup coming",
+          ].filter(Boolean).join(", ");
           const notes = [
             schedule?.requests ? ["Special requests", schedule.requests] : null,
             schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
           ].filter((note) => note !== null);
-          const state = booking.cancelled ? "cancelled" : booking.tentative ? "tentative" : booking.confirmedAt ? "done" : "open";
-          const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? "Played" : booking.workflow.label;
-          return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-slot" data-state={state}>
-            <div className="run-clock">
-              <b>{times?.start || "TBC"}</b>
-              {times?.end && times.end !== times.start && <span>to {times.end}</span>}
+          const [kind, status] = booking.cancelled ? ["done", "Cancelled"] as const : booking.tentative ? ["pencil", "Not confirmed"] as const
+            : booking.confirmedAt ? ["done", "Played"] as const : [reason ? "wait" : "you", booking.workflow.label] as const;
+          return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-cancelled={booking.cancelled || undefined}
+            data-played={(booking.confirmedAt && !booking.cancelled) || undefined}>
+            <div className="act-time"><b>{times?.start || "TBC"}</b>{times?.end && times.end !== times.start && <small>to {times.end}</small>}</div>
+            <div className="act-what">
+              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}><a href={href(bookingDestination(booking.id))}>{booking.act}</a></h3>
+              <p>{meta}</p>
             </div>
-            <div className="run-card">
-              <div className="run-card-main">
-                <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
-                  <a href={href(bookingDestination(booking.id))}>{booking.act}</a>
-                </h3>
-                <p className="run-card-meta">
-                  <span className="run-chip" data-state={state}>
-                    {state === "done" && <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                    {status}
-                  </span>
-                  {format && <span>{format}</span>}
-                  {booking.members.length > 0 && <span>{plural(booking.members.length, "musician")}</span>}
-                </p>
-                {notes.length > 0 && <details className="run-card-notes"><summary>Notes from the band</summary>
-                  <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl></details>}
-              </div>
-              {!reason && <button type="button" className={booking.confirmedAt ? "focus-all" : "calm-primary"}
-                onClick={(event) => onConfirm(booking, event.currentTarget)}>
-                {booking.confirmedAt ? "Update attendance" : "Confirm performance"}
-              </button>}
-            </div>
+            <span className="desk-pill" data-kind={booking.cancelled ? undefined : kind}>{!booking.cancelled && <StatusMark kind={kind} />}{status}</span>
+            {!reason && <button type="button" className={booking.id === lead ? "calm-primary" : "desk-soft"}
+              onClick={(event) => onConfirm(booking, event.currentTarget)}>
+              {booking.confirmedAt ? "Update attendance" : "Confirm performance"}
+            </button>}
+            {notes.length > 0 && <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl>}
           </li>;
         })}
       </ol>

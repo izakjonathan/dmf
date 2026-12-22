@@ -10,6 +10,8 @@ Three global files, imported in this order by `app/layout.tsx`. The order is the
 
 Other CSS: `components/*.css` (imported by the component), `app/b/[token]/registration.css` (public band form), `app/control/control.module.css` (sign-in and artist directory), and `/theme.css` (generated palette variables).
 
+`/control` is mostly used on a desktop, so lay it out there first and keep it usable on a phone. The mobile Stagebook at `/` is the phone tool.
+
 The `/control` reference design is **Today** (`CalmToday`, last block of `control.css`). Build every other page from its parts, and compare it with Today side by side before showing it:
 - Page: tinted canvas, 48px page title on the left, one supporting fact on the right. 12 columns, 16px gaps, usually split 7 and 5.
 - Content sits in solid `.desk-card` panels (24px corners, no outline). Lists are rows inside a card, never loose cards or ruled lines.
