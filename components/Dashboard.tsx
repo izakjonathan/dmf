@@ -838,7 +838,7 @@ export default function Dashboard({ control }: {
             </div>
           )}
           {control && page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
-            <div className="control-subtabs" role="group" aria-label="Views">
+            <div className="desk-segments page-tabs" role="group" aria-label="Views">
               {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
               {(navGroup(page) === "Bookings"
                 ? [{ tab: "Bookings" as Page, label: "Bookings" }, { tab: "Contracts" as Page, label: "Contracts" }]

@@ -340,54 +340,63 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
 
+  const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
+
   return (
-    <section className="calm-page calm-payments" aria-labelledby="calm-pay-title">
-      <article className="calm-hero-card calm-pay-hero" data-empty={all.length === 0 || undefined}>
-        <div>
-          <p className="calm-hero-label">Ready to pay</p>
-          <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
-          <p className="calm-hero-text">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
+    <section className="calm-page pay-page" aria-labelledby="calm-pay-title">
+      <div className="pay-split">
+        <article className="pay-panel">
+          <div>
+            <p>Ready to pay</p>
+            <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
+            <p className="pay-note">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
+          </div>
+          {all.length > 0 && <div className="pay-actions">
+            <button type="button" className="calm-primary" disabled={!chosen.length || busy}
+              onClick={() => setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!])))}>
+              {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
+            <button type="button" className="pay-all" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
+              {chosen.length === all.length ? "Clear" : "Pick all"}</button>
+          </div>}
+        </article>
+
+        <div className="pay-list">
+          {ready.map((booking) => {
+            const members = booking.members.filter((member) => member.status === "Ready to pay");
+            const late = isDay(booking.dueOn) && booking.dueOn < day;
+            return <section key={booking.id} className="desk-card" aria-labelledby={"pay-" + booking.id}>
+              <header>
+                <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
+                <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
+              </header>
+              <ul>
+                {members.map((member) => {
+                  const key = booking.id + ":" + member.id;
+                  return <li key={member.id}><label className="pay-pick" data-on={chosen.includes(key) || undefined}>
+                    <input type="checkbox" checked={chosen.includes(key)} onChange={() => toggle(key)} />
+                    <span>{member.name}</span><b>{kr(member.amount)} kr.</b>
+                  </label></li>;
+                })}
+              </ul>
+            </section>;
+          })}
+
+          <section className="desk-card" aria-labelledby="calm-pay-waiting">
+            <header><h2 id="calm-pay-waiting">Not ready yet <span>{waiting.length}</span></h2></header>
+            {waiting.length ? <ul>
+              {waiting.map((booking) => <li key={booking.id} className="pay-waiting">
+                <span className="row-date" data-today={booking.date === day || undefined}>
+                  <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
+                  <small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
+                </span>
+                <span className="row-what"><strong>{booking.act}</strong><small>{reason(booking)}</small></span>
+              </li>)}
+            </ul> : <p className="today-none">No fees are waiting on anything.</p>}
+          </section>
         </div>
-        {all.length > 0 && <div className="calm-pay-actions">
-          <button type="button" className="focus-all" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
-            {chosen.length === all.length ? "Clear" : "Pick all"}</button>
-          <button type="button" className="calm-primary" disabled={!chosen.length || busy}
-            onClick={() => setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!])))}>
-            {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
-        </div>}
-      </article>
+      </div>
 
-      {ready.length > 0 && <div className="calm-pay-grid">
-        {ready.map((booking) => {
-          const members = booking.members.filter((member) => member.status === "Ready to pay");
-          return <article key={booking.id} className="calm-pay-card">
-            <header><b>{booking.act}</b><span>{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"} · pay by {isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "—"}
-              {isDay(booking.dueOn) && booking.dueOn < day && <em> · overdue</em>}</span></header>
-            <ul>
-              {members.map((member) => {
-                const key = booking.id + ":" + member.id;
-                return <li key={member.id}><label className="calm-pick" data-on={chosen.includes(key) || undefined}>
-                  <input type="checkbox" checked={chosen.includes(key)} onChange={() => toggle(key)} />
-                  <span>{member.name}</span><b>{kr(member.amount)} kr.</b>
-                </label></li>;
-              })}
-            </ul>
-          </article>;
-        })}
-      </div>}
-
-      {waiting.length > 0 && <section className="calm-section" aria-labelledby="calm-pay-waiting">
-        <h2 id="calm-pay-waiting">Not ready yet</h2>
-        <ul className="calm-tiles">
-          {waiting.map((booking) => <li key={booking.id}><div className="focus-tile" data-kind="wait">
-            <span className="focus-tile-when">{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</span>
-            <b>{booking.act}</b>
-            <span className="calm-status" data-kind="wait"><StatusMark kind="wait" />{reason(booking)}</span>
-          </div></li>)}
-        </ul>
-      </section>}
-
-      {recording && dialog(<form className="calm-record" onSubmit={async (event) => {
+      {recording && dialog(<form className="pay-record" onSubmit={async (event) => {
         event.preventDefault();
         if (selectionChanged || busy) return;
         const data = new FormData(event.currentTarget);
@@ -398,10 +407,10 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
       }}>
         <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
-        <p className="calm-muted">{recording.size} {recording.size === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
+        <p>{recording.size} {recording.size === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
         {ready.filter((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id)))
           .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => recording.has(booking.id + ":" + member.id)))}</div>)}
-        <div className="calm-record-fields">
+        <div className="pay-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
           <label>Bank reference<input name="reference" maxLength={300} /></label>
           <label>Your name<input name="by" required minLength={2} maxLength={300} /></label>

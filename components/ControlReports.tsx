@@ -7,6 +7,8 @@ import { paymentTotalsCsv } from "@/lib/control-center";
 import { workspacePath } from "@/lib/workspace-location";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
+const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
 export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
   const href = useWorkspaceHref();
   const [period, setPeriod] = useState<"month" | "week" | "year">("month");
@@ -27,7 +29,7 @@ export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorksp
     totals.set(group, (totals.get(group) || 0) + net(p));
   }
   return (
-    <section aria-label="Payment totals">
+    <section className="report-page" aria-label="Payment totals">
       <div className="report-tools">
       <div className="filters">
         <Field label="Group by">
@@ -94,7 +96,7 @@ export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorksp
               .sort(([a], [b]) => b.localeCompare(a))
               .map(([label, value]) => (
                 <tr key={label}>
-                  <td>{label}</td>
+                  <td>{period === "month" ? monthYear.format(new Date(label + "-15T12:00:00Z")) : label}</td>
                   <td>{money(value)}</td>
                 </tr>
               ))}
