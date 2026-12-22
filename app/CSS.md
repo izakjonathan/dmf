@@ -12,6 +12,8 @@ Other CSS: `components/*.css` (imported by the component), `app/b/[token]/regist
 
 `/control` is mostly used on a desktop, so lay it out there first and keep it usable on a phone. The mobile Stagebook at `/` is the phone tool.
 
+The base palette of `/control` is blue on cool grey, in light and dark (`html[data-scheme]` in `control.css`). The earlier green and black look is retired: do not bring it back.
+
 The `/control` reference design is **Today** (`CalmToday`, last block of `control.css`). Build every other page from its parts, and compare it with Today side by side before showing it:
 - Page: tinted canvas, 48px page title on the left, one supporting fact on the right. 12 columns, 16px gaps, usually split 7 and 5.
 - Content sits in solid `.desk-card` panels (24px corners, no outline). Lists are rows inside a card, never loose cards or ruled lines.
