@@ -10,6 +10,15 @@ Three global files, imported in this order by `app/layout.tsx`. The order is the
 
 Other CSS: `components/*.css` (imported by the component), `app/b/[token]/registration.css` (public band form), `app/control/control.module.css` (sign-in and artist directory), and `/theme.css` (generated palette variables).
 
+The `/control` reference design is **Today** (`CalmToday`, last block of `control.css`). Build every other page from its parts, and compare it with Today side by side before showing it:
+- Page: tinted canvas, 48px page title on the left, one supporting fact on the right. 12 columns, 16px gaps, usually split 7 and 5.
+- Content sits in solid `.desk-card` panels (24px corners, no outline). Lists are rows inside a card, never loose cards or ruled lines.
+- A row: 52px date tile or time, bold name with one muted line under it, then a `.desk-pill` status or a `.desk-soft` button. The selected row is filled with `--st-you-tint`, never outlined.
+- One solid blue button for the main action in a view. Everything else is `.desk-soft`.
+- One near-black panel (`--desk-ink`) for money. Orange means a problem, or the stage picture. Green means done.
+- Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on the stage picture. The stage picture belongs to Today.
+- Page tabs and filters are a white pill with the chosen one in ink, like the top bar.
+
 Rules of thumb
 - Use `var(--text-*)` and `var(--radius-*)`; do not add new one-off sizes or radii.
 - Colours come from the theme variables (`--accent`, `--paper`, `--muted`, `--cd-*`); avoid new hex values.

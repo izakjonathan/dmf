@@ -125,7 +125,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
         <div className="board-list">
           {groups.length ? groups.map((group) => {
             const headingId = "board-" + group.title.replace(/\W+/g, "-");
-            return <section key={group.title} aria-labelledby={headingId}>
+            return <section key={group.title} className="desk-card" aria-labelledby={headingId}>
               <h2 id={headingId}>{group.title} <span>{group.items.length}</span></h2>
               <ul>
                 {group.items.map((booking) => {
@@ -136,7 +136,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
                   const now = steps.findIndex((step) => step === "current");
                   const dated = isDay(booking.date);
                   return <li key={booking.id}>
-                    <button type="button" className="board-row desk-card" data-cancelled={booking.cancelled || undefined}
+                    <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
                       aria-pressed={panel ? booking.id === selected?.id : undefined} aria-controls={panel ? "board-panel" : undefined}
                       aria-haspopup={panel ? undefined : "dialog"} onClick={() => onOpen(booking.id)}>
                       <span className="row-date" data-today={booking.date === day || undefined}>
@@ -146,7 +146,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
                       <span className="row-what"><strong>{booking.act}</strong>
                         <small>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start),
                           booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(", ")}</small></span>
-                      <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+                      <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{text}</span>
                       <span className="row-steps">
                         <span aria-hidden="true">{steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}</span>
                         <small>{booking.cancelled ? "" : now < 0 ? "All steps done" : stepNames[now]}</small>
