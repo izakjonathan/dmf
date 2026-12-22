@@ -1,0 +1,109 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { contractProgress } from "@/lib/contract-payment-view";
+import { today } from "@/lib/model";
+import { calmStatus, StatusMark } from "./CalmBookings";
+import type { View } from "./BookingParts";
+import { StageArt } from "./StageArt";
+
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+const noon = (value: string) => new Date(value + "T12:00:00Z");
+const monthShort = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+export type ContractRow = { booking: View; canIssue: boolean; canSign: boolean; signed: number };
+const sorts = [["date", "Date"], ["act", "Act"], ["signed", "Signed"]] as const;
+
+function memberStatus(booking: View, member: View["members"][number]) {
+  if (member.exceptionResolution) return "Exception resolved";
+  if (booking.confirmedAt && member.attendance === "absent") return member.signed ? "Signed, artist absent" : "Absent, signing not needed";
+  return member.signatureStatus;
+}
+
+/** Contracts to review: the list, and the chosen contract with its next step and who has signed. */
+export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSelect, issueAll, renderActions }: {
+  rows: readonly ContractRow[];
+  selectedId: string;
+  sort: string;
+  descending: boolean;
+  onSort: (key: string) => void;
+  onSelect: (id: string) => void;
+  /** The button that issues every waiting request at once, when there is more than one. */
+  issueAll?: ReactNode;
+  renderActions: (row: ContractRow) => ReactNode;
+}) {
+  const day = today();
+  const status = calmStatus(rows.map((row) => row.booking));
+  const selected = rows.find((row) => row.booking.id === selectedId) ?? rows[0];
+  const people = selected?.booking.members ?? [];
+  const expected = Math.max(people.length, selected?.booking.expectedMembers ?? 0);
+
+  if (!selected) return <p className="run-none desk-card">No booking contracts to review.</p>;
+  return (
+    <div className="contract-split">
+      <section className="contract-list desk-card" aria-labelledby="contract-list-title">
+        <header>
+          <h2 id="contract-list-title">To review <span>{rows.length}</span></h2>
+          <div className="contract-sort" role="group" aria-label="Sort contracts">
+            {sorts.map(([key, label]) => <button key={key} type="button" aria-pressed={sort === key} onClick={() => onSort(key)}>
+              {label}{sort === key && <><span aria-hidden="true">{descending ? " ↓" : " ↑"}</span><span className="sr-only">{descending ? ", descending" : ", ascending"}</span></>}</button>)}
+          </div>
+        </header>
+        {issueAll}
+        <ul onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(".board-row")];
+          const next = buttons[buttons.indexOf(event.target as HTMLButtonElement) + (event.key === "ArrowDown" ? 1 : -1)];
+          if (!next) return;
+          event.preventDefault(); next.focus(); next.click();
+        }}>
+          {rows.map(({ booking, canIssue, canSign, signed }) => {
+            const { subtitle, attention } = contractProgress(booking);
+            const kind = attention ? "problem" : canSign || canIssue ? "you" : status.get(booking.id)!.kind;
+            return <li key={booking.id}><button type="button" className="board-row" aria-pressed={booking.id === selected.booking.id}
+              aria-controls="contract-chosen" onClick={(event) => {
+                onSelect(booking.id);
+                // On narrow screens the chosen contract sits above the list, so a tap brings it into view.
+                const chosen = document.getElementById("contract-chosen");
+                if (event.detail && chosen && chosen.getBoundingClientRect().bottom < event.currentTarget.getBoundingClientRect().top)
+                  chosen.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+              }}>
+              <span className="row-date" data-today={booking.date === day || undefined}>
+                <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
+                <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? monthShort.format(noon(booking.date)) : "No date"}</small>
+              </span>
+              <span className="row-what"><strong>{booking.act}</strong><small>{subtitle}</small></span>
+              <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canSign ? "Ready to sign" : canIssue ? "Ready to issue" : booking.contractStatus}</span>
+              <span className="row-signed"><b>{booking.members.length ? `${signed}/${booking.members.length}` : "0"}</b><small>signed</small></span>
+            </button></li>;
+          })}
+        </ul>
+      </section>
+
+      <div id="contract-chosen" className="contract-chosen">
+        <article className="today-stage" aria-labelledby="contract-chosen-title">
+          <StageArt scene="contract" />
+          <p className="stage-when desk-glass">{isDay(selected.booking.date) ? longDay.format(noon(selected.booking.date)) : "Date to be agreed"}</p>
+          <div className="stage-panel desk-glass">
+            <div aria-live="polite">
+              <h2 id="contract-chosen-title">{selected.booking.act}</h2>
+              <p>{contractProgress(selected.booking).subtitle}</p>
+            </div>
+            <div className="stage-actions">{renderActions(selected)}</div>
+          </div>
+        </article>
+        <section className="contract-people desk-card" aria-labelledby="contract-people-title">
+          <header><h2 id="contract-people-title">Signatures</h2><p><b>{selected.signed}</b> of {expected} signed</p></header>
+          {expected > 0 && <ol className="contract-meter" aria-hidden="true">{Array.from({ length: Math.min(expected, 24) }, (_, index) =>
+            <li key={index} data-done={index < selected.signed || undefined} />)}</ol>}
+          {people.length > 0 && <ul>{people.map((member) => <li key={member.id}>
+            <strong>{member.name}</strong><span className="desk-pill" data-kind={member.signed ? "done" : undefined}>
+              <StatusMark kind={member.signed ? "done" : "wait"} />{memberStatus(selected.booking, member)}</span>
+          </li>)}</ul>}
+          {people.length < expected && <p className="today-none">{expected - people.length} {expected - people.length === 1 ? "musician has" : "musicians have"} not registered yet.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}

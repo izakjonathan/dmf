@@ -20,7 +20,7 @@ The `/control` reference design is **Today** (`CalmToday`, last block of `contro
 - A row: 52px date tile or time, bold name with one muted line under it, then a `.desk-pill` status or a `.desk-soft` button. The selected row is filled with `--st-you-tint`, never outlined.
 - One solid blue button for the main action in a view. Everything else is `.desk-soft`.
 - One near-black panel (`--desk-ink`) for money. Orange means a problem, or the stage picture. Green means done.
-- Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on the stage picture. The stage picture belongs to Today.
+- Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on the stage picture. Every main page has one stage picture (`.today-stage` with `StageArt`, its own `scene` per page) that carries the most important thing on that page and its main button in a glass panel. A page without it looks unfinished next to Today.
 - Page tabs and filters are a white pill with the chosen one in ink, like the top bar.
 
 Rules of thumb

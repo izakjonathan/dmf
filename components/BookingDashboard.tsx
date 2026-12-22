@@ -5,6 +5,7 @@ import { money } from "@/lib/model";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import type { RecordBooking } from "./BookingRecord";
+import { StageArt } from "./StageArt";
 
 type Member = RecordBooking["members"][number];
 type TileState = "done" | "current" | "todo" | "off";
@@ -18,6 +19,9 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "
 const isDay = (value?: string): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 const day = (value: string) => new Date(value.slice(0, 10) + "T12:00:00Z");
 const kroner = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
+
+/** The same booking always gets the same turn of the picture. */
+const turnOf = (id: string) => [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 3;
 
 /** How far each of the four steps has come, worked out from the booking alone. */
 export function dashboardTiles(booking: RecordBooking, today: string) {
@@ -82,43 +86,44 @@ export function BookingDashboard({
 
   return (
     <article className="booking-dashboard" aria-labelledby={"dash-title-" + booking.id}>
-      <header className="dash-header">
-        <div>
-          <p className="dash-when">
+      <header className="today-stage dash-stage">
+        <StageArt scene="booking" turn={turnOf(booking.id)} />
+        <div className="dash-top">
+          <p className="stage-when desk-glass">
             {isDay(booking.date) ? longDate.format(day(booking.date)) : "Date to be agreed"}
-            {times?.start && <> · {times.start}{times.end && ` to ${times.end}`}</>}
+            {times?.start && <>, {times.start}{times.end && ` to ${times.end}`}</>}
           </p>
-          <h2 id={"dash-title-" + booking.id}>{booking.act}</h2>
+          {menu.length > 0 && <details className="dash-menu">
+            <summary aria-label="More booking actions">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
+            </summary>
+            <ul>
+              {menu.map((item) => <li key={item.label}>
+                {item.href
+                  ? <a href={item.href}>{item.label}</a>
+                  : <button type="button" onClick={(event) => {
+                    event.currentTarget.closest("details")?.removeAttribute("open");
+                    if (item.panel) setOpen(item.panel);
+                  }}>{item.label}</button>}
+              </li>)}
+            </ul>
+          </details>}
         </div>
-        {menu.length > 0 && <details className="dash-menu">
-          <summary aria-label="More booking actions">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
-          </summary>
-          <ul>
-            {menu.map((item) => <li key={item.label}>
-              {item.href
-                ? <a href={item.href}>{item.label}</a>
-                : <button type="button" onClick={(event) => {
-                  event.currentTarget.closest("details")?.removeAttribute("open");
-                  if (item.panel) setOpen(item.panel);
-                }}>{item.label}</button>}
-            </li>)}
-          </ul>
-        </details>}
+        <section className="stage-panel desk-glass" data-tone={needsYou ? "you" : "wait"} aria-labelledby={"dash-next-" + booking.id}>
+          <div>
+            <h2 id={"dash-title-" + booking.id}>{booking.act}</h2>
+            <p id={"dash-next-" + booking.id} className="dash-next-label">{next.label || nextStep}</p>
+            {next.text && <p className="dash-next-text">{next.text}</p>}
+          </div>
+          <div className="stage-actions">
+            {next.panel
+              ? <button type="button" className="action-primary" aria-expanded={open === next.panel} onClick={() => setOpen(next.panel!)}>
+                {panels.find((item) => item.id === next.panel)?.label ?? "Open"}
+              </button>
+              : next.primary}
+          </div>
+        </section>
       </header>
-
-      <section className="dash-next" data-tone={needsYou ? "you" : "wait"} aria-labelledby={"dash-next-" + booking.id}>
-        <div>
-          <p className="dash-next-label">{booking.cancelled ? "Cancelled" : needsYou ? "Next step · you" : booking.tentative ? "Pencilled in" : "Status"}</p>
-          <h3 id={"dash-next-" + booking.id}>{next.label || nextStep}</h3>
-          {next.text && <p className="dash-next-text">{next.text}</p>}
-        </div>
-        {next.panel
-          ? <button type="button" className="action-primary" aria-expanded={open === next.panel} onClick={() => setOpen(next.panel!)}>
-            {panels.find((item) => item.id === next.panel)?.label ?? "Open"}
-          </button>
-          : next.primary}
-      </section>
 
       {attention && <div className="dash-attention">{attention}</div>}
 

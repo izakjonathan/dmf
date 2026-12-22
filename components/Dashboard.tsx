@@ -1,4 +1,5 @@
 "use client";
+import { StageArt } from "./StageArt";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -482,13 +483,9 @@ export default function Dashboard({ control }: {
       <main className={control ? "gate sign-in compact-sign-in control-gate" : "gate sign-in compact-sign-in"}>
         <ViewportTheme />
         {control && <aside className="control-gate-intro" aria-hidden="true">
+          <StageArt scene="door" />
           <strong className="control-gate-mark">stagebook<span>.</span></strong>
           <p className="control-gate-lede">Bookings, contracts and musician payments for your venue, in one place.</p>
-          <ul>
-            <li>Track every booking from request to payment</li>
-            <li>Send and sign contracts</li>
-            <li>Prepare payment and grant reports</li>
-          </ul>
         </aside>}
         <div className="gate-inner">
           {control ? <a className="brand" href={href("/")}>Stagebook Control</a> : <Brand />}
@@ -1069,14 +1066,14 @@ export default function Dashboard({ control }: {
           )}
           {page === "Contracts" && !reviewId && (
             <section className="contracts-screen" aria-label="Contracts">
-              <div className="filter-pills contract-screen-switch" role="group" aria-label="Contract sections">
+              <div className={control ? "desk-segments page-tabs" : "filter-pills contract-screen-switch"} role="group" aria-label="Contract sections">
                 {contractViews.map(([view, label, name]) => (
                   <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
                     onClick={() => setContractView(view)}>{label}</button>
                 ))}
               </div>
 
-              {contractView === "review" && <Bookings {...bookingProps} contracts desktop={control} />}
+              {contractView === "review" && <Bookings {...bookingProps} contracts desktop={control} calm={calm} />}
 
               {contractView === "copies" && <section aria-label="Contract copies">
                 {data.contracts.length ? (

@@ -11,6 +11,7 @@ import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
 import { CalmBookingBoard, CalmDialog, CalmNewBooking, useBookingPanel } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
+import { CalmContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { PerformanceOverview } from "./PerformanceOverview";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -1252,11 +1253,35 @@ export default function Bookings({
       <section ref={desk} className="calm-bookings">
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="banner" role="status">{notice}</p>}
-        <CalmPayments bookings={bookings} busy={busy}
+        <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} busy={busy}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
           instructions={(booking, members) => <PaymentInstructions booking={booking} members={members} />}
           dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
+      </section>
+    );
+  }
+
+  if (calm && contracts && desktop) {
+    return (
+      <section ref={desk} className="calm-bookings">
+        {error && !activeBookingTool && <p className="error" role="alert">{error}</p>}
+        {notice && !activeBookingTool && <p className="banner" role="status">{notice}</p>}
+        <CalmContracts rows={sortedContracts} selectedId={contractSelection} sort={contractSort} descending={contractDir === "desc"}
+          onSort={sortContracts} onSelect={setContractSelection}
+          issueAll={issuable.length > 1 && <div className="contract-bulk">
+            <p>{issuable.length} bookings are ready for signing requests.</p>
+            <button type="button" className="desk-soft" disabled={busy} onClick={() => void issueAll()}>Issue all {issuable.length}</button>
+          </div>}
+          renderActions={({ booking, canSign, canIssue }) => <>
+            {snapshot.database && !booking.retentionArchived && <button type="button" className="desk-soft" aria-haspopup="dialog"
+              onClick={(event) => openBookingTool(booking.id, "changes", event.currentTarget)}>Change history</button>}
+            {canSign && <a className="button action-primary" href={href(bookingDestination(booking.id, "sign"))}>{bookingActionLabels.sign}</a>}
+            {canIssue && <button type="button" className={canSign ? "desk-soft" : "action-primary"} disabled={busy}
+              onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
+            {!canSign && !canIssue && <a className="button action-primary" href={href(bookingDestination(booking.id))}>Open booking</a>}
+          </>} />
+        {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
       </section>
     );
   }

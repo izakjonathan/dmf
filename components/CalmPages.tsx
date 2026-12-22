@@ -6,6 +6,7 @@ import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import { CalmCount } from "./CalmMotion";
+import { StageArt } from "./StageArt";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -31,19 +32,10 @@ const byNight = (a: View, b: View) => nightOrder(a).localeCompare(nightOrder(b))
 
 type Snapshot = WorkspaceView & { checkedAt: number };
 
-/** The stage picture on Today: plain shapes in the accent colour, turned a little for each act. */
-function StageArt({ turn }: { turn: number }) {
-  return (
-    <svg className="stage-art" data-turn={turn % 3} viewBox="0 0 790 372" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <circle className="stage-wash" cx="560" cy="170" r="330" />
-      <circle className="stage-glow" cx="560" cy="170" r="235" />
-      <circle className="stage-deep" cx="560" cy="170" r="145" />
-      <circle className="stage-spot" cx="560" cy="170" r="66" />
-      <path className="stage-beam" d="M60 520 455 60l70 60L130 580Z" />
-      <circle className="stage-spot" cx="120" cy="330" r="92" />
-    </svg>
-  );
-}
+/** What was paid out in one month, given as yyyy-mm. */
+const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
+  payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
+    .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
 
 const needsShown = 5;
 
@@ -76,8 +68,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const readyAmount = ready.reduce((sum, item) => sum + item.amount, 0);
   const readyFees = ready.reduce((sum, item) => sum + item.fees, 0);
   const month = day.slice(0, 7);
-  const paid = snapshot.workspace.payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
-    .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
+  const paid = paidIn(snapshot.workspace.payments, month);
   const end = new Date(noon(day).getTime() + 14 * 86400000).toISOString().slice(0, 10);
   const upcoming = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort(byDate);
   const ahead = upcoming.filter((booking) => booking.date <= end);
@@ -237,6 +228,11 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   const monthKey = first.toISOString().slice(0, 7);
   const agenda = [...byDay.entries()].filter(([date]) => date.startsWith(monthKey)).sort(([a], [b]) => a.localeCompare(b));
   const pending = visible.filter((booking) => !isDay(booking.date) && !booking.cancelled);
+  const kinds = (["you", "problem", "wait", "pencil", "done"] as const).map((kind) => ({ kind,
+    count: agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled && status.get(booking.id)!.kind === kind).length, 0) }));
+  // The show in front: the next one in the month on screen, or its first one when the month is over.
+  const live = agenda.flatMap(([, items]) => items).filter((booking) => !booking.cancelled);
+  const featured = live.find((booking) => booking.date >= day) ?? live[0];
   const monthCount = agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled).length, 0);
   const block = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
@@ -277,6 +273,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>
         </div>
       </header>
+      <div className="month-split">
       <div className="month-card desk-card" role="table" aria-labelledby="calm-month-title">
         <div className="month-week month-names" role="row">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}
@@ -295,9 +292,25 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         {agenda.length ? <ul aria-label={"Shows in " + monthTitle.format(first)}>{agenda.flatMap(([, items]) => items.map(row))}</ul>
           : <p className="today-none">No shows this month.</p>}
       </div>
-      <div className="month-key" role="group" aria-label="What the marks mean">
-        {(["you", "problem", "wait", "pencil", "done"] as const).map((kind) => <span key={kind}><StatusMark kind={kind} />
-          {{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span>)}
+      <div className="month-side">
+        <article className="today-stage" aria-labelledby="month-stage-title">
+          <StageArt scene="calendar" turn={0} />
+          {featured && <p className="stage-when desk-glass">{featured.date === day ? "Tonight" : shortDay.format(noon(featured.date))}
+            {showTimes(featured)?.start && `, ${showTimes(featured)!.start}`}</p>}
+          <div className="stage-panel desk-glass">
+            <div>
+              <h2 id="month-stage-title">{featured ? featured.act : "No shows yet"}</h2>
+              <p>{featured ? status.get(featured.id)!.text : `Nothing is booked in ${monthOnly.format(first)}.`}</p>
+            </div>
+            {featured && <div className="stage-actions"><button type="button" className="calm-primary" onClick={() => onOpen(featured.id)}>Open booking</button></div>}
+          </div>
+        </article>
+        <section className="month-key desk-card" aria-labelledby="month-key-title">
+          <h2 id="month-key-title">In {monthOnly.format(first)}</h2>
+          <ul>{kinds.map(({ kind, count }) => <li key={kind} data-none={!count || undefined}><StatusMark kind={kind} />
+            <span>{{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span><b>{count}</b></li>)}</ul>
+        </section>
+      </div>
       </div>
       {pending.length > 0 && <section className="month-pending desk-card" aria-labelledby="calm-pending">
         <h2 id="calm-pending">Date to be agreed <span>{pending.length}</span></h2>
@@ -308,8 +321,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
 }
 
 /** Payments in the new layout: what can be paid now, picked by tapping, and what is still waiting. */
-export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }: {
+export function CalmPayments({ bookings, payments, busy, onRecord, instructions, dialog }: {
   bookings: readonly View[];
+  payments: Snapshot["workspace"]["payments"];
   busy: boolean;
   /** Records the picked fees as paid; resolves true when saved. */
   onRecord: (members: { bookingId: string; memberId: string }[], fields: { paidOn: string; reference: string; by: string }) => Promise<boolean>;
@@ -340,14 +354,18 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
 
+  const paid = paidIn(payments, day.slice(0, 7));
   const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
 
   return (
     <section className="calm-page pay-page" aria-labelledby="calm-pay-title">
       <div className="pay-split">
-        <article className="pay-panel">
+        <div className="pay-side">
+        <article className="today-stage pay-panel">
+          <StageArt scene="payments" />
+          <p className="stage-when desk-glass">Ready to pay</p>
+          <div className="stage-panel desk-glass">
           <div>
-            <p>Ready to pay</p>
             <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
             <p className="pay-note">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
           </div>
@@ -355,10 +373,13 @@ export function CalmPayments({ bookings, busy, onRecord, instructions, dialog }:
             <button type="button" className="calm-primary" disabled={!chosen.length || busy}
               onClick={() => setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!])))}>
               {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
-            <button type="button" className="pay-all" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
+            <button type="button" className="desk-soft" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
               {chosen.length === all.length ? "Clear" : "Pick all"}</button>
           </div>}
+          </div>
         </article>
+        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b></p>
+        </div>
 
         <div className="pay-list">
           {ready.map((booking) => {

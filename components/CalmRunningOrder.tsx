@@ -4,6 +4,7 @@ import { useState } from "react";
 import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
+import { StageArt } from "./StageArt";
 import { StatusMark } from "./CalmBookings";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
@@ -107,13 +108,16 @@ function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
 
   return (
     <article id="calm-night" className="run-tonight desk-card" aria-labelledby="calm-night-title" aria-live="polite">
-      <header>
-        <div>
-          <h2 id="calm-night-title">{title}</h2>
-          <p>{when}{day.partlyScheduled && ", some times pending"}</p>
+      <header className="today-stage">
+        <StageArt />
+        <div className="stage-panel desk-glass">
+          <div>
+            <h2 id="calm-night-title">{title}</h2>
+            <p>{when}{day.partlyScheduled && ", some times pending"}</p>
+          </div>
+          {plan?.available && <div className="stage-actions"><button type="button" className="calm-primary" onClick={(event) => onConfirmDate(day.date, plan.acts, event.currentTarget)}>
+            Confirm the night</button></div>}
         </div>
-        {plan?.available && <button type="button" className="calm-primary" onClick={(event) => onConfirmDate(day.date, plan.acts, event.currentTarget)}>
-          Confirm the night</button>}
       </header>
 
       {showMeter && <div className="run-count" data-done={recorded === counted.length || undefined}>
