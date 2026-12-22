@@ -2082,6 +2082,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-nav .nav-badge, & .control-tabbar .nav-badge { background: var(--st-problem-tint); color: var(--calm-text); font-weight: 700; }
   html[data-scheme="light"] & .calm-nav > button[aria-current="page"] .nav-badge { color: var(--calm-text); }
   & .calm-nav > button[aria-current="page"] .nav-badge { color: var(--calm-text); }
+  html[data-scheme="light"] & :is(.calm-nav, .control-tabbar) > button[aria-current] .nav-badge[data-tone="late"], html[data-scheme="light"] & :is(.calm-nav, .control-tabbar) .nav-badge[data-tone="late"] { background: var(--sb-danger); color: var(--calm-on-accent); }
   & .calm-icon { width: auto; min-width: 48px; height: 48px; padding: 0 18px 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 7%, transparent); font: 500 var(--text-base)/1 var(--sans); color: var(--calm-muted); }
   & .calm-icon:hover { background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
@@ -2107,6 +2108,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
     & ul { list-style: none; margin: 0; padding: 0; }
   }
+  & .banner { box-sizing: border-box; margin: 0; padding: 14px 20px; border: 0; border-radius: var(--radius-lg); background: var(--st-done-tint); color: var(--calm-text); font: 700 var(--text-md)/1.4 var(--sans); }
+  & .content > .calm-bookings > .banner { margin-bottom: 16px; }
   & .today-none { margin: 0; padding: 16px 12px; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); }
 
   & .today-stage { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 96px; min-height: 372px;
@@ -2637,6 +2640,17 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .directory-form fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--text-base); color: var(--calm-text); }
   & .directory-form input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--calm-accent); }
   & .directory-form > .calm-primary { min-height: 52px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+
+  /* Report panels that need the live database: grant cases, concert reviews, eIndkomst files */
+  & .content label.eindkomst-confirm, & .content .copenhagen-clip-members label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; margin: 0; font: 500 var(--text-md)/1.4 var(--sans); color: var(--calm-text); text-align: start; cursor: pointer; }
+  & .content :is(label.eindkomst-confirm, .copenhagen-clip-members label, .eindkomst-select) input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--calm-accent); }
+  & .content :is(.copenhagen-reports, .desk-authority-reports, .honorarium-report) select { padding-right: 40px; min-width: 104px; }
+  & .content :is(.copenhagen-form, .payment-reporting-review, .eindkomst-form) { display: grid; gap: 16px; padding-top: 16px; }
+  & .content .eindkomst-form fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  & .content .eindkomst-form legend { padding: 0 0 8px; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); }
+  & .content .eindkomst-form fieldset > p { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
+  & .content .eindkomst-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  & .content :is(.eindkomst-actions, .payment-reporting-review) button:not(.action-quiet, .secondary) { min-height: 44px; padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
 
   /* Older windows (edit musician, add payment, void) in the same look */
   & .workspace-task-dialog .workspace-dialog-heading h2 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.025em; }
