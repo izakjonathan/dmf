@@ -468,126 +468,9 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   font-size: var(--text-base);
 }
 
-/* ===== theme-studio ===== */
+
 /* Keep the editor recoverable even during an unreadable draft. The swatch
    preview and pages behind it still use the real, editable palette. */
-.workspace-shell .studio-dialog {
-  --background: #251e2f;
-  --paper: #302638;
-  --surface: #3a2f46;
-  --ink: #f0def6;
-  --muted: #cbbbbf;
-  --rule: #675370;
-  --field-edge: #a58bab;
-  --accent: #ffbaaa;
-  --signal-ink: #382135;
-  --signal-hover: #ffd2be;
-  --danger: #ffafbd;
-  --success: #c8dfb5;
-  --warning: #ffd593;
-  color: var(--ink);
-  width: min(590px, calc(100% - 24px));
-  max-height: min(760px, calc(100dvh - 26px));
-  overscroll-behavior: contain;
-}
-.studio-dialog .error { background: var(--paper); border-color: var(--danger); }
-.studio-dialog .banner { background: var(--paper); border-color: var(--success); }
-.studio-form { padding: clamp(14px, 4vw, 23px); }
-.studio-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  column-gap: 6px;
-  margin-bottom: 5px;
-}
-.studio-heading h2 {
-  margin: 0 0 3px;
-  font: 675 1.65rem/.98 var(--display);
-  letter-spacing: -.04em;
-}
-.studio-heading p { margin: 0; color: var(--muted); }
-.studio-view-switch { display: flex; gap: 8px; align-items: center; }
-.workspace-shell .studio-view-switch [aria-pressed="true"] { color: var(--accent); text-decoration: underline; }
-.studio-sample { background: var(--preview-canvas); padding: 8px; border: 1px solid var(--preview-line); }
-.studio-sample-chrome { height: 5px; background: var(--preview-chrome); border: 1px solid var(--preview-line); }
-.studio-sample > strong {
-  display: block;
-  padding: 7px 8px;
-  color: var(--preview-detail-text);
-  background: var(--preview-detail);
-}
-.studio-form:has(.studio-view-switch button:last-child[aria-pressed="true"]) .studio-sample > strong {
-  color: var(--preview-poster-text);
-  background: var(--preview-poster);
-}
-.studio-sample-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 7px 8px;
-  gap: 6px;
-  color: var(--preview-text);
-  background: var(--preview-panel);
-}
-.studio-sample-main p { color: var(--preview-text); margin: 0; }
-.studio-sample-button {
-  background: var(--preview-accent);
-  color: var(--preview-action-text);
-  border-radius: var(--action-radius);
-  padding: 4px 8px;
-  font-size: var(--text-xs);
-}
-.studio-group { margin: 0; border-top: 1px solid var(--rule); }
-.studio-group:first-of-type { margin-top: 9px; }
-.studio-group > summary,
-.studio-contrast > summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-  font-weight: 630;
-}
-.studio-contrast { color: var(--warning); }
-.studio-contrast ul { margin-block: 0 9px; }
-.studio-group fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.studio-color {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(78px, .75fr) 49px;
-  gap: 4px;
-  align-items: center;
-  min-height: 49px;
-}
-.studio-color label { min-width: 0; line-height: 1.15; margin: 0; }
-.studio-color input[type="color"] {
-  width: 44px;
-  min-height: 44px;
-  padding: 3px;
-  margin: 0;
-  cursor: pointer;
-}
-.studio-color input.studio-hex {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding-inline: 5px;
-  font: 500 1rem/1 var(--mono);
-}
-.studio-color input[aria-invalid="true"] { outline: 1px solid var(--danger); }
-.studio-color .action-quiet { padding-inline: 3px; font-size: var(--text-xs); }
-.studio-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-  padding-top: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px;
-}
 
 /* ===== calendar ===== */
 @font-face {
@@ -820,9 +703,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --type-body: 16px;
   }
 
-  body,
-  .sign-in .auth-intro,
-  .registration-intro .lead {
+  body, .sign-in .auth-intro {
     font-family: var(--sans);
     font-size: var(--type-body);
     font-weight: 400;
@@ -830,13 +711,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     letter-spacing: -.015em;
   }
 
-  h1,
-  h2,
-  .sign-in .auth-title,
-  .registration-intro h1,
-  .bookings-screen .performance-heading :is(h1, h2),
-  .desk-record-title,
-  .studio-heading h2 {
+  h1, h2, .sign-in .auth-title, .bookings-screen .performance-heading :is(h1, h2), .desk-record-title {
     font-family: var(--sans);
     font-size: var(--type-section);
     font-weight: 400;
@@ -862,8 +737,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   :where(.workspace-shell, .gate, .night-shift) :is(
     input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea
-  ),
-  .studio-color input.studio-hex {
+  ) {
     font-family: var(--sans);
     font-size: var(--text-base);
     letter-spacing: -.015em;
@@ -974,8 +848,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .registration .gate-inner {
     padding-inline: max(var(--public-gutter), calc(var(--stage-safe-sides) + 8px));
   }
-  .registration .registration-intro { padding-top: var(--stage-safe-top); }
-  .registration .registration-content { padding-bottom: max(50px, calc(var(--stage-safe-bottom) + 12px)); }
 }
 
 /* ===== honorarium-report ===== */
@@ -1145,35 +1017,12 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
   .workspace-shell .workspace-dock > :focus-visible { outline-color: var(--ink); }
   /* Card interiors share one contrast context across staff and private routes. */
-  :where(.workspace-dock, .workspace-more, .dialog, .editorial-queue-lane,
-    .editorial-queue-results, .desk-detail, .content > .panel, .stat,
-    .payment-booking, .payment-history-tools, .payment-row, .booking-options,
-    .booking-create > form, .booking-day-list > li, .booking-staff-access,
-    .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div,
-    .honorarium-report > section, .sign-in .gate-inner, .bento-poster-cell,
-    .registration-content .panel, .night-job-card) {
+  :where(.workspace-dock, .workspace-more, .dialog, .editorial-queue-lane, .editorial-queue-results, .desk-detail, .content > .panel, .stat, .payment-booking, .payment-history-tools, .payment-row, .booking-options, .booking-create > form, .booking-day-list > li, .booking-staff-access, .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div, .honorarium-report > section, .sign-in .gate-inner, .bento-poster-cell, .night-job-card) {
     --ink: var(--card-ink);
     --muted: var(--card-muted);
     color: var(--ink);
   }
   /* The editor stays readable while a draft is being previewed behind it. */
-  .workspace-shell .studio-dialog {
-    --background: #18171c;
-    --paper: #18171c;
-    --surface: #24232b;
-    --card-ink: #f7f7f7;
-    --card-muted: #bcbcbc;
-    --ink: var(--card-ink);
-    --muted: var(--card-muted);
-    --rule: #37353f;
-    --field-edge: #827f8b;
-    --accent: #d6fd3e;
-    --signal-ink: #0c0b10;
-    --signal-hover: #e2ff75;
-    --danger: #ffb1ba;
-    --success: #cbe4ab;
-    --warning: #efb775;
-  }
   :is(.workspace-shell, .gate, .night-shift) :is(
     input:not([type="checkbox"], [type="radio"], [type="submit"]), select, textarea
   ) {
@@ -1204,7 +1053,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   /* A compact date strip: stamp, schedule summary and disclosure all share one row. */
   .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
-  .registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) { color: var(--poster-type); }
 
   .workspace-shell .content > .panel,
   .workspace-shell .payment-booking,
@@ -1248,9 +1096,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
   .sign-in .auth-title { font-weight: 400; }
   .sign-in .auth { border: 0; padding: 0; }
-  .registration .registration-intro { margin: 12px; border: 0; border-radius: var(--tile-radius); }
-  .registration .registration-content .panel { background: var(--paper); border: 0; border-radius: var(--tile-radius); }
-  .registration .registration-content .panel { padding: var(--tile-pad); }
 
   @media (min-width: 900px) {
     .honorarium-report { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
@@ -1557,7 +1402,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell .main:has(.payment-desk) {
     width: min(100%, calc(1120px + 2 * var(--running-gutter)));
   }
-  .workspace-shell :is(.desk-heading, .calendar-page .desk-heading), .sign-in .auth-title, .registration .registration-intro h1 {
+  .workspace-shell :is(.desk-heading, .calendar-page .desk-heading), .sign-in .auth-title {
     font: 400 clamp(2.375rem, 9.5vw, 4.25rem)/1.03 var(--show-display);
     letter-spacing: -.02em;
     text-transform: uppercase;
@@ -1599,7 +1444,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell :is(.calendar-dialog, .dialog, .workspace-more, .booking-options) {
     border: 1px solid var(--rule);
   }
-  .workspace-shell :is(.dialog, .studio-dialog) { background: var(--paper); }
+  .workspace-shell :is(.dialog) { background: var(--paper); }
   .workspace-shell .dialog { max-height: min(82dvh, calc(100dvh - var(--stage-safe-top) - var(--stage-safe-bottom) - 24px)); }
   .workspace-shell :is(.dialog, .desk-detail) :is(h2,h3)[tabindex="-1"]:focus { outline: none; }
   .workspace-shell :is(button, a, summary):focus-visible { outline-color: var(--ink); }
@@ -1608,23 +1453,15 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     margin: calc(-1 * var(--stage-dialog-pad)) calc(-1 * var(--stage-dialog-pad)) 16px;
     padding: var(--stage-dialog-pad) calc(var(--stage-dialog-pad) + 52px) var(--stage-dialog-pad) var(--stage-dialog-pad);
   }
-  .workspace-shell .dialog.workspace-task-dialog .dialog-inner,
-  .workspace-shell .studio-form {
+  .workspace-shell .dialog.workspace-task-dialog .dialog-inner {
     --stage-dialog-pad: clamp(16px, 4vw, 26px);
     padding: var(--stage-dialog-pad);
   }
-  .workspace-shell .workspace-task-dialog .close,
-  .workspace-shell .studio-heading .action-icon {
+  .workspace-shell .workspace-task-dialog .close {
     position: absolute; top: 9px; right: 9px;
     margin: 0; border-radius: 50%;
     background: var(--show-ink); color: #fff;
   }
-  .studio-heading { position: relative; }
-  .workspace-shell .studio-heading { --show-lime: #d6fd3e; --show-ink: #0c0b10; }
-  .workspace-shell .studio-heading p { color: inherit; margin-block-start: 5px; }
-  .studio-sample { border-radius: var(--radius-md); }
-  .studio-sample > strong { border-radius: 9px 9px 0 0; }
-  .studio-sample-main { border-radius: 0 0 9px 9px; }
 
   .workspace-shell :is(.payment-tabs, .booking-segments):not(.bookings-screen *) {
     padding: 3px; border: 0; border-radius: var(--radius-pill);
@@ -1716,16 +1553,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
 
   /* Private links use the same poster and form cards, not the venue dock. */
-  .registration .registration-intro {
-    width: min(calc(100% - 2 * var(--public-gutter)), 880px);
-    margin: max(12px, var(--stage-safe-top)) auto 0;
-    padding: 0;
-  }
-  .registration .registration-intro .gate-inner { width: 100%; padding-inline: var(--tile-pad); }
-  .registration .registration-content { width: min(100%, 880px); }
-  .registration .registration-content .panel { color: var(--card-ink); }
-  .registration .registration-intro :is(a, button):focus-visible { outline-color: var(--poster-type); }
-  .registration .registration-content :is(h2, h3) { font-family: var(--show-display); font-weight: 400; }
   @media (max-width: 520px) {
     .honorarium-filters label { flex: 1 1 106px; }
     .workspace-shell .honorarium-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1740,7 +1567,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 @media screen {
   .workspace-shell .workspace-dialog-heading h2 { padding: 0; }
-  .workspace-shell .studio-form .studio-heading { margin-bottom: 12px; }
 }
 @media screen {
   .workspace-shell .payment-desk .payment-summary {
@@ -1800,7 +1626,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     background: transparent;
     padding-inline: clamp(11px, 3.8vw, 19px);
   }
-  .workspace-shell .studio-view-switch { margin-block-end: 8px; }
   .workspace-shell .payment-screen-switch { margin-block: 0 11px; }
   .workspace-shell .filter-pills {
     display: grid;
@@ -1890,11 +1715,9 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .contract-link-fallback { display: block; margin-top: 9px; }
   .workspace-shell .contract-review { margin-top: 0; }
   .workspace-shell .contract-review > h2 { font-size: clamp(1.25rem, 5vw, 1.75rem); }
-  .sign-in .auth-title, .registration .registration-intro h1 {
+  .sign-in .auth-title {
     font-size: clamp(1.6875rem, 7vw, 2.5rem);
   }
-  .registration-intro .gate-inner header { margin-block-end: 8px; }
-  .registration-intro .brand { min-height: 34px; }
   @media (min-width: 760px) {
     .contract-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
@@ -2029,9 +1852,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .quiet-disclosure[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .contract-card-options.quiet-disclosure > summary { justify-content: end; }
   .contract-sync-tools.quiet-disclosure > summary { width: 100%; color: var(--card-ink); }
-  .studio-contrast.quiet-disclosure > summary { color: var(--warning); }
-  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close,
-  .workspace-shell .studio-heading .action-icon {
+  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close {
     top: 10px;
     right: 10px;
     width: 44px;
@@ -2040,8 +1861,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     background: var(--show-ink);
     color: var(--show-lime);
   }
-  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close:focus-visible,
-  .workspace-shell .studio-heading .action-icon:focus-visible {
+  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close:focus-visible {
     outline-color: var(--show-lime);
     outline-offset: -4px;
   }
@@ -2123,23 +1943,3 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
 
 /* Musician signing: the terms at a glance, the full contract one tap away, then the typed-name signature */
-.registration .registration-content .panel.signing-form { display: grid; gap: 14px; padding: 0; background: transparent; border: 0; }
-.registration .signing-card { display: grid; gap: 14px; padding: var(--tile-pad); background: var(--paper); border-radius: var(--tile-radius); }
-.registration .signing-card h2 { margin: 0; font-size: var(--text-lg); }
-.registration .signing-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
-.registration .signing-summary > div { display: grid; gap: 2px; min-width: 0; }
-.registration .signing-summary .signing-wide { grid-column: 1 / -1; }
-.registration .signing-summary dt { color: var(--muted); font-size: var(--text-xs); }
-.registration .signing-summary dd { margin: 0; overflow-wrap: anywhere; }
-.registration .signing-summary .signing-fee { font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
-.registration .signing-full { border-top: 1px solid var(--rule); padding-top: 12px; }
-.registration .signing-full summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
-.registration .signing-full[open] summary { margin-bottom: 10px; }
-.registration .signing-card .booking-signature-fields { margin: 0; padding: 0; border: 0; }
-.registration .signing-note { margin: 0; color: var(--muted); font-size: var(--text-xs); }
-@media (max-width: 820px) {
-  .registration .signing-submit {
-    position: sticky; bottom: 0; z-index: var(--z-sticky); width: 100%;
-    box-shadow: 0 -12px 16px var(--background);
-  }
-}

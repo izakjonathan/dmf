@@ -40,10 +40,10 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 - Confirm new variables are set in the right Vercel environments (Production, Preview, Development).
 
 ## Styling
-- Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
+- Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, `app/guest.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
-- The mobile Stagebook at `/` and `/control` share one `Dashboard` and one design. `/` (no `control` prop, class `.pocket-desk`) is made for the phone: it opens on Tonight (`components/CalmTonight.tsx`) and has its own tab bar. `/control` is made for the desktop. Both follow the light/dark switch. The band's own pages (`/b`, `/register`, `/r`, `/night`) still use the Theme Studio colours.
+- The mobile Stagebook at `/` and `/control` share one `Dashboard` and one design. `/` (no `control` prop, class `.pocket-desk`) is made for the phone: it opens on Tonight (`components/CalmTonight.tsx`) and has its own tab bar. `/control` is made for the desktop. Both follow the light/dark switch. The pages bands and musicians open from an email (`/b`, `/register`, `/r`, `/night`) use the same blue design through `components/GuestSurface.tsx`, `GuestStage.tsx` and `app/guest.css`: phone first, following the phone's light or dark setting.
 - `/control` has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. The Swiss glass redesign (branch `redesign/swiss-glass`) sets the colours, top bar and Today in the last block of `app/control.css`; glass is only for things that float. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
 
 ### Visual direction

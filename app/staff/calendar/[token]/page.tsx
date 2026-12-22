@@ -1,3 +1,6 @@
+import { GuestStage } from "@/components/GuestStage";
+import { GuestSurface } from "@/components/GuestSurface";
+
 export const metadata = {
   title: "Staff links are no longer active | Stagebook",
   robots: { index: false, follow: false },
@@ -6,11 +9,12 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <main className="workspace-shell">
-      <section className="main">
-        <h1>Staff links are no longer active</h1>
-        <p>Ask the venue for the schedule or to record attendance.</p>
-      </section>
-    </main>
+    <GuestSurface>
+      <main className="guest-page guest-single">
+        <GuestStage scene="door" title="Staff links are no longer active">
+          <p>Ask the venue for the schedule or to record attendance.</p>
+        </GuestStage>
+      </main>
+    </GuestSurface>
   );
 }

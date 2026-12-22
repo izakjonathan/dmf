@@ -23,7 +23,6 @@ import TaxReporting from "./TaxReporting";
 import WorkbookReports from "./WorkbookReports";
 import CopenhagenReports from "./CopenhagenReports";
 import { ViewportTheme } from "./ViewportTheme";
-import { ThemeStudio } from "./ThemeStudio";
 import { type SensitiveDetails } from "./RevealSensitive";
 import { ContractReceipt } from "./Contract";
 
@@ -140,7 +139,6 @@ export default function Dashboard({ control = false }: {
     "loading" | "offline" | "connect" | "setup" | "login"
   >("loading");
   const [sheetUpdating, setSheetUpdating] = useState(false);
-  const [studioOpen, setStudioOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -187,7 +185,6 @@ export default function Dashboard({ control = false }: {
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
     clearBookingDraft();
     setModal(null);
-    setStudioOpen(false);
     setSigningUrl("");
     setEmailCheck(undefined);
     setNotice("");
@@ -765,10 +762,6 @@ export default function Dashboard({ control = false }: {
             <WorkspaceIcon name={controlIcons[item]} /><span>{item}</span>
           </button>)}
           {control ? <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a> : <>
-            <button type="button" className="workspace-nav-button" onClick={() => {
-              document.getElementById("control-more")?.hidePopover();
-              setStudioOpen(true);
-            }}><WorkspaceIcon name="palette" /><span>Colours on band pages</span></button>
             <a className="workspace-nav-button" href="/control"><WorkspaceIcon name="arrow" /><span>Control center</span></a>
           </>}
           {!snapshot.demo && signOut}
@@ -1089,10 +1082,6 @@ export default function Dashboard({ control = false }: {
           {notice}
         </div>
       )}
-      {studioOpen && <ThemeStudio onClose={() => {
-        setStudioOpen(false);
-        requestAnimationFrame(() => document.querySelector<HTMLElement>(".workspace-more-toggle")?.focus({ preventScroll: true }));
-      }} />}
       {modal && (
         <dialog
           ref={dialog}

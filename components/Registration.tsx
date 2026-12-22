@@ -21,7 +21,7 @@ import {
   ContractReceipt,
   ContractTerms,
 } from "./Contract";
-import { Brand } from "./WorkspaceChrome";
+import { GuestStage } from "./GuestStage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 type Details = {
@@ -86,6 +86,9 @@ export default function Registration({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (saved) window.scrollTo(0, 0);
+  }, [saved]);
   useEffect(() => {
     if (demo) return;
     let active = true;
@@ -179,197 +182,130 @@ export default function Registration({ token }: { token: string }) {
       setBusy(false);
     }
   }
+  const offer = details?.offer;
+  const pdf = `/api/register/${encodeURIComponent(token)}/pdf`;
+  const title = !details && !saved && error ? "We can’t open this page" : saved
+    ? contract ? contract.offer.organizerSignedAt ? "Signed" : "Signature recorded" : "Thank you"
+    : details?.signingOnly
+      ? details.performerName ? `Sign your contract, ${details.performerName.trim().split(/\s+/)[0]}` : "Sign your contract"
+      : "Your details";
+  const signature = offer && (
+    <fieldset className="form-fieldset">
+      <legend>Your signature</legend>
+      {details.signingOnly && (
+        <label>
+          Email this contract was sent to
+          <input name="email" type="email" autoComplete="email" required />
+        </label>
+      )}
+      <label>
+        Type your full name
+        <input name="signatureName" autoComplete="name" required minLength={2} maxLength={300} />
+      </label>
+      <label className="check">
+        <input name="signatureAccepted" type="checkbox" required />
+        <span>{demo
+          ? "Simulate accepting the contract."
+          : offer.conditionsVersion === venueConditionsVersion
+            ? "I have read the contract and its conditions, and I agree to them."
+            : "I have read the DMF standard contract and agree to the performance terms above."}</span>
+      </label>
+    </fieldset>
+  );
+  const performanceFields = (!offer || offer.artistPerformance) && (
+    <ArtistPerformanceFields value={details?.performance || details?.profile?.performance} />
+  );
+  const problem = error && <p className="error" role="alert">{error}</p>;
+  const demoNote = demo && <p className="guest-hint">Demo. Use made-up details; nothing is saved.</p>;
   return (
-    <main className="gate registration musician-signing">
+    <main className={"guest-page" + (details && !saved && details.signingOnly ? "" : " guest-single")}>
       <ViewportTheme />
-      <div className="registration-intro">
-        <div className="gate-inner">
-          <header>
-            <Brand />
-            {demo && <span className="eyebrow">Demo</span>}
-          </header>
-          <h1>
-            {saved && contract
-              ? contract.offer.organizerSignedAt
-                ? "Signed contract"
-                : "Signature recorded"
-              : details?.signingOnly
-                ? details.performerName
-                  ? `Sign your contract, ${details.performerName.trim().split(/\s+/)[0]}`
-                  : "Sign your contract"
-                : "Musician details"}
-          </h1>
-          {details && !saved && (
-            <p className="lead">
-              {details.signingOnly && details.offer
-                ? details.offer.organizerSignedAt
-                  ? `${details.venue.name} has signed. Check the terms, then sign with your name.`
-                  : "Check the terms, then sign with your name. The venue signs after the show."
-                : <>{details.offer?.bookingAct || details.venue.name}
-                  {details.offer?.performanceDate && " · " + details.offer.performanceDate}</>}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="gate-inner registration-content">
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!details && !saved && !error && <p>Opening registration…</p>}
-        {saved && (
-          <div className="panel">
-            {demo && (
-              <p className="banner">
-                Demo only. No agreement or details were saved.
-              </p>
-            )}
-            {contract ? (
-              <ContractReceipt
-                contract={contract}
-                pdfHref={demo ? undefined : `/api/register/${encodeURIComponent(token)}/pdf` + (details ? "" : "?receipt=1")}
-              />
-            ) : (
-              <h2>Details received</h2>
-            )}
-          </div>
-        )}
+      <GuestStage scene={contract || details?.signingOnly ? "contract" : "people"} label={details?.venue.name ?? contract?.offer.organizer.name} title={title}
+        actions={saved && contract && !demo && contract.offer.conditionsVersion === venueConditionsVersion
+          ? <a className="button action-primary" href={pdf + (details ? "" : "?receipt=1")} target="_blank" rel="noreferrer">Open as PDF</a> : undefined}>
+        {!details && !saved && !error && <p role="status">Opening…</p>}
+        {saved && <p>{demo ? "Demo only. Nothing was saved." : contract ? "You get a copy by email." : "Your details are saved."}</p>}
+        {details && !saved && <p>
+          {details.signingOnly && offer
+            ? offer.organizerSignedAt
+              ? `${details.venue.name} has signed. Check the terms, then sign with your name.`
+              : "Check the terms, then sign with your name. The venue signs after the show."
+            : [offer?.bookingAct || details.venue.name, offer?.performanceDate && longDate(offer.performanceDate)].filter(Boolean).join(", ")}
+        </p>}
+      </GuestStage>
+      {error && (!details || saved) && <p className="error" role="alert">{error}</p>}
+      {saved && contract && (
+        <section className="desk-card guest-receipt">
+          <ContractReceipt contract={contract} pdfHref={demo ? undefined : pdf + (details ? "" : "?receipt=1")} />
+        </section>
+      )}
 
-        {details && !saved && (
-          <form className={"panel booking-job-form" + (details.signingOnly ? " signing-form" : "")} onSubmit={submit}>
-            {demo && (
-              <p className="banner">Use fictional details to try this form.</p>
-            )}
-            {details.signingOnly ? null : (
-              <>
-                <div className="grid">
-                  <label>
-                    Legal name
-                    <input
-                      name="name"
-                      required
-                      defaultValue={details.profile?.name}
-                    />
-                  </label>
-                  <label>
-                    Email
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      defaultValue={details.profile?.email}
-                    />
-                  </label>
-                  <label>
-                    Phone (optional)
-                    <input
-                      name="phone"
-                      type="tel"
-                      defaultValue={details.profile?.phone}
-                    />
-                  </label>
-                  <label>
-                    Band (optional)
-                    <input name="band" defaultValue={details.profile?.band} />
-                  </label>
-                </div>
-                <label>
-                  Full address
-                  <input
-                    name="address"
-                    required
-                    minLength={5}
-                    defaultValue={details.profile?.address}
-                  />
-                </label>
-                <TaxFields
-                  profile={details.profile}
-                  maskedCpr={details.masked?.cpr}
-                />
-                <BankFields masked={details.masked} />
-                <PrivacyNotice venue={details.venue} kind="musician" />
-              </>
-            )}
-            {(!details.offer || details.offer.artistPerformance) && (
-              <ArtistPerformanceFields
-                value={details.performance || details.profile?.performance}
-              />
-            )}
-            {details.offer && details.signingOnly && (
-              <section className="signing-card" aria-labelledby="terms-heading">
-                <h2 id="terms-heading">The terms</h2>
-                <dl className="signing-summary">
-                  <div><dt>Date</dt><dd>{longDate(details.offer.performanceDate)}</dd></div>
-                  {details.offer.start && <div><dt>Time</dt><dd>{details.offer.start}{details.offer.end && ` to ${details.offer.end}`}</dd></div>}
-                  {details.offer.bookingAct && <div><dt>Band</dt><dd>{details.offer.bookingAct}</dd></div>}
-                  <div><dt>Your fee</dt><dd className="signing-fee">{money(details.offer.fee)}</dd></div>
-                  <div className="signing-wide"><dt>Organiser</dt><dd>{details.offer.organizer.legalName}, CVR {details.offer.organizer.cvr}</dd></div>
-                  {details.offer.payOn && <div className="signing-wide"><dt>Payment date</dt><dd>{longDate(details.offer.payOn)}</dd></div>}
-                </dl>
-                <details className="signing-full">
-                  <summary>Read the full contract</summary>
-                  {!demo && details.offer.conditionsVersion === venueConditionsVersion && (
-                    <ContractPdfLink href={`/api/register/${encodeURIComponent(token)}/pdf`} />
-                  )}
-                  <ContractTerms offer={details.offer} recordedPayment />
-                </details>
-              </section>
-            )}
-            {details.offer && (
-              <section
-                className={details.signingOnly ? "signing-card" : "contract-signing"}
-                aria-labelledby="contract-heading"
-              >
-                <h2 id="contract-heading">{details.signingOnly ? "Sign" : "Performance contract"}</h2>
-                {!details.signingOnly && <ContractTerms offer={details.offer} recordedPayment={details.signingOnly} />}
-                <fieldset className="form-fieldset booking-signature-fields">
-                  <legend className={details.signingOnly ? "sr-only" : undefined}>Your signature</legend>
-                  {details.signingOnly && (
-                    <label>
-                      Email this contract was sent to
-                      <input
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                      />
-                    </label>
-                  )}
-                  <label>
-                    Type your full name
-                    <input
-                      name="signatureName"
-                      autoComplete="name"
-                      required
-                      minLength={2}
-                      maxLength={300}
-                    />
-                  </label>
-                  <label className="check">
-                    <input name="signatureAccepted" type="checkbox" required />{" "}
-                    {demo
-                      ? "Simulate accepting the contract."
-                      : details.offer.conditionsVersion === venueConditionsVersion
-                        ? "I have read the contract and its conditions, and I agree to them."
-                        : "I have read the DMF standard contract and agree to the performance terms above."}
-                  </label>
-                </fieldset>
-              </section>
-            )}
-            {details.signingOnly && <p className="fine signing-note">You get a copy by email. Wrong details? Don&apos;t sign. Contact {details.venue.name} instead.</p>}
-            <button className={"booking-job-button" + (details.signingOnly ? " signing-submit" : "")} disabled={busy}>
-              {busy
-                ? "Submitting…"
-                : details.offer
-                  ? demo
-                    ? "Simulate signing"
-                    : details.signingOnly ? "Sign contract" : "Sign this contract"
-                  : "Submit my details"}
-            </button>
+      {details && !saved && details.signingOnly && offer && (
+        <div className="guest-split">
+          <div className="guest-work">
+            <dl className="sign-facts">
+              <div className="desk-card"><dt>Date</dt><dd>{longDate(offer.performanceDate)}</dd></div>
+              <div className="sign-total"><dt>Your fee</dt><dd>{money(offer.fee)}</dd></div>
+              {offer.start && <div className="desk-card"><dt>On stage</dt><dd>{offer.start}{offer.end && ` to ${offer.end}`}</dd></div>}
+              {offer.payOn && <div className="desk-card"><dt>Payment date</dt><dd>{longDate(offer.payOn)}</dd></div>}
+            </dl>
+            <section className="desk-card guest-note" aria-label="Parties">
+              <dl className="guest-facts">
+                {offer.bookingAct && <div><dt>Band</dt><dd>{offer.bookingAct}</dd></div>}
+                <div><dt>Organiser</dt><dd>{offer.organizer.legalName}<small>CVR {offer.organizer.cvr}</small></dd></div>
+              </dl>
+            </section>
+            <details className="sign-more desk-card">
+              <summary>The full contract<span>Read all</span></summary>
+              <div>
+                {!demo && offer.conditionsVersion === venueConditionsVersion && <ContractPdfLink href={pdf} />}
+                <ContractTerms offer={offer} recordedPayment />
+              </div>
+            </details>
+          </div>
+          <form className="guest-form desk-card guest-sign" onSubmit={submit}>
+            <h2>Sign</h2>
+            {demoNote}
+            {performanceFields}
+            {signature}
+            {problem}
+            <button className="calm-primary" disabled={busy}>{busy ? "Signing…" : demo ? "Simulate signing" : "Sign contract"}</button>
+            <p className="guest-hint">You get a copy by email. Wrong details? Don&apos;t sign. Contact {details.venue.name} instead.</p>
           </form>
-        )}
-      </div>
+        </div>
+      )}
+
+      {details && !saved && !(details.signingOnly && offer) && (
+        <form className="guest-form desk-card" onSubmit={submit}>
+          {demoNote}
+          {!details.signingOnly && <>
+            <h2>About you</h2>
+            <div className="desk-fields">
+              <label>Legal name<input name="name" autoComplete="name" required defaultValue={details.profile?.name} /></label>
+              <label>Email<input name="email" type="email" autoComplete="email" required defaultValue={details.profile?.email} /></label>
+              <label>Phone (optional)<input name="phone" type="tel" autoComplete="tel" defaultValue={details.profile?.phone} /></label>
+              <label>Band (optional)<input name="band" defaultValue={details.profile?.band} /></label>
+              <label className="desk-wide">Full address<input name="address" autoComplete="street-address" required minLength={5} defaultValue={details.profile?.address} /></label>
+            </div>
+            <fieldset className="form-fieldset">
+              <legend>How you are paid</legend>
+              <div className="desk-fields"><TaxFields profile={details.profile} maskedCpr={details.masked?.cpr} /></div>
+            </fieldset>
+            <BankFields masked={details.masked} />
+          </>}
+          {performanceFields}
+          {!details.signingOnly && <PrivacyNotice venue={details.venue} kind="musician" />}
+          {offer && <section className="guest-terms" aria-labelledby="contract-heading">
+            <h2 id="contract-heading">Performance contract</h2>
+            <ContractTerms offer={offer} />
+          </section>}
+          {signature}
+          {problem}
+          <button className="calm-primary" disabled={busy}>
+            {busy ? "Sending…" : offer ? demo ? "Simulate signing" : "Sign this contract" : "Send my details"}
+          </button>
+        </form>
+      )}
     </main>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 import TaxFields from "./TaxFields";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Booking } from "@/lib/bookings";
 import type { Musician } from "@/lib/model";
 import { money } from "@/lib/model";
 import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";
-import { Brand } from "./WorkspaceChrome";
+import { GuestStage } from "./GuestStage";
+import { StatusMark } from "./CalmBookings";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { artistNextStep } from "@/lib/workflow-copy";
@@ -75,10 +76,10 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
   const showTicketPrice = isContact && ticketPrice !== undefined;
   return (
     <section
-      className="panel guest-show-plan"
+      className="desk-card guest-plan"
       aria-labelledby="guest-plan-title"
     >
-      <header className="guest-section-head">
+      <header>
         <div>
           <h2 id="guest-plan-title">Night sheet</h2>
           <p className="guest-meta">
@@ -89,10 +90,10 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
         {times && (
           <button
             type="button"
-            className="secondary guest-plan-print"
+            className="desk-soft guest-plan-print"
             onClick={() => window.print()}
           >
-            Print plan
+            Print
           </button>
         )}
       </header>
@@ -106,14 +107,14 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
         </p>
       </div>
       {(booking.venueFee || showTicketPrice) && (
-        <dl className="guest-agreed-terms">
+        <dl className="guest-facts guest-agreed">
           {booking.venueFee && <div><dt>Agreed fee per musician</dt><dd>{money(booking.fee)}</dd></div>}
           {showTicketPrice && <div><dt>Ticket price</dt><dd>{ticketPrice === 0 ? "Free entry" : money(ticketPrice)}</dd></div>}
         </dl>
       )}
       {times ? (
         <>
-          <dl className="guest-show-times">
+          <dl className="guest-facts guest-times">
             <div>
               <dt>On stage</dt>
               <dd>{times.start}</dd>
@@ -138,7 +139,7 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
           Show times appear here once the venue has set them.
         </p>
       )}
-      <dl className="guest-venue-facts">
+      <dl className="guest-facts guest-where">
         <div>
           <dt>Venue</dt>
           <dd>
@@ -163,30 +164,7 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
   );
 }
 
-function LineupProgress({
-  count,
-  expected,
-}: {
-  count: number;
-  expected?: number;
-}) {
-  return (
-    <div className="guest-progress">
-      <strong>{expected ? `${count} / ${expected}` : count}</strong>
-      <span>
-        {expected
-          ? "musicians registered"
-          : count === 1
-            ? "registration received"
-            : "registrations received"}
-      </span>
-    </div>
-  );
-}
-
-function WhatsLeft({ booking, onAddDetails }: Pick<Details, "booking"> & {
-  onAddDetails?: () => void;
-}) {
+function WhatsLeft({ booking }: Pick<Details, "booking">) {
   const remaining = Math.max(0, booking.expectedMembers - booking.registered);
   const lineupDone = Boolean(booking.performance) && booking.expectedMembers > 0 && remaining === 0;
   const { required, signed, paid, paymentReview } = booking.progress;
@@ -195,7 +173,7 @@ function WhatsLeft({ booking, onAddDetails }: Pick<Details, "booking"> & {
     required > 0 && `${paid} of ${required} recorded`,
     paymentReview && "Attendance exception under review",
   ].filter(Boolean).join(" · ");
-  type Step = { label: string; detail?: string; done: boolean; action?: ReactNode };
+  type Step = { label: string; detail?: string; done: boolean };
   const venueSignature: Step = noPerformers && !booking.venueSigned
     ? { label: "No venue signature needed", done: true }
     : { label: "Venue signature", done: Boolean(booking.venueSigned) };
@@ -215,9 +193,6 @@ function WhatsLeft({ booking, onAddDetails }: Pick<Details, "booking"> & {
       label: booking.performance ? "Sets and lineup size saved" : "Add your sets and lineup size",
       detail: booking.performance ? undefined : "How many musicians are playing and how long your sets are.",
       done: Boolean(booking.performance),
-      action: !booking.performance && onAddDetails
-        ? <button type="button" className="secondary" onClick={onAddDetails}>Add show details</button>
-        : undefined,
     },
     {
       label: booking.performance
@@ -236,14 +211,13 @@ function WhatsLeft({ booking, onAddDetails }: Pick<Details, "booking"> & {
     },
   ];
   const current = steps.findIndex(step => !step.done);
-  return <section className="panel guest-left" aria-labelledby="guest-left-title">
+  return <section className="desk-card guest-left" aria-labelledby="guest-left-title">
     <h2 id="guest-left-title">{current === -1 ? "All done" : "What’s left"}</h2>
     <ol>{steps.map((step, index) => <li key={step.label} aria-current={index === current ? "step" : undefined} data-state={step.done ? "done" : index === current ? "current" : "todo"}>
-      <span className="guest-left-mark" aria-hidden="true">{step.done && <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2.4" /></svg>}</span>
+      <span className="guest-left-mark" aria-hidden="true">{step.done ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg> : index + 1}</span>
       <div>
         <strong>{step.label}{step.done && <span className="sr-only"> (done)</span>}</strong>
         {step.detail && <p className="guest-meta">{step.detail}</p>}
-        {step.action}
       </div>
     </li>)}</ol>
   </section>;
@@ -256,6 +230,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const notice = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDetailsElement>(null);
   const promotionEditor = useRef<HTMLDetailsElement>(null);
   const verificationEditor = useRef<HTMLDetailsElement>(null);
@@ -267,12 +242,16 @@ export default function BookingRegistration({ token }: { token: string }) {
       promotionEditor.current.open = true;
     }
     const target = editor.current.querySelector<HTMLElement>(
-      section === "schedule" ? '[name="start"]' : '[name="bio"]',
+      section === "schedule" ? 'input:not([type="hidden"])' : '[name="bio"]',
     );
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
   }
   const endpoint = "/api/bookings/" + encodeURIComponent(token);
+  // The answer to a form shows under the header, which can be far above the button on a phone.
+  useEffect(() => {
+    if (error || message) notice.current?.scrollIntoView({ block: "center" });
+  }, [error, message]);
   useEffect(() => {
     let active = true;
     const proof = new URLSearchParams(location.search).get("verify") || "";
@@ -437,246 +416,18 @@ export default function BookingRegistration({ token }: { token: string }) {
       details?.promotion?.photoUrl ||
       details?.promotion?.website,
   );
-  return (
-    <main className="gate registration booking-registration">
-      <ViewportTheme />
-      <div className="registration-intro">
-        <div className="gate-inner">
-          <header>
-            <Brand linked={false} />
-          </header>
-          {details && (
-            <p className="guest-role">
-              {details.isContact ? `${details.venue.name} · your booking` : `${details.venue.name} · join the lineup`}
-            </p>
-          )}
-          <h1>
-            {expired
-              ? "Registration closed"
-              : booking?.act || "Booking details"}
-          </h1>
-          {booking && venue && (
-            <dl className="guest-poster-facts">
-              <div><dt>Date</dt><dd><time dateTime={booking.date}>{dateLabel}</time></dd></div>
-              {(booking.performance ?? booking.slot) && <div><dt>On stage</dt><dd>
-                {(booking.performance ?? booking.slot)!.start} to {(booking.performance ?? booking.slot)!.end}</dd></div>}
-            </dl>
-          )}
-        </div>
-      </div>
-      <div className="gate-inner registration-content">
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="banner" role="status">
-            {message}
-          </p>
-        )}
-        {!details && !error && !expired && <p>Opening booking…</p>}
-        {details && booking && venue && (
-          <div className="guest-portal-layout">
-            <div className="guest-portal-work">
-            {canEditAct && details.sharedPath && (
-              <section className="panel guest-invite" aria-labelledby="guest-invite-title">
-                <h2 id="guest-invite-title">{lineupFull ? "Your lineup" : "Invite your musicians"}</h2>
-                {lineupFull ? <p className="guest-meta">Everyone is registered. Change the lineup size under show details if someone else is joining.</p> : <>
-                <p className="guest-meta">Send one link to the whole band. Each musician opens it and adds their own contact and payment details.</p>
-                <button type="button" ref={shareButton} className="booking-job-button guest-share-button" onClick={() => void shareMusicianLink()}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" fill="none" stroke="currentColor" strokeWidth="2.2" /></svg>
-                  Share the musician link
-                </button>
-                </>}
-                {showManualLink && (
-                  <label className="booking-manual-link">
-                    Link to copy
-                    <input readOnly value={typeof location === "undefined"
-                      ? details.sharedPath
-                      : new URL(details.sharedPath, location.origin).href}
-                      onFocus={(event) => event.currentTarget.select()} />
-                  </label>
-                )}
-                {copyMessage && <p className="guest-meta workflow-copy-result" role="status">{copyMessage}</p>}
-                <ul className="guest-lineup" aria-label="Lineup">
-                  {(details.members ?? []).map((member, index) => (
-                    <li key={index} data-done={member.signed || undefined}>
-                      <span>{member.name}</span>
-                      <small>{member.signed ? "Signed" : "Registered"}</small>
-                    </li>
-                  ))}
-                  {booking.performance && remaining > 0 && <li data-pending>
-                    <span>{remaining} more {remaining === 1 ? "musician" : "musicians"}</span><small>Not yet</small>
-                  </li>}
-                </ul>
-                {!lineupFull && !verification && !details.registered && (
-                  <a className="link" href={details.sharedPath}>I’m playing too: add my own details</a>
-                )}
-              </section>
-            )}
-            <WhatsLeft booking={booking} onAddDetails={canEditAct ? () => openActEditor("schedule") : undefined} />
-            {canEditAct && booking.performance && !hasPromotion && (
-              <p className="guest-promo-hint">
-                <button type="button" className="link" onClick={() => openActEditor("promotion")}>Add a bio, photo or website</button>
-                <span className="guest-meta"> for the venue’s promotion (optional)</span>
-              </p>
-            )}
-            {!details.isContact && registrationOpen && (
-              <section className="panel guest-registration-status" aria-labelledby="guest-registration-title">
-                <header className="guest-section-head">
-                  <h2 id="guest-registration-title">
-                    {lineupFull ? "Lineup complete" : "Registration open"}
-                  </h2>
-                  <LineupProgress count={booking.registered} expected={booking.performance ? booking.expectedMembers : undefined} />
-                </header>
-                <p className="guest-meta">
-                  {details.registered
-                    ? artistNextStep({ hasSchedule: Boolean(booking.performance), registrationClosed: false, registered: true }).detail
-                    : lineupFull
-                      ? "Already registered? Request a private email link to review your details. Contact your band contact if you still need a lineup slot."
-                      : "Add your contact and payment details below to join this booking."}
-                </p>
-                {(showMusicianForm || showVerificationForm) && (
-                  <div className="guest-registration-actions">
-                    {showMusicianForm && (
-                      <a className="secondary" href="#musician-details">
-                        {details.registered ? "Review my details" : "Add my personal and payment details"}
-                      </a>
-                    )}
-                    {showVerificationForm && (
-                      <a className="button secondary" href="#musician-private-link" onClick={() => {
-                        if (verificationEditor.current) verificationEditor.current.open = true;
-                      }}>
-                        Already registered? Get my private link
-                      </a>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
-            {!registrationOpen ? (
-              <div className="panel">
-                <p>
-                  {details.isContact
-                    ? "Registration is closed. For any changes, contact "
-                    : "Need help? Contact "}
-                  <a href={"mailto:" + details.venue.email}>
-                    {details.venue.email}
-                  </a>
-                  .
-                </p>
-              </div>
-            ) : (
-              <>
-                {details.isContact && (
-                  <details
-                    className="panel contact-schedule guest-act-editor quiet-disclosure"
-                    ref={editor}
-                  >
-                    <summary>
-                      <span>
-                        {booking.performance ? "Edit show details" : "Show details form"}
-                        <span className="guest-meta">Schedule, lineup and promotion</span>
-                      </span>
-                    </summary>
-                    <form
-                      className="booking-job-form"
-                      onSubmit={(e) => void submit(e, "act")}
-                    >
-                      <ArtistPerformanceFields
-                        contact
-                        slot={booking.slot}
-                        value={booking.performance}
-                      />
-                      <fieldset className="form-fieldset">
-                        <legend>Lineup</legend>
-                        <div className="grid">
-                          <label>
-                            Number of musicians
-                            <input
-                              name="expectedMembers"
-                              type="number"
-                              required
-                              min={1}
-                              max={100}
-                              defaultValue={Math.max(
-                                details.booking.registered,
-                                details.booking.expectedMembers,
-                              )}
-                            />
-                          </label>
-                          {!details.booking.venueFee && (
-                            <label>
-                              Agreed fee per musician (DKK)
-                              <input
-                                name="fee"
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                required
-                                defaultValue={
-                                  details.booking.fee
-                                    ? details.booking.fee / 100
-                                    : ""
-                                }
-                              />
-                            </label>
-                          )}
-                        </div>
-                      </fieldset>
-                      <details
-                        className="booking-optional-fields quiet-disclosure"
-                        ref={promotionEditor}
-                      >
-                        <summary>
-                          Promotion <span className="guest-meta">Optional</span>
-                        </summary>
-                        <p className="guest-meta">
-                          Share the materials the venue can use to promote this
-                          show.
-                        </p>
-                        <label>
-                          Short act bio
-                          <textarea
-                            name="bio"
-                            maxLength={4000}
-                            defaultValue={details.promotion?.bio}
-                          />
-                        </label>
-                        <div className="grid">
-                          <label>
-                            Press photo link
-                            <input
-                              name="photoUrl"
-                              type="url"
-                              maxLength={1000}
-                              defaultValue={details.promotion?.photoUrl}
-                            />
-                          </label>
-                          <label>
-                            Website or social link
-                            <input
-                              name="website"
-                              type="url"
-                              maxLength={1000}
-                              defaultValue={details.promotion?.website}
-                            />
-                          </label>
-                        </div>
-                      </details>
-                      <PrivacyNotice venue={details.venue} kind="contact" />
-                      <div className="row">
-                        <button className="booking-job-button" disabled={busy}>
-                          {busy ? "Saving…" : "Save show details"}
-                        </button>
-                      </div>
-                    </form>
-                  </details>
-                )}
+  const times = booking?.performance ?? booking?.slot;
+  const needsShow = Boolean(canEditAct && booking && !booking.performance);
+  const canShare = Boolean(canEditAct && details?.sharedPath && !lineupFull);
+  const progress = booking && (booking.performance
+    ? `${booking.registered} of ${booking.expectedMembers} musicians registered`
+    : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`);
+  const shareAction = <button type="button" ref={shareButton} className={needsShow ? "desk-soft" : "calm-primary"} onClick={() => void shareMusicianLink()}>
+    Share the musician link</button>;
+  const musicianForm = details && booking && (<>
                 {showMusicianForm && (
                   <form
-                    className="panel booking-job-form"
+                    className="guest-form desk-card"
                     onSubmit={(e) => void submit(e, "register")}
                   >
                     <h2 id="musician-details" tabIndex={-1}>
@@ -684,7 +435,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                         ? "Confirm or update your details"
                         : "Your musician details"}
                     </h2>
-                    <div className="grid">
+                    <div className="desk-fields">
                       <label>
                         Legal name
                         <input
@@ -729,10 +480,13 @@ export default function BookingRegistration({ token }: { token: string }) {
                         />
                       </label>
                     </div>
-                    <TaxFields
+                    <fieldset className="form-fieldset">
+                      <legend>How you are paid</legend>
+                      <div className="desk-fields"><TaxFields
                       profile={details.profile}
                       maskedCpr={details.masked?.cpr}
-                    />
+                    /></div>
+                    </fieldset>
                     {/* Musicians are paid by bank transfer only. */}
                     <input type="hidden" name="preferredPaymentType" value="Bank transfer" />
                     <BankFields masked={details.masked} />
@@ -743,7 +497,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       )}
                     </p>
                     <PrivacyNotice venue={details.venue} kind="musician" />
-                    <button className="booking-job-button" disabled={busy}>
+                    <button className="calm-primary" disabled={busy}>
                       {busy
                         ? "Saving…"
                         : details.registered
@@ -752,13 +506,170 @@ export default function BookingRegistration({ token }: { token: string }) {
                     </button>
                   </form>
                 )}
-                {showVerificationForm && (
-                    <details className="panel quiet-disclosure" ref={verificationEditor}>
+  </>);
+  return (
+    <main className="guest-page">
+      <ViewportTheme />
+      <GuestStage scene="today" label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
+        actions={details && booking && (needsShow || canShare) ? <>
+          {canShare && shareAction}
+          {needsShow && <button type="button" className="calm-primary" onClick={() => openActEditor("schedule")}>Add show details</button>}
+        </> : undefined}>
+        {!details && !error && !expired && <p role="status">Opening booking…</p>}
+        {booking && <p><time dateTime={booking.date}>{dateLabel}</time>{times && <>, {times.start} to {times.end}</>}</p>}
+        {booking && <p>{!details?.isContact && showMusicianForm && !details?.registered ? "Join the lineup. " : ""}{progress}</p>}
+      </GuestStage>
+      <div ref={notice} className="guest-notice">
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="banner" role="status">{message}</p>}
+      </div>
+      {details && booking && venue && (
+        <div className="guest-split">
+          <div className="guest-work">
+            {!details.isContact && musicianForm}
+            {!details.isContact && registrationOpen && (details.registered || lineupFull) && !showMusicianForm && (
+              <section className="desk-card guest-note" aria-labelledby="guest-registration-title">
+                <h2 id="guest-registration-title">{details.registered ? "You are registered" : "The lineup is complete"}</h2>
+                <p>{details.registered
+                  ? artistNextStep({ hasSchedule: Boolean(booking.performance), registrationClosed: false, registered: true }).detail
+                  : "Already registered? Ask for a private link by email to review your details. If you still need a place in the lineup, write to your band contact."}</p>
+              </section>
+            )}
+            {canEditAct && details.sharedPath && (
+              <section className="desk-card guest-invite" aria-labelledby="guest-invite-title">
+                <h2 id="guest-invite-title">Lineup <span>{booking.performance ? `${booking.registered} of ${booking.expectedMembers}` : booking.registered}</span></h2>
+                <p>{lineupFull ? "Everyone is registered. Change the lineup size under show details if someone else is joining."
+                  : "Send one link to the whole band. Each musician adds their own contact and payment details."}</p>
+                {showManualLink && (
+                  <label className="guest-link">
+                    Link to copy
+                    <input readOnly value={typeof location === "undefined"
+                      ? details.sharedPath
+                      : new URL(details.sharedPath, location.origin).href}
+                      onFocus={(event) => event.currentTarget.select()} />
+                  </label>
+                )}
+                {copyMessage && <p className="guest-copied" role="status">{copyMessage}</p>}
+                <ul>
+                  {(details.members ?? []).map((member, index) => (
+                    <li key={index}><strong>{member.name}</strong>
+                      <span className="desk-pill" data-kind={member.signed ? "done" : undefined}><StatusMark kind={member.signed ? "done" : "wait"} />{member.signed ? "Signed" : "Registered"}</span></li>
+                  ))}
+                  {booking.performance && remaining > 0 && <li data-pending>
+                    <span>{remaining} more {remaining === 1 ? "musician" : "musicians"}</span><span>Not yet</span>
+                  </li>}
+                </ul>
+                {!lineupFull && !verification && !details.registered && (
+                  <a className="desk-soft" href={details.sharedPath}>I’m playing too, add my details</a>
+                )}
+              </section>
+            )}
+            {canEditAct && (
+                  <details
+                    className="sign-more desk-card guest-editor"
+                    ref={editor}
+                  >
+                    <summary>Show details<span>{booking.performance ? "Edit" : "Fill in"}</span></summary>
+                    <form
+                      className="guest-form"
+                      onSubmit={(e) => void submit(e, "act")}
+                    >
+                      <ArtistPerformanceFields
+                        contact
+                        slot={booking.slot}
+                        value={booking.performance}
+                      />
+                      <fieldset className="form-fieldset">
+                        <legend>Lineup</legend>
+                        <div className="desk-fields">
+                          <label>
+                            Number of musicians
+                            <input
+                              name="expectedMembers"
+                              type="number"
+                              required
+                              min={1}
+                              max={100}
+                              defaultValue={Math.max(
+                                details.booking.registered,
+                                details.booking.expectedMembers,
+                              )}
+                            />
+                          </label>
+                          {!details.booking.venueFee && (
+                            <label>
+                              Agreed fee per musician (DKK)
+                              <input
+                                name="fee"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                required
+                                defaultValue={
+                                  details.booking.fee
+                                    ? details.booking.fee / 100
+                                    : ""
+                                }
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </fieldset>
+                      <details
+                        className="guest-optional"
+                        ref={promotionEditor}
+                      >
+                        <summary>
+                          Promotion <span>optional</span>
+                        </summary>
+                        <p className="guest-meta">
+                          Share the materials the venue can use to promote this
+                          show.
+                        </p>
+                        <label>
+                          Short act bio
+                          <textarea
+                            name="bio"
+                            maxLength={4000}
+                            defaultValue={details.promotion?.bio}
+                          />
+                        </label>
+                        <div className="desk-fields">
+                          <label>
+                            Press photo link
+                            <input
+                              name="photoUrl"
+                              type="url"
+                              maxLength={1000}
+                              defaultValue={details.promotion?.photoUrl}
+                            />
+                          </label>
+                          <label>
+                            Website or social link
+                            <input
+                              name="website"
+                              type="url"
+                              maxLength={1000}
+                              defaultValue={details.promotion?.website}
+                            />
+                          </label>
+                        </div>
+                      </details>
+                      <PrivacyNotice venue={details.venue} kind="contact" />
+                      <button className="calm-primary" disabled={busy}>
+                          {busy ? "Saving…" : "Save show details"}
+                        </button>
+                    </form>
+                  </details>
+                )}
+            {details.isContact && musicianForm}
+            {showVerificationForm && (
+                    <details className="sign-more desk-card" ref={verificationEditor}>
                       <summary>
-                        Request a private link
+                        {details.isContact ? "Get a private link" : "Already registered?"}<span>Email me a link</span>
                       </summary>
                       <form
-                        className="booking-form"
+                        className="guest-form"
                         onSubmit={(e) => void submit(e, "verify")}
                       >
                         <p className="fine">
@@ -776,19 +687,24 @@ export default function BookingRegistration({ token }: { token: string }) {
                             autoComplete="email"
                           />
                         </label>
-                        <button disabled={busy}>Email me a private link</button>
+                        <button className="calm-primary" disabled={busy}>Email me a private link</button>
                       </form>
                     </details>
                   )}
-              </>
+            <WhatsLeft booking={booking} />
+            {canEditAct && booking.performance && !hasPromotion && (
+              <button type="button" className="desk-soft guest-promo" onClick={() => openActEditor("promotion")}>Add a bio, photo or website for the venue’s promotion</button>
             )}
-            </div>
-            <aside className="guest-portal-reference" aria-label="Agreed booking details">
-              <ShowPlan booking={booking} venue={venue} isContact={details.isContact} ticketPrice={details.ticketPrice} />
-            </aside>
+            {!registrationOpen && <p className="desk-card guest-note">
+              {details.isContact ? "Registration is closed. For any changes, write to " : "Need help? Write to "}
+              <a href={"mailto:" + details.venue.email}>{details.venue.email}</a>.
+            </p>}
           </div>
-        )}
-      </div>
+          <aside className="guest-side" aria-label="Agreed booking details">
+            <ShowPlan booking={booking} venue={venue} isContact={details.isContact} ticketPrice={details.ticketPrice} />
+          </aside>
+        </div>
+      )}
     </main>
   );
 }

@@ -8,14 +8,16 @@ export const schemeKey = "stagebook-scheme";
 const schemeChange = "stagebook-scheme-change";
 
 // Runs before the page paints (see app/control/layout.tsx), so a light page never flashes dark.
-export const schemeScript = `try{var s=localStorage.getItem("${schemeKey}")||"dark";if(s==="system")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.scheme=s}catch(e){document.documentElement.dataset.scheme="dark"}`;
+const scriptFor = (fallback: Scheme) => `try{var s=localStorage.getItem("${schemeKey}")||"${fallback}";if(s==="system")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.scheme=s}catch(e){document.documentElement.dataset.scheme="dark"}`;
+export const schemeScript = scriptFor("dark");
+export const guestSchemeScript = scriptFor("system");
 
-function readScheme(): Scheme {
+function readScheme(fallback: Scheme = "dark"): Scheme {
   try {
     const value = localStorage.getItem(schemeKey);
-    return value === "light" || value === "system" ? value : "dark";
+    return value === "light" || value === "dark" || value === "system" ? value : fallback;
   } catch {
-    return "dark";
+    return fallback;
   }
 }
 
@@ -25,17 +27,17 @@ function apply(scheme: Scheme) {
 }
 
 // Keeps the page in step with the saved choice and with the system setting, and clears it when leaving /control.
-export function SchemeRuntime() {
+export function SchemeRuntime({ fallback = "dark" }: { fallback?: Scheme }) {
   useEffect(() => {
-    apply(readScheme());
+    apply(readScheme(fallback));
     const media = matchMedia("(prefers-color-scheme: light)");
-    const follow = () => { if (readScheme() === "system") apply("system"); };
+    const follow = () => { if (readScheme(fallback) === "system") apply("system"); };
     media.addEventListener("change", follow);
     return () => {
       media.removeEventListener("change", follow);
       delete document.documentElement.dataset.scheme;
     };
-  }, []);
+  }, [fallback]);
   return null;
 }
 

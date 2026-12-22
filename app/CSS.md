@@ -1,14 +1,15 @@
 # Stylesheets
 
-Three global files, imported in this order by `app/layout.tsx`. The order is the cascade, so do not reorder.
+Four global files, imported in this order by `app/layout.tsx`. The order is the cascade, so do not reorder.
 
 | File | Contents |
 |---|---|
 | `foundation.css` | Tokens (type scale `--text-*`, radii `--radius-*`, z-index `--z-*`), focus and reduced-motion rules, base layout, the original mobile Stagebook styles. |
-| `screens.css` | Screen-specific styles shared by both sites: running order, calendar, bookings, reports, theme studio, show workspace. |
+| `screens.css` | Screen-specific styles shared by both sites: running order, calendar, bookings, reports, show workspace. |
 | `control.css` | The `/control` desk. Everything is scoped under `.shell.workspace-shell.control-desk` (written once as a nested block) so it wins over the older rules without `!important`. |
+| `guest.css` | The pages bands and musicians open from an email, scoped under `.guest-desk`, including what they print. Reuses the parts in the last block of `control.css`. |
 
-Other CSS: `components/*.css` (imported by the component), `app/b/[token]/registration.css` (public band form), `app/control/control.module.css` (the forms in `SessionForms.tsx`; the artist directory uses `control.css`), and `/theme.css` (generated palette variables).
+Other CSS: `components/*.css` (imported by the component), `app/control/control.module.css` (the forms in `SessionForms.tsx`; the artist directory uses `control.css`), and `/theme.css` (generated palette variables).
 
 `/control` is mostly used on a desktop, so lay it out there first and keep it usable on a phone. The mobile Stagebook at `/` is the phone tool.
 

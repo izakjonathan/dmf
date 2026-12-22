@@ -604,37 +604,9 @@ label small {
   color-scheme: dark;
 }
 
-.registration-intro header {
-  margin-bottom: 24px;
-}
-
-.registration-intro .gate-inner {
-  padding-bottom: 20px;
-}
-
-.registration-intro h1 {
-  margin-bottom: 10px;
-  font-size: clamp(1.5625rem, 8.5vw, 3.5rem);
-  white-space: nowrap;
-}
-
-.registration-intro .lead {
-  margin-bottom: 0;
-  color: var(--muted);
-}
-
 .registration .gate-inner {
   width: min(100%, 1000px);
   margin-inline: auto;
-}
-
-.registration-content {
-  padding-top: 20px;
-}
-
-.registration-content .panel {
-  border: 0;
-  padding-top: 0;
 }
 
 .guide ol {
@@ -743,14 +715,7 @@ input[type="time"]::-webkit-date-and-time-value {
     color: black;
   }
 
-  .shell > :not(dialog),
-  .registration-intro,
-  .registration .banner,
-  .dialog .close,
-  .print-contract,
-  .dialog::backdrop,
-  .workspace-more::backdrop,
-  .booking-options::backdrop {
+  .shell > :not(dialog), .registration .banner, .dialog .close, .print-contract, .dialog::backdrop, .workspace-more::backdrop, .booking-options::backdrop {
     display: none !important;
   }
 
@@ -1146,24 +1111,6 @@ input[type="time"]::-webkit-date-and-time-value {
   .booking-job-button { width: 100%; }
 }
 
-.booking-registration .registration-intro h1,
-.musician-signing .registration-intro h1 {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 600px) {
-  .booking-registration .registration-intro header,
-  .musician-signing .registration-intro header {
-    margin-bottom: 12px;
-  }
-  .booking-registration .registration-intro .gate-inner,
-  .musician-signing .registration-intro .gate-inner {
-    padding-bottom: 8px;
-  }
-  .booking-registration .registration-content,
-  .musician-signing .registration-content { padding-top: 8px; }
-}
-
 /* ===== interface ===== */
 /* Palette note: the violet values below are the print and no-theme fallback. The on-screen
    default (black, lime) is defined in bento.css; theme-studio overrides arrive as --sb-* tokens. */
@@ -1550,36 +1497,8 @@ h2 {
   }
   .sign-in .gate-inner { align-self: center; }
 }
-.registration-intro {
-  background: var(--poster);
-  color: var(--poster-type);
-  border-bottom: 1px solid var(--ink);
-}
-.registration-intro :is(.brand, .stage-mark, .lead, .booking-registration-venue, .eyebrow) {
-  color: inherit;
-}
-.registration-intro :is(a, button):focus-visible {
-  outline-color: var(--accent);
-}
 .registration .gate-inner {
   width: min(100%, 790px);
-}
-.registration-intro .gate-inner {
-  padding-block: clamp(16px, 4vw, 34px) 16px;
-}
-.registration-intro header {
-  margin-bottom: clamp(18px, 3vw, 28px);
-}
-.registration-intro h1 {
-  font: 680 clamp(2.125rem, 6vw, 4.1875rem)/.99 var(--display);
-  letter-spacing: -0.055em;
-  white-space: normal;
-}
-.registration .registration-content {
-  padding-top: clamp(15px, 3vw, 26px);
-}
-.registration .registration-content .panel + .panel {
-  margin-block-start: 13px;
 }
 @media print {
   html,
@@ -1593,7 +1512,6 @@ h2 {
   .workspace-shell {
     display: block;
   }
-  .registration .registration-content .panel,
   .workspace-shell .dialog {
     border: 0;
     border-radius: 0;
@@ -1773,7 +1691,6 @@ h2 {
 .bookings-screen :is(.booking-act-card, .booking-staff-access, .booking-day-list > li) { background: transparent; }
 @media print {
   .workspace-nav { display: none; }
-  .registration-intro { background: white; color: black; }
 }
 
 .workspace-more-toggle { anchor-name: --stagebook-more; }
