@@ -817,7 +817,7 @@ export default function Dashboard({ control }: {
         <Fragment key={calm ? page : "page"}>
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
-        {calm && ["Bookings", "Overview", "Calendar"].includes(page) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
+        {calm && (["Bookings", "Overview", "Calendar"].includes(page) || (page === "Contracts" && reviewId)) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
         </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
         <section className="content" data-calm-page-motion={calm ? pageDirection : undefined}>
@@ -860,7 +860,7 @@ export default function Dashboard({ control }: {
             onSelectBooking={control ? selectControlBooking : undefined}
             calm={calm} onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
-          {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
+          {page === "Contracts" && reviewId && <BookingReview id={reviewId} calm={calm} onSigned={() => refreshQuietly(true)} />}
           {control && page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
             onNavigate={(target) => {
               if (target === "Running order") showRunningOrder();

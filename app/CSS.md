@@ -29,3 +29,4 @@ Rules of thumb
 - New `/control` styles go in `control.css` inside the scoped block. Before deleting a class, grep the components: a class that no component references is dead.
 - Check changes with before/after screenshots at 1440, 768 and 390 px.
 - Text fields are forced to at least 16px on touch screens and windows up to 820px (end of `foundation.css`), so iOS never zooms when a field is tapped. Don't work around it with `maximum-scale` in the viewport; that blocks pinch-zoom.
+- The signing page (`.sign-page` in `BookingReview.tsx`, `calm`) and New booking (`.calm-flow`) follow the same rules: the picture on one side, the form in a solid card on the other. The mobile Stagebook keeps the plain version of the signing page.

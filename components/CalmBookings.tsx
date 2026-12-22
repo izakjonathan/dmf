@@ -6,6 +6,7 @@ import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { dashboardTiles } from "./BookingDashboard";
+import { StageArt } from "./StageArt";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -338,6 +339,18 @@ export function CalmNewBooking({ busy, error, onSave }: {
       event.preventDefault();
       next();
     }}>
+      {/* The booking takes shape on the picture while the questions are answered. */}
+      <div className="flow-picture today-stage" aria-hidden="true">
+        <StageArt scene="door" turn={step} />
+        <p className="stage-when desk-glass">New booking</p>
+        <div className="stage-panel desk-glass"><div>
+          <h2>{answers.act.trim() || "Your next show"}</h2>
+          <p>{[isDay(answers.date) && longDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
+            .filter(Boolean).join(", ") || "Date and time to come"}</p>
+          {step > 4 && Number(answers.fee) > 0 && <p>{kr(answers.fee)} per musician</p>}
+        </div></div>
+      </div>
+      <div className="flow-card">
       <div className="calm-flow-top">
         <p>New booking</p>
         <ol className="calm-progress" aria-label={review ? "Review" : `Question ${step + 1} of ${steps.length}`}>
@@ -390,6 +403,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
       {step > 0 && <button type="button" className="calm-back" disabled={busy} onClick={() => { setProblem(""); moveStep(step - 1); }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>Back
       </button>}
+      </div>
     </div>
   );
 }

@@ -9,6 +9,12 @@ import {
   type SignedContract,
 } from "@/lib/model";
 import { ContractConditions, ContractTerms } from "./Contract";
+import { StageArt } from "./StageArt";
+
+const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const showDate = (value: string, format: Intl.DateTimeFormat) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) ? format.format(new Date(value + "T12:00:00Z")) : value;
 
 type Review = {
   act: string;
@@ -32,9 +38,11 @@ type Review = {
 };
 
 export default function BookingReview({
-  id, onSigned,
+  id, onSigned, calm = false,
 }: {
   id: string;
+  /** The Control center layout: the terms on the left, the signature beside them. */
+  calm?: boolean;
   onSigned?: () => void;
 }) {
   const href = useWorkspaceHref();
@@ -106,6 +114,86 @@ export default function BookingReview({
       setBusy(false);
     }
   }
+
+  if (calm) return (
+    <section className="calm-page sign-page" aria-labelledby="approval-heading">
+      <header className="calm-head">
+        <div>
+          <h1 id="approval-heading">{review?.countersign ? "Countersign" : "Review and sign"}</h1>
+          <p>{review?.countersign ? "The performance is confirmed. Check the terms, then countersign." : "Check the terms, then sign for the venue."}</p>
+        </div>
+        <a className="desk-soft" href={href("/?booking=" + encodeURIComponent(id))}>Back to booking</a>
+      </header>
+      {error && <div className="error sign-error" role="alert">
+        <p>{error}</p>
+        {!review && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
+      </div>}
+      {!review && !error && <article className="today-stage sign-done">
+        <StageArt scene="contract" />
+        <div className="stage-panel desk-glass">
+          <div role="status"><h2>{message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
+          {message && <div className="stage-actions"><a className="button action-primary" href={href("/?booking=" + encodeURIComponent(id))}>Open booking</a></div>}
+        </div>
+      </article>}
+      {review && <div className="sign-split">
+        <div className="sign-terms">
+          <article className="today-stage" aria-labelledby="sign-act">
+            <StageArt scene="contract" />
+            <p className="stage-when desk-glass">{showDate(review.date, longDate)}</p>
+            <div className="stage-panel desk-glass"><div>
+              <h2 id="sign-act">{review.act}</h2>
+              <p>On stage {review.performance.start} to {review.performance.end}, {review.performance.sets} × {review.performance.minutesPerSet} min{review.performance.genre && `, ${review.performance.genre}`}</p>
+            </div></div>
+          </article>
+          <dl className="sign-facts">
+            <div className="desk-card"><dt>Fee per artist</dt><dd>{money(review.fee)}</dd></div>
+            <div className="sign-total"><dt>Total for {review.members.length} {review.members.length === 1 ? "artist" : "artists"}</dt><dd>{money(review.fee * review.members.length)}</dd></div>
+            <div className="desk-card"><dt>Payment due</dt><dd>{showDate(review.dueOn, shortDate)}</dd></div>
+            <div className="desk-card"><dt>Artist signatures due</dt><dd>{showDate(review.returnBy, shortDate)}</dd></div>
+          </dl>
+          {review.performance.requests && <section className="sign-card desk-card" aria-labelledby="sign-requests">
+            <h2 id="sign-requests">Requests</h2><p>{review.performance.requests}</p>
+          </section>}
+          <section className="sign-card desk-card" aria-labelledby="sign-artists">
+            <h2 id="sign-artists">Artists <span>{review.members.length}</span></h2>
+            <ul>{review.members.map((member) => <li key={member.id}><strong>{member.name}</strong><span>{member.email}</span><span>{member.method}</span></li>)}</ul>
+          </section>
+          {review.terms?.map((contract) => (
+            <details className="sign-more desk-card" key={contract.performer.email}>
+              <summary>{contract.performer.name}<span>Signed {showDate(contract.performerSignedAt.slice(0, 10), shortDate)}</span></summary>
+              <div>
+                <ContractTerms offer={contract.offer} />
+                <p>{contract.performer.address} · {contract.performer.email}</p>
+                <p>Signed by {contract.performerSigner}</p>
+              </div>
+            </details>
+          ))}
+          {!review.template.url && <details className="sign-more desk-card">
+            <summary>Contract conditions<span>Read all</span></summary>
+            <div><ContractConditions /></div>
+          </details>}
+        </div>
+        <form className="sign-form desk-card" onSubmit={(event) => void sign(event)}>
+          <div>
+            <h2>Sign for {review.organizer.legalName}</h2>
+            <p>CVR {review.organizer.cvr}<br />{review.organizer.address}</p>
+          </div>
+          {review.template.url && <a className="desk-soft" href={review.template.url} target="_blank" rel="noreferrer">Read the DMF standard contract</a>}
+          <label>Your full name
+            <input name="signer" autoComplete="name" required minLength={2} maxLength={300} />
+          </label>
+          <label className="sign-accept">
+            <input type="checkbox" name="accepted" required /><span>I confirm these terms and sign on behalf of the venue.</span>
+          </label>
+          <button type="submit" className="calm-primary" disabled={busy}>
+            {busy ? "Saving signature…" : review.countersign ? "Countersign and send signed copies"
+              : review.companyFirst ? "Sign for the company" : "Confirm, sign and email artists"}
+          </button>
+          {review.companyFirst && <p>After you sign, send the contracts to the musicians from the booking. Only musicians who played are paid.</p>}
+        </form>
+      </div>}
+    </section>
+  );
 
   return (
     <section className="booking-form contract-review" aria-labelledby="approval-heading">
