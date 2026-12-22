@@ -11,13 +11,12 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormE
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
-import ControlCenter from "./ControlCenter";
 import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { useWorkspaceHref } from "./WorkspaceSurface";
-import { Brand, WorkspaceIcon } from "./WorkspaceChrome";
+import { WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
 import TaxReporting from "./TaxReporting";
@@ -70,8 +69,6 @@ type Modal =
       masked?: SensitiveDetails;
     }
   | { kind: "void"; payment: Payment };
-const pages: Page[] = ["Calendar", "Bookings", "Payments", "Contracts"];
-const adminPages: Page[] = ["Overview", "Musicians", "Reports", "Tax reporting", "Venue"];
 const pageIcons = {
   Calendar: "calendar",
   Bookings: "overview",
@@ -84,7 +81,8 @@ const pageIcons = {
   Venue: "settings",
 } as const;
 const controlIcons = { ...pageIcons, Bookings: "list", "Tax reporting": "receipt" } as const;
-const controlMorePages = ["Contracts", "Musicians", "Venue"] as const;
+const controlMorePages: readonly Page[] = ["Contracts", "Musicians", "Venue"];
+const mobileMorePages: readonly Page[] = ["Overview", "Musicians", "Venue"];
 const controlHeadings: Record<Page, [string, string]> = {
   Overview: ["Overview", "What needs the venue’s attention, and how money and shows are moving."],
   Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
@@ -109,7 +107,11 @@ const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "s
 /** The order pages sit in, left to right, so moving between them slides the right way. */
 const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Payments", "Reports", "Tax reporting", "Musicians", "Venue"];
 
-export default function Dashboard({ control }: {
+/**
+ * The whole workspace. /control is the desktop control center. Without `control` it is the mobile Stagebook at /:
+ * the same pages in their phone layout, with Tonight as the first screen and its own tab bar.
+ */
+export default function Dashboard({ control = false }: {
   control?: boolean;
 } = {}) {
   const href = useWorkspaceHref();
@@ -120,7 +122,6 @@ export default function Dashboard({ control }: {
   const [page, setPage] = useState<Page>(defaultPage);
   // On a phone tables become stacked cards; each cell names its column through data-label.
   useEffect(() => {
-    if (!control) return;
     document.querySelectorAll<HTMLTableElement>("table.desk-ledger-table").forEach((table) => {
       const heads = Array.from(table.tHead?.rows[0]?.cells ?? [], (cell) => (cell.textContent ?? "").replace(/[▲▼↑↓]/g, "").trim());
       table.tBodies[0]?.querySelectorAll<HTMLTableRowElement>("tr").forEach((row) =>
@@ -150,16 +151,16 @@ export default function Dashboard({ control }: {
   const [musicianDir, setMusicianDir] = useState<SortDir>("asc");
   const musicianUrlReady = useRef(false);
   useEffect(() => {
-    if (!control || page !== "Musicians") return;
+    if (page !== "Musicians") return;
     const saved = readTableState(window.location.search, "m", { filters: ["deleted"], sorts: ["name", "band", "paid"] });
     if (saved.filter) setShowDeletedMusicians(true);
     if (saved.sort) setMusicianSort(saved.sort);
     if (saved.dir) setMusicianDir(saved.dir);
     musicianUrlReady.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [control, page === "Musicians"]);
+  }, [page === "Musicians"]);
   useEffect(() => {
-    if (!control || page !== "Musicians" || !musicianUrlReady.current) return;
+    if (page !== "Musicians" || !musicianUrlReady.current) return;
     const search = writeTableState(window.location.search, "m", {
       filter: showDeletedMusicians ? "deleted" : "",
       sort: musicianSort === "name" ? "" : musicianSort,
@@ -167,7 +168,7 @@ export default function Dashboard({ control }: {
     });
     if (search !== window.location.search)
       window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
-  }, [control, page, showDeletedMusicians, musicianSort, musicianDir]);
+  }, [page, showDeletedMusicians, musicianSort, musicianDir]);
   const [signingUrl, setSigningUrl] = useState("");
   const [emailCheck, setEmailCheck] = useState<{
     mail: string;
@@ -184,7 +185,7 @@ export default function Dashboard({ control }: {
   const [pageDirection, setPageDirection] = useState<"forward" | "back">();
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
-    if (control) clearBookingDraft();
+    clearBookingDraft();
     setModal(null);
     setStudioOpen(false);
     setSigningUrl("");
@@ -193,7 +194,7 @@ export default function Dashboard({ control }: {
     setSearch("");
     setError("");
     setMode(gate);
-  }, [control]);
+  }, []);
   const { snapshot, accept, refresh, clear } = useWorkspace(enterGate);
   const data = snapshot?.workspace;
   const [refreshError, setRefreshError] = useState("");
@@ -231,7 +232,7 @@ export default function Dashboard({ control }: {
 
   const signedIn = Boolean(data);
   useLayoutEffect(() => {
-    if (!control || !signedIn) return;
+    if (!signedIn) return;
     const bars = [calmNav.current, calmTabs.current].filter((bar) => bar !== null);
     let frame = 0;
     // Measure after the browser has laid out the incoming page.
@@ -270,7 +271,7 @@ export default function Dashboard({ control }: {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [control, page, signedIn]);
+  }, [page, signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {
@@ -312,7 +313,7 @@ export default function Dashboard({ control }: {
     }
   }, [modal]);
   useEffect(() => {
-    if (!control || !signedIn) return;
+    if (!signedIn) return;
     const searchShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
       const activeDialog = document.querySelector("dialog[open]:modal");
@@ -330,18 +331,18 @@ export default function Dashboard({ control }: {
     };
     window.addEventListener("keydown", searchShortcut);
     return () => window.removeEventListener("keydown", searchShortcut);
-  }, [control, signedIn]);
+  }, [signedIn]);
 
   function go(next: Page) {
     setRunningOrder(false);
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-    if (control) setDeskEntry({});
+    setDeskEntry({});
     if (next !== page || reviewId || focusBooking || (next === "Calendar" && runningOrder)) {
       window.history.pushState(null, "", href(workspacePath(next)));
       setReviewId("");
       setFocusBooking("");
     }
-    if (calm && next !== page) {
+    if (next !== page) {
       setPageDirection(pageOrder.indexOf(next) < pageOrder.indexOf(page) ? "back" : "forward");
     }
     setPage(next);
@@ -481,24 +482,23 @@ export default function Dashboard({ control }: {
 
   if (!snapshot || !data)
     return (
-      <main className={control ? "gate sign-in compact-sign-in control-gate" : "gate sign-in compact-sign-in"}>
+      <main className="gate sign-in compact-sign-in control-gate">
         <ViewportTheme />
-        {control && <aside className="control-gate-intro" aria-hidden="true">
+        <aside className="control-gate-intro" aria-hidden="true">
           <StageArt scene="door" />
           <strong className="control-gate-mark">stagebook<span>.</span></strong>
           <p className="control-gate-lede">Bookings, contracts and musician payments for your venue, in one place.</p>
-        </aside>}
+        </aside>
         <div className="gate-inner">
-          {control ? <a className="brand" href={href("/")}>Stagebook Control</a> : <Brand />}
-          <h1 className="auth-title">{mode === "login" ? (control ? "Sign in to Stagebook Control" : "Sign in") : control && mode === "setup" ? "Set up Stagebook Control" : "Venue workspace"}</h1>
-          {mode === "login" && <p className="auth-intro">Sign in to manage bookings, contracts and musician payments.</p>}
+          <h1 className="auth-title">{mode === "login" ? `Sign in to ${control ? "Stagebook Control" : "Stagebook"}` : mode === "setup" ? "Set up Stagebook" : "Venue workspace"}</h1>
+          {mode === "login" && <p className="auth-intro">{control ? "Sign in to manage bookings, contracts and musician payments." : "Tonight’s shows, bookings and payments, on your phone."}</p>}
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
           {mode === "loading" ? (
-            <div className="workspace-loading" role="status" aria-live="polite">{control ? <div className="desk-skeleton" aria-hidden="true"><i /><i /><i /><i /></div> : null}<span>Opening workspace…</span></div>
+            <div className="workspace-loading" role="status" aria-live="polite"><div className="desk-skeleton" aria-hidden="true"><i /><i /><i /><i /></div><span>Opening workspace…</span></div>
           ) : mode === "offline" ? (
             <button type="button" onClick={() => void start()}>Try again</button>
           ) : mode === "connect" ? (
@@ -652,8 +652,6 @@ export default function Dashboard({ control }: {
     setDeskView(current => current + 1);
   }
   openNew.current = () => openBookingDesk({ create: true });
-  // /control has one layout; `calm` marks it, and the staff site at / is everything else.
-  const calm = Boolean(control);
 
   function showRunningOrder() {
     window.history.pushState(null, "", href(workspacePath("Calendar") + "&order=1"));
@@ -665,26 +663,13 @@ export default function Dashboard({ control }: {
     window.history.pushState(null, "", href(workspacePath("Bookings")));
     setFocusBooking("");
   }
-  const counts = control ? navCounts(snapshot.bookings, today()) : {};
+  const counts = navCounts(snapshot.bookings, today());
   const navGroup = (current: Page): Page =>
-    current === "Contracts" ? "Bookings" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
-  const navButton = (item: Page) => {
-    const badge = counts[item as keyof typeof counts];
-    return (
-      <button
-        type="button"
-        className="workspace-nav-button"
-        aria-current={page === item || (control && navGroup(page) === item) ? "page" : undefined}
-        key={item}
-        onClick={() => go(item)}
-      >
-        <WorkspaceIcon name={control ? controlIcons[item] : pageIcons[item]} />
-        <span>{item}</span>
-        {badge && <em className="nav-badge" data-tone={badge.tone}
-          aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
-      </button>
-    );
-  };
+    current === "Contracts" && control ? "Bookings" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
+  // The mobile Stagebook opens on Tonight and keeps Contracts within reach of the thumb.
+  const tabs: Page[] = control ? ["Overview", "Bookings", "Calendar", "Payments"] : ["Calendar", "Bookings", "Payments", "Contracts"];
+  const morePages: readonly Page[] = control ? controlMorePages : mobileMorePages;
+  const pageName = (item: Page) => control ? item === "Overview" ? "Today" : item : item === "Calendar" ? "Tonight" : item;
   function openBooking(id: string) {
     window.history.pushState(null, "", href(bookingDestination(id)));
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -695,7 +680,7 @@ export default function Dashboard({ control }: {
     window.history.pushState(null, "", href(bookingDestination(id)));
     setFocusBooking(id);
   }
-  const paletteItems: CommandItem[] = control && paletteOpen ? [
+  const paletteItems: CommandItem[] = paletteOpen ? [
     { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
       ({ id: "page:" + name, group: "Pages", label: name, hint: controlHeadings[name][1] })),
@@ -716,24 +701,22 @@ export default function Dashboard({ control }: {
     else if (kind === "musician") { go("Musicians"); void editMusician(value); }
   }
   return (
-    <div className={control ? calm ? "shell workspace-shell control-desk calm-desk" : "shell workspace-shell control-desk" : "shell workspace-shell"}>
+    <div className={"shell workspace-shell control-desk calm-desk" + (control ? "" : " pocket-desk")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
-      {calm ? (
-        <>
           <header className="calm-bar">
             <strong className="calm-brand">stagebook<span>.</span></strong>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
-              {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
+              {tabs.map((item) => {
                 const badge = counts[item as keyof typeof counts];
                 return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
-                  {item === "Overview" ? "Today" : item}
+                  {pageName(item)}
                   {badge && <em className="nav-badge" data-tone={badge.tone}
                     aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
                 </button>;
               })}
               <button type="button" popoverTarget="calm-more"
-                aria-current={["Musicians", "Venue"].includes(page) ? "page" : undefined}>
+                aria-current={morePages.includes(page) && !tabs.includes(navGroup(page)) ? "page" : undefined}>
                 More</button>
               <span className="calm-nav-pill" aria-hidden="true" />
             </nav>
@@ -749,7 +732,7 @@ export default function Dashboard({ control }: {
           <section id="calm-more" className="calm-more" popover="auto" aria-label="Workspace options">
             <p>{data.venue?.name || "Your venue"}</p>
             <nav aria-label="More">
-              {controlMorePages.map((item) => <button type="button" key={item}
+              {morePages.map((item) => <button type="button" key={item}
                 aria-current={page === item ? "page" : undefined}
                 onClick={() => { document.getElementById("calm-more")?.hidePopover(); go(item); }}>{item}</button>)}
               <a href="/control?directory=1">Artist directory</a>
@@ -757,71 +740,50 @@ export default function Dashboard({ control }: {
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
             {!snapshot.demo && signOut}
           </section>
-        </>
-      ) : (
-        <>
-          <nav className="workspace-nav workspace-dock" aria-label="Workspace">
-            {pages.map(navButton)}
-            <button type="button" className="workspace-nav-button workspace-more-toggle"
-              popoverTarget="workspace-more" aria-haspopup="true"
-              data-active={adminPages.includes(page) || undefined}>
-              <WorkspaceIcon name="more" /> <span>More</span>
-            </button>
-          </nav>
-          <div id="workspace-more" className="workspace-more" popover="auto" ref={navigation}>
-            <p className="workspace-venue">{data.venue?.name || "Your venue"}</p>
-            <nav aria-label="Administration">
-              {adminPages.map(navButton)}
-              <button type="button" className="workspace-nav-button"
-                onClick={() => {
-                  navigation.current?.hidePopover();
-                  setStudioOpen(true);
-                }}>
-                <WorkspaceIcon name="palette" /> <span>UI Studio</span>
-              </button>
-              {!snapshot.demo && signOut}
-            </nav>
-          </div>
-        </>
-      )}
-      {control && <nav className="control-tabbar" aria-label="Main" ref={calmTabs}>
-        {calm && <span className="calm-tab-pill" aria-hidden="true" />}
-        {(["Overview", "Bookings", "Calendar", "Payments"] as Page[]).map((item) => {
+      <nav className="control-tabbar" aria-label="Main" ref={calmTabs}>
+        <span className="calm-tab-pill" aria-hidden="true" />
+        {tabs.map((item) => {
           const badge = counts[item as keyof typeof counts];
           return <button type="button" key={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
             <WorkspaceIcon name={controlIcons[item]} />
-            <span>{item === "Overview" ? "Today" : item}</span>
+            <span>{pageName(item)}</span>
             {badge && <em className="nav-badge" data-tone={badge.tone}
               aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
           </button>;
         })}
         <button type="button" popoverTarget="control-more"
-          aria-current={page === "Musicians" || page === "Venue" ? "page" : undefined}>
+          aria-current={morePages.includes(page) && !tabs.includes(navGroup(page)) ? "page" : undefined}>
           <WorkspaceIcon name="more" /><span>More</span>
         </button>
-      </nav>}
-      {control && <section id="control-more" className="control-more" popover="auto" aria-label="Workspace options">
+      </nav>
+      <section id="control-more" className="control-more" popover="auto" aria-label="Workspace options">
         <p>{data.venue?.name || "Your venue"}</p>
         <nav aria-label="More">
-          {controlMorePages.map((item) => <button type="button" key={item} className="workspace-nav-button"
+          {morePages.map((item) => <button type="button" key={item} className="workspace-nav-button"
             aria-current={page === item ? "page" : undefined}
             onClick={() => { document.getElementById("control-more")?.hidePopover(); go(item); }}>
             <WorkspaceIcon name={controlIcons[item]} /><span>{item}</span>
           </button>)}
-          <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a>
+          {control ? <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a> : <>
+            <button type="button" className="workspace-nav-button" onClick={() => {
+              document.getElementById("control-more")?.hidePopover();
+              setStudioOpen(true);
+            }}><WorkspaceIcon name="palette" /><span>Colours on band pages</span></button>
+            <a className="workspace-nav-button" href="/control"><WorkspaceIcon name="arrow" /><span>Control center</span></a>
+          </>}
           {!snapshot.demo && signOut}
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
-      </section>}
-      {control && <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />}
+      </section>
+      <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />
       <main id="workspace-content" className="main" tabIndex={-1}>
-        <Fragment key={calm ? page : "page"}>
+        <Fragment key={page}>
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
-        {calm && (["Bookings", "Overview", "Calendar"].includes(page) || (page === "Contracts" && reviewId)) ? null : control ? <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={calm ? pageDirection : undefined}>
+        {["Bookings", "Overview", "Calendar"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
           <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
-        </div> : page !== "Calendar" && page !== "Bookings" && <h1 className="sr-only">{page}</h1>}
-        <section className="content" data-calm-page-motion={calm ? pageDirection : undefined}>
+        </div>}
+        <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (
             <p className="error" role="alert">
               {error}
@@ -830,12 +792,12 @@ export default function Dashboard({ control }: {
           {refreshError && (
             <div className="workspace-refresh-note" role="status">
               {refreshError}
-              {(control || page !== "Calendar") && <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
+              <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
                 {sheetUpdating ? "Refreshing…" : "Try again"}
-              </button>}
+              </button>
             </div>
           )}
-          {control && page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+          {page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
             <div className="desk-segments page-tabs" role="group" aria-label="Views">
               {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
               {(navGroup(page) === "Bookings"
@@ -852,36 +814,23 @@ export default function Dashboard({ control }: {
               })}
             </div>
           )}
-          {page === "Calendar" && (calm && !focusBooking && !runningOrder
+          {page === "Calendar" && (control && !focusBooking && !runningOrder
             ? <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={showRunningOrder} />
             : <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control}
-              onBack={calm ? () => go("Calendar") : undefined} />)}
-          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop={control}
-            initialQuery={control ? deskEntry.query : undefined} initialCreate={control ? deskEntry.create : undefined}
-            onSelectBooking={control ? selectControlBooking : undefined}
-            calm={calm} onCloseBooking={closeControlBooking}
+              onBack={() => go("Calendar")} />)}
+          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop
+            initialQuery={deskEntry.query} initialCreate={deskEntry.create}
+            onSelectBooking={selectControlBooking}
+            calm onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
-          {page === "Contracts" && reviewId && <BookingReview id={reviewId} calm={calm} onSigned={() => refreshQuietly(true)} />}
-          {control && page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
+          {page === "Contracts" && reviewId && <BookingReview id={reviewId} calm onSigned={() => refreshQuietly(true)} />}
+          {page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
             onNavigate={(target) => {
-              if (target === "Running order") showRunningOrder();
+              if (target === "Running order" && control) showRunningOrder();
+              else if (target === "Running order") go("Calendar");
               else go(target);
             }}
             onViewContract={viewContract} viewingContract={busy} />}
-          {!control && page === "Overview" && (
-            <>
-              <ControlCenter snapshot={snapshot} paid={paid(today().slice(0, 7))} onNavigate={go} />
-              <section className="panel">
-                <div className="section-title">
-                  <h2>Recent payments</h2>
-                  <button className="link" onClick={() => go("Payments")}>
-                    View all payments
-                  </button>
-                </div>
-                <Payments rows={sortedPayments.slice(0, 5)} />
-              </section>
-            </>
-          )}
           {page === "Musicians" && (
             <>
               <div className="directory-tools">
@@ -904,7 +853,7 @@ export default function Dashboard({ control }: {
                 Show deleted musicians
               </label>
               </div>
-              {control ? matching.length > 0 && <CalmMusicians
+              {matching.length > 0 && <CalmMusicians
                 rows={sortRows(matching, musicianSort, musicianDir, {
                   name: (m) => m.name,
                   band: (m) => m.band || "",
@@ -917,27 +866,7 @@ export default function Dashboard({ control }: {
                   if (musicianSort === key) setMusicianDir(musicianDir === "asc" ? "desc" : "asc");
                   else { setMusicianSort(key); setMusicianDir(key === "paid" ? "desc" : "asc"); }
                 }}
-                onOpen={(id) => void editMusician(id)} />
-              : <ul className="musician-list">
-                {matching.map((m) => (
-                  <li key={m.id}>
-                    <button
-                      className="musician-row"
-                      disabled={busy}
-                      onClick={() => void editMusician(m.id)}
-                    >
-                      <span className="musician-name">
-                        <strong>{m.name}</strong>
-                        <small>{m.band || "Independent musician"}</small>
-                      </span>
-                      <span className="musician-edit">
-                        {money(paidByMusician.get(m.id) ?? 0)}
-                        <small>{m.deletedAt ? "Restore" : "Edit"}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>}
+                onOpen={(id) => void editMusician(id)} />}
               {!matching.length && (
                 <div className="compact-empty">
                   {showDeletedMusicians
@@ -949,27 +878,21 @@ export default function Dashboard({ control }: {
           )}
           {page === "Payments" && (
             <section className="payments-page" aria-label="Payments">
-              {!focusBooking && !control && (
-                <div className="screen-switch payment-screen-switch" role="group" aria-label="Payment sections">
-                  <button type="button" aria-pressed={paymentView === "queue"} onClick={() => setPaymentView("queue")}>To pay</button>
-                  <button type="button" aria-pressed={paymentView === "history"} onClick={() => setPaymentView("history")}>Payment history</button>
-                </div>
-              )}
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
                   key={deskView}
                   {...bookingProps}
                   payments
-                  calm={calm}
-                  desktop={control}
+                  calm
+                  desktop
                   focusBooking={focusBooking}
                 />
               ) : (
                 <section
-                  className={control ? "payment-history pay-split" : "payment-history"}
+                  className="payment-history pay-split"
                   aria-label="Payment history"
                 >
-                  {control && <div className="pay-side">
+                  <div className="pay-side">
                     <article className="today-stage pay-panel" aria-labelledby="history-total">
                       <StageArt scene="payments" turn={2} />
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
@@ -983,7 +906,7 @@ export default function Dashboard({ control }: {
                       </div>
                     </article>
                     <p className="pay-month"><span>Paid this month</span><b>{money(paid(today().slice(0, 7))).replace(/\s*kr\.$/u, "")}<i> kr.</i></b></p>
-                  </div>}
+                  </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
                     <input
@@ -994,13 +917,6 @@ export default function Dashboard({ control }: {
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
-                    {!control && <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => setModal({ kind: "payment" })}
-                    >
-                      Record other payment
-                    </button>}
                   </div>
                   {history.length || !search.trim() ? (
                     <Payments
@@ -1019,18 +935,18 @@ export default function Dashboard({ control }: {
             </section>
           )}
           {page === "Reports" && <>
-            <Reports workspace={data} control={control} onTaxReporting={() => go("Tax reporting")} />
-            {control && snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
-            {control && snapshot.database && <WorkbookReports />}
-            {control && !snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
+            <Reports workspace={data} control onTaxReporting={() => go("Tax reporting")} />
+            {snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
+            {snapshot.database && <WorkbookReports />}
+            {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
               <header><div><h2 id="desk-authority-title">Copenhagen honorarium support</h2></div></header>
               <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer">Copenhagen half-year and final-settlement workbooks ↗</a>
             </section>}
           </>}
-          {page === "Tax reporting" && <TaxReporting payments={data.payments} control={Boolean(control)} database={snapshot.database} />}
+          {page === "Tax reporting" && <TaxReporting payments={data.payments} control database={snapshot.database} />}
           {page === "Venue" && (
             <VenueForm
-              calm={calm}
+              calm
               venue={data.venue}
               busy={busy}
               save={(v) => void mutate("venue", v)}
@@ -1038,14 +954,14 @@ export default function Dashboard({ control }: {
           )}
           {page === "Contracts" && !reviewId && (
             <section className="contracts-screen" aria-label="Contracts">
-              <div className={control ? "desk-segments page-tabs" : "filter-pills contract-screen-switch"} role="group" aria-label="Contract sections">
+              <div className="desk-segments page-tabs" role="group" aria-label="Contract sections">
                 {contractViews.map(([view, label, name]) => (
                   <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
                     onClick={() => setContractView(view)}>{label}</button>
                 ))}
               </div>
 
-              {contractView === "review" && <Bookings {...bookingProps} contracts desktop={control} calm={calm} />}
+              {contractView === "review" && <Bookings {...bookingProps} contracts desktop calm />}
 
               {contractView === "copies" && <section aria-label="Contract copies">
                 {data.contracts.length ? (

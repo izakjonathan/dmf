@@ -1,16 +1,12 @@
 "use client";
 
-import { showTimes } from "@/lib/calendar-view";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, type CalendarBooking, type CalendarCard, type CalendarAction } from "@/lib/calendar-view";
-import { dateAttendancePlan } from "@/lib/bookings";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
-import { money } from "@/lib/model";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
-import { ShowFacts, ShowTiming, showNameSize } from "./ShowFacts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
-import { ScheduledDayContent } from "./DayCard";
 import CalmRunningOrder from "./CalmRunningOrder";
+import CalmTonight from "./CalmTonight";
 
 const employeeKey = "stagebook-employee";
 export default function BookingCalendar({
@@ -25,6 +21,7 @@ export default function BookingCalendar({
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
+  /** The Control center's running order. Without it, the mobile Stagebook's Tonight screen. */
   desktop?: boolean;
   onBack?: () => void;
 }) {
@@ -50,13 +47,6 @@ export default function BookingCalendar({
   const bookings = snapshot.bookings;
   const [{ date, time }, setClock] = useState(() => calendarClock());
   const days = useMemo(() => calendarDays(bookings, date), [bookings, date]);
-  const [allPast, setAllPast] = useState(false);
-  const sections = useMemo(() => [
-    { id: "today", title: "Today", days: days.filter((day) => day.date === date) },
-    { id: "upcoming", title: "Next up", days: days.filter((day) => day.date > date) },
-    { id: "past", title: "Past shows", days: days.filter((day) => day.date && day.date < date) },
-    { id: "undated", title: "Date not set", days: days.filter((day) => !day.date) },
-  ], [days, date]);
   const targetDay = useMemo(() => focusBooking ? days.find((day) => day.acts.some((act) => act.id === focusBooking)) : undefined, [days, focusBooking]);
   const root = useRef<HTMLElement>(null);
   const handledFocus = useRef("");
@@ -77,12 +67,6 @@ export default function BookingCalendar({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", updateDate);
     };
-  }, []);
-  useEffect(() => {
-    const collapse = () => root.current?.querySelectorAll<HTMLDetailsElement>(".calendar-day[open]")
-      .forEach((card) => { card.open = false; });
-    window.addEventListener("pagehide", collapse);
-    return () => window.removeEventListener("pagehide", collapse);
   }, []);
   useEffect(() => {
     if (!focusBooking) {
@@ -124,18 +108,8 @@ export default function BookingCalendar({
     close();
   }
 
-  function getAction(booking: CalendarBooking): CalendarAction {
-    const recorded = Boolean(booking.confirmedAt && !booking.cancelled);
-    return {
-      reason: calendarAttendance(booking, date).reason,
-      title: recorded ? "Update attendance" : "Confirm performance",
-      status: booking.workflow.action !== "confirm" || recorded ? booking.workflow : undefined,
-    };
-  }
-
   return (
-    <section ref={root} className={desktop ? "desk-calendar calm-calendar" : "calendar-page"} data-has-dates={days.length > 0 || undefined} aria-label="Calendar">
-      {!desktop && <h1 className="sr-only">Calendar</h1>}
+    <section ref={root} className="desk-calendar calm-calendar" aria-label="Calendar">
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
       {desktop ? <CalmRunningOrder days={days} today={date} targetDay={targetDay} key={focusBooking} onBack={onBack}
@@ -147,66 +121,24 @@ export default function BookingCalendar({
           openingButton.current = button;
           setNotice("");
           setDateReview({ date, acts });
-        }} /> : <>
-      {!days.length && <p className="calendar-empty">No acts are on the calendar yet.</p>}
-      {sections[0].days.map((day) => <TonightView key={day.date} day={day} today={date} time={time} employee={employee}
-        onSave={async (booking, data) => {
-          await save({ action: "attendance", id: booking.id, data }, data.by);
-          setNotice("Performance recorded for " + booking.act + ".");
-        }}
-        onTickets={async (booking, sold, by) => {
-          await save({ action: "ticketSales", id: booking.id, data: { sold } }, by);
-          setNotice("Ticket sales saved for " + booking.act + ".");
-        }}
-        onOpen={(booking, button) => {
-          openingButton.current = button;
-          setNotice("");
-          setDialogId(booking.id);
-        }} />)}
-      {sections.slice(1).filter((section) => section.days.length).map((section) => (
-        <section key={section.id} className="calendar-period" data-period={section.id}
-          aria-labelledby={"calendar-period-" + section.id}>
-          <header className="calendar-period-head">
-            <h2 className="calendar-period-title" id={"calendar-period-" + section.id}>{section.title}</h2>
-            {section.id === "past" && section.days.length > 3 &&
-              <button type="button" className="calendar-past-toggle" aria-expanded={allPast}
-                aria-controls="calendar-days-past" onClick={() => setAllPast(!allPast)}>
-                {allPast ? "Show recent" : "See all"} <span aria-hidden="true">→</span>
-              </button>}
-          </header>
-          <div className="calendar-days" id={"calendar-days-" + section.id}>
-            {section.days.map((day, index) => {
-              const bulk = dateAttendancePlan(day.acts, day.date, date);
-              return (
-                <details key={day.date} className="calendar-day" data-dated={Boolean(day.date)}
-                  hidden={section.id === "past" && index > 2 && !allPast && targetDay?.date !== day.date}>
-                  <summary className="calendar-day-title" id={"calendar-day-" + day.date}>
-                    <ScheduledDayContent day={day} today={date} />
-                  </summary>
-                  {bulk.available && <div className="calendar-date-actions">
-                    <button type="button" className="action-quiet"
-                      onClick={(event) => {
-                        openingButton.current = event.currentTarget;
-                        setNotice("");
-                        setDateReview({ date: day.date, acts: bulk.acts });
-                      }}>Confirm this date</button>
-                  </div>}
-                  <div className="calendar-acts">
-                    {day.acts.map((booking) => (
-                      <CalendarAct booking={booking} key={booking.id} date={date} time={time} action={getAction(booking)} onOpen={(button) => {
-                        openingButton.current = button;
-                        setNotice("");
-                        setDialogId(booking.id);
-                      }} />
-                    ))}
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-      </>}
+        }} /> : <CalmTonight days={days} today={date} time={time} employee={employee} focusId={focusBooking}
+          onSave={async (booking, data) => {
+            await save({ action: "attendance", id: booking.id, data }, data.by);
+            setNotice("Performance recorded for " + booking.act + ".");
+          }}
+          onTickets={async (booking, sold, by) => {
+            await save({ action: "ticketSales", id: booking.id, data: { sold } }, by);
+            setNotice("Ticket sales saved for " + booking.act + ".");
+          }}
+          onOpen={(booking, button) => {
+            openingButton.current = button;
+            setNotice("");
+            setDialogId(booking.id);
+          }} onConfirmDate={(date, acts, button) => {
+            openingButton.current = button;
+            setNotice("");
+            setDateReview({ date, acts });
+          }} />}
       {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
         onClose={close} onSave={async (data) => {
           await save({ action: "attendance", id: current.id, data }, data.by);
@@ -222,55 +154,6 @@ export default function BookingCalendar({
             `Performances recorded for ${dateReview.acts.length} acts.`);
         }} />}
     </section>
-  );
-}
-
-function CalendarAct({ booking, date, time, action, onOpen }: {
-  booking: CalendarCard;
-  date: string;
-  time: string;
-  action: CalendarAction;
-  onOpen: (button: HTMLButtonElement) => void;
-}) {
-  const schedule = booking.performance;
-  const { reason, title, status, attendanceLabel } = action;
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const notes = [
-    { label: "Set format", value: schedule?.sets && schedule.minutesPerSet ? `${schedule.sets} × ${schedule.minutesPerSet} min` : undefined },
-    { label: "Special requests", value: schedule?.requests },
-    { label: "Technical notes", value: schedule?.technicalNotes },
-  ].filter((note) => note.value?.trim());
-  const label = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : !booking.date ? "Date pending" : booking.date > date ? "Upcoming set"
-    : booking.date < date ? "Past set" : calendarSpotlight([booking], time)?.label || "Today’s running order";
-  return (
-    <article id={"calendar-act-" + booking.id} className="calendar-act show-poster"
-      aria-labelledby={"calendar-title-" + booking.id}>
-      <header className="calendar-act-title">
-        <p>{label}</p>
-        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}
-          data-name-size={showNameSize(booking.act)}>{booking.act}</h3>
-      </header>
-      <ShowTiming show={showTimes(booking)} />
-      <ShowFacts booking={booking} attendanceLabel={attendanceLabel} />
-      <div className="calendar-lead-footer">
-        {notes.length > 0 && <>
-          <button type="button" className="calendar-details-toggle" aria-expanded={detailsOpen}
-            aria-controls={"calendar-facts-" + booking.id} onClick={() => setDetailsOpen(!detailsOpen)}>
-            Set notes <span className="calendar-chevron" aria-hidden="true" />
-          </button>
-        </>}
-      </div>
-      {notes.length > 0 && <div className="calendar-act-details" id={"calendar-facts-" + booking.id} hidden={!detailsOpen}>
-        <dl className="calendar-act-facts">
-          {notes.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        </dl>
-      </div>}
-      <div className="calendar-act-controls show-action-row" data-has-action={!reason || undefined}>
-        {!reason && <button type="button" className="action-primary"
-          onClick={(event) => onOpen(event.currentTarget)}>{title}<WorkspaceIcon name="arrow" /></button>}
-        {status && <span className="calendar-lead-status booking-status" data-action={status.action}>{status.label}</span>}
-      </div>
-    </article>
   );
 }
 
@@ -423,173 +306,5 @@ function CalendarDialog({ title, act, busy, error, onClose, children }: {
         {children}
       </div>
     </dialog>
-  );
-}
-
-const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-
-// Show night for staff: every act of the night in running order, with a one-tap check-off of who played.
-type TicketSave = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
-
-function TonightView({ day, today, time, employee, onSave, onTickets, onOpen }: {
-  day: ReturnType<typeof calendarDays<CalendarBooking>>[number];
-  today: string;
-  time: string;
-  employee: string;
-  onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
-  onTickets: TicketSave;
-  onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
-}) {
-  // Tonight lists only booked acts; a pencilled act is not on tonight's running order.
-  const active = day.acts.filter((act) => !act.cancelled && !act.tentative);
-  const confirmed = active.filter((act) => act.confirmedAt).length;
-  const live = calendarSpotlight(active, time);
-  const [by, setBy] = useState(employee);
-  useEffect(() => { if (!by && employee) setBy(employee); }, [employee, by]);
-  const open = active.some((act) => !act.confirmedAt && calendarAttendance(act, today).canConfirmAsAgreed && act.members.length);
-  return (
-    <section className="tonight" aria-labelledby="tonight-title">
-      <header className="tonight-head">
-        <h2 id="tonight-title">Tonight</h2>
-        <p>{longDay.format(new Date(day.date + "T12:00:00Z"))} · {active.length} {active.length === 1 ? "act" : "acts"} · {confirmed} confirmed</p>
-      </header>
-      {open && <label className="tonight-field tonight-by">
-        Your name, for the attendance record
-        <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name"
-          onChange={(event) => setBy(event.target.value)} />
-      </label>}
-      <div className="tonight-acts">
-        {day.acts.filter((booking) => !booking.tentative).map((booking) => <TonightAct key={booking.id} booking={booking} today={today}
-          onStage={live?.label === "Scheduled now" && live.id === booking.id} by={by} onSave={onSave} onTickets={onTickets} onOpen={onOpen} />)}
-      </div>
-      {day.acts.some((booking) => booking.tentative && !booking.cancelled) &&
-        <p className="tonight-meta">Not confirmed: {day.acts.filter((booking) => booking.tentative && !booking.cancelled).map((booking) => booking.act).join(", ")}</p>}
-    </section>
-  );
-}
-
-// Ticket sales for the Copenhagen grant report: the entrance income is the ticket price × tickets sold.
-function TonightTickets({ booking, by, onTickets }: { booking: CalendarBooking; by: string; onTickets: TicketSave }) {
-  const saved = booking.operations?.ticketsSold;
-  const price = typeof booking.operations?.ticketPrice === "number" ? booking.operations.ticketPrice : undefined;
-  const [sold, setSold] = useState(saved === undefined ? "" : String(saved));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const count = Number(sold);
-  const valid = sold !== "" && Number.isInteger(count) && count >= 0;
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!valid) { setError("Enter the number of tickets sold."); return; }
-    setBusy(true);
-    setError("");
-    try { await onTickets(booking, count, by.trim()); }
-    catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  }
-  return <form className="tonight-tickets" onSubmit={(event) => void submit(event)}>
-    <label className="tonight-field">
-      Tickets sold
-      <input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={sold} disabled={busy}
-        onChange={(event) => { setSold(event.target.value); setError(""); }} />
-    </label>
-    <button className="action-quiet" disabled={busy || !valid || count === saved}>{busy ? "Saving…" : saved === undefined ? "Save" : "Update"}</button>
-    <p className="tonight-meta">{price === undefined ? "No ticket price on the booking"
-      : price === 0 ? "Free entry" : valid ? `Entrance income ${money(Math.round(price * count * 100))}` : `Ticket price ${money(Math.round(price * 100))}`}</p>
-    {error && <p className="error" role="alert">{error}</p>}
-  </form>;
-}
-
-function TonightAct({ booking, today, onStage, by, onSave, onTickets, onOpen }: {
-  booking: CalendarBooking;
-  today: string;
-  onStage: boolean;
-  by: string;
-  onSave: (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
-  onTickets: TicketSave;
-  onOpen: (booking: CalendarBooking, button: HTMLButtonElement) => void;
-}) {
-  const times = showTimes(booking);
-  const schedule = booking.performance;
-  const { reason, canConfirmAsAgreed } = calendarAttendance(booking, today);
-  const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(booking, member) }));
-  const [played, setPlayed] = useState(() => new Set(members.map((member) => member.id)));
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => setError(""), [by]);
-  const missing = members.length !== booking.expectedMembers;
-  const exceptions = missing || played.size !== members.length;
-  const meta = [times?.end ? "Until " + times.end : "", schedule ? `${schedule.sets} ${schedule.sets === 1 ? "set" : "sets"} of ${schedule.minutesPerSet} min` : "",
-    `${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"}`].filter(Boolean).join(" · ");
-  const state = booking.cancelled ? "cancelled" : booking.confirmedAt ? "done" : onStage ? "live" : "open";
-
-  if (booking.confirmedAt || booking.cancelled || !canConfirmAsAgreed || !members.length) {
-    return (
-      <article className="tonight-act" data-state={state} id={"calendar-act-" + booking.id} aria-labelledby={"calendar-title-" + booking.id}>
-        <div className="tonight-line">
-          <span className="tonight-time">{times?.start || "TBC"}</span>
-          <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-          {booking.confirmedAt && <span className="tonight-done"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2.6" /></svg>Confirmed</span>}
-        </div>
-        <p className="tonight-meta">{booking.cancelled ? "Cancelled" : reason || (members.length ? meta : "No musicians have registered yet. " + meta)}</p>
-        {!reason && !booking.cancelled && <button type="button" className="action-quiet tonight-change"
-          onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
-        {booking.confirmedAt && !booking.cancelled && booking.date <= today &&
-          <TonightTickets booking={booking} by={by} onTickets={onTickets} />}
-      </article>
-    );
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = by.trim();
-    if (name.length < 2) { setError("Enter your name at the top so the venue knows who confirmed."); return; }
-    if (exceptions && !note.trim()) { setError(missing ? "Note who played without registering." : "Say briefly why someone didn’t play."); return; }
-    setBusy(true);
-    setError("");
-    try {
-      await onSave(booking, { by: name, note: note.trim(), members: members.map((member) => ({
-        id: member.id, status: member.locked ? member.attendance || null : played.has(member.id) ? "played" : "absent",
-      })) });
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <article className="tonight-act" data-state={state} id={"calendar-act-" + booking.id} aria-labelledby={"calendar-title-" + booking.id}>
-      {onStage && <p className="tonight-live">On stage now</p>}
-      <div className="tonight-line">
-        <span className="tonight-time">{times?.start || "TBC"}</span>
-        <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-      </div>
-      <p className="tonight-meta">{meta}</p>
-      <form className="tonight-form" onSubmit={(event) => void submit(event)}>
-        <fieldset>
-          <legend>Who played?</legend>
-          {members.map((member) => <label key={member.id} className="tonight-who">
-            <input type="checkbox" checked={played.has(member.id)} disabled={busy || member.locked}
-              onChange={(event) => {
-                const next = new Set(played);
-                if (event.target.checked) next.add(member.id); else next.delete(member.id);
-                setPlayed(next);
-                setError("");
-              }} />
-            {member.name}
-          </label>)}
-        </fieldset>
-        {exceptions && <label className="tonight-field">
-          {missing ? `Only ${members.length} of ${booking.expectedMembers} registered. Who else played?` : "What happened?"}
-          <textarea rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setError(""); }} />
-        </label>}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="action-primary tonight-confirm" disabled={busy}>
-          {busy ? "Saving…" : played.size === members.length
-            ? `Confirm ${members.length} ${members.length === 1 ? "musician" : "musicians"} played`
-            : `Confirm ${played.size} of ${members.length} played`}
-        </button>
-      </form>
-    </article>
   );
 }

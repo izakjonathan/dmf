@@ -31,3 +31,4 @@ Rules of thumb
 - Text fields are forced to at least 16px on touch screens and windows up to 820px (end of `foundation.css`), so iOS never zooms when a field is tapped. Don't work around it with `maximum-scale` in the viewport; that blocks pinch-zoom.
 - The signing page (`.sign-page` in `BookingReview.tsx`, `calm`) and New booking (`.calm-flow`) follow the same rules: the picture on one side, the form in a solid card on the other. The mobile Stagebook keeps the plain version of the signing page.
 - Every `/control` page and the Artist directory are now on this design. `.side-stage` is the picture with a total beside a list, `.people-list` a list of people, `.desk-form` with `.desk-fields` a plain form in a card.
+- Tonight (`.calm-tonight`, `.night-*`) is the mobile Stagebook's first screen: rows at least 56px, one act open at a time, and the confirm button at full width above the tab bar.

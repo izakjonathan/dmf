@@ -1,0 +1,295 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
+import { dateAttendancePlan } from "@/lib/bookings";
+import { bookingDestination } from "@/lib/workflow-copy";
+import { money } from "@/lib/model";
+import type { AttendanceInput } from "./AttendanceEditor";
+import { StatusMark } from "./CalmBookings";
+import { StageArt } from "./StageArt";
+import { useWorkspaceHref } from "./WorkspaceSurface";
+
+type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
+type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
+type Save = (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
+type SaveTickets = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
+
+const at = (day: string) => new Date(day + "T12:00:00Z");
+const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
+const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
+const weekday = fmt({ weekday: "long" });
+const monthShort = fmt({ month: "short" });
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+// An act after midnight starts "earlier" on the clock but plays last.
+const nightOrder = (booking: CalendarBooking) => {
+  const start = showTimes(booking)?.start;
+  return !start ? "3" : (start < "12:00" ? "2" : "1") + start;
+};
+
+const Chevron = () => <svg className="night-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
+
+const Tick = ({ label }: { label?: string }) => <span className="dash-mark" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+</span>;
+
+/** The mobile Stagebook's first screen: tonight's acts with a one-tap check-off of who played, then the other nights. */
+export default function CalmTonight({ days, today, time, employee, focusId, onSave, onTickets, onOpen, onConfirmDate }: {
+  days: Day[];
+  today: string;
+  time: string;
+  employee: string;
+  focusId?: string;
+  onSave: Save;
+  onTickets: SaveTickets;
+  onOpen: Open;
+  onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
+}) {
+  // A night runs past midnight: until 6 in the morning, last night stays in front while something is left to confirm.
+  const yesterday = new Date(at(today).getTime() - 86400000).toISOString().slice(0, 10);
+  const lastNight = time < "06:00" ? days.find((day) => day.date === yesterday &&
+    day.acts.some((act) => !act.cancelled && !act.tentative && !act.confirmedAt)) : undefined;
+  const night = lastNight ?? days.find((day) => day.date === today);
+  const nightDate = night?.date ?? today;
+  // Only booked acts are on tonight's running order; a pencilled act is named below it.
+  const acts = (night?.acts ?? []).filter((act) => !act.tentative).sort((a, b) => nightOrder(a).localeCompare(nightOrder(b)));
+  const pencilled = (night?.acts ?? []).filter((act) => act.tentative && !act.cancelled);
+  const active = acts.filter((act) => !act.cancelled);
+  const confirmed = active.filter((act) => act.confirmedAt).length;
+  const spot = lastNight ? null : calendarSpotlight(active, time);
+  const live = spot?.label === "Scheduled now" ? active.find((act) => act.id === spot.id) : undefined;
+  const upcoming = days.filter((day) => day.date > nightDate);
+  const past = days.filter((day) => day.date && day.date < nightDate).sort((a, b) => b.date.localeCompare(a.date));
+  const undated = days.filter((day) => !day.date);
+  const [by, setBy] = useState(employee);
+  useEffect(() => { if (!by && employee) setBy(employee); }, [employee, by]);
+  // The act to confirm next is open by itself; tapping another one takes over until something is saved.
+  const [chosen, setChosen] = useState<string>();
+  const next = active.find((act) => !act.confirmedAt);
+  const openId = chosen ?? (acts.some((act) => act.id === focusId) ? focusId : live && !live.confirmedAt ? live.id : next?.id);
+  const front = live ?? next ?? active[0];
+  const start = front && showTimes(front)?.start;
+  const comingNight = upcoming.find((day) => day.activeCount > 0);
+  const askName = active.some((act) => !act.confirmedAt && calendarAttendance(act, today).canConfirmAsAgreed && act.members.length);
+
+  return (
+    <div className="calm-page calm-tonight">
+      <header className="calm-head">
+        <h1>{lastNight ? "Last night" : "Tonight"}</h1>
+        <time className="programme-date" dateTime={nightDate} aria-label={longDay.format(at(nightDate))}>
+          <b>{Number(nightDate.slice(8))}</b><span>{fmt({ month: "long" }).format(at(nightDate))}<small>{weekday.format(at(nightDate))}</small></span>
+        </time>
+      </header>
+
+      <article className="today-stage night-stage" aria-labelledby="night-front">
+        <StageArt turn={Math.max(0, active.findIndex((act) => act.id === front?.id))} />
+        <p className="stage-when desk-glass">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</p>
+        <div className="stage-panel desk-glass">
+          <div>
+            <h2 id="night-front">{front ? front.act : comingNight ? longDay.format(at(comingNight.date)) : "Nothing booked"}</h2>
+            <p>{front ? `${confirmed} of ${plural(active.length, "act")} confirmed` : comingNight ? `Next night, ${plural(comingNight.activeCount, "act")}${comingNight.start ? ` from ${comingNight.start}` : ""}` : "New shows appear here."}</p>
+            {active.length > 1 && <ol className="night-meter" aria-hidden="true">{active.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>}
+          </div>
+        </div>
+      </article>
+
+      {askName && <label className="night-name desk-card">Your name, for the attendance record
+        <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name" onChange={(event) => setBy(event.target.value)} />
+      </label>}
+
+      {acts.length > 0 && <ol className="night-acts" aria-label="Tonight’s acts">
+        {acts.map((booking) => <TonightAct key={booking.id} booking={booking} today={today} live={live?.id === booking.id} by={by}
+          open={openId === booking.id} onToggle={() => setChosen(openId === booking.id ? "" : booking.id)}
+          onSave={async (act, data) => { await onSave(act, data); setChosen(undefined); }} onTickets={onTickets} onOpen={onOpen} />)}
+      </ol>}
+      {pencilled.length > 0 && <p className="night-note">Not confirmed: {pencilled.map((act) => act.act).join(", ")}</p>}
+
+      <Nights title="Next nights" days={upcoming} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Past shows" days={past} short={3} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Date not set" days={undated} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+    </div>
+  );
+}
+
+function TonightAct({ booking, today, live, by, open, onToggle, onSave, onTickets, onOpen }: {
+  booking: CalendarBooking;
+  today: string;
+  live: boolean;
+  by: string;
+  open: boolean;
+  onToggle: () => void;
+  onSave: Save;
+  onTickets: SaveTickets;
+  onOpen: Open;
+}) {
+  const times = showTimes(booking);
+  const schedule = booking.performance;
+  const { reason, canConfirmAsAgreed } = calendarAttendance(booking, today);
+  const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(booking, member) }));
+  const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => setError(""), [by]);
+  const playing = members.filter((member) => !absent.has(member.id)).length;
+  const missing = members.length !== booking.expectedMembers;
+  const exceptions = missing || playing !== members.length;
+  const meta = [schedule ? `${schedule.sets} × ${schedule.minutesPerSet} min` : "", plural(booking.expectedMembers, "musician")].filter(Boolean).join(", ");
+  const quick = !booking.confirmedAt && !booking.cancelled && canConfirmAsAgreed && members.length > 0;
+  const bodyId = "night-body-" + booking.id;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = by.trim();
+    if (name.length < 2) { setError("Enter your name above, so the venue knows who confirmed."); return; }
+    if (exceptions && !note.trim()) { setError(missing ? "Note who played without registering." : "Say briefly why someone didn’t play."); return; }
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(booking, { by: name, note: note.trim(), members: members.map((member) => ({
+        id: member.id, status: member.locked ? member.attendance || null : absent.has(member.id) ? "absent" : "played",
+      })) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li id={"calendar-act-" + booking.id} className="night-act desk-card" data-open={open || undefined} data-cancelled={booking.cancelled || undefined}
+      aria-labelledby={"calendar-title-" + booking.id}>
+      <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
+        <button type="button" className="night-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+          <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
+          <span className="row-what"><strong>{booking.act}</strong><small>{booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Played" : meta}</small></span>
+          {booking.confirmedAt && !booking.cancelled ? <Tick />
+            : live ? <span className="desk-pill" data-kind="you"><StatusMark kind="you" />Now</span> : null}
+          <Chevron />
+        </button>
+      </h3>
+      <div id={bodyId} className="night-body" hidden={!open}>
+        {quick ? <form onSubmit={(event) => void submit(event)}>
+          <fieldset>
+            <legend>Who played?</legend>
+            {members.map((member) => <label key={member.id} className="night-who">
+              <span>{member.name}</span>
+              <input type="checkbox" checked={!absent.has(member.id)} disabled={busy || member.locked}
+                onChange={(event) => {
+                  const marked = new Set(absent);
+                  if (event.target.checked) marked.delete(member.id); else marked.add(member.id);
+                  setAbsent(marked);
+                  setError("");
+                }} />
+            </label>)}
+          </fieldset>
+          {exceptions && <label className="night-field">
+            {missing ? `Only ${members.length} of ${booking.expectedMembers} registered. Who else played?` : "What happened?"}
+            <textarea rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setError(""); }} />
+          </label>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="calm-primary" disabled={busy}>
+            {busy ? "Saving…" : playing === members.length ? `Confirm ${plural(members.length, "musician")} played` : `Confirm ${playing} of ${members.length} played`}
+          </button>
+        </form> : <>
+          {!booking.cancelled && (reason || !members.length) && <p className="night-note">{reason || "No musicians have registered yet."}</p>}
+          {booking.confirmedAt && !booking.cancelled && booking.date <= today && <Tickets booking={booking} by={by} onTickets={onTickets} />}
+          {!reason && !booking.cancelled && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>
+            {booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
+        </>}
+        <Facts booking={booking} />
+      </div>
+    </li>
+  );
+}
+
+/** Ticket sales for the Copenhagen grant report: the entrance income is the ticket price × tickets sold. */
+function Tickets({ booking, by, onTickets }: { booking: CalendarBooking; by: string; onTickets: SaveTickets }) {
+  const saved = booking.operations?.ticketsSold;
+  const price = typeof booking.operations?.ticketPrice === "number" ? booking.operations.ticketPrice : undefined;
+  const [sold, setSold] = useState(saved === undefined ? "" : String(saved));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const count = Number(sold);
+  const valid = sold !== "" && Number.isInteger(count) && count >= 0;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid) { setError("Enter the number of tickets sold."); return; }
+    setBusy(true);
+    setError("");
+    try { await onTickets(booking, count, by.trim()); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <form className="night-tickets" onSubmit={(event) => void submit(event)}>
+    <label className="night-field">Tickets sold
+      <input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={sold} disabled={busy}
+        onChange={(event) => { setSold(event.target.value); setError(""); }} />
+    </label>
+    <button className="desk-soft" disabled={busy || !valid || count === saved}>{busy ? "Saving…" : saved === undefined ? "Save" : "Update"}</button>
+    <p className="night-note">{price === undefined ? "No ticket price on the booking"
+      : price === 0 ? "Free entry" : valid ? `Entrance income ${money(Math.round(price * count * 100))}` : `Ticket price ${money(Math.round(price * 100))}`}</p>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
+function Facts({ booking }: { booking: CalendarBooking }) {
+  const schedule = booking.performance;
+  const facts = [["Special requests", schedule?.requests], ["Technical notes", schedule?.technicalNotes], ["Genre", schedule?.genre], ["About", booking.promotion?.bio]]
+    .filter(([, value]) => value?.trim());
+  return facts.length ? <dl className="night-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null;
+}
+
+function Nights({ title, days, today, short, focusId, onOpen, onConfirmDate }: {
+  title: string;
+  days: Day[];
+  today: string;
+  /** Show this many until the rest is asked for. */
+  short?: number;
+  focusId?: string;
+  onOpen: Open;
+  onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
+}) {
+  const href = useWorkspaceHref();
+  const [all, setAll] = useState(false);
+  if (!days.length) return null;
+  const headingId = "nights-" + title.replace(/\W+/g, "-");
+  const hasFocus = (day: Day) => day.acts.some((act) => act.id === focusId);
+  const shown = short && !all ? days.filter((day, index) => index < short || hasFocus(day)) : days;
+  return (
+    <section className="night-list desk-card" aria-labelledby={headingId}>
+      <header><h2 id={headingId}>{title} <span>{days.length}</span></h2>
+        {short && days.length > short && <button type="button" className="desk-soft" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}</header>
+      {shown.map((day) => {
+        const plan = dateAttendancePlan(day.acts, day.date, today);
+        const done = day.activeCount > 0 && day.acts.filter((act) => !act.cancelled && !act.tentative).every((act) => act.confirmedAt);
+        return <details key={day.date || "undated"} open={hasFocus(day) || undefined}>
+          <summary id={"calendar-day-" + day.date}>
+            <span className="row-date"><b>{day.date ? Number(day.date.slice(8)) : "?"}</b><small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small></span>
+            <span className="row-what"><strong>{day.acts.map((act) => act.act).join(", ")}</strong>
+              <small>{[day.date && weekday.format(at(day.date)) + (day.date.slice(0, 4) === today.slice(0, 4) ? "" : " " + day.date.slice(0, 4)),
+                day.activeCount ? day.start && "from " + day.start : day.tentativeCount ? "not confirmed" : "cancelled"].filter(Boolean).join(", ")}</small></span>
+            {done && <Tick label="Played" />}
+            <Chevron />
+          </summary>
+          <ul>{day.acts.map((booking) => {
+            const times = showTimes(booking);
+            const { reason } = calendarAttendance(booking, today);
+            const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? "Played" : booking.workflow.label;
+            return <li id={"calendar-act-" + booking.id} key={booking.id} data-cancelled={booking.cancelled || undefined}>
+              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
+              <p>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start), plural(booking.expectedMembers, "musician"), status].filter(Boolean).join(", ")}</p>
+              <Facts booking={booking} />
+              <div className="night-links">
+                {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Confirm performance"}</button>}
+                <a className="desk-soft" href={href(bookingDestination(booking.id))}>Open booking</a>
+              </div>
+            </li>;
+          })}</ul>
+          {plan.available && <button type="button" className="desk-soft night-all" onClick={(event) => onConfirmDate(day.date, plan.acts, event.currentTarget)}>Confirm the whole night</button>}
+        </details>;
+      })}
+    </section>
+  );
+}

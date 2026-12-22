@@ -449,6 +449,7 @@
   background: var(--desk-glass); border: 1px solid var(--desk-glass-edge); color: var(--ink);
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
 }
+.control-gate.gate.sign-in .panel.auth, .control-gate.gate.sign-in .panel.auth :is(label, input, button) { box-sizing: border-box; width: 100%; max-width: none; }
 .control-gate .control-gate-mark { padding: 14px 24px 16px; border-radius: var(--radius-pill); font: 750 1.5rem/1 var(--sans); letter-spacing: -0.04em; }
 .control-gate .control-gate-mark span { color: var(--accent); }
 .control-gate .control-gate-lede { box-sizing: border-box; width: 100%; margin: 0; padding: 24px 28px; border-radius: var(--radius-lg); font: 700 clamp(1.5rem, 2.6vw, 2.25rem)/1.15 var(--sans); letter-spacing: -0.03em; text-wrap: balance; }
@@ -2652,6 +2653,49 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .content .eindkomst-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   & .content :is(.eindkomst-actions, .payment-reporting-review) button:not(.action-quiet, .secondary) { min-height: 44px; padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
 
+  /* The mobile Stagebook: Tonight, for one hand and a dark room. Big rows, one open act, the button at full width. */
+  & .calm-tonight { display: grid; gap: 12px; }
+  & :is(.calm-tonight, .calm-today) > .calm-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; }
+  & .calm-tonight .night-stage { min-height: 216px; gap: 32px; }
+  & .calm-tonight .stage-panel > div { width: 100%; }
+  & .night-meter { display: flex; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+  & .night-meter li { flex: 1; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 18%, transparent); } & .night-meter li[data-done] { background: var(--st-done); }
+  & .night-name { display: grid; gap: 8px; margin: 0; padding: 16px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .calm-tonight :is(input:not([type="checkbox"]), textarea) { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 12px 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-lg)/1.3 var(--sans); }
+  & .night-acts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  & .calm-tonight h3 { margin: 0; }
+  & :is(.night-head, .night-list summary) { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 76px; margin: 0; padding: 12px 16px; border: 0; border-radius: var(--calm-r-card); background: transparent; color: var(--calm-text); text-align: start; list-style: none; cursor: pointer; }
+  & .night-list summary::-webkit-details-marker { display: none; } & .night-list summary::before { content: none; }
+  & :is(.night-head, .night-list summary) .row-what { flex: 1; } & .night-head .lineup-time { flex: none; width: 68px; }
+  & .night-list summary { padding: 12px; border-radius: var(--calm-r-tile); }
+  & .night-list summary .row-what strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  & .night-list summary .row-date, & .night-chevron { flex: none; } & .night-chevron { color: var(--calm-muted); }
+  & :is(.night-head[aria-expanded="true"], .night-list details[open] > summary) .night-chevron { transform: rotate(180deg); }
+  & .night-act[data-cancelled] strong, & .night-list li[data-cancelled] h3 { text-decoration: line-through; }
+  & .night-body:not([hidden]) { display: grid; gap: 12px; padding: 0 16px 16px; }
+  & .night-body > .desk-soft { width: 100%; min-height: 52px; }
+  & .night-body form { display: grid; gap: 12px; margin: 0; }
+  & .night-body fieldset { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  & .night-body legend { padding: 0 0 8px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .night-body .night-who { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; margin: 0; padding: 0 16px; border-radius: var(--calm-r-tile); background: var(--calm-raised); font: 700 var(--text-lg)/1.3 var(--sans); color: var(--calm-text); overflow-wrap: anywhere; cursor: pointer; }
+  & .night-body .night-who:has(:checked) { background: var(--st-you-tint); }
+  & .night-who input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--calm-accent); }
+  & .night-body .calm-primary { width: 100%; min-height: 60px; border-radius: var(--calm-r-field); font: 700 var(--text-lg)/1.2 var(--sans); }
+  & .night-body .night-field { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .night-note { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); } & .calm-tonight > .night-note { padding: 0 16px; }
+  & .night-body .night-tickets { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; } & .night-tickets .desk-soft { min-height: 52px; } & .night-tickets :is(.night-note, .error) { grid-column: 1 / -1; }
+  & .night-facts { display: grid; gap: 12px; margin: 0; } & .night-facts dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .night-facts dd { margin: 0; font: 500 var(--text-base)/1.45 var(--sans); color: var(--calm-text); white-space: pre-line; overflow-wrap: anywhere; }
+  & .night-list { display: grid; gap: 4px; padding: 12px 4px; }
+  & .night-list > header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; }
+  & .night-list h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); } & .night-list h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
+  & .night-list details[open] { border-radius: var(--calm-r-tile); background: var(--calm-raised); } & .night-list details[open] .row-date { background: var(--calm-surface); }
+  & .night-list ul { display: grid; gap: 20px; margin: 0; padding: 4px 12px 16px; list-style: none; }
+  & .night-list li { display: grid; gap: 8px; } & .night-list h3 { font: 700 var(--text-lg)/1.25 var(--sans); color: var(--calm-text); } & .night-list li > p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .night-links { display: flex; flex-wrap: wrap; gap: 8px; } & .night-list details .desk-soft { background: var(--calm-surface); min-height: 48px; }
+  & .night-all { width: calc(100% - 24px); margin: 0 12px 12px; }
+  &.pocket-desk .control-more .workspace-nav-button { min-height: 52px; font: 700 var(--text-base)/1.3 var(--sans); }
+
   /* Older windows (edit musician, add payment, void) in the same look */
   & .workspace-task-dialog .workspace-dialog-heading h2 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.025em; }
   & .workspace-task-dialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; border-radius: var(--calm-r-field); background: var(--calm-raised); }
@@ -2691,8 +2735,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .calm-bar { top: 8px; height: 60px; margin-top: 8px; padding: 5px 5px 5px 20px; grid-template-columns: 1fr auto; }
     & .calm-new { width: 48px; padding: 0; }
     & .content { padding: 20px var(--calm-gutter) calc(120px + env(safe-area-inset-bottom)); }
-    & .today-stage { gap: 128px; }
+    & .today-stage { gap: 128px; } & .calm-tonight .night-stage { gap: 32px; }
     & .stage-actions { width: 100%; }
+    &.pocket-desk .control-desk-pagehead { padding-top: 20px; } &.pocket-desk .stage-art { transition: none; }
     & .stage-actions > * { flex: 1 1 auto; }
     html & .control-tabbar {
       inset: auto 12px calc(12px + env(safe-area-inset-bottom)); width: auto; padding: 6px; border-radius: var(--radius-xl);
@@ -2753,6 +2798,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .row-signed { grid-column: 3; grid-row: 1; }
     & .row-steps { grid-column: 3; grid-row: 1; } & .row-steps small { display: none; }
   }
+  @media (max-width: 350px) {
+    & .control-tabbar > button { font-size: 0.625rem; }
+    & .calm-tonight .programme-date > span { font-size: var(--text-md); }
+  }
   @media (max-width: 560px) {
     & .today-lineup li button { grid-template-columns: 64px minmax(0, 1fr); }
     & .today-lineup .desk-pill { grid-column: 2; justify-self: start; }
@@ -2768,6 +2817,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
 }
 @media (min-width: 821px) {
+  .shell.workspace-shell.control-desk.calm-desk.pocket-desk .calm-tonight { width: min(560px, 100%); margin-inline: auto; }
   .calm-more[popover] { inset-block-start: 90px; }
   @supports (anchor-name: --calm-more-trigger) { .calm-more[popover] { inset-block-start: calc(anchor(bottom) + 16px); } }
 }
