@@ -1,4 +1,5 @@
 "use client";
+import { StageArt } from "./StageArt";
 import TaxFields from "./TaxFields";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { bandKey, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
@@ -481,61 +482,84 @@ export function MusicianEditor({
   );
 }
 
+const venueFields = [
+  ["name", "Venue name"],
+  ["legalName", "Legal organizer name"],
+  ["address", "Full address"],
+  ["cvr", "CVR"],
+  ["email", "Email"],
+  ["phone", "Phone"],
+  ["reference", "Default payment reference"],
+] as const;
+
 export function VenueForm({
   venue,
   busy,
   save,
+  calm = false,
 }: {
   venue: Venue;
   busy: boolean;
   save: (v: Venue) => void;
+  /** The Control center layout: what the contracts show on the left, the form beside it. */
+  calm?: boolean;
 }) {
+  const details = venueFields.map(([key, label]) => (
+    <Field key={key} label={label}>
+      <input
+        name={key}
+        defaultValue={venue[key]}
+        required={!["phone", "reference"].includes(key)}
+        type={key === "email" ? "email" : "text"}
+        pattern={key === "cvr" ? "[0-9]{8}" : undefined}
+      />
+    </Field>
+  ));
+  const seNumber = <Field label="SE number (optional)">
+    <input
+      name="seNumber"
+      defaultValue={venue.seNumber}
+      inputMode="numeric"
+      pattern="[0-9]{8}"
+    />
+    <small className="field-hint">
+      Used as the payer on the monthly eIndkomst file. Leave empty to use the CVR.
+    </small>
+  </Field>;
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    const values = fields(event);
+    save({ ...values, collectCpr: venue.collectCpr } as Venue);
+  };
+  if (calm) return (
+    <div className="venue-split">
+      <article className="today-stage" aria-labelledby="venue-title">
+        <StageArt scene="venue" />
+        <p className="stage-when desk-glass">Shown on contracts</p>
+        <div className="stage-panel desk-glass"><div>
+          <h2 id="venue-title">{venue.name || "Your venue"}</h2>
+          <p>{venue.legalName}{venue.cvr && `, CVR ${venue.cvr}`}</p>
+          <p>{venue.address}</p>
+        </div></div>
+      </article>
+      <form className="venue-cards" onSubmit={submit}>
+        <section className="desk-card desk-form" aria-labelledby="venue-details">
+          <h2 id="venue-details">Organizer details</h2>
+          <div className="desk-fields">{details}</div>
+        </section>
+        <section className="desk-card desk-form" aria-labelledby="venue-tax">
+          <h2 id="venue-tax">Tax reporting</h2>
+          <div className="desk-fields">{seNumber}</div>
+        </section>
+        <button type="submit" className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
+      </form>
+    </div>
+  );
   return (
-    <form
-      className="panel venue-form"
-      onSubmit={(e) => {
-        const values = fields(e);
-        save({ ...values, collectCpr: venue.collectCpr } as Venue);
-      }}
-    >
+    <form className="panel venue-form" onSubmit={submit}>
       <h2>Organizer details</h2>
-      <div className="grid">
-        {(
-          [
-            ["name", "Venue name"],
-            ["legalName", "Legal organizer name"],
-            ["address", "Full address"],
-            ["cvr", "CVR"],
-            ["email", "Email"],
-            ["phone", "Phone"],
-            ["reference", "Default payment reference"],
-          ] as const
-        ).map(([key, label]) => (
-          <Field key={key} label={label}>
-            <input
-              name={key}
-              defaultValue={venue[key]}
-              required={!["phone", "reference"].includes(key)}
-              type={key === "email" ? "email" : "text"}
-              pattern={key === "cvr" ? "[0-9]{8}" : undefined}
-            />
-          </Field>
-        ))}
-      </div>
+      <div className="grid">{details}</div>
       <h2>Tax reporting</h2>
-      <div className="grid">
-        <Field label="SE number (optional)">
-          <input
-            name="seNumber"
-            defaultValue={venue.seNumber}
-            inputMode="numeric"
-            pattern="[0-9]{8}"
-          />
-          <small className="field-hint">
-            Used as the payer on the monthly eIndkomst file. Leave empty to use the CVR.
-          </small>
-        </Field>
-      </div>
+      <div className="grid">{seNumber}</div>
       <button disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
     </form>
   );

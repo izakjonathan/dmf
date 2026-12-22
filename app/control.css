@@ -2265,7 +2265,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .control-desk-pagehead { padding: 32px var(--calm-gutter) 16px; }
   & .control-desk-pagehead p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
   & :is(.pay-split, .report-page) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
-  & :is(.pay-month, .report-total, .honorarium-totals > div:first-child) { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
+  & :is(.pay-month, .report-total) { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
   & .pay-side { position: sticky; top: 98px; display: grid; gap: var(--calm-stack); }
   & .pay-panel { min-height: 460px; }
   & .pay-panel .stage-panel { flex-flow: column nowrap; justify-content: flex-end; align-items: stretch; padding: 20px 24px 24px; }
@@ -2337,10 +2337,13 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .desk-portal-card.desk-authority-reports > a { padding: 0; border: 0; }
   & .honorarium-totals { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); margin: 0; }
   & .honorarium-totals > div { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 20px 24px; border-radius: var(--calm-r-card); background: var(--calm-surface); color: var(--calm-text); box-shadow: var(--desk-shadow); }
-  & .honorarium-totals > div:first-child { grid-row: 1 / 3; flex-direction: column; align-items: flex-start; min-height: 184px; }
+  & .honorarium-totals > div:first-child { grid-row: 1 / 3; }
   & .honorarium-totals dt { font: 700 var(--text-base)/1.3 var(--sans); color: inherit; }
   & .honorarium-totals dd { margin: 0; font: 700 1.75rem/1.15 var(--sans); letter-spacing: -0.03em; color: inherit; }
-  & .honorarium-totals > div:first-child dt { font-size: 1.25rem; letter-spacing: -0.02em; } & .honorarium-totals > div:first-child dd { font-size: clamp(2.5rem, 4.4vw, 3.5rem); letter-spacing: -0.045em; }
+  & .honorarium-totals > .today-stage { flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 72px; padding: 16px; border-radius: var(--calm-r-hero); background: var(--stage-ground); box-shadow: none; }
+  & .honorarium-totals .stage-frame { border-radius: var(--calm-r-hero); }
+  & .honorarium-totals .stage-when { display: inline-block; color: var(--calm-text); }
+  & .honorarium-totals > .today-stage > dd { margin-top: auto; font: 700 clamp(2.25rem, 3.6vw, 3rem)/1.1 var(--sans); letter-spacing: -0.045em; }
   & .honorarium-report > :is(section, details) { box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
   & .honorarium-report > details { padding-block: 4px; }
   & .content :is(.honorarium-report, .desk-portal-card) h2, & .honorarium-report > details > summary { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; }
@@ -2492,7 +2495,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .contract-list { display: grid; gap: 8px; padding: 12px; }
   & .contract-list > header, & .contract-people > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-height: 44px; padding: 0 12px; }
   & :is(.contract-list, .contract-people) h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); }
-  & .contract-list h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
+  & :is(.contract-list, .contract-people) h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
   & .contract-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) auto 48px; }
   & .contract-sort { display: flex; gap: 4px; }
@@ -2588,6 +2591,62 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-summary dd { font: 700 var(--text-base)/1.4 var(--sans); }
   & .calm-summary .calm-link { min-height: 32px; font: 700 var(--text-md)/1.2 var(--sans); color: var(--st-you-text); text-decoration: none; } & .calm-summary .calm-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
+  /* Lists of people, totals beside a list, and plain forms: Musicians, Venue, Reports, Tax reporting, Artist directory */
+  & .side-stage { min-height: 320px; }
+  & .side-stage .stage-panel h2 { font-size: clamp(2.25rem, 3.6vw, 3rem); letter-spacing: -0.045em; }
+  & .directory-desk .side-stage .stage-panel h2, &.directory-desk .side-stage .stage-panel h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: -0.025em; }
+  & .people-list .board-row, & .directory-band { grid-template-columns: 52px minmax(0, 1fr) auto auto; }
+  & .people-list .board-row:not(:has(.person-paid)) { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  & .people-list .board-row:disabled { opacity: 0.6; cursor: progress; }
+  & .person-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--st-you-tint); color: var(--st-you-text); font: 700 var(--text-base)/1 var(--sans); }
+  & .people-list .board-row:hover .person-mark { background: var(--calm-accent); color: var(--calm-on-accent); }
+  & .person-paid { display: grid; justify-items: end; min-width: 96px; } & .person-paid b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; }
+  & .person-paid small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .content .directory-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 16px; }
+  & .content .directory-tools .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font: 500 var(--text-md)/1.4 var(--sans); color: var(--calm-text); cursor: pointer; }
+  & .directory-tools .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--calm-accent); }
+  & .content > .compact-empty, & .history-main > .compact-empty { margin: 0; padding: 24px; border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); box-shadow: var(--desk-shadow); font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-text); }
+  & .history-main { min-width: 0; }
+
+  & .venue-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
+  & .venue-split .today-stage { position: sticky; top: 98px; min-height: min(560px, calc(100svh - 130px)); }
+  & .venue-cards { display: grid; gap: var(--calm-stack); margin: 0; }
+  & .venue-cards > .calm-primary { justify-self: start; min-height: 56px; padding: 0 28px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .desk-form.desk-card { padding: 24px; }
+  & .desk-form h2 { margin: 0 0 16px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); }
+  & .desk-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  & .desk-wide { grid-column: 1 / -1; }
+  & .desk-form label { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .desk-form input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 500 var(--text-lg)/1.3 var(--sans); }
+  & .desk-form .field-hint { font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
+
+  &.directory-desk .calm-bar { grid-template-columns: auto 1fr auto; }
+  &.directory-desk .calm-bar-actions { display: flex; align-items: center; gap: 8px; } &.directory-desk .calm-bar form { margin: 0; }
+  & .directory-out { white-space: nowrap; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
+  & .directory-out:hover { background: color-mix(in srgb, var(--calm-text) 7%, transparent); }
+  & .calm-back-link { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 20px; border-radius: var(--radius-pill); font: 700 var(--text-md)/1 var(--sans); text-decoration: none; }
+  & .directory-filter { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .directory-filter select { width: auto; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-md)/1.2 var(--sans); }
+  & .directory-band { display: grid; align-items: center; gap: 16px; min-height: 76px; padding: 0 12px; color: var(--calm-text); }
+  & .directory-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  & .directory-none { min-height: 420px; }
+  & .directory-error { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  & .directory-form { display: grid; gap: 20px; } & .directory-form h2 { margin: 0 56px 0 0; font-size: 1.75rem; }
+  & .directory-form fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; margin: 0; padding: 0; border: 0; }
+  & .directory-form legend { padding: 0 0 8px; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); }
+  & .directory-form fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--text-base); color: var(--calm-text); }
+  & .directory-form input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--calm-accent); }
+  & .directory-form > .calm-primary { min-height: 52px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+
+  /* Older windows (edit musician, add payment, void) in the same look */
+  & .workspace-task-dialog .workspace-dialog-heading h2 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.025em; }
+  & .workspace-task-dialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; border-radius: var(--calm-r-field); background: var(--calm-raised); }
+  & .workspace-task-dialog fieldset { border: 0; border-radius: var(--radius-lg); background: var(--calm-raised); padding: 16px; }
+  & .workspace-task-dialog fieldset :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background: var(--calm-surface); }
+  & .workspace-task-dialog fieldset > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 700 var(--text-base)/1.4 var(--sans); } & .workspace-task-dialog fieldset > legend + * { clear: both; }
+  & .workspace-task-dialog form > button:not(.link, .action-quiet, .action-danger-quiet, .secondary) { min-height: 48px; padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+  & .workspace-task-dialog button.action-icon.close { color: var(--calm-text); background: var(--calm-raised); }
+
   @container (min-width: 620px) {
     & .dash-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } & .dash-notes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -2602,7 +2661,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   @media (max-width: 1100px) {
     & :is(.pay-split, .report-page) { grid-template-columns: minmax(0, 1fr); }
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
-    & :is(.month-split, .contract-split, .sign-split) { grid-template-columns: minmax(0, 1fr); }
+    & :is(.month-split, .contract-split, .sign-split, .venue-split) { grid-template-columns: minmax(0, 1fr); }
+    & .venue-split .today-stage { position: relative; top: auto; min-height: 320px; }
     & .sign-form { position: static; }
     & .contract-chosen { position: static; order: -1; }
     & .run-split { grid-template-columns: minmax(0, 1fr); }
@@ -2652,12 +2712,20 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
   @media (max-width: 700px) {
     & .board-find { width: 100%; }
+    & .side-stage { min-height: 240px; gap: 64px; }
+    & .content :is(.payment-history-tools, .directory-tools) .search { flex: 1 1 100%; }
+    & .directory-out { padding: 0 8px; } & .calm-back-link { padding: 0 16px; white-space: nowrap; }
+    & .desk-fields { grid-template-columns: minmax(0, 1fr); } & .venue-cards > .calm-primary { width: 100%; }
+    & .people-list .board-row, & .people-list .board-row:not(:has(.person-paid)) { grid-template-columns: 52px minmax(0, 1fr) auto; }
+    & .people-list .board-row .desk-pill { grid-column: 2; grid-row: 2; } & .people-list .person-paid { grid-column: 3; grid-row: 1; min-width: 0; }
+    & .people-list .person-mark { grid-row: 1 / 3; align-self: start; } & .people-list .board-row > span:empty { display: none; }
+    & .directory-band { grid-template-columns: 52px minmax(0, 1fr); padding-block: 12px; } & .directory-actions { grid-column: 1 / -1; }
     & .sign-facts dd { font-size: 1.25rem; } & .sign-facts > div { padding: 16px; }
     & .sign-card li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
     & .calm-dialog:has(.dash-stage) .calm-close { top: 43px; }
     & .page-tabs { gap: 0; padding: 4px; } & .page-tabs button { padding: 0 9px; font-size: var(--text-sm); }
     & .pay-fields, & .honorarium-totals { grid-template-columns: minmax(0, 1fr); }
-    & .honorarium-totals > div:first-child { grid-row: auto; min-height: 140px; }
+    & .honorarium-totals > div:first-child { grid-row: auto; }
     & .payment-history-cards .payment-record { padding-left: 16px; }
     & .board-row, & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 4px 12px; padding: 12px; }
     & .board-row .row-date { grid-row: 1 / 3; align-self: start; }

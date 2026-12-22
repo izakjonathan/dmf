@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type StageScene = "today" | "booking" | "calendar" | "payments" | "contract" | "door";
+export type StageScene = "today" | "booking" | "calendar" | "payments" | "contract" | "door" | "people" | "venue" | "bars";
 
 /** Every page has its own picture, built from the same few shapes: circles, one beam and an orange spot. */
 const scenes: Record<StageScene, { box: string; shapes: ReactNode }> = {
@@ -41,6 +41,31 @@ const scenes: Record<StageScene, { box: string; shapes: ReactNode }> = {
     <circle className="stage-glow" cx="365" cy="150" r="135" />
     <path className="stage-spot" d="M285 41.500a135 135 0 0 1 0 217a135 135 0 0 1 0-217Z" />
     <path className="stage-beam" d="M330 360 560 60l40 32L370 392l-52 20Z" />
+  </> },
+  // A crowd: heads and shoulders in rows.
+  people: { box: "0 0 560 330", shapes: <>
+    <path className="stage-wash" d="M0 0h560v240H0z" />
+    <circle className="stage-glow" cx="93" cy="74" r="56" /><path className="stage-glow" d="M0 240a93 93 0 0 1 187 0Z" />
+    <circle className="stage-spot" cx="280" cy="74" r="56" /><path className="stage-beam" d="M187 240a93 93 0 0 1 186 0Z" />
+    <circle className="stage-deep" cx="467" cy="74" r="56" /><path className="stage-deep" d="M373 240a93 93 0 0 1 187 0Z" />
+    <circle className="stage-deep" cx="187" cy="314" r="56" /><path className="stage-deep" d="M93 480a93 93 0 0 1 187 0Z" />
+    <circle className="stage-glow" cx="373" cy="314" r="56" /><path className="stage-glow" d="M280 480a93 93 0 0 1 187 0Z" />
+  </> },
+  // The room: an arch, a curtain and the light over the stage.
+  venue: { box: "0 0 560 560", shapes: <>
+    <path className="stage-wash" d="M40 560V280a240 240 0 0 1 480 0v280Z" />
+    <path className="stage-glow" d="M110 560V280a170 170 0 0 1 340 0v280Z" />
+    <path className="stage-deep" d="M180 560V280a100 100 0 0 1 200 0v280Z" />
+    <circle className="stage-spot" cx="280" cy="262" r="54" />
+    <path className="stage-beam" d="M280 316 420 560H140Z" />
+  </> },
+  // Sums per period, as columns.
+  bars: { box: "0 0 560 420", shapes: <>
+    <path className="stage-wash" d="M0 420V260a70 70 0 0 1 140 0v160Z" />
+    <path className="stage-deep" d="M140 420V190a70 70 0 0 1 140 0v230Z" />
+    <path className="stage-glow" d="M280 420V120a70 70 0 0 1 140 0v300Z" />
+    <path className="stage-beam" d="M420 420V220a70 70 0 0 1 140 0v200Z" />
+    <circle className="stage-spot" cx="210" cy="70" r="52" />
   </> },
   door: { box: "0 0 800 900", shapes: <>
     <circle className="stage-wash" cx="520" cy="330" r="560" />

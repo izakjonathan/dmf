@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WorkspaceIcon } from "@/components/WorkspaceChrome";
 import ArtistDirectory from "./ArtistDirectory";
-import { signOutWorkbook } from "./workbook-actions";
+import { DirectoryFrame } from "./DirectoryFrame";
 import { controlPermissions, type Directory, type DirectoryChange, type VenueMembership } from "./directory-model";
-import styles from "./control.module.css";
 
 export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMembership }) {
   const directoryUrl = "/control/directory?venue=" + encodeURIComponent(activeVenue.id);
@@ -61,41 +59,12 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
   }
 
   return (
-    <div className={styles.shell} data-control-workspace="">
-      <aside className={styles.sidebar}>
-        <div className={styles.identity}>
-          <strong className={styles.wordmark}>stagebook<span>.</span></strong>
-          <span>Control Center</span>
-        </div>
-        <div className={styles.venueCard}>
-          <strong>{activeVenue.name}</strong>
-          <small>{activeVenue.role === "admin" ? "Administrator" : activeVenue.role === "booker" ? "Booker" : "Finance"}</small>
-        </div>
-        <nav aria-label="Control Center">
-          <a href="/control"><WorkspaceIcon name="overview" /> Back to Control Center</a>
-          <a href="/control?directory=1" aria-current="page"><WorkspaceIcon name="people" /> Artist directory</a>
-        </nav>
-        <footer className={styles.sidebarFooter}>
-          <form action={signOutWorkbook}><button><WorkspaceIcon name="logout" /> Sign out</button></form>
-        </footer>
-      </aside>
-      <main className={styles.main}>
-        <header className={styles.pagehead}>
-          <h1>Artist directory</h1>
-          <p>Musicians and bands saved for this venue.</p>
-        </header>
-        <div className={styles.toolbar}>
-          <label className={styles.search}>
-            <WorkspaceIcon name="search" />
-            <input aria-label="Search artists" placeholder="Search musicians or bands" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </label>
-        </div>
-        {directoryError && <p role="alert" className={styles.notice}>
-          {directoryError} <button onClick={() => void refreshDirectory()}>Retry</button>
-        </p>}
-        {directory ? <ArtistDirectory directory={directory} editable={controlPermissions(activeVenue.role).editDirectory} onSave={saveDirectory} query={query} />
-          : !directoryError && <p role="status" className={styles.empty}>Loading artist directory…</p>}
-      </main>
-    </div>
+    <DirectoryFrame title="Artist directory" intro="Musicians and bands saved for this venue.">
+      {directoryError && <p role="alert" className="error directory-error">
+        {directoryError} <button type="button" className="desk-soft" onClick={() => void refreshDirectory()}>Retry</button>
+      </p>}
+      {directory ? <ArtistDirectory directory={directory} venue={activeVenue} editable={controlPermissions(activeVenue.role).editDirectory} onSave={saveDirectory} query={query} onQuery={setQuery} />
+        : !directoryError && <p role="status" className="run-none desk-card">Loading artist directory…</p>}
+    </DirectoryFrame>
   );
 }

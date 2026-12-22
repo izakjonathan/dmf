@@ -2,12 +2,12 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { admin, demoEnabled, RequestError } from "@/lib/server";
 import Dashboard from "@/components/Dashboard";
+import { StageArt } from "@/components/StageArt";
 import { ControlSurface } from "@/components/WorkspaceSurface";
 import ControlDirectory from "./ControlDirectory";
 import { controlAvailable, controlProductionOrigin } from "./environment";
 import { workbookDirectoryBinding, workbookDirectoryMembership } from "./workbook-directory";
-import { signOutWorkbook } from "./workbook-actions";
-import styles from "./control.module.css";
+import { DirectoryFrame } from "./DirectoryFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -38,14 +38,15 @@ export default async function ControlPage({ searchParams }: {
   }
   if (activeVenue) return <ControlDirectory activeVenue={activeVenue} />;
 
-  return <div className={`${styles.shell} ${styles.gate}`} data-control-workspace="">
-    <main className={styles.gateMain}>
-      <h1>Artist directory unavailable</h1>
-      <article>
-        <p>{binding ? "Could not open the linked venue directory." : "A venue directory hasn’t been linked to this Stagebook workspace."}</p>
-        <a href="/control">Back to Control Center</a>
-        <form action={signOutWorkbook}><button>Sign out</button></form>
-      </article>
-    </main>
-  </div>;
+  return <DirectoryFrame title="Artist directory" intro="Musicians and bands saved for this venue.">
+    <article className="today-stage directory-none">
+      <StageArt scene="people" />
+      <div className="stage-panel desk-glass">
+        <div>
+          <h2>Not available yet</h2>
+          <p>{binding ? "Could not open the linked venue directory." : "A venue directory hasn’t been linked to this Stagebook workspace."}</p>
+        </div>
+      </div>
+    </article>
+  </DirectoryFrame>;
 }

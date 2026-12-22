@@ -256,7 +256,7 @@ const steps: Step[] = [
   { id: "time", question: "What time are they on stage?", fields: [{ name: "start", label: "Start", type: "time" }, { name: "end", label: "End", type: "time" }] },
   { id: "contact", question: "Who’s the band contact?", help: "They get the link to add the lineup.",
     fields: [{ name: "contactName", label: "Name" }, { name: "contactEmail", label: "Email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
-  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0" }] },
+  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0", optional: true, placeholder: "0" }] },
   { id: "notes", question: "Anything the band should know?", help: "Optional. Load-in, parking, backline. Shown on their night sheet.",
     fields: [{ name: "venueNotes", label: "Notes for the band", area: true, optional: true, placeholder: "Load in from 18:30…" }] },
   { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", placeholder: "Your name" }] },
@@ -326,7 +326,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
   const summary: [string, string, number][] = [
     ["Act", answers.act, 0], ["Date", date, 1], ["On stage", `${answers.start} to ${answers.end}`, 2],
     ["Band contact", [answers.contactName, answers.contactEmail, answers.contactPhone].filter(Boolean).join(" · "), 3],
-    ["Fee", `${kr(answers.fee)} per musician${answers.ticketPrice ? ` · ticket ${kr(answers.ticketPrice)}` : ""}`, 4],
+    ["Fee", `${kr(answers.fee)} per musician · ticket ${kr(answers.ticketPrice || "0")}`, 4],
     ["Notes", answers.venueNotes || "None", 5], ["Booked by", answers.booker, 6],
   ];
 

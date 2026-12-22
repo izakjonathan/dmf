@@ -1,19 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import type { Band, Directory, DirectoryChange, Musician } from "./directory-model";
-import styles from "./control.module.css";
+import { CalmDialog } from "@/components/CalmBookings";
+import { initials } from "@/components/ControlForms";
+import { StageArt } from "@/components/StageArt";
+import type { Band, Directory, DirectoryChange, Musician, VenueMembership } from "./directory-model";
 
 type Draft = ({ kind: "band" } & Band | { kind: "musician" } & Musician) & { create: boolean };
 
 type Props = {
   directory: Directory;
   editable: boolean;
+  venue: VenueMembership;
   query: string;
+  onQuery: (value: string) => void;
   onSave: (change: DirectoryChange) => Promise<void>;
 };
 
-export default function ArtistDirectory({ directory, editable, query, onSave }: Props) {
+export default function ArtistDirectory({ directory, venue, editable, query, onQuery, onSave }: Props) {
   const { bands, musicians } = directory;
   const [mode, setMode] = useState<"Musicians" | "Bands">("Musicians");
   const [band, setBand] = useState("");
@@ -42,52 +46,73 @@ export default function ArtistDirectory({ directory, editable, query, onSave }: 
     } finally { setPending(false); }
   }
 
-  return <article className={styles.directory}>
-    <div className={styles.listHead}>
-      <h2>Musicians and bands</h2>
-      <div className={styles.segments} aria-label="Directory view">
-        <button aria-pressed={mode === "Musicians"} onClick={() => { setMode("Musicians"); setBand(""); }}>Musicians ({musicians.length})</button>
-        <button aria-pressed={mode === "Bands"} onClick={() => { setMode("Bands"); setBand(""); }}>Bands ({bands.length})</button>
+  const shownBands = bands.filter(item => item.name.toLowerCase().includes(search));
+  const add = () => open(mode === "Bands"
+    ? { kind: "band", create: true, id: crypto.randomUUID(), name: "" }
+    : { kind: "musician", create: true, id: crypto.randomUUID(), name: "", instrument: "", bandIds: band ? [band] : [], note: "" });
+
+  return <>
+    <div className="directory-tools">
+      <div className="desk-segments" role="group" aria-label="Directory view">
+        <button type="button" aria-pressed={mode === "Musicians"} onClick={() => { setMode("Musicians"); setBand(""); }}>Musicians<span>{musicians.length}</span></button>
+        <button type="button" aria-pressed={mode === "Bands"} onClick={() => { setMode("Bands"); setBand(""); }}>Bands<span>{bands.length}</span></button>
       </div>
-      {editable && <button className={styles.primary} onClick={() => open(mode === "Bands"
-        ? { kind: "band", create: true, id: crypto.randomUUID(), name: "" }
-        : { kind: "musician", create: true, id: crypto.randomUUID(), name: "", instrument: "", bandIds: band ? [band] : [], note: "" })}>
-        {mode === "Bands" ? "+ Demo band" : "+ Demo musician"}
-      </button>}
+      <input type="search" className="search" aria-label="Search artists" placeholder="Search musicians or bands" value={query} onChange={(event) => onQuery(event.target.value)} />
     </div>
-    <p>Fictional profiles only.</p>
-    {message && !draft && <p role="status">{message}</p>}
-    {mode === "Bands" ? <div className={styles.board}>
-      {bands.filter(item => item.name.toLowerCase().includes(search)).map(item => <article key={item.id}>
-        <h3>{item.name}</h3><p>{musicians.filter(profile => profile.bandIds.includes(item.id)).length} members</p>
-        <button onClick={() => { setBand(item.id); setMode("Musicians"); }}>View members</button>
-        <button onClick={() => open({ ...item, kind: "band", create: false })}>{editable ? "Edit band" : "View band"}</button>
-      </article>)}
-      {!bands.length && <p>No bands saved for this venue.</p>}
-    </div> : <>
-      <label className={styles.toolbar}>Band filter <select value={band} onChange={event => setBand(event.target.value)}>
-        <option value="">All bands</option>{bands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
-      <div className={styles.tableWrap}><table>
-        <thead><tr><th>Musician</th><th>Instrument</th><th>Band memberships</th></tr></thead>
-        <tbody>{filtered.map(profile => <tr key={profile.id}>
-          <td><button className={styles.act} onClick={() => open({ ...profile, kind: "musician", create: false })}>{profile.name}</button></td>
-          <td>{profile.instrument}</td><td>{bandNames(profile).join(", ") || "Independent"}</td>
-        </tr>)}</tbody>
-      </table>{!filtered.length && <p>No matching musicians.</p>}</div>
-    </>}
-    {draft && <div className={styles.overlay}><form className={styles.drawer} onSubmit={event => { event.preventDefault(); void save(draft); }}>
-      <header><h2>{draft.kind === "band" ? "Demo band" : "Demo musician profile"}</h2><button type="button" disabled={pending} onClick={() => setDraft(null)}>Close</button></header>
-      <label>Fictional name<input required maxLength={160} value={draft.name} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
-      {draft.kind === "musician" && <>
-        <label>Instrument<input maxLength={100} value={draft.instrument} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, instrument: event.target.value })} /></label>
-        <h3>Band memberships</h3>
-        {bands.map(item => <label key={item.id}><input type="checkbox" disabled={!editable || pending} checked={draft.bandIds.includes(item.id)}
-          onChange={event => setDraft({ ...draft, bandIds: event.target.checked ? [...draft.bandIds, item.id] : draft.bandIds.filter(id => id !== item.id) })} />{item.name}</label>)}
-        <label>Demo notes<input maxLength={1000} value={draft.note} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, note: event.target.value })} /></label>
-      </>}
-      {editable && <button className={styles.primary} disabled={pending}>{pending ? "Saving…" : draft.kind === "band" ? "Save band" : "Save profile"}</button>}
-      {message && <p role="alert">{message}</p>}
-    </form></div>}
-  </article>;
+    {message && !draft && <p className="banner" role="status">{message}</p>}
+    <div className="contract-split">
+      <section className="contract-list people-list desk-card" aria-labelledby="directory-list">
+        <header>
+          <h2 id="directory-list">{mode} <span>{mode === "Bands" ? shownBands.length : filtered.length}</span></h2>
+          {mode === "Musicians" && <label className="directory-filter">Band <select value={band} onChange={event => setBand(event.target.value)}>
+            <option value="">All bands</option>{bands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>}
+        </header>
+        {mode === "Bands" ? <ul>{shownBands.map(item => <li key={item.id} className="directory-band">
+          <span className="person-mark" aria-hidden="true">{initials(item.name)}</span>
+          <span className="row-what"><strong>{item.name}</strong><small>{musicians.filter(profile => profile.bandIds.includes(item.id)).length} members</small></span>
+          <span className="directory-actions">
+            <button type="button" className="desk-soft" onClick={() => { setBand(item.id); setMode("Musicians"); }}>View members</button>
+            <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => open({ ...item, kind: "band", create: false })}>{editable ? "Edit band" : "View band"}</button>
+          </span>
+        </li>)}</ul> : <ul>{filtered.map(profile => <li key={profile.id}>
+          <button type="button" className="board-row" aria-haspopup="dialog" onClick={() => open({ ...profile, kind: "musician", create: false })}>
+            <span className="person-mark" aria-hidden="true">{initials(profile.name)}</span>
+            <span className="row-what"><strong>{profile.name}</strong><small>{bandNames(profile).join(", ") || "Independent"}</small></span>
+            {profile.instrument ? <span className="desk-pill">{profile.instrument}</span> : <span />}
+          </button>
+        </li>)}</ul>}
+        {mode === "Bands" ? !shownBands.length && <p className="today-none">{bands.length ? "No matching bands." : "No bands saved for this venue."}</p>
+          : !filtered.length && <p className="today-none">No matching musicians.</p>}
+      </section>
+      <div className="contract-chosen">
+        <article className="today-stage side-stage" aria-labelledby="directory-venue">
+          <StageArt scene="people" />
+          <p className="stage-when desk-glass">Fictional profiles only</p>
+          <div className="stage-panel desk-glass">
+            <div><h2 id="directory-venue">{venue.name}</h2><p>{musicians.length} musicians in {bands.length} bands</p></div>
+            {editable && <div className="stage-actions"><button type="button" className="calm-primary" aria-haspopup="dialog" onClick={add}>{mode === "Bands" ? "Add demo band" : "Add demo musician"}</button></div>}
+          </div>
+        </article>
+      </div>
+    </div>
+    {draft && <CalmDialog label={draft.kind === "band" ? "Demo band" : "Demo musician profile"} busy={pending} onClose={() => setDraft(null)}>
+      <form className="desk-form directory-form" onSubmit={event => { event.preventDefault(); void save(draft); }}>
+        <h2>{draft.kind === "band" ? "Demo band" : "Demo musician profile"}</h2>
+        <div className="desk-fields">
+          <label>Fictional name<input required maxLength={160} value={draft.name} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+          {draft.kind === "musician" && <>
+            <label>Instrument<input maxLength={100} value={draft.instrument} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, instrument: event.target.value })} /></label>
+            <label className="desk-wide">Demo notes<input maxLength={1000} value={draft.note} readOnly={!editable || pending} onChange={event => setDraft({ ...draft, note: event.target.value })} /></label>
+          </>}
+        </div>
+        {draft.kind === "musician" && bands.length > 0 && <fieldset><legend>Band memberships</legend>
+          {bands.map(item => <label key={item.id}><input type="checkbox" disabled={!editable || pending} checked={draft.bandIds.includes(item.id)}
+            onChange={event => setDraft({ ...draft, bandIds: event.target.checked ? [...draft.bandIds, item.id] : draft.bandIds.filter(id => id !== item.id) })} />{item.name}</label>)}
+        </fieldset>}
+        {editable && <button className="calm-primary" disabled={pending}>{pending ? "Saving…" : draft.kind === "band" ? "Save band" : "Save profile"}</button>}
+        {message && <p role="alert" className="error">{message}</p>}
+      </form>
+    </CalmDialog>}
+  </>;
 }

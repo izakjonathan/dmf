@@ -1,4 +1,5 @@
 "use client";
+import { CalmMusicians } from "./CalmMusicians";
 import { StageArt } from "./StageArt";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
@@ -27,7 +28,7 @@ import { ThemeStudio } from "./ThemeStudio";
 import { type SensitiveDetails } from "./RevealSensitive";
 import { ContractReceipt } from "./Contract";
 
-import { fields, request, initials, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
+import { fields, request, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
 import { Reports } from "./ControlReports";
 
 const emailChecks: Record<string, string> = {
@@ -903,68 +904,21 @@ export default function Dashboard({ control }: {
                 Show deleted musicians
               </label>
               </div>
-              {control ? (() => {
-                const rows = sortRows(matching, musicianSort, musicianDir, {
+              {control ? matching.length > 0 && <CalmMusicians
+                rows={sortRows(matching, musicianSort, musicianDir, {
                   name: (m) => m.name,
                   band: (m) => m.band || "",
                   paid: (m) => paidByMusician.get(m.id) ?? 0,
-                });
-                const total = rows.reduce((sum, m) => sum + (paidByMusician.get(m.id) ?? 0), 0);
-                const sortBy = (key: string) => {
+                })}
+                paid={paidByMusician} busy={busy} deleted={showDeletedMusicians}
+                missingCpr={(m) => !m.deletedAt && needsCpr(m) && !hasCpr(m)}
+                sort={musicianSort} descending={musicianDir === "desc"}
+                onSort={(key) => {
                   if (musicianSort === key) setMusicianDir(musicianDir === "asc" ? "desc" : "asc");
                   else { setMusicianSort(key); setMusicianDir(key === "paid" ? "desc" : "asc"); }
-                };
-                const mark = (key: string) => musicianSort === key ? (musicianDir === "asc" ? "▲" : "▼") : "";
-                const aria = (key: string) => musicianSort === key ? (musicianDir === "asc" ? "ascending" as const : "descending" as const) : "none" as const;
-                return rows.length > 0 && (
-                  <div className="desk-ledger-table-wrap">
-                    <table className="desk-ledger-table musician-table">
-                      <caption className="sr-only">Musicians. Select a row to open the profile.</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col" aria-sort={aria("name")}><button type="button" className="sort-button" onClick={() => sortBy("name")}>Musician <span aria-hidden="true">{mark("name")}</span></button></th>
-                          <th scope="col" aria-sort={aria("band")}><button type="button" className="sort-button" onClick={() => sortBy("band")}>Band <span aria-hidden="true">{mark("band")}</span></button></th>
-                          <th scope="col">Email</th>
-                          <th scope="col" className="num" aria-sort={aria("paid")}><button type="button" className="sort-button" onClick={() => sortBy("paid")}>Paid out <span aria-hidden="true">{mark("paid")}</span></button></th>
-                          <th scope="col"><span className="sr-only">Action</span></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((m) => (
-                          <tr key={m.id} tabIndex={0} data-row-id={m.id} aria-disabled={busy || undefined}
-                            onClick={() => { if (!busy) void editMusician(m.id); }}
-                            onKeyDown={(event) => {
-                              if ((event.key === "Enter" || event.key === " ") && !busy) { event.preventDefault(); void editMusician(m.id); }
-                              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                                event.preventDefault();
-                                const sibling = event.key === "ArrowDown" ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling;
-                                (sibling as HTMLElement | null)?.focus();
-                              }
-                            }}>
-                            <th scope="row"><span className="musician-who">
-                              <span className="musician-avatar" aria-hidden="true">{initials(m.name)}</span>
-                              <span className="musician-text"><strong>{m.name}</strong>
-                                <small className="musician-sub">{m.band || "Independent"}</small>
-                                {!m.deletedAt && needsCpr(m) && !hasCpr(m) && <small className="musician-flag">CPR number missing</small>}
-                              </span></span></th>
-                            <td>{m.band || "Independent"}</td>
-                            <td>{m.email || "—"}</td>
-                            <td className="num">{money(paidByMusician.get(m.id) ?? 0)}</td>
-                            <td className="row-action">{m.deletedAt ? "Restore" : "Edit"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <th scope="row" colSpan={3}>{rows.length} {rows.length === 1 ? "musician" : "musicians"}</th>
-                          <td className="num">{money(total)}</td>
-                          <td />
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                );
-              })() :               <ul className="musician-list">
+                }}
+                onOpen={(id) => void editMusician(id)} />
+              : <ul className="musician-list">
                 {matching.map((m) => (
                   <li key={m.id}>
                     <button
@@ -1012,9 +966,25 @@ export default function Dashboard({ control }: {
                 />
               ) : (
                 <section
-                  className="payment-history"
+                  className={control ? "payment-history pay-split" : "payment-history"}
                   aria-label="Payment history"
                 >
+                  {control && <div className="pay-side">
+                    <article className="today-stage pay-panel" aria-labelledby="history-total">
+                      <StageArt scene="payments" turn={2} />
+                      <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
+                      <div className="stage-panel desk-glass">
+                        <div>
+                          <h2 id="history-total">{money(history.reduce((sum, payment) => sum + net(payment), 0)).replace(/\s*kr\.$/u, "")}<i> kr.</i></h2>
+                          <p>{history.length} {history.length === 1 ? "payment record" : "payment records"}</p>
+                        </div>
+                        <div className="pay-actions"><button type="button" className="calm-primary" disabled={busy}
+                          onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
+                      </div>
+                    </article>
+                    <p className="pay-month"><span>Paid this month</span><b>{money(paid(today().slice(0, 7))).replace(/\s*kr\.$/u, "")}<i> kr.</i></b></p>
+                  </div>}
+                  <div className="history-main">
                   <div className="payment-history-tools">
                     <input
                       type="search"
@@ -1024,13 +994,13 @@ export default function Dashboard({ control }: {
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                     />
-                    <button
+                    {!control && <button
                       className="secondary"
                       disabled={busy}
                       onClick={() => setModal({ kind: "payment" })}
                     >
                       Record other payment
-                    </button>
+                    </button>}
                   </div>
                   {history.length || !search.trim() ? (
                     <Payments
@@ -1043,12 +1013,13 @@ export default function Dashboard({ control }: {
                   ) : (
                     <p className="compact-empty">No payments match your search.</p>
                   )}
+                  </div>
                 </section>
               )}
             </section>
           )}
           {page === "Reports" && <>
-            <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
+            <Reports workspace={data} control={control} onTaxReporting={() => go("Tax reporting")} />
             {control && snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
             {control && snapshot.database && <WorkbookReports />}
             {control && !snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
@@ -1059,6 +1030,7 @@ export default function Dashboard({ control }: {
           {page === "Tax reporting" && <TaxReporting payments={data.payments} control={Boolean(control)} database={snapshot.database} />}
           {page === "Venue" && (
             <VenueForm
+              calm={calm}
               venue={data.venue}
               busy={busy}
               save={(v) => void mutate("venue", v)}
