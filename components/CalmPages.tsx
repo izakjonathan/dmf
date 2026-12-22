@@ -24,95 +24,177 @@ const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox=
 
 type Snapshot = WorkspaceView & { checkedAt: number };
 
-/** Today in the new layout: what needs doing, tonight, money, and the days ahead, on one screen. */
-export function CalmToday({ snapshot, todo, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
+/** The stage picture on Today: plain shapes in the accent colour, turned a little for each act. */
+function StageArt({ turn }: { turn: number }) {
+  return (
+    <svg className="stage-art" data-turn={turn % 3} viewBox="0 0 790 372" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <circle className="stage-wash" cx="560" cy="170" r="330" />
+      <circle className="stage-glow" cx="560" cy="170" r="235" />
+      <circle className="stage-deep" cx="560" cy="170" r="145" />
+      <circle className="stage-spot" cx="560" cy="170" r="66" />
+      <path className="stage-beam" d="M60 520 455 60l70 60L130 580Z" />
+      <circle className="stage-spot" cx="120" cy="330" r="92" />
+    </svg>
+  );
+}
+
+const needsShown = 5;
+
+/** Today: tonight's act in front, the line-up, what needs the venue, money, and the days ahead. */
+export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
   snapshot: Snapshot;
-  /** The things-to-do deck, which carries the booking actions. */
-  todo: ReactNode;
+  /** The button that does the next step for a booking, or null when the step needs the booking open. */
+  renderAction: (booking: View) => ReactNode;
+  /** One sentence saying what is needed. */
+  describe: (booking: View) => string;
   onOpen: (id: string) => void;
   onPayments: () => void;
   onRunningOrder: () => void;
   onCalendar: () => void;
   onNew: () => void;
 }) {
+  const [picked, setPicked] = useState("");
+  const [allNeeds, setAllNeeds] = useState(false);
   const day = today();
   const bookings = snapshot.bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived);
   const status = calmStatus(bookings);
-  const tonight = bookings.filter((booking) => booking.date === day)
-    .sort((a, b) => (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? ""));
-  const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
-  const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
+  const byDate = (a: View, b: View) => a.date.localeCompare(b.date) || (showTimes(a)?.start ?? "").localeCompare(showTimes(b)?.start ?? "");
+  // An act after midnight starts "earlier" on the clock, so the night runs from noon to noon.
+  const nightOrder = (booking: View) => {
+    const start = showTimes(booking)?.start;
+    return !start ? "3" : (start < "12:00" ? "2" : "1") + start;
+  };
+  const tonight = bookings.filter((booking) => booking.date === day).sort((a, b) => nightOrder(a).localeCompare(nightOrder(b)));
+  const ready = bookings.filter((booking) => booking.members.some((member) => member.status === "Ready to pay"))
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+    .map((booking) => {
+      const fees = booking.members.filter((member) => member.status === "Ready to pay");
+      return { booking, fees: fees.length, amount: fees.reduce((sum, member) => sum + member.amount, 0) };
+    });
+  const readyAmount = ready.reduce((sum, item) => sum + item.amount, 0);
+  const readyFees = ready.reduce((sum, item) => sum + item.fees, 0);
   const month = day.slice(0, 7);
   const paid = snapshot.workspace.payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
     .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
   const end = new Date(noon(day).getTime() + 14 * 86400000).toISOString().slice(0, 10);
-  const ahead = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date <= end)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const upcoming = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort(byDate);
+  const ahead = upcoming.filter((booking) => booking.date <= end);
+  const needs = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
   const confirmed = tonight.filter((booking) => booking.confirmedAt).length;
+  const featured = tonight.find((booking) => booking.id === picked) ?? tonight.find((booking) => !booking.confirmedAt) ?? tonight[0] ?? upcoming[0];
+  const isTonight = featured?.date === day;
+  const start = featured && showTimes(featured)?.start;
+  const mark = (booking: View) => {
+    const { kind, text } = status.get(booking.id)!;
+    return booking.confirmedAt ? { kind: "done" as const, text: "Played" } : { kind, text };
+  };
 
   return (
     <section className="calm-page calm-today" aria-labelledby="calm-today-title">
       <header className="calm-head">
-        <div>
-          <h1 id="calm-today-title">Today</h1>
-          <p>{fmt({ weekday: "long" }).format(noon(day))}</p>
-        </div>
+        <h1 id="calm-today-title">Today</h1>
         <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
-          <b>{day.slice(8)}</b><span>{monthOnly.format(noon(day))}<small>{day.slice(0, 4)}</small></span>
+          <b>{Number(day.slice(8))}</b><span>{monthOnly.format(noon(day))}<small>{fmt({ weekday: "long" }).format(noon(day))}</small></span>
         </time>
       </header>
-      <div className="today-grid">
-        <aside className="today-side" aria-label="Tonight">
-          <article className="today-tonight" aria-labelledby="calm-tonight">
-            <div className="today-card-head">
-              <h2 id="calm-tonight">Tonight</h2>
-              {tonight.length > 0 && <span className="today-pill">{confirmed} of {tonight.length} confirmed</span>}
+
+      <div className="today-bento">
+        <article className="today-stage" aria-labelledby="today-stage-title">
+          <StageArt turn={Math.max(0, tonight.findIndex((booking) => booking.id === featured?.id))} />
+          {featured && <p className="stage-when desk-glass">
+            {isTonight ? start ? `On stage ${start}` : "Tonight" : `Next up ${shortDay.format(noon(featured.date))}${start ? ", " + start : ""}`}</p>}
+          <div className="stage-panel desk-glass">
+            <div aria-live="polite">
+              <h2 id="today-stage-title">{featured ? featured.act : "No shows booked"}</h2>
+              <p>{featured ? describe(featured) || mark(featured).text : "Add the first booking to fill the calendar."}</p>
             </div>
-            {tonight.length ? <ul className="today-acts">
-              {tonight.map((booking) => {
-                const times = showTimes(booking);
-                const { kind, text } = status.get(booking.id)!;
-                return <li key={booking.id}>
-                  <button type="button" onClick={() => onOpen(booking.id)}>
-                    <b>{times?.start ?? "—"}</b>
-                    <span><strong>{booking.act}</strong>
-                      <span className="calm-status" data-kind={booking.confirmedAt ? "done" : kind}>
-                        <StatusMark kind={booking.confirmedAt ? "done" : kind} />{booking.confirmedAt ? "Played" : text}</span></span>
-                  </button>
-                </li>;
-              })}
-            </ul> : <p className="today-quiet">No show tonight.{next && <> Next up: <button type="button" className="calm-inline" onClick={() => onOpen(next.id)}>{next.act}</button>, {shortDay.format(noon(next.date))}.</>}</p>}
-            {tonight.length > 0 ? <button type="button" className="calm-primary today-run" onClick={onRunningOrder}>Running order</button>
-              : !next && <button type="button" className="calm-primary today-run" onClick={onNew}>New booking</button>}
-          </article>
-        </aside>
-        <div className="today-main">{todo}</div>
-      </div>
-      <div className="today-money" aria-label="Payment overview">
-            <button type="button" className="calm-stat" onClick={onPayments}>
-              <span>Ready to pay</span><b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b><small>{ready.length === 1 ? "1 fee" : `${ready.length} fees`}</small>
-            </button>
-            <button type="button" className="calm-stat" onClick={onPayments}>
-              <span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b><small>By payment date</small>
-            </button>
+            <div className="stage-actions">
+              {featured ? <>
+                <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(featured.id)}>Open booking</button>
+                {renderAction(featured)}
+              </> : <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
+            </div>
+          </div>
+        </article>
+
+        <section className="today-lineup desk-card" aria-labelledby="calm-tonight">
+          <header>
+            <h2 id="calm-tonight">Tonight</h2>
+            {tonight.length > 0 && <span>{confirmed} of {tonight.length} confirmed</span>}
+          </header>
+          {tonight.length ? <ul>
+            {tonight.map((booking) => {
+              const times = showTimes(booking);
+              const { kind, text } = mark(booking);
+              return <li key={booking.id}>
+                <button type="button" aria-pressed={booking.id === featured?.id} onClick={() => setPicked(booking.id)}>
+                  <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
+                  <strong>{booking.act}</strong>
+                  <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+                </button>
+              </li>;
+            })}
+          </ul> : <p className="today-none">No show tonight.</p>}
+          {tonight.length > 0 && <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>}
+        </section>
+
+        <section className="today-needs desk-card" aria-labelledby="calm-needs">
+          <header>
+            <h2 id="calm-needs">Needs you <span>{needs.length}</span></h2>
+            {needs.length > needsShown && <button type="button" className="desk-soft" aria-expanded={allNeeds} onClick={() => setAllNeeds(!allNeeds)}>
+              {allNeeds ? "Show fewer" : `Show all ${needs.length}`}</button>}
+          </header>
+          {needs.length ? <ul>
+            {(allNeeds ? needs : needs.slice(0, needsShown)).map((booking) => {
+              const { kind } = status.get(booking.id)!;
+              return <li key={booking.id}>
+                <span className="needs-date" data-today={booking.date === day || undefined}>
+                  <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
+                  <small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
+                </span>
+                <span className="needs-what">
+                  <button type="button" className="needs-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>{booking.act}</button>
+                  <small>{kind === "problem" && <StatusMark kind="problem" />}{describe(booking)}</small>
+                </span>
+                {renderAction(booking) ?? <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
+              </li>;
+            })}
+          </ul> : <p className="today-none">Nothing needs you right now.</p>}
+        </section>
+
+        <div className="today-pay" aria-label="Payment overview" role="group">
+          <button type="button" className="pay-ready" onClick={onPayments}>
+            <span>Ready to pay</span>
+            <b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b>
+            {ready.length ? <span className="pay-lines">
+              {ready.slice(0, 3).map(({ booking, amount }) => <span key={booking.id}>
+                <span>{booking.act}{isDay(booking.dueOn) && `, by ${fmt({ day: "numeric", month: "short" }).format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
+              </span>)}
+              {ready.length > 3 && <small>{readyFees} fees from {ready.length} bookings</small>}
+            </span> : <small>Nothing to pay right now</small>}
+          </button>
+          <button type="button" className="pay-done desk-card" onClick={onPayments}>
+            <span>Paid in {monthOnly.format(noon(day))}</span>
+            <b><CalmCount value={paid} format={kr} /><i> kr.</i></b>
+          </button>
+        </div>
       </div>
 
-      <section className="calm-section" aria-labelledby="calm-week">
-        <div className="focus-top">
+      <section className="today-ahead" aria-labelledby="calm-week">
+        <header>
           <h2 id="calm-week">Next two weeks <span>{ahead.length}</span></h2>
-          <button type="button" className="focus-all" onClick={onCalendar}>Calendar</button>
-        </div>
-        {ahead.length ? <ul className="calm-tiles">
+          <button type="button" className="desk-soft" onClick={onCalendar}>Calendar</button>
+        </header>
+        {ahead.length ? <ul>
           {ahead.map((booking) => {
             const { kind, text } = status.get(booking.id)!;
-            return <li key={booking.id}><button type="button" className="focus-tile" data-kind={kind} onClick={() => onOpen(booking.id)}>
-              <span className="focus-tile-when">{shortDay.format(noon(booking.date))}{showTimes(booking)?.start ? " · " + showTimes(booking)!.start : ""}</span>
-              <b>{booking.act}</b>
-              <span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span>
+            const time = showTimes(booking)?.start;
+            return <li key={booking.id}><button type="button" className="desk-card" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
+              <span className="ahead-when"><b>{Number(booking.date.slice(8))}</b><span>{fmt({ weekday: "short" }).format(noon(booking.date))} {fmt({ month: "short" }).format(noon(booking.date))}{time && <><br />{time}</>}</span></span>
+              <span><strong>{booking.act}</strong><span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span></span>
             </button></li>;
           })}
-        </ul> : <p className="calm-muted">Nothing booked in the next two weeks.</p>}
+        </ul> : <p className="today-none">Nothing booked in the next two weeks.</p>}
       </section>
     </section>
   );

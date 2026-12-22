@@ -742,7 +742,7 @@ export default function Dashboard({ control }: {
             <div className="calm-bar-actions">
               <button type="button" className="calm-icon" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"
                 title="Search (Ctrl or ⌘ K)" onClick={() => setPaletteOpen(true)}>
-                <WorkspaceIcon name="search" /></button>
+                <WorkspaceIcon name="search" /><span className="calm-search-label" aria-hidden="true">Search</span></button>
               <button type="button" className="calm-primary calm-new" aria-label="New booking" aria-haspopup="dialog"
                 onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="Alt+N">
                 <span className="calm-new-label">New booking</span><span className="calm-new-plus" aria-hidden="true">+</span></button>

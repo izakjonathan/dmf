@@ -33,3 +33,11 @@ test("the development preview retains its branch boundary with production variab
   assert.equal(branch.controlLinkOrigin(preview), preview);
   assert.equal(branch.controlLinkOrigin(production), null);
 });
+
+test("a sample-data preview opens Control without a stored workspace, and never in production", () => {
+  const sample = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "another-branch", STAGEBOOK_DEMO: "1" };
+  assert.equal(environment(sample).controlAvailable(), true);
+  assert.equal(environment({ ...sample, STAGEBOOK_DEMO: "" }).controlAvailable(), false);
+  assert.equal(environment({ ...sample, STAGEBOOK_STORAGE: "postgres" }).controlAvailable(), false);
+  assert.equal(environment({ ...sample, VERCEL_ENV: "production" }).controlAvailable(), false);
+});

@@ -9,7 +9,7 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingRecord } from "./BookingRecord";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
-import { CalmBookingBoard, CalmDialog, CalmNewBooking, TodoDeck } from "./CalmBookings";
+import { CalmBookingBoard, CalmDialog, CalmNewBooking } from "./CalmBookings";
 import DesktopBookings from "./DesktopBookings";
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { PerformanceOverview } from "./PerformanceOverview";
@@ -1277,9 +1277,8 @@ export default function Bookings({
         {!open && !newBookingOpen && messages}
         {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
           onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
-          todo={<TodoDeck bookings={bookings} onNew={newCalm} onOpen={openCalm}
-            renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
-            describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />} />
+          renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
+          describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />
           : <CalmBookingBoard bookings={bookings} onNew={newCalm} onOpen={openCalm} />}
         {open && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => {
           setError(""); setNotice("");

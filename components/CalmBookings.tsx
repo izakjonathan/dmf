@@ -5,7 +5,6 @@ import { showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
-import { useLeadCardMotion } from "./CalmMotion";
 import { dashboardTiles } from "./BookingDashboard";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
@@ -376,95 +375,3 @@ export function CalmNewBooking({ busy, error, onSave }: {
   );
 }
 
-
-const gridIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>;
-const stackIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="3" /><path d="M8 4h8" /></svg>;
-
-/** Today's things to do: the one that needs you next as a card, the rest stacked behind it, or all of them as a grid. */
-export function TodoDeck({ bookings, onOpen, onNew, renderAction, describe }: {
-  bookings: readonly View[];
-  onOpen: (id: string) => void;
-  onNew: () => void;
-  /** The button that does the next step for a booking, or null when the step needs the booking open. */
-  renderAction: (booking: View) => ReactNode;
-  /** One sentence saying what is needed. */
-  describe: (booking: View) => string;
-}) {
-  const day = today();
-  const visible = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled);
-  const status = calmStatus(visible);
-  const byDate = (a: View, b: View) => a.date.localeCompare(b.date);
-  const todo = visible.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
-  const [later, setLater] = useState<string[]>([]);
-  const queue = [...todo.filter((booking) => !later.includes(booking.id)), ...later.flatMap((id) => todo.filter((booking) => booking.id === id))];
-  const current = queue[0];
-  const [layout, setLayout] = useState<"stack" | "grid">(() => {
-    try { return localStorage.getItem("stagebook-focus-view") === "grid" ? "grid" : "stack"; } catch { return "stack"; }
-  });
-  const { card: frontCard, rememberPosition: rememberFront } = useLeadCardMotion<HTMLElement>(layout);
-  const focusAfterLater = useRef(false);
-  useLayoutEffect(() => {
-    if (!focusAfterLater.current) return;
-    focusAfterLater.current = false;
-    frontCard.current?.focus({ preventScroll: true });
-  }, [current?.id, frontCard]);
-  const next = visible.filter((booking) => isDay(booking.date) && booking.date >= day).sort(byDate)[0];
-  const when = (booking: View) => {
-    const times = showTimes(booking);
-    const date = !isDay(booking.date) ? "Date to be agreed" : booking.date === day ? "Tonight"
-      : shortDay.format(noon(booking.date));
-    return [date, times?.start && (times.end ? `${times.start} to ${times.end}` : times.start)].filter(Boolean).join(" · ");
-  };
-
-  const switchLayout = () => {
-    const value = layout === "stack" ? "grid" : "stack";
-    try { localStorage.setItem("stagebook-focus-view", value); } catch { /* storage unavailable */ }
-    rememberFront();
-    setLayout(value);
-  };
-  const card = (booking: View, stacked: boolean) => {
-    const { kind } = status.get(booking.id)!;
-    const action = renderAction(booking);
-    return <article key={booking.id} ref={booking.id === current?.id ? frontCard : undefined} className="focus-card" aria-labelledby={"focus-act-" + booking.id} data-layout={stacked ? "stack" : "grid"}
-      tabIndex={0} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(booking.id); } }}
-      onClick={(event) => {
-        // The whole card opens the booking; its own buttons and links keep their job.
-        if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
-        onOpen(booking.id);
-      }}>
-      <div className="focus-card-top">
-        <span>{when(booking)}</span>
-        <span className="focus-chip" data-kind={kind}><StatusMark kind={kind} />{kind === "problem" ? "Problem" : "Needs you"}</span>
-      </div>
-      <h2 id={"focus-act-" + booking.id}>{booking.act}</h2>
-      <p className="focus-task">{describe(booking)}</p>
-      {(action || stacked) && <div className="focus-card-actions">
-        {action ?? <button type="button" className="calm-primary" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
-        {stacked && queue.length > 1 && <button type="button" className="focus-quiet"
-          onClick={(event) => {
-            focusAfterLater.current = event.detail === 0;
-            setLater((value) => [...value.filter((id) => id !== booking.id), booking.id]);
-          }}>Later <span aria-hidden="true">→</span></button>}
-      </div>}
-    </article>;
-  };
-
-  return (
-    <section className="focus-home todo-deck" data-layout={layout === "grid" && queue.length > 1 ? "grid" : "stack"} aria-labelledby="todo-title">
-      <div className="focus-top">
-        <h2 id="todo-title">Things to do <span>{queue.length === 0 ? "" : layout === "grid" || queue.length === 1 ? queue.length : `1 of ${queue.length}`}</span></h2>
-        {queue.length > 1 && <button type="button" className="focus-all focus-switch" aria-pressed={layout === "grid"} onClick={switchLayout}>
-          {layout === "grid" ? <>{stackIcon}Stack</> : <>{gridIcon}Show all</>}
-        </button>}
-      </div>
-      {layout === "grid" && queue.length > 1 ? <div className="focus-grid">{queue.map((booking) => card(booking, false))}</div>
-        : <div className="focus-stage focus-deck" data-layers={queue.length > 1 ? Math.min(queue.length - 1, 2) : undefined}>
-          {current ? card(current, true) : <article className="focus-card focus-done" data-layout="stack" aria-labelledby="focus-act">
-            <h2 id="focus-act">Nothing needs you.</h2>
-            <p className="focus-task">{next ? `Next up: ${next.act}, ${when(next).toLowerCase()}.` : "No upcoming bookings yet."}</p>
-            <div className="focus-card-actions"><button type="button" className="calm-primary" onClick={onNew}>New booking</button></div>
-          </article>}
-        </div>}
-    </section>
-  );
-}

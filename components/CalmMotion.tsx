@@ -4,42 +4,6 @@ import { useLayoutEffect, useRef } from "react";
 
 const motionPreference = "(prefers-reduced-motion: reduce)";
 
-/** Follow the lead card through the layout change without capturing the grid. */
-export function useLeadCardMotion<T extends HTMLElement>(layout: "stack" | "grid") {
-  const card = useRef<T>(null);
-  const origin = useRef<DOMRect>(null);
-
-  function rememberPosition() {
-    origin.current = window.matchMedia(motionPreference).matches
-      ? null
-      : card.current?.getBoundingClientRect() ?? null;
-  }
-
-  useLayoutEffect(() => {
-    const element = card.current;
-    const from = origin.current;
-    origin.current = null;
-    if (!element?.animate || !from?.width || window.matchMedia(motionPreference).matches) return;
-    const to = element.getBoundingClientRect();
-    if (!to.width || to.bottom <= 0 || to.top >= window.innerHeight) return;
-    const x = from.left - to.left;
-    const y = from.top - to.top;
-    const scale = Math.max(0.9, Math.min(1.1, from.width / to.width));
-    if (Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(1 - scale) < 0.01) return;
-
-    for (const animation of element.getAnimations()) {
-      if ("animationName" in animation && animation.animationName === "calm-cue-in") animation.cancel();
-    }
-    const animation = element.animate([
-      { transformOrigin: "top left", transform: `translate(${x}px, ${y}px) scale(${scale})` },
-      { transformOrigin: "top left", transform: "none" },
-    ], { duration: 180, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" });
-    return () => animation.cancel();
-  }, [layout]);
-
-  return { card, rememberPosition };
-}
-
 /** Count toward the total with a bounded number of text updates and a stable width. */
 export function CalmCount({ value, format }: { value: number; format: (value: number) => string }) {
   const output = useRef<HTMLSpanElement>(null);
