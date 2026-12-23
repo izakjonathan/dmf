@@ -570,6 +570,7 @@ html[data-scheme="dark"] {
   --glass-tint-picture: rgb(16 20 32 / 0.56);
   --bar-tint: rgb(30 34 48 / 0.62); --bar-pick: rgb(255 255 255 / 0.15); --dock-tint: rgb(28 32 46 / 0.36);
   --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.5), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.28), 0 10px 30px rgb(0 0 0 / 0.34);
+  --bar-line: rgb(255 255 255 / 0.4); --bar-shadow: 0 10px 30px rgb(0 0 0 / 0.34);
   color-scheme: dark;
   background: var(--sb-canvas);
 }
@@ -585,6 +586,7 @@ html[data-scheme="light"] {
   --glass-tint-picture: rgb(246 251 242 / 0.56);
   --bar-tint: rgb(255 255 255 / 0.66); --bar-pick: rgb(16 19 27 / 0.09); --dock-tint: rgb(255 255 255 / 0.36);
   --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
+  --bar-line: rgb(255 255 255 / 0.95); --bar-shadow: 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
   color-scheme: light;
   background: var(--sb-canvas);
 }
@@ -1442,7 +1444,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
         background: conic-gradient(from 25deg, transparent 0deg, rgb(255 255 255 / 0.82) 61deg, transparent 112deg, transparent 170deg, rgb(238 252 242 / 0.48) 222deg, transparent 275deg);
         -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0); }
     }
-    & .calm-bar { background: var(--bar-tint); border: 0; box-shadow: var(--bar-edge); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+    /* A real border: half-pixel shadow lines disappear in Safari on an ordinary screen when the page is zoomed. */
+    & .calm-bar { background: var(--bar-tint); border: 1px solid var(--bar-line); box-shadow: var(--bar-shadow); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
   }
   /* Liquid glass on a band's picture: components/glass, set through its own variables. */
   & .glass { --glass-ink: var(--calm-text); --glass-solid: var(--calm-surface); --glass-tint: color-mix(in srgb, var(--calm-surface) 52%, transparent); }
@@ -1819,11 +1822,13 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* Bookings: the list, and the selected booking beside it when there is room */
   & .calm-board > .calm-head { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   & .calm-board > .calm-head p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
-  & .board-find { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 300px; max-width: 100%; height: 48px; padding: 0 16px; border-radius: var(--radius-pill); background: var(--calm-surface); color: var(--calm-muted); }
+  & .board-bar { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; align-items: center; gap: var(--calm-stack) 16px; min-width: 0; }
+  & .board-find { display: flex; align-items: center; gap: 10px; box-sizing: border-box; flex: 1 1 220px; max-width: 300px; height: 56px; margin: 0; padding: 0 16px; border-radius: var(--radius-pill); background: var(--calm-surface); color: var(--calm-muted); }
   & .board-find:focus-within { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
   & .board-find svg { flex: none; }
   & .board-find input { flex: 1; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--calm-text); font: 400 var(--text-base)/1.4 var(--sans); }
   & .board-find input::placeholder { color: var(--calm-muted); opacity: 1; }
+  @media (max-width: 1000px) { & .board-find { flex-basis: 100%; max-width: none; } }
   & .desk-segments { display: flex; justify-self: start; box-sizing: border-box; max-width: 100%; gap: 4px; padding: 6px; border-radius: var(--radius-pill); background: var(--calm-surface); box-shadow: var(--desk-shadow); overflow-x: auto; scrollbar-width: none; }
   & .desk-segments button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
   & .desk-segments button span { margin-left: 6px; font-weight: 400; color: var(--calm-muted); }
@@ -2262,7 +2267,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* The close button sits level with the … button: the window's padding plus the picture's */
   @media (max-width: 820px) { & .calm-dialog:has(.dash-stage) .calm-close { top: 36px; right: 28px; } }
   @media (max-width: 700px) {
-    & .board-find { width: 100%; }
     & .side-stage { min-height: 240px; gap: 64px; }
     & .content :is(.payment-history-tools, .directory-tools) .search { flex: 1 1 100%; }
     & .directory-out { padding: 0 8px; } & .calm-back-link { padding: 0 16px; white-space: nowrap; }
