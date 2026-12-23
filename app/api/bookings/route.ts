@@ -119,8 +119,8 @@ const actionSchema = z.object({
     "staffLink",
     "revokeStaff",
   ]),
-  id: z.string().uuid().optional(),
-  data: z.unknown(),
+  id: z.guid().optional(),
+  data: z.unknown().optional(),
 });
 async function handlePost(req: Request) {
   try {
@@ -134,7 +134,7 @@ async function handlePost(req: Request) {
     if (input.action === "createBooking") {
       const data = z
         .object({
-          requestId: z.string().uuid(),
+          requestId: z.guid(),
           date,
           act: z.string().trim().min(1).max(300).regex(/^[^=]/),
           contactName: z.string().trim().min(1).max(300).regex(/^[^=]/),
@@ -242,7 +242,7 @@ async function handlePost(req: Request) {
     }
     if (input.action === "signingLink") {
       const memberId = z
-        .object({ memberId: z.string().uuid() })
+        .object({ memberId: z.guid() })
         .parse(input.data).memberId;
       const booking = state.bookings?.find(
         (b) =>
@@ -354,7 +354,7 @@ async function handlePost(req: Request) {
     }
     if (input.action === "reissue") {
       const value = z
-        .object({ memberId: z.string().uuid(), returnBy: date })
+        .object({ memberId: z.guid(), returnBy: date })
         .parse(input.data);
       if (!input.id) throw new RequestError("Choose a booking.");
       reissueBookingContract(
@@ -376,9 +376,9 @@ async function handlePost(req: Request) {
           date,
           by: z.string().trim().min(2).max(300),
           acts: z.array(z.object({
-            id: z.string().uuid(),
+            id: z.guid(),
             version: z.number().int().positive(),
-            members: z.array(z.string().uuid()).min(1),
+            members: z.array(z.guid()).min(1),
           })).min(1),
           asAgreed: z.literal(true),
         })

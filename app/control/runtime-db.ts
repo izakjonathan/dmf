@@ -54,11 +54,3 @@ export async function saveDirectoryEntry(actor: string, venue: string, change: D
   const [, , write] = await transaction([...directoryScope(actor, venue), ...directoryWriteQueries(venue, change)], false);
   if (!write.rows?.[0]?.[0]) throw new DirectoryConflict("The record could not be saved. Refresh the directory and try again.");
 }
-
-export async function verifyAnonymousDirectoryDenial(): Promise<boolean> {
-  const [, , result] = await transaction([
-    ...directoryScope(),
-    { query: "SELECT current_user = 'control_directory' AND NOT EXISTS (SELECT 1 FROM stagebook_control.memberships) AND NOT EXISTS (SELECT 1 FROM stagebook_control.musicians) AND NOT EXISTS (SELECT 1 FROM stagebook_control.bands) AND NOT EXISTS (SELECT 1 FROM stagebook_control.band_members)", params: [] },
-  ]);
-  return ["t", "true"].includes(String(result.rows?.[0]?.[0]));
-}

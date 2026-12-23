@@ -544,7 +544,7 @@ export function reopenBooking(state: Workspace, id: string, input: unknown) {
     );
   const { memberId, reason } = z
     .object({
-      memberId: z.string().uuid().optional(),
+      memberId: z.guid().optional(),
       reason: z.string().trim().min(5).max(500),
     })
     .parse(input);
@@ -598,7 +598,7 @@ export const attendanceSchema = z.object({
   note: z.string().trim().max(2000).default(""),
   members: z.array(
     z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
       status: z.enum(["played", "absent", "issue"]),
     }),
   ),
@@ -659,7 +659,7 @@ export function confirmBooking(state: Workspace, id: string, input: unknown) {
 export const paidSchema = z.object({
   members: z
     .array(
-      z.object({ bookingId: z.string().uuid(), memberId: z.string().uuid() }),
+      z.object({ bookingId: z.guid(), memberId: z.guid() }),
     )
     .min(1)
     .max(100),
@@ -1045,7 +1045,7 @@ export function resolveBookingException(
     );
   const value = z
     .object({
-      memberId: z.string().uuid(),
+      memberId: z.guid(),
       by: z.string().trim().min(2).max(300),
       reason: z.string().trim().min(5).max(1000),
       accepted: z.literal(true),

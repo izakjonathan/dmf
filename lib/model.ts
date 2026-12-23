@@ -252,8 +252,8 @@ export type SignedContract = {
 };
 
 export const paymentSchema = z.object({
-  id: z.string().uuid(),
-  musicianId: z.string().uuid(),
+  id: z.guid(),
+  musicianId: z.guid(),
   paidOn: date,
   performedOn: date,
   band: text,
@@ -462,7 +462,7 @@ const bandPaymentSchema = paymentSchema.omit({ musicianId: true }).extend({
   target: z.literal("band"),
   band: text.min(1),
   kind: z.literal("Payment"),
-  memberIds: z.array(z.string().uuid()).min(1),
+  memberIds: z.array(z.guid()).min(1),
 });
 
 export const bandKey = (band: string) =>
@@ -510,7 +510,7 @@ export function paymentRecords(state: Workspace, input: unknown, requireRefundLi
 }
 
 export const musicianEditSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   updatedAt: z.string(),
   profile: musicianProfileSchema,
 });

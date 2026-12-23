@@ -9,7 +9,7 @@ import {
   receiptInput, saveFilingReceipt, saveTaxReview, taxReviewInput,
 } from "@/lib/payment-reporting";
 
-const id = z.string().uuid();
+const id = z.guid();
 const revision = z.number().safe().int().nonnegative();
 const cprs = z.array(z.object({ id, cpr: z.string().regex(/^\d{6}-?\d{4}$/, "Enter a ten-digit CPR number.") })).max(250).default([]);
 const action = z.discriminatedUnion("action", [

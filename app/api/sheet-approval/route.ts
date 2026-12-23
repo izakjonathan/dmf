@@ -38,7 +38,7 @@ import {
 
 export const maxDuration = 60;
 const attendanceOperation = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   timestamp: z.number().int(),
 });
 const requestSchema = z.discriminatedUnion("action", [
@@ -60,12 +60,12 @@ const requestSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("review"),
-    id: z.string().uuid(),
+    id: z.guid(),
     timestamp: z.number().int(),
   }),
   z.object({
     action: z.literal("sign"),
-    id: z.string().uuid(),
+    id: z.guid(),
     timestamp: z.number().int(),
     signer: z.string().trim().min(2).max(300),
     review: z.string().regex(/^[a-f0-9]{64}$/),
@@ -137,7 +137,7 @@ function reviewBooking(state: Workspace, id: string) {
 export async function GET(req: Request) {
   try {
     await admin();
-    const id = z.string().uuid().parse(new URL(req.url).searchParams.get("id"));
+    const id = z.guid().parse(new URL(req.url).searchParams.get("id"));
     const { data, review } = reviewBooking(await readState(), id);
     if (!data) return json({ signed: true });
     return json({ ...data, review });

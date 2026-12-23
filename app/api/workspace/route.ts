@@ -207,13 +207,13 @@ async function deliver(
 
 const request = z.discriminatedUnion("action", [
   z.object({ action: z.literal("venue"), data: venueSchema }),
-  z.object({ action: z.literal("payment"), data: z.unknown() }),
+  z.object({ action: z.literal("payment"), data: z.unknown().optional() }),
   z.object({ action: z.literal("musician"), data: musicianEditSchema }),
   z.object({
     action: z.literal("mergeMusicians"),
     data: z.object({
-      from: z.string().uuid(),
-      into: z.string().uuid(),
+      from: z.guid(),
+      into: z.guid(),
       updatedAt: z.string(),
       email: z
         .string()
@@ -233,11 +233,11 @@ const request = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("sendContract"),
-    data: z.object({ id: z.string().uuid() }),
+    data: z.object({ id: z.guid() }),
   }),
   z.object({
     action: z.literal("revoke"),
-    data: z.object({ id: z.string().uuid() }),
+    data: z.object({ id: z.guid() }),
   }),
   z.object({
     action: z.literal("linkRefund"),

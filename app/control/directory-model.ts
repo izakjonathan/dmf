@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const venueIdSchema = z.string().uuid();
+export const venueIdSchema = z.guid();
 const name = z.string().trim().min(1).max(160);
-const id = z.string().uuid();
+const id = z.guid();
 export const directoryChange = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("musician"), id, create: z.boolean(), name,
     instrument: z.string().trim().max(100), note: z.string().trim().max(1000),

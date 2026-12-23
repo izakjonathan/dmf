@@ -4,8 +4,8 @@ import { admin, fail, json, sameOrigin, sheets } from "@/lib/server";
 export const maxDuration = 60;
 
 const target = z.union([
-  z.object({ musicianId: z.string().uuid() }),
-  z.object({ bookingId: z.string().uuid(), memberId: z.string().uuid() }),
+  z.object({ musicianId: z.guid() }),
+  z.object({ bookingId: z.guid(), memberId: z.guid() }),
 ]);
 
 export async function POST(req: Request) {

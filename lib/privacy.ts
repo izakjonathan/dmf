@@ -20,9 +20,7 @@ export const privacyNotice = {
     "You can contact the venue to request access, rectification, erasure, restriction or portability, where applicable. You can also complain to the Danish Data Protection Agency.",
 } as const;
 
-const acknowledged = z.literal("on", {
-  errorMap: () => ({ message: "Acknowledge the privacy notice to continue." }),
-});
+const acknowledged = z.literal("on", { error: "Acknowledge the privacy notice to continue." });
 
 export type PrivacyAcknowledgement = {
   version: string;

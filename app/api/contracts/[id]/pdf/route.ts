@@ -9,7 +9,7 @@ export const maxDuration = 60;
 export async function GET(_req: Request, context: Context) {
   try {
     await admin();
-    const id = z.string().uuid("This contract could not be found.").parse((await context.params).id);
+    const id = z.guid("This contract could not be found.").parse((await context.params).id);
     const contract = (await readState()).contracts?.find((item) => item.id === id && !item.retentionArchived);
     if (!contract || !hasContractPdf(contract.offer)) throw new RequestError("This contract has no PDF.", 404);
     return pdfResponse(await contractFile(contract));

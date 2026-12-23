@@ -8,7 +8,7 @@ import { openRecord, workspaceEncryptionKeys } from "./workspace-db-codec.ts";
 import { workspaceDatabase } from "./workspace-db-http.ts";
 
 const cell = z.union([z.string(), z.number().finite(), z.boolean(), z.null()]);
-const row = z.record(cell).refine(record => {
+const row = z.record(z.string(), cell).refine(record => {
   const id = record["Kontrakt-ID"];
   return (typeof id === "string" && id.trim() !== "") || typeof id === "number";
 });

@@ -359,7 +359,7 @@ async function handlePost(req: Request, context: Context) {
       const candidate = musicianProfileSchema.parse(body.profile);
       // Musicians are paid by bank transfer only.
       const paymentType = z
-        .literal("Bank transfer", { errorMap: () => ({ message: "Payments are made by bank transfer only." }) })
+        .literal("Bank transfer", { error: "Payments are made by bank transfer only." })
         .parse(candidate.preferredPaymentType ?? "Bank transfer");
       const candidateEmail = candidate.email.trim().toLowerCase();
       if (proof && candidate.email !== proof.email)

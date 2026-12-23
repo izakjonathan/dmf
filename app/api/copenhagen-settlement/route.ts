@@ -9,7 +9,7 @@ import {
 import { copenhagenWorkbookFilename, makeCopenhagenWorkbook } from "@/lib/copenhagen-xlsx";
 import { programmeHtml, programmeRows } from "@/lib/concert-programme";
 
-const id = z.string().uuid();
+const id = z.guid();
 const revision = z.number().safe().int().nonnegative();
 const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("case"), revision, caseId: id.optional(), details: caseDetails }),
