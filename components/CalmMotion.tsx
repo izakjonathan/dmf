@@ -3,8 +3,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { money } from "@/lib/model";
 
-const motionPreference = "(prefers-reduced-motion: reduce)";
-
 /** Counts from 0 to the total when it appears, and from the old total to the new one when it changes. */
 function CalmCount({ value, format }: { value: number; format: (value: number) => string }) {
   const output = useRef<HTMLSpanElement>(null);
@@ -19,7 +17,8 @@ function CalmCount({ value, format }: { value: number; format: (value: number) =
       shown.current = amount;
       element.textContent = format(amount);
     };
-    if (start === value || window.matchMedia(motionPreference).matches) {
+    // Only the digits change and nothing moves, so it also counts with Reduce Motion on.
+    if (start === value) {
       write(value);
       return;
     }

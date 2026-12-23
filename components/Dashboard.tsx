@@ -15,6 +15,7 @@ import { Amount } from "./CalmMotion";
 import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
+import { useDock } from "./useDock";
 import { useWide } from "./useWide";
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -214,7 +215,7 @@ export default function Dashboard() {
   const signedIn = Boolean(data);
   useLayoutEffect(() => {
     if (!signedIn) return;
-    const bars = [calmNav.current, calmTabs.current].filter((bar) => bar !== null);
+    const bars = [calmNav.current].filter((bar) => bar !== null);
     let frame = 0;
     // Measure after the browser has laid out the incoming page.
     const place = () => {
@@ -253,6 +254,7 @@ export default function Dashboard() {
       observer.disconnect();
     };
   }, [page, signedIn]);
+  useDock(calmTabs, page, signedIn);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {

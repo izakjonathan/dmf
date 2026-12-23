@@ -47,3 +47,28 @@ test("New booking fills the window exactly, and tapping a field never zooms the 
   const edges = () => dialog.evaluate((element) => { const { top, bottom } = element.getBoundingClientRect(); return [Math.round(top), Math.round(bottom) - window.innerHeight]; });
   await expect.poll(edges).toEqual([0, 0]);
 });
+
+test("the dock's capsule follows a finger and opens the page it is let go on", async ({ page }) => {
+  await page.setViewportSize(phoneSize);
+  await page.goto("/");
+  const dock = page.locator(".control-tabbar"), title = page.getByRole("heading", { level: 1 });
+  const middle = async (name: RegExp) => { const box = (await dock.getByRole("button", { name }).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
+  const away = async (name: RegExp) => { const box = (await page.locator(".calm-tab-pill").boundingBox())!; return Math.abs(box.x + box.width / 2 - (await middle(name))[0]); };
+  await expect(title).toHaveText("Tonight");
+  await page.mouse.move(...await middle(/Tonight/));
+  await page.mouse.down();
+  await page.mouse.move(...await middle(/Payments/), { steps: 12 });
+  await expect(title).toHaveText("Tonight");
+  await page.mouse.up();
+  await expect(title).toHaveText("Payments");
+  await expect.poll(() => away(/Payments/)).toBeLessThan(2);
+
+  // More opens a sheet and stays marked while it is open. Closing it brings the capsule back.
+  await dock.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("region", { name: "Workspace options" }).last()).toBeVisible();
+  await expect.poll(() => away(/More/)).toBeLessThan(2);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => away(/Payments/)).toBeLessThan(2);
+  await dock.getByRole("button", { name: /Bookings/ }).click();
+  await expect(title).toHaveText("Bookings");
+});
