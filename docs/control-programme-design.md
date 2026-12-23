@@ -18,7 +18,7 @@ violet and lime pairing on the existing ink canvas.
 - Navigation and secondary views share the same type and tighter corner
   scale. Existing modal and form semantics remain intact.
 
-Typography uses the existing Schibsted Grotesk variable family. Display type
+Typography uses one variable typeface, Allo. Display type
 is reserved for actual page names, dates, acts and figures. Status remains
 text plus a shape, not colour alone. The programme rules are scoped to
 `.shell.workspace-shell.control-desk.calm-desk` in `app/control.css`.

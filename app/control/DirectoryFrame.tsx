@@ -5,6 +5,7 @@ import { signOutWorkbook } from "./workbook-actions";
 export function DirectoryFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="shell workspace-shell control-desk calm-desk directory-desk">
+      <div className="status-strip" aria-hidden="true" />
       <header className="calm-bar">
         <strong className="calm-brand">stagebook<span>.</span></strong>
         <span />

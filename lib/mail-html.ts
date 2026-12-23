@@ -16,7 +16,7 @@ const dark = {
   canvas: "#0c0f18", surface: "#171b27", raised: "#232938", text: "#f2f4fa", muted: "#a7afc1",
   accent: "#86a2ff", onAccent: "#0a1030", ink: "#050710", onInk: "#f2f4fa", onInkSoft: "#b4bccd",
 };
-const font = "font-family:'Schibsted Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif;";
+const font = "font-family:Allo,'Helvetica Neue',Helvetica,Arial,sans-serif;";
 
 type Fact = { label: string; value: string; strong?: boolean };
 type Letter = {

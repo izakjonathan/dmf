@@ -8,7 +8,7 @@ import { bandGradient } from "@/lib/band-gradient";
 export function SignInStage({ children }: { children: ReactNode }) {
   const picture = useRef<HTMLDivElement>(null);
   return <>
-    <div ref={picture} className="gate-picture" aria-hidden="true" style={{ backgroundImage: `url("${bandGradient("f1bbcd88")}")` }} />
+    <div ref={picture} className="gate-picture" aria-hidden="true" style={{ backgroundImage: `url("${bandGradient("f1bbcd88", "orange")}")` }} />
     <GlassCard backdrop={picture} bezel={36} className="gate-card" aria-labelledby="gate-title">{children}</GlassCard>
   </>;
 }

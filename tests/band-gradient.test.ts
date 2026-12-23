@@ -18,11 +18,32 @@ test("a band keeps its gradient, and bands do not share one", () => {
 test("every gradient has colour and contrast in it", () => {
   for (const id of ids) {
     const { pixels } = bandGradientPixels(bandSeed(id), { width: 32, height: 20 });
-    const light = [], warm = [];
-    for (let at = 0; at < pixels.length; at += 3) { light.push(pixels[at] + pixels[at + 1] + pixels[at + 2]); warm.push(pixels[at] - pixels[at + 2]); }
-    assert.ok(Math.max(...light) - Math.min(...light) > 150, id);
-    assert.ok(Math.max(...warm) > 90, id);
+    const light = [], colour = [];
+    for (let at = 0; at < pixels.length; at += 3) { light.push(pixels[at] + pixels[at + 1] + pixels[at + 2]); colour.push(Math.max(...pixels.subarray(at, at + 3)) - Math.min(...pixels.subarray(at, at + 3))); }
+    // Light against dark, or one colour against another: a gold light can be as bright as its haze.
+    const range = (from: number) => { const part = pixels.filter((_, at) => at % 3 === from); return Math.max(...part) - Math.min(...part); };
+    assert.ok(Math.max(Math.max(...light) - Math.min(...light), range(0), range(1), range(2)) > 60, id);
+    assert.ok(Math.max(...colour) > 90, id);
   }
+});
+
+test("bands get different colours, spread evenly", () => {
+  const seeds = Array.from({ length: 1000 }, (_, index) => bandSeed(`00000000-0000-4000-8000-${String(index).padStart(12, "0")}`));
+  const counts = new Map<string, number>();
+  for (const seed of seeds) {
+    const { pixels } = bandGradientPixels(seed, { width: 16, height: 10 });
+    // The strongest colour in the picture, as one of twelve parts of the colour circle.
+    let strongest = 0, part = 0;
+    for (let at = 0; at < pixels.length; at += 3) {
+      const [red, green, blue] = pixels.subarray(at, at + 3), high = Math.max(red, green, blue), span = high - Math.min(red, green, blue);
+      if (span <= strongest) continue;
+      strongest = span;
+      part = Math.floor(((high === red ? (green - blue) / span + 6 : high === green ? (blue - red) / span + 2 : (red - green) / span + 4) % 6) * 2);
+    }
+    counts.set(String(part), (counts.get(String(part)) ?? 0) + 1);
+  }
+  assert.ok(counts.size >= 8, [...counts].join(" "));
+  assert.ok(Math.max(...counts.values()) < 350, [...counts].join(" "));
 });
 
 test("the picture for emails is a valid PNG of the same gradient", () => {
