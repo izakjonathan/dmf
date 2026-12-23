@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { fail, json, manager, readState, RequestError, sameOrigin, withConflictRetry, writeState } from "@/lib/server";
 import { date, today } from "@/lib/model";
-import { BarSalesError, barSalesInput, resultOfNight, resultsOfMonth, saveBarSales } from "@/lib/night-result";
+import { BarSalesError, barSalesInput, nightsSince, resultOfNight, resultsOfMonth, saveBarSales } from "@/lib/night-result";
 
 export const maxDuration = 60;
 
 const query = z.union([
   z.strictObject({ date }),
+  z.strictObject({ from: date, bar: z.enum(["yes", "no"]) }),
   z.strictObject({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
 ]);
 
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
     const input = query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!input.success) throw new RequestError("Choose a night or a month.");
     const state = await readState();
+    if ("from" in input.data) return json({ nights: nightsSince(state, input.data.from, today(), input.data.bar === "yes") });
     return json("date" in input.data ? { night: resultOfNight(state, input.data.date, today()) ?? null }
       : resultsOfMonth(state, input.data.month, today()));
   } catch (error) {
