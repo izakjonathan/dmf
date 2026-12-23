@@ -20,6 +20,8 @@ const at = (day: string) => new Date(day + "T12:00:00Z");
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
 const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const weekday = fmt({ weekday: "long" });
+/** Half a year or more from now: the day and month alone could mean another year. */
+const farAway = (date: string, now: string) => Math.abs(at(date).getTime() - at(now).getTime()) > 180 * 86_400_000;
 const monthShort = fmt({ month: "short" });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -264,7 +266,7 @@ function Nights({ title, days, now, short, focusId, onOpen, onConfirmDate }: {
           <summary id={"calendar-day-" + day.date}>
             <span className="row-date"><b>{day.date ? Number(day.date.slice(8)) : "?"}</b><small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small></span>
             <span className="row-what"><strong>{day.acts.map((act) => act.act).join(", ")}</strong>
-              <small>{[day.date && weekday.format(at(day.date)) + (day.date.slice(0, 4) === now.date.slice(0, 4) ? "" : " " + day.date.slice(0, 4)),
+              <small>{[day.date && weekday.format(at(day.date)) + (farAway(day.date, now.date) ? " " + day.date.slice(0, 4) : ""),
                 day.activeCount ? day.start && "from " + day.start : day.tentativeCount ? "not confirmed" : "cancelled"].filter(Boolean).join(", ")}</small></span>
             {done && <Tick label="Played" />}
             <Chevron />

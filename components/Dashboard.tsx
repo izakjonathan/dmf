@@ -19,7 +19,7 @@ import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/
 import { useDock } from "./useDock";
 import { useWide } from "./useWide";
 import { deskUrl, useWorkspace } from "./useWorkspace";
-import { WorkspaceIcon } from "./WorkspaceChrome";
+import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ContractCard } from "./ContractCard";
 import TaxReporting from "./TaxReporting";
@@ -98,6 +98,20 @@ const controlHeadings: Record<Page, [string, string]> = {
   Musicians: ["Musicians", ""],
   Venue: ["Venue", ""],
 };
+/** What each page is for, beside its name in the search window. */
+const pageHints: Record<Page, string> = {
+  Dashboard: "Sales, costs and free nights",
+  Overview: "What needs you now",
+  Bookings: "Every booking and its next step",
+  Calendar: "Shows by month",
+  Contracts: "Review, sign and send",
+  Payments: "Fees to pay and paid",
+  Reports: "Nights and totals",
+  "Tax reporting": "Records for SKAT and your accountant",
+  Musicians: "Details and what they were paid",
+  Venue: "Details shown on contracts",
+};
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
 const contractViews = [
   ["review", "Review", "Review contracts"],
   ["copies", "Copies", "Contract copies"],
@@ -587,7 +601,7 @@ export default function Dashboard() {
       setError("");
       setModal({ kind: "account" });
     }}>
-      <WorkspaceIcon name="settings" /><span>Password and backup</span>
+      <WorkspaceIcon name="lock" /><span>Password and backup</span>
     </button>
   );
   const signOut = (
@@ -652,7 +666,7 @@ export default function Dashboard() {
     { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
     ...guides(wide).map(({ id, title }): CommandItem => ({ id: "guide:" + id, group: "Show me how", label: title, keywords: "help guide how to" })),
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
-      ({ id: "page:" + name, group: "Pages", label: pageName(name), hint: controlHeadings[name][1] })),
+      ({ id: "page:" + name, group: "Pages", label: pageName(name), hint: pageHints[name] })),
     { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
     ...snapshot.bookings.filter((b) => !b.cancelled && !b.retentionArchived).map((b): CommandItem => ({
       id: "booking:" + b.id, group: "Bookings", label: b.act,
@@ -737,7 +751,7 @@ export default function Dashboard() {
             onClick={() => { document.getElementById("control-more")?.hidePopover(); go(item); }}>
             <WorkspaceIcon name={controlIcons[item]} /><span>{item}</span>
           </button>)}
-          <a className="workspace-nav-button" href="/directory"><WorkspaceIcon name="people" /><span>Artist directory</span></a>
+          <a className="workspace-nav-button" href="/directory"><WorkspaceIcon name="book" /><span>Artist directory</span></a>
           <button type="button" className="workspace-nav-button" onClick={() => { document.getElementById("control-more")?.hidePopover(); setGuide("list"); }}>
             <WorkspaceIcon name="help" /><span>Show me how</span></button>
           {account}
@@ -810,14 +824,7 @@ export default function Dashboard() {
           {page === "Musicians" && (
             <>
               <div className="directory-tools">
-              <input
-                type="search"
-                className="search"
-                placeholder="Search musician or band"
-                aria-label="Search musicians"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <SearchField label="Search musicians" placeholder="Search musician or band" value={search} onChange={setSearch} />
               <label className="check">
                 <input
                   type="checkbox"
@@ -878,18 +885,11 @@ export default function Dashboard() {
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid this month</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
+                    <p className="pay-month"><span>Paid in {monthName.format(new Date(today() + "T12:00:00Z"))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
-                    <input
-                      type="search"
-                      className="search"
-                      placeholder="Search payments"
-                      aria-label="Search payments"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
+                    <SearchField label="Search payments" placeholder="Search payments" value={search} onChange={setSearch} />
                   </div>
                   {history.length || !search.trim() ? (
                     <Payments
@@ -914,7 +914,7 @@ export default function Dashboard() {
             {snapshot.database && <WorkbookReports />}
             {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
               <header><div><h2 id="desk-authority-title">Copenhagen honorarium support</h2></div></header>
-              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer">Copenhagen half-year and final-settlement workbooks ↗</a>
+              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer" className="desk-soft">Copenhagen half-year and final-settlement workbooks ↗</a>
             </section>}
           </>}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} database={snapshot.database} />}

@@ -264,7 +264,6 @@ export default function Bookings({
     if (action === "confirm" || action === "pay" || action === "sign") {
       let label: string = bookingActionLabels[action];
       if (action === "confirm" && !focused) label = "Open in Calendar";
-      if (action === "pay" && focused) label = "Open payment queue";
       if (action === "sign" && focused && booking.artistFirst && !booking.companyFirst) label = "Review and countersign";
       return <a className={"button " + (action === "confirm" && !focused ? "secondary" : "action-primary")}
         href={bookingDestination(booking.id, action)}>{label}</a>;
@@ -374,7 +373,7 @@ export default function Bookings({
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
-      next={{ label: reviewing ? attendance?.title : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
+      next={{ label: reviewing ? attendance?.title : booking.workflow.action === "pay" ? "Ready to pay" : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
         primary: next.tool !== "details" ? next.primary : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null }}
       attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || hasTasks)}
       share={canShare && booking.performance && <button type="button" className="link" disabled={busy} onClick={() => void act("link", booking.id)}>Copy sign-up link</button>}

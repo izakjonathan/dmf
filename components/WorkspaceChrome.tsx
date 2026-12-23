@@ -72,8 +72,35 @@ const icons = {
       <path d="m15 15 4 4" />
     </>
   ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v1.5" />
+    </>
+  ),
+  book: (
+    <>
+      <rect x="5.5" y="4" width="14" height="16" rx="2" />
+      <path d="M3.5 8.5h4m-4 7h4" />
+      <circle cx="12.75" cy="10" r="2" />
+      <path d="M9.5 16a3.3 3.3 0 0 1 6.5 0" />
+    </>
+  ),
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
 } satisfies Record<string, ReactNode>;
+
+/** A page's search field: the same pill on Bookings, Musicians and Payment history. */
+export function SearchField({ label, placeholder, value, onChange }: {
+  label: string; placeholder: string; value: string; onChange: (value: string) => void;
+}) {
+  return (
+    <label className="board-find">
+      <span className="sr-only">{label}</span>
+      <WorkspaceIcon name="search" />
+      <input type="search" value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
 
 export function WorkspaceIcon({ name }: { name: keyof typeof icons }) {
   return (
