@@ -45,7 +45,7 @@ test("the manager enters bar sales and sees the result, and a phone shows neithe
   await expectFits(page);
 
   await page.setViewportSize(phoneSize);
-  for (const path of ["/", "/?view=reports", "/?view=payments", "/?view=calendar&order=1", `/?calendar=${id}`]) {
+  for (const path of ["/", "/?view=reports", "/?view=dashboard", "/?view=payments", "/?view=calendar&order=1", `/?calendar=${id}`]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

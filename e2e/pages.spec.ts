@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { computerSize, expectFits, phoneSize, watch } from "./stagebook";
 
-const views = ["", "?view=bookings", "?view=calendar", "?view=payments", "?view=contracts", "?view=musicians", "?view=reports", "?view=tax-reporting", "?view=venue"];
+const views = ["", "?view=bookings", "?view=calendar", "?view=payments", "?view=contracts", "?view=musicians", "?view=reports", "?view=tax-reporting", "?view=venue", "?view=dashboard"];
 const pages = [...views.map((view) => "/" + view), "/directory", "/register/demo", "/register/demo-contract"];
 
 for (const path of pages) {
