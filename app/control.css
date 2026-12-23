@@ -1165,7 +1165,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   .shell.workspace-shell.control-desk.calm-desk {
     & .calm-board .calm-head .calm-primary { display: none; }
   }
-  html:has(.calm-desk) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
+  /* No bounce past the top or the end, like an app: the bars stay where they are. */
+  html:has(.calm-desk) { overscroll-behavior-y: none; scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
 }
 
 /* The booking window sits on the page colour, with white cards, like the pages behind it */
@@ -2188,9 +2189,12 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     /* The dock: the tab bar of iOS 27. 62px high, 21px from the edges, clear glass. useDock.ts moves the capsule. */
     html & .control-tabbar {
       inset: auto max(21px, (100% - 440px) / 2) max(16px, env(safe-area-inset-bottom) - 13px); width: auto; padding: 4px; gap: 0; border: 0; border-radius: var(--radius-pill);
-      background: var(--dock-tint); box-shadow: var(--bar-edge); -webkit-backdrop-filter: blur(10px) saturate(190%); backdrop-filter: blur(10px) saturate(190%);
-      scale: var(--grow, 1); transition: scale 260ms ease-out; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     }
+    /* The glass, the capsule and each icon are separate layers. In one layer, an iPhone drops icons while the page bounces. */
+    & .control-tabbar::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; background: var(--dock-tint); box-shadow: var(--bar-edge);
+      -webkit-backdrop-filter: blur(10px) saturate(190%); backdrop-filter: blur(10px) saturate(190%); scale: var(--grow, 1); transition: scale 260ms ease-out; }
+    & .control-tabbar > .calm-tab-pill { z-index: 1; } & .control-tabbar > button { z-index: 2; will-change: transform; }
     & .control-tabbar > button { min-height: 54px; gap: 3px; border-radius: var(--radius-pill); color: var(--calm-text); font: 650 var(--text-xs)/1 var(--sans); letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; transition: color 160ms ease; }
     & .control-tabbar > button svg { width: 24px; height: 24px; stroke-width: 2; }
     & .control-tabbar > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar > button[aria-current="page"] { color: var(--calm-accent); background: var(--bar-pick); }
@@ -2276,7 +2280,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .today-needs li > :last-child { grid-column: 2; justify-self: start; }
   }
   @media (prefers-reduced-transparency: reduce) {
-    & .desk-glass, & .calm-bar, html & .control-tabbar { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } & .desk-glass::before { display: none; }
+    & .desk-glass, & .calm-bar, & .control-tabbar::before { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } & .desk-glass::before { display: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
     & .desk-soft { transition: transform 100ms var(--calm-ease); } & .desk-soft:active { transform: scale(0.98); }
