@@ -17,7 +17,7 @@ const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const shortDay = fmt({ weekday: "short", day: "numeric", month: "short" });
 const monthTitle = fmt({ month: "long", year: "numeric" });
 const monthOnly = fmt({ month: "long" });
-const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
+export const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 const waitingForPayment = (member: View["members"][number]) =>
   !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status);
 
