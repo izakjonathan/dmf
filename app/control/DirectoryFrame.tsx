@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { signOutWorkbook } from "./workbook-actions";
 
 /** The frame for the artist directory, which is a page of its own. */
-export function DirectoryFrame({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+export function DirectoryFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="shell workspace-shell control-desk calm-desk directory-desk">
       <header className="calm-bar">
@@ -14,7 +14,7 @@ export function DirectoryFrame({ title, intro, children }: { title: string; intr
         </div>
       </header>
       <main className="main">
-        <div className="control-desk-pagehead"><h1>{title}</h1><p>{intro}</p></div>
+        <div className="control-desk-pagehead"><h1>{title}</h1></div>
         <section className="content">{children}</section>
       </main>
     </div>
