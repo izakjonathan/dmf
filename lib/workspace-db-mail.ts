@@ -5,6 +5,7 @@ import {
 } from "./bookings.ts";
 import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
 import type { ContractPdfInput } from "./contract-pdf.ts";
+import { mailHtml } from "./mail-html.ts";
 import { today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
@@ -97,14 +98,24 @@ function providerRetrySeconds(header: string | null) {
   return Number.isFinite(seconds) ? Math.min(3600, Math.max(0, Math.ceil(seconds))) : 0;
 }
 
+/** The design must never stop an email: if it cannot be built, the plain text is sent alone. */
+function designed(state: Workspace, mail: BookingMail, attached: boolean) {
+  try {
+    return mailHtml(state, mail, { origin: process.env.STAGEBOOK_APP_ORIGIN || "https://dmf-eta.vercel.app", attached });
+  } catch {
+    return undefined;
+  }
+}
+
 async function sendMail(venue: string, state: Workspace, mail: BookingMail, attachment: { filename: string; content: string } | undefined) {
   if (process.env.VERCEL_ENV !== "production") {
     const allowed = (process.env.STAGEBOOK_MAIL_TEST_RECIPIENTS ?? "").toLowerCase().split(",").map(email => email.trim());
     if (!allowed.includes(mail.to.toLowerCase()))
       return { status: "failed" as const, error: "The recipient is outside the configured staging test inboxes." };
   }
+  const html = designed(state, mail, Boolean(attachment));
   if (process.env.STAGEBOOK_MAIL_PROVIDER === "icloud") return sendIcloudMail({
-    to: mail.to, replyTo: state.venue.email || undefined, subject: mail.subject, text: mail.body, attachment,
+    to: mail.to, replyTo: state.venue.email || undefined, subject: mail.subject, text: mail.body, html, attachment,
   });
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -116,7 +127,7 @@ async function sendMail(venue: string, state: Workspace, mail: BookingMail, atta
       },
       body: JSON.stringify({
         from: process.env.STAGEBOOK_MAIL_FROM, to: [mail.to], reply_to: state.venue.email || undefined,
-        subject: mail.subject, text: mail.body,
+        subject: mail.subject, text: mail.body, html,
         ...(attachment ? { attachments: [attachment] } : {}),
       }),
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(7000),

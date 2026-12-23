@@ -41,6 +41,7 @@ export async function sendIcloudMail(message: {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   replyTo?: string;
   attachment?: { filename: string; content: string };
 }) {
@@ -54,6 +55,7 @@ export async function sendIcloudMail(message: {
       replyTo: message.replyTo,
       subject: message.subject,
       text: message.text,
+      html: message.html,
       attachments: message.attachment ? [{
         filename: message.attachment.filename, content: Buffer.from(message.attachment.content, "base64"),
         contentType: "application/pdf",
