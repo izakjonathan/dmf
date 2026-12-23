@@ -7,6 +7,12 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 - Neon Postgres over HTTP, Neon Auth for `/control`, nodemailer through a durable mail queue, Vercel Queues and Cron.
 - Next.js 16 differs from older versions. Read the relevant guide in `node_modules/next/dist/docs/` before using an API you are unsure about.
 
+## Guides: read before you start
+- Releasing, previews or rolling back: `docs/release.md`.
+- Testing by hand, screenshots or an audit: `docs/walkthrough.md`. `scripts/seed-demo-bookings.mjs` adds sample bookings to a local demo.
+- Anything that touches the production database, backups or keys: `docs/data-safety.md`.
+- This repository is public. Never commit IDs, keys, real personal data, backup details or known weaknesses.
+
 ## Branches and deploys
 - Production branch: `stagebook-control-production` (auto-deploys on push). `main` is the old Google Sheets build; do not touch it.
 - For risky work use a feature branch and test its Preview deployment. A Preview must never point at the production database: give it a Neon branch first.
