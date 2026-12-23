@@ -1,4 +1,3 @@
-import "@fontsource-variable/schibsted-grotesk";
 import type { ReactNode } from "react";
 import { guestSchemeScript, SchemeRuntime } from "./SchemeSwitch";
 

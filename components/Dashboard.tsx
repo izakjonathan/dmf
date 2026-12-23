@@ -93,8 +93,8 @@ const controlHeadings: Record<Page, [string, string]> = {
   Calendar: ["Calendar", "Running order for each show date, in Copenhagen time."],
   Contracts: ["Contracts", ""],
   Payments: ["Payments", ""],
-  Reports: ["Reports", "Payment totals and grant reporting by period, musician or band."],
-  "Tax reporting": ["Tax reporting", "Review paid honoraria and prepare the eIndkomst upload file."],
+  Reports: ["Reports", ""],
+  "Tax reporting": ["Tax reporting", ""],
   Musicians: ["Musicians", ""],
   Venue: ["Venue", ""],
 };
@@ -674,6 +674,7 @@ export default function Dashboard() {
     <div className={"shell workspace-shell control-desk calm-desk" + (wide ? "" : " pocket-desk")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
+          <div className="status-strip" aria-hidden="true" />
           <header className="calm-bar">
             <strong className="calm-brand">stagebook<span>.</span></strong>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
