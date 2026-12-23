@@ -656,6 +656,7 @@ export default function Dashboard({ control = false }: {
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <header className="calm-bar">
+            <GlassLens name="glass-top" source="#workspace-content" />
             <strong className="calm-brand">stagebook<span>.</span></strong>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
               {tabs.map((item) => {
@@ -693,7 +694,7 @@ export default function Dashboard({ control = false }: {
             {!snapshot.demo && signOut}
           </section>
       <nav className="control-tabbar" aria-label="Main" ref={calmTabs}>
-        <GlassLens source="#workspace-content" />
+        <GlassLens name="glass-bottom" source="#workspace-content" />
         <span className="calm-tab-pill" aria-hidden="true" />
         {tabs.map((item) => {
           const badge = counts[item as keyof typeof counts];

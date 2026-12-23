@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * The lens of the phone's bottom bar, from Timeantal's liquid glass dock: what lies behind the bar is bent at its edge.
+ * The lens of the top bar and the phone's tab bar, from Timeantal's liquid glass dock: what lies behind the bar is bent at its edge.
  * Safari can't bend the real page behind an element, so a small, inert copy of the part under the bar is bent instead.
- * Put it first in a capsule-shaped bar, and only once per page: the filter has a fixed name for Safari.
+ * Put it first in the bar. Each bar has its own fixed filter name, which Safari needs.
  */
 const opticalScale = 24, strength = 0.7, guard = 220;
 const skipped = "script, iframe, object, embed, video, audio, img, source, dialog, [popover], [data-glass-ignore]";
+/** Pictures and dark panels: a bar above one of these gets denser glass, so its text stays readable. */
+const backdrops = ".band-picture, .night-result, .pay-month, .today-pay, .report-total";
 type Lens = { width: number; height: number; image: string; reflection: string; scattering: string };
 
 function smoothstep(from: number, to: number, value: number) {
@@ -16,23 +18,25 @@ function smoothstep(from: number, to: number, value: number) {
   return step * step * (3 - 2 * step);
 }
 
-/** How far each pixel of a capsule bends what is behind it, where it glints and where it scatters light. */
-function drawLens(width: number, height: number): Lens | undefined {
+/** How far each pixel of a bar with these corners bends what is behind it, where it glints and where it scatters light. */
+function drawLens(width: number, height: number, corner: number): Lens | undefined {
   const density = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
   const w = Math.round(width * density), h = Math.round(height * density);
   const canvases = [0, 1, 2].map(() => Object.assign(document.createElement("canvas"), { width: w, height: h }));
   const contexts = canvases.map((canvas) => canvas.getContext("2d"));
   if (contexts.some((context) => !context)) return;
   const [bend, gleam, diffuse] = contexts.map((context) => context!.createImageData(w, h));
-  const radius = height / 2, shoulder = radius * 0.78, most = radius * 0.23;
+  const radius = Math.min(height / 2, corner), shoulder = radius * 0.78, most = radius * 0.23;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const px = (x + 0.5) / density, py = (y + 0.5) / density;
-    const dx = px - Math.max(radius, Math.min(width - radius, px)), dy = py - radius;
-    const length = Math.hypot(dx, dy), distance = radius - length;
-    const nx = length ? dx / length : 0, ny = length ? dy / length : 0;
+    const sx = Math.sign(px - width / 2), sy = Math.sign(py - height / 2);
+    const cx = Math.abs(px - width / 2) - (width / 2 - radius), cy = Math.abs(py - height / 2) - (height / 2 - radius);
+    const dx = Math.max(0, cx), dy = Math.max(0, cy), length = Math.hypot(dx, dy);
+    const distance = radius - length - Math.min(0, Math.max(cx, cy));
+    const nx = length ? sx * dx / length : cx > cy ? sx : 0, ny = length ? sy * dy / length : cx > cy ? 0 : sy;
     const centre = smoothstep(0, shoulder, distance), pull = most * (1 - centre), at = (y * w + x) * 4;
     bend.data[at] = Math.round(127.5 + (-nx * pull - (px - width / 2) * 0.012 * centre) * 255 / opticalScale);
-    bend.data[at + 1] = Math.round(127.5 + (-ny * pull - (py - radius) * 0.028 * centre) * 255 / opticalScale);
+    bend.data[at + 1] = Math.round(127.5 + (-ny * pull - (py - height / 2) * 0.028 * centre) * 255 / opticalScale);
     bend.data[at + 2] = 128;
     bend.data[at + 3] = 255;
     if (distance < 0) continue;
@@ -84,7 +88,7 @@ function copyNear(element: Element, low: number, high: number, origin: { left: n
   return copy;
 }
 
-export function GlassLens({ source }: { source: string }) {
+export function GlassLens({ name, source }: { name: "glass-top" | "glass-bottom"; source: string }) {
   const layers = useRef<HTMLSpanElement>(null), mirror = useRef<HTMLSpanElement>(null);
   const [lens, setLens] = useState<Lens>();
   useEffect(() => {
@@ -98,8 +102,12 @@ export function GlassLens({ source }: { source: string }) {
       if (!width || !height || reduce.matches || document.querySelector("dialog[open]")) return;
       if (size !== width + "x" + height) {
         size = width + "x" + height;
-        setLens(drawLens(width, height));
+        setLens(drawLens(width, height, parseFloat(getComputedStyle(bar).borderTopLeftRadius) || height / 2));
       }
+      layers.current?.toggleAttribute("data-dark", [...page.querySelectorAll(backdrops)].some((node) => {
+        const box = node.getBoundingClientRect();
+        return box.height > 0 && box.bottom > glass.top + 10 && box.top < glass.bottom - 10 && box.right > glass.left && box.left < glass.right;
+      }));
       const top = page.getBoundingClientRect().top;
       if (dirty || Math.abs(top - builtAt) > guard / 2) {
         dirty = false;
@@ -117,6 +125,7 @@ export function GlassLens({ source }: { source: string }) {
     const again = () => { dirty = true; soon(); };
     const resized = new ResizeObserver(again), changed = new MutationObserver(again);
     resized.observe(bar);
+    window.addEventListener("resize", again);
     resized.observe(page);
     changed.observe(page, { subtree: true, childList: true, attributes: true, characterData: true });
     document.addEventListener("scroll", soon, { passive: true, capture: true });
@@ -124,6 +133,7 @@ export function GlassLens({ source }: { source: string }) {
     soon();
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("resize", again);
       resized.disconnect();
       changed.disconnect();
       document.removeEventListener("scroll", soon, true);
@@ -135,7 +145,7 @@ export function GlassLens({ source }: { source: string }) {
 
   return <span ref={layers} className="glass-lens" data-on={lens ? "" : undefined} aria-hidden="true">
     {lens && <svg width="0" height="0" focusable="false"><defs>
-      <filter id="glass-lens" x="0" y="0" width={lens.width} height={lens.height} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+      <filter id={name} x="0" y="0" width={lens.width} height={lens.height} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
         <feImage href={lens.image} {...area} result="map" />
         <feGaussianBlur in="SourceGraphic" stdDeviation="0.65" edgeMode="duplicate" result="polished" />
         <feDisplacementMap in="polished" in2="map" scale={opticalScale * strength} xChannelSelector="R" yChannelSelector="G" result="refracted" />
@@ -144,7 +154,7 @@ export function GlassLens({ source }: { source: string }) {
         <feComposite in="scattered" in2="diffusion" operator="in" result="centre" />
         <feMerge><feMergeNode in="refracted" /><feMergeNode in="centre" /></feMerge>
       </filter></defs></svg>}
-    <span className="glass-sample"><span ref={mirror} inert /></span>
+    <span className="glass-sample" style={lens && { filter: `url(#${name}) saturate(112%)` }}><span ref={mirror} inert /></span>
     <span className="glass-tint" />
     {lens && <span className="glass-rim" style={{ backgroundImage: `url("${lens.reflection}")` }} />}
   </span>;
