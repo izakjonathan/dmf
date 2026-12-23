@@ -70,6 +70,8 @@ export type Booking = {
   retentionArchived?: boolean;
   contractsVersion?: number;
   promotion?: { bio: string; photoUrl: string; website: string };
+  /** The uploaded picture, see lib/band-photo.ts. Without it the booking shows its gradient. */
+  photo?: string;
   expectedMembers: number;
   /** Start and end entered by the venue when the booking is created. */
   slot?: { start: string; end: string };

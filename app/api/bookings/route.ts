@@ -1,3 +1,4 @@
+import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
 import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import {
@@ -114,6 +115,7 @@ const actionSchema = z.object({
     "cancelBooking",
     "technicalSchedule",
     "venueNotes",
+    "picture",
     "staffLink",
     "revokeStaff",
   ]),
@@ -309,6 +311,12 @@ async function handlePost(req: Request) {
       });
       if (booking.artistFirst) rowChecks.add(booking.id);
     }
+    let unusedPhoto: string | undefined;
+    if (input.action === "picture") {
+      unusedPhoto = await setBandPhoto(activeBooking(state, input.id || ""), input.data).catch((error) => {
+        throw error instanceof BandPhotoError ? new RequestError(error.message) : error;
+      });
+    }
     if (input.action === "venueNotes") {
       const booking = activeBooking(state, input.id || "");
       if (booking.cancelled || booking.sourceError)
@@ -481,6 +489,7 @@ async function handlePost(req: Request) {
       resetFailedMail(mail);
     }
     const saved = await writeState(state);
+    await deleteBandPhotos([unusedPhoto]).catch(() => undefined);
     if (bookingNoticeQueued || ["approve", "retry", "reissue", "confirmTentative", "sendContracts"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {

@@ -343,7 +343,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
     }}>
       {/* The booking takes shape on the picture while the questions are answered. */}
       <div className="flow-picture today-stage" aria-hidden="true">
-        <BandPicture booking={id} />
+        <BandPicture booking={{ id }} />
         <p className="stage-when desk-glass">New booking</p>
         <div className="stage-panel desk-glass"><div>
           <h2>{answers.act.trim() || "Your next show"}</h2>

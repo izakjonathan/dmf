@@ -88,6 +88,7 @@
     & .contract-terms { grid-template-columns: minmax(0, 1fr); gap: 0; } & .contract-terms dd { margin-bottom: 12px; }
   }
   & .guest-stage:not(:has(.stage-frame)) { min-height: 0; gap: 24px; padding: 24px; }
+  & .guest-picture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 24px; } & .guest-picture h2 { margin: 0; }
 }
 
 /* On paper: the night sheet, or the signed contract, and nothing else */

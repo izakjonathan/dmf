@@ -59,7 +59,7 @@ Run `npm run verify` (all tests, production build), then `npm run test:browser` 
 Avoid generic AI aesthetics; make creative, distinctive choices within the rules above. If they conflict, the rules above win.
 - Commit to a single dominant color with one sharp accent, using the existing theme variables.
 - Never use purple-to-blue gradients on white backgrounds.
-- No decorative artwork on general pages, sign-in included. A picture always stands for a band: its own, or its gradient (`components/BandPicture.tsx`).
+- No decorative artwork on general pages, sign-in included. A picture always stands for a band: its own, or its gradient (`components/BandPicture.tsx`). Uploads go only through `lib/band-photo.ts`, which redraws every file and stores it in the private file store, named in `booking.photo`.
 - One well-orchestrated page-load reveal beats scattered micro-interactions. Respect the reduced-motion rules in `app/foundation.css`.
 
 ## Product rules

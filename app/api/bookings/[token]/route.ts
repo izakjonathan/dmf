@@ -1,4 +1,5 @@
-import { bandSeed } from "@/lib/band-gradient";
+import { bandPicture } from "@/lib/band-gradient";
+import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
@@ -92,7 +93,7 @@ function publicDetails(state: Workspace, booking: Booking) {
     booking: {
       date: booking.date,
       act: booking.act,
-      picture: bandSeed(booking.id),
+      picture: bandPicture(booking),
       expectedMembers: booking.expectedMembers,
       registered: booking.members.length,
       performance: booking.performance,
@@ -136,7 +137,9 @@ function contactDetails(booking: Booking, raw: string, verifiedEmail?: string, s
     name: member.name,
     signed: Boolean(state?.contracts?.some((c) => c.id === member.contractId && c.bookingVersion === booking.version)),
   }));
-  return { isContact, promotion: booking.promotion, ticketPrice, members };
+  // The privacy notice covers what the contact sends in, so a picture comes after it.
+  const canAddPicture = Boolean(booking.contactPrivacyAcknowledgement) && !bookingRegistrationExpired(booking);
+  return { isContact, promotion: booking.promotion, ticketPrice, members, canAddPicture };
 }
 export async function GET(req: Request, context: Context) {
   try {
@@ -292,6 +295,18 @@ async function handlePost(req: Request, context: Context) {
     const proof = body.verification
       ? verify(state, booking, String(body.verification))
       : null;
+    // A picture changes nothing in the agreement, so it can also be added after the contracts are signed.
+    if (body.action === "picture") {
+      const contact = contactDetails(booking, raw, proof?.email);
+      if (!contact.isContact) throw new RequestError("Only the booking contact can change the picture.", 403);
+      if (!contact.canAddPicture) throw new RequestError("Save the show details first.", 409);
+      const unused = await setBandPhoto(booking, body.data).catch((error) => {
+        throw error instanceof BandPhotoError ? new RequestError(error.message) : error;
+      });
+      await writeState(state);
+      await deleteBandPhotos([unused]).catch(() => undefined);
+      return json({ ...publicDetails(state, booking), ...contactDetails(booking, raw, proof?.email, state) });
+    }
     if (bookingRegistrationClosed(booking))
       throw new RequestError(
         "The lineup and agreement are approved. Contact the venue to request a change.",
@@ -515,6 +530,7 @@ export async function POST(req: Request, context: Context) {
     const action = await req.clone().json().then((body: { action?: unknown }) => body?.action, () => undefined);
     if (action === "verify") await limitPublic(req, "booking-verify", 6, 600, true);
     else if (action === "register") await limitPublic(req, "booking-register", 12, 600);
+    else if (action === "picture") await limitPublic(req, "booking-picture", 12, 3600, true);
     else await limitPublic(req, "booking-write", 30, 600);
   } catch (error) {
     return fail(error);

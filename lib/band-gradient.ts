@@ -39,6 +39,9 @@ export function bandSeed(id: string) {
   return (state >>> 0).toString(16).padStart(8, "0");
 }
 
+/** What to show for a booking: the picture that was uploaded, or the seed of its gradient. */
+export const bandPicture = (booking: { id: string; photo?: string }) => booking.photo ?? bandSeed(booking.id);
+
 /** Numbers from 0 to 1 that depend only on the seed (mulberry32). */
 function dice(seed: string) {
   let state = parseInt(seed, 16) | 0;

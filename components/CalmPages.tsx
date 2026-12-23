@@ -94,7 +94,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
 
       <div className="today-bento">
         <article className="today-stage" aria-labelledby="today-stage-title">
-          <BandPicture booking={featured?.id} />
+          <BandPicture booking={featured} />
           {featured && <p className="stage-when desk-glass">
             {isTonight ? start ? `On stage ${start}` : "Tonight" : `Next up ${shortDay.format(noon(featured.date))}${start ? ", " + start : ""}`}</p>}
           <div className="stage-panel desk-glass">
@@ -295,7 +295,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       </div>
       <div className="month-side">
         <article className="today-stage" aria-labelledby="month-stage-title">
-          <BandPicture booking={featured?.id} />
+          <BandPicture booking={featured} />
           {featured && <p className="stage-when desk-glass">{featured.date === day ? "Tonight" : shortDay.format(noon(featured.date))}
             {showTimes(featured)?.start && `, ${showTimes(featured)!.start}`}</p>}
           <div className="stage-panel desk-glass">

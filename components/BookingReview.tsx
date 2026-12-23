@@ -48,6 +48,7 @@ export default function BookingReview({
   const href = useWorkspaceHref();
   const [review, setReview] = useState<Review>();
   const [message, setMessage] = useState("");
+  const [picture, setPicture] = useState<string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   /** Signed, and the contracts can now go to the musicians. */
@@ -64,6 +65,7 @@ export default function BookingReview({
         );
         const result = await response.json();
         if (!response.ok) throw Error(result.error);
+        setPicture(result.picture);
         if (result.signed)
           setMessage(
             "The venue signature is already recorded. Open the booking to check the musicians’ signatures.",
@@ -154,7 +156,7 @@ export default function BookingReview({
         {!review && !message && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
       </div>}
       {!review && (message || !error) && <article className="today-stage sign-done">
-        <BandPicture booking={id} />
+        <BandPicture picture={picture} />
         <div className="stage-panel desk-glass">
           <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
@@ -166,7 +168,7 @@ export default function BookingReview({
       {review && <div className="sign-split">
         <div className="sign-terms">
           <article className="today-stage" aria-labelledby="sign-act">
-            <BandPicture booking={id} />
+            <BandPicture picture={picture} />
             <p className="stage-when desk-glass">{showDate(review.date, longDate)}</p>
             <div className="stage-panel desk-glass"><div>
               <h2 id="sign-act">{review.act}</h2>

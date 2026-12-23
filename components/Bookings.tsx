@@ -7,6 +7,7 @@ import { signingDeadline } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
+import { BandPictureEditor } from "./BandPictureEditor";
 import { CalmBookingBoard, CalmDialog, CalmNewBooking, useBookingPanel } from "./CalmBookings";
 import { CalmContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
@@ -344,6 +345,12 @@ export default function Bookings({
         content: renderTicketSales(booking) });
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
+    if (live) panels.push({ id: "picture", label: "Band picture", content: <BandPictureEditor photo={booking.photo}
+      note={booking.photo ? "Uploaded by the band or the venue. Shown on this booking, on the band’s page and in emails." : "The band can add its own picture on its page, or you can add one here. Until then the booking shows its gradient."}
+      onSave={async (image) => {
+        const result = await request({ action: "picture", id: booking.id, data: { image } });
+        if (result.workspace && result.bookings) accept(result);
+      }} /> });
     if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel",
       content: renderBookingTool(booking, "changes", undefined, true) });
     const menu: DashboardMenuItem[] = [];

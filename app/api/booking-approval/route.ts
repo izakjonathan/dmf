@@ -1,5 +1,6 @@
 import { venueTemplate } from "@/lib/contract-conditions";
 import { z } from "zod";
+import { bandPicture } from "@/lib/band-gradient";
 import {
   activeBooking,
   approveBooking,
@@ -109,9 +110,11 @@ export async function GET(req: Request) {
   try {
     await admin();
     const id = z.guid().parse(new URL(req.url).searchParams.get("id"));
-    const { data, review } = reviewBooking(await readState(), id);
-    if (!data) return json({ signed: true });
-    return json({ ...data, review });
+    const { booking, data, review } = reviewBooking(await readState(), id);
+    // Beside the reviewed terms, not part of them: a new picture must not void the review.
+    const picture = bandPicture(booking);
+    if (!data) return json({ signed: true, picture });
+    return json({ ...data, review, picture });
   } catch (error) {
     return fail(error);
   }

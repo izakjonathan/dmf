@@ -83,7 +83,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
 
       <div id="contract-chosen" className="contract-chosen">
         <article className="today-stage" aria-labelledby="contract-chosen-title">
-          <BandPicture booking={selected.booking.id} />
+          <BandPicture booking={selected.booking} />
           <p className="stage-when desk-glass">{isDay(selected.booking.date) ? longDay.format(noon(selected.booking.date)) : "Date to be agreed"}</p>
           <div className="stage-panel desk-glass">
             <div aria-live="polite">
