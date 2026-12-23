@@ -10,6 +10,7 @@ import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
+import { dashboardTiles } from "./BookingDashboard";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -32,7 +33,8 @@ const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
   payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
     .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
 
-const needsShown = 5;
+const ofTotal = (count: number, total: number) => total ? `${count} of ${total}` : String(count);
+const needsShown = 3;
 
 /** Today: tonight's act in front, the line-up, what needs the venue, money, and the days ahead. */
 export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
@@ -116,16 +118,23 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
             {tonight.map((booking) => {
               const times = showTimes(booking);
               const { kind, text } = mark(booking);
-              return <li key={booking.id}>
-                <button type="button" aria-pressed={booking.id === featured?.id} onClick={() => setPicked(booking.id)}>
+              const chosen = booking.id === featured?.id;
+              const { signed, total, state } = dashboardTiles(booking, day);
+              return <li key={booking.id} data-chosen={chosen || undefined}>
+                <button type="button" aria-pressed={chosen} onClick={() => setPicked(booking.id)}>
                   <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
                   <strong>{booking.act}</strong>
                   <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{text}</span>
                 </button>
+                {chosen && <dl className="lineup-facts">
+                  <div><dt>Musicians</dt><dd>{ofTotal(booking.members.length, booking.expectedMembers)} joined</dd></div>
+                  <div><dt>Contracts</dt><dd>{ofTotal(signed, booking.members.length || booking.expectedMembers)} signed</dd></div>
+                  <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (state(3) === "done" ? " paid" : "") : "No fee yet"}</dd></div>
+                </dl>}
               </li>;
             })}
           </ul> : <p className="today-none">No show tonight.</p>}
-          {tonight.length > 0 && <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>}
+          {tonight.length > 0 && <button type="button" className="lineup-more" onClick={onRunningOrder}>Running order{chevron("right")}</button>}
         </section>
 
         <section className="today-needs desk-card" aria-labelledby="calm-needs">
@@ -138,14 +147,15 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
             {(allNeeds ? needs : needs.slice(0, needsShown)).map((booking) => {
               const { kind } = status.get(booking.id)!;
               return <li key={booking.id}>
-                <span className="needs-date" data-today={booking.date === day || undefined}>
-                  <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
-                  <small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
-                </span>
-                <span className="needs-what">
+                <div className="tile-picture">
+                  <BandPicture booking={booking} />
+                  <StageGlass picture={bandPicture(booking)} className="stage-when">
+                    {booking.date === day ? "Tonight" : isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</StageGlass>
+                </div>
+                <div className="needs-what">
                   <button type="button" className="needs-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>{booking.act}</button>
                   <small>{kind === "problem" && <StatusMark kind="problem" />}{describe(booking)}</small>
-                </span>
+                </div>
                 {renderAction(booking) ?? <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
               </li>;
             })}
