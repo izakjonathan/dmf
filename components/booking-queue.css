@@ -34,7 +34,6 @@
   }
 
   .workspace-shell .booking-attendance-report :is(h3, p) { margin: 0; }
-  .workspace-shell .booking-attendance-report > .booking-attendance-note { white-space: pre-wrap; }
   .workspace-shell .booking-attendance-resolved { padding-inline-start: 18px; }
 }
 

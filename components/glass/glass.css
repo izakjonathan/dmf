@@ -1,0 +1,174 @@
+/* Reusable glass. Complete on its own as frosted glass; refraction.ts adds the bend. */
+.glass {
+  --glass-ink: #10243a;
+  --glass-tint: rgb(255 255 255 / 0.2);
+  --glass-sheen: rgb(255 255 255 / 0.16);
+  --glass-glow: rgb(255 255 255 / 0.2);
+  --glass-solid: #f4f7f6;
+  --glass-blur: 5px;
+  --glass-lens-blur: 3px;
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: var(--glass-radius, 32px);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  box-shadow:
+    inset 0 0 14px var(--glass-glow),
+    0 1px 2px rgb(16 36 58 / 0.16),
+    0 14px 34px -10px rgb(16 36 58 / 0.38);
+}
+
+/* Sheen. z-index -1 keeps it above the glass but behind the text. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(165deg, var(--glass-sheen), transparent 42%);
+}
+
+/* The bent copy of the backdrop, added by refraction.ts. It replaces the live backdrop-filter. */
+.glass[data-refracting] {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-lens {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glass-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--glass-tint);
+}
+.glass-soft {
+  position: absolute;
+  inset: -16px; /* PAD in refraction.ts */
+  filter: blur(var(--glass-lens-blur)) saturate(150%);
+}
+.glass-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--glass-backdrop, #fff);
+}
+
+/* Rim, lit from the top left with a weaker return at the bottom right. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(140deg, #fff, rgb(255 255 255 / 0.25) 38%, rgb(255 255 255 / 0.15) 62%, rgb(255 255 255 / 0.85));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Card */
+.glass-card {
+  --glass-radius: 36px;
+  padding: 26px 26px 18px;
+  color: var(--glass-ink);
+}
+
+/* Button */
+.glass-button {
+  --glass-radius: 30px;
+  --glass-tint: rgb(16 36 58 / 0.7);
+  --glass-sheen: rgb(255 255 255 / 0.17);
+  --glass-glow: rgb(255 255 255 / 0.35);
+  --glass-solid: #10243a;
+  height: 60px;
+  padding: 0 28px;
+  color: #fff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.glass-button:hover { --glass-tint: rgb(16 36 58 / 0.8); }
+.glass-button:active { transform: scale(0.97); }
+.glass-button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+/* Dock */
+.glass-dock {
+  --glass-radius: 34px;
+  --glass-dock-item: 80px;
+  display: grid;
+  grid-template-columns: repeat(var(--glass-dock-count), var(--glass-dock-item));
+  width: max-content;
+  padding: 8px;
+  color: var(--glass-ink);
+}
+.glass-dock > button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 0 6px;
+  border: 0;
+  border-radius: 26px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.glass-dock > button > svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A tint, not a second glass: glass inside glass cannot see the backdrop. */
+.glass-dock-marker {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: var(--glass-dock-item);
+  border-radius: 26px;
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: 0 1px 3px rgb(16 36 58 / 0.22);
+  transform: translateX(calc(var(--glass-dock-at) * var(--glass-dock-item)));
+  transition: transform 0.38s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+@media (max-width: 760px) {
+  .glass-card { --glass-radius: 30px; padding: 20px 20px 10px; }
+  .glass-button { height: 54px; }
+  .glass-dock { --glass-dock-item: 76px; }
+}
+
+.glass-button:focus-visible { outline: 3px solid var(--glass-ink); outline-offset: 3px; }
+.glass-dock > button:focus-visible { outline: 3px solid var(--glass-ink); outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-button, .glass-dock-marker { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass, .glass[data-refracting] {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass::before, .glass-lens { display: none; }
+}
