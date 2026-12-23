@@ -1,3 +1,4 @@
+import { bandSeed } from "@/lib/band-gradient";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
@@ -91,6 +92,7 @@ function publicDetails(state: Workspace, booking: Booking) {
     booking: {
       date: booking.date,
       act: booking.act,
+      picture: bandSeed(booking.id),
       expectedMembers: booking.expectedMembers,
       registered: booking.members.length,
       performance: booking.performance,

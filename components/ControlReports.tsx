@@ -1,6 +1,5 @@
 "use client";
 import { Field } from "./ControlForms";
-import { StageArt } from "./StageArt";
 import { useState } from "react";
 import { isoWeek, money, net, type ClientWorkspace } from "@/lib/model";
 
@@ -34,7 +33,6 @@ export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorksp
   return (
     <section className="report-page" aria-label="Payment totals">
       <article className="today-stage side-stage" aria-labelledby="report-net">
-        <StageArt scene="bars" />
         <p className="stage-when desk-glass">Net paid</p>
         <div className="stage-panel desk-glass"><div>
           <h2 id="report-net">{money(netPaid)}</h2>

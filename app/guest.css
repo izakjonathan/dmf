@@ -87,6 +87,7 @@
     & .guest-page .sign-more > .guest-form { padding: 4px 16px 20px; }
     & .contract-terms { grid-template-columns: minmax(0, 1fr); gap: 0; } & .contract-terms dd { margin-bottom: 12px; }
   }
+  & .guest-stage:not(:has(.stage-frame)) { min-height: 0; gap: 24px; padding: 24px; }
 }
 
 /* On paper: the night sheet, or the signed contract, and nothing else */

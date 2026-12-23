@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { CalmDialog } from "@/components/CalmBookings";
 import { initials } from "@/components/ControlForms";
-import { StageArt } from "@/components/StageArt";
 import type { Band, Directory, DirectoryChange, Musician, VenueMembership } from "./directory-model";
 
 type Draft = ({ kind: "band" } & Band | { kind: "musician" } & Musician) & { create: boolean };
@@ -87,7 +86,6 @@ export default function ArtistDirectory({ directory, venue, editable, query, onQ
       </section>
       <div className="contract-chosen">
         <article className="today-stage side-stage" aria-labelledby="directory-venue">
-          <StageArt scene="people" />
           <p className="stage-when desk-glass">Fictional profiles only</p>
           <div className="stage-panel desk-glass">
             <div><h2 id="directory-venue">{venue.name}</h2><p>{musicians.length} musicians in {bands.length} bands</p></div>

@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { admin, demoEnabled, RequestError } from "@/lib/server";
 import Dashboard from "@/components/Dashboard";
-import { StageArt } from "@/components/StageArt";
 import { ControlSurface } from "@/components/WorkspaceSurface";
 import ControlDirectory from "./ControlDirectory";
 import { controlAvailable, controlProductionOrigin } from "./environment";
@@ -40,7 +39,6 @@ export default async function ControlPage({ searchParams }: {
 
   return <DirectoryFrame title="Artist directory" intro="Musicians and bands saved for this venue.">
     <article className="today-stage directory-none">
-      <StageArt scene="people" />
       <div className="stage-panel desk-glass">
         <div>
           <h2>Not available yet</h2>

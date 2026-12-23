@@ -5,7 +5,6 @@ import { money, today, type Payment } from "@/lib/model";
 import { buildHonorariumReport, honorariumReviewCsv } from "@/lib/tax-report";
 import EindkomstExport from "./EindkomstExport";
 import PaymentReporting from "./PaymentReporting";
-import { StageArt } from "./StageArt";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
@@ -60,7 +59,7 @@ export default function TaxReporting({ payments, database, control }: {
 
       <dl className="honorarium-totals" aria-label="Recorded payment totals">
         {control ? <div className="today-stage side-stage">
-          <dt><StageArt scene="payments" /><span className="stage-when desk-glass">Paid out</span></dt>
+          <dt><span className="stage-when desk-glass">Paid out</span></dt>
           <dd className="stage-panel desk-glass">{money(report.paid)}</dd>
         </div> : <div><dt>Paid out</dt><dd>{money(report.paid)}</dd></div>}
         <div><dt>Refunds to reconcile</dt><dd>{money(report.refunds)}</dd></div>

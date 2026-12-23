@@ -9,7 +9,7 @@ import {
   type SignedContract,
 } from "@/lib/model";
 import { ContractConditions, ContractTerms } from "./Contract";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 
 const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -154,7 +154,7 @@ export default function BookingReview({
         {!review && !message && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
       </div>}
       {!review && (message || !error) && <article className="today-stage sign-done">
-        <StageArt scene="contract" />
+        <BandPicture booking={id} />
         <div className="stage-panel desk-glass">
           <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
@@ -166,7 +166,7 @@ export default function BookingReview({
       {review && <div className="sign-split">
         <div className="sign-terms">
           <article className="today-stage" aria-labelledby="sign-act">
-            <StageArt scene="contract" />
+            <BandPicture booking={id} />
             <p className="stage-when desk-glass">{showDate(review.date, longDate)}</p>
             <div className="stage-panel desk-glass"><div>
               <h2 id="sign-act">{review.act}</h2>

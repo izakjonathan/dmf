@@ -1,7 +1,6 @@
 "use client";
 import { AccountSecurity } from "./AccountSecurity";
 import { CalmMusicians } from "./CalmMusicians";
-import { StageArt } from "./StageArt";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -468,9 +467,7 @@ export default function Dashboard({ control = false }: {
       <main className="gate sign-in compact-sign-in control-gate">
         <ViewportTheme />
         <aside className="control-gate-intro" aria-hidden="true">
-          <StageArt scene="door" />
           <strong className="control-gate-mark">stagebook<span>.</span></strong>
-          <p className="control-gate-lede">Bookings, contracts and musician payments for your venue, in one place.</p>
         </aside>
         <div className="gate-inner">
           <h1 className="auth-title">{mode === "login" ? `Sign in to ${control ? "Stagebook Control" : "Stagebook"}` : mode === "setup" ? "Set up Stagebook" : "Venue workspace"}</h1>
@@ -842,7 +839,6 @@ export default function Dashboard({ control = false }: {
                 >
                   <div className="pay-side">
                     <article className="today-stage pay-panel" aria-labelledby="history-total">
-                      <StageArt scene="payments" turn={2} />
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
                       <div className="stage-panel desk-glass">
                         <div>

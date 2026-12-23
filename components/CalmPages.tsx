@@ -7,7 +7,7 @@ import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import { CalmCount } from "./CalmMotion";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -94,7 +94,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
 
       <div className="today-bento">
         <article className="today-stage" aria-labelledby="today-stage-title">
-          <StageArt turn={Math.max(0, tonight.findIndex((booking) => booking.id === featured?.id))} />
+          <BandPicture booking={featured?.id} />
           {featured && <p className="stage-when desk-glass">
             {isTonight ? start ? `On stage ${start}` : "Tonight" : `Next up ${shortDay.format(noon(featured.date))}${start ? ", " + start : ""}`}</p>}
           <div className="stage-panel desk-glass">
@@ -295,7 +295,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       </div>
       <div className="month-side">
         <article className="today-stage" aria-labelledby="month-stage-title">
-          <StageArt scene="calendar" turn={0} />
+          <BandPicture booking={featured?.id} />
           {featured && <p className="stage-when desk-glass">{featured.date === day ? "Tonight" : shortDay.format(noon(featured.date))}
             {showTimes(featured)?.start && `, ${showTimes(featured)!.start}`}</p>}
           <div className="stage-panel desk-glass">
@@ -363,7 +363,6 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
       <div className="pay-split">
         <div className="pay-side">
         <article className="today-stage pay-panel">
-          <StageArt scene="payments" />
           <p className="stage-when desk-glass">Ready to pay</p>
           <div className="stage-panel desk-glass">
           <div>

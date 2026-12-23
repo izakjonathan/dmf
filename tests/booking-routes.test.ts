@@ -9,6 +9,7 @@ import { runInNewContext } from "node:vm";
 import { createHash } from "node:crypto";
 import ts from "typescript";
 import * as model from "../lib/model.ts";
+import * as bandPictures from "../lib/band-gradient.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as paymentReporting from "../lib/payment-reporting.ts";
 import * as bookingChanges from "../lib/booking-changes.ts";
@@ -170,6 +171,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       require: (name: string) => {
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
+        if (name === "@/lib/band-gradient") return bandPictures;
         if (name === "@/lib/privacy") return privacy;
         if (name === "@/lib/public-limits") return { limitPublic: async () => undefined };
         if (name === "@/lib/payment-reporting") return paymentReporting;
@@ -300,6 +302,8 @@ test("booking API completes registration, signatures, attendance and payment wit
     )
   ).json();
   assert.equal(publicResult.profile, undefined);
+  assert.equal(publicResult.booking.picture, bandPictures.bandSeed(bookingId));
+  assert.ok(!JSON.stringify(publicResult).includes(bookingId));
   assert.equal(publicResult.email, undefined);
   // Venue notes can be set and cleared without reopening the booking, and show on the band page.
   const versionBeforeNotes = state.bookings![0].version;

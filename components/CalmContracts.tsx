@@ -5,7 +5,7 @@ import { contractProgress } from "@/lib/contract-payment-view";
 import { today } from "@/lib/model";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import type { View } from "./BookingParts";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
@@ -83,7 +83,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
 
       <div id="contract-chosen" className="contract-chosen">
         <article className="today-stage" aria-labelledby="contract-chosen-title">
-          <StageArt scene="contract" />
+          <BandPicture booking={selected.booking.id} />
           <p className="stage-when desk-glass">{isDay(selected.booking.date) ? longDay.format(noon(selected.booking.date)) : "Date to be agreed"}</p>
           <div className="stage-panel desk-glass">
             <div aria-live="polite">

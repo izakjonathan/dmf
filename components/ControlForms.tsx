@@ -1,5 +1,4 @@
 "use client";
-import { StageArt } from "./StageArt";
 import TaxFields from "./TaxFields";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { bandKey, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
@@ -533,7 +532,6 @@ export function VenueForm({
   if (calm) return (
     <div className="venue-split">
       <article className="today-stage" aria-labelledby="venue-title">
-        <StageArt scene="venue" />
         <p className="stage-when desk-glass">Shown on contracts</p>
         <div className="stage-panel desk-glass"><div>
           <h2 id="venue-title">{venue.name || "Your venue"}</h2>

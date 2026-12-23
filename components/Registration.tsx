@@ -22,6 +22,7 @@ import {
   ContractReceipt,
   ContractTerms,
 } from "./Contract";
+import { bandSeed } from "@/lib/band-gradient";
 import { GuestStage } from "./GuestStage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -35,6 +36,7 @@ type Details = {
   masked?: SensitiveDetails;
   offer: Omit<ContractOffer, "performerEmail"> | null;
   signingOnly?: boolean;
+  picture?: string;
   performerName?: string;
   performance?: Partial<ArtistPerformance>;
 };
@@ -49,6 +51,7 @@ function demoDetails(signingOnly: boolean): Details {
     venue,
     profile: null,
     signingOnly,
+    picture: bandSeed("demo"),
     performerName: signingOnly ? "Example Musician" : undefined,
     offer: signingOnly
       ? {
@@ -219,7 +222,7 @@ export default function Registration({ token }: { token: string }) {
   return (
     <main className={"guest-page" + (details && !saved && details.signingOnly ? "" : " guest-single")}>
       <ViewportTheme />
-      <GuestStage scene={contract || details?.signingOnly ? "contract" : "people"} label={details?.venue.name ?? contract?.offer.organizer.name} title={title}
+      <GuestStage seed={contract?.bookingId ? bandSeed(contract.bookingId) : details?.picture} label={details?.venue.name ?? contract?.offer.organizer.name} title={title}
         actions={saved && contract && !demo && contract.offer.conditionsVersion === venueConditionsVersion
           ? <a className="button action-primary" href={pdf + (details ? "" : "?receipt=1")} target="_blank" rel="noreferrer">Open as PDF</a> : undefined}>
         {!details && !saved && !error && <p role="status">Opening…</p>}

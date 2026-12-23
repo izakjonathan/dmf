@@ -7,7 +7,7 @@ import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { dashboardTiles } from "./BookingDashboard";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -262,8 +262,10 @@ const steps: Step[] = [
 export function CalmNewBooking({ busy, error, onSave }: {
   busy: boolean;
   error: string;
-  onSave: (answers: Answers, tentative: boolean) => Promise<boolean>;
+  onSave: (answers: Answers, tentative: boolean, id: string) => Promise<boolean>;
 }) {
+  // The booking keeps this id when it is saved, so its picture stays the same.
+  const [id] = useState(() => crypto.randomUUID());
   const [answers, setAnswers] = useState<Answers>(() => {
     const start = { ...blank, booker: deviceName() };
     try { return { ...start, ...JSON.parse(sessionStorage.getItem(draftKey) || "{}") }; } catch { return start; }
@@ -279,6 +281,8 @@ export function CalmNewBooking({ busy, error, onSave }: {
   }, [answers]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
+      // Someone who is already in a field keeps it. Otherwise a ticket price could end up in the fee.
+      if (document.activeElement?.matches("input, textarea") && box.current?.contains(document.activeElement)) return;
       box.current?.querySelector<HTMLElement>("input, textarea, .calm-primary")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -308,7 +312,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
     if (!message) moveStep(Math.min(steps.length, step + 1));
   }
   async function save(tentative: boolean) {
-    if (await onSave(answers, tentative)) {
+    if (await onSave(answers, tentative, id)) {
       rememberDeviceName(answers.booker);
       try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
     }
@@ -339,7 +343,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
     }}>
       {/* The booking takes shape on the picture while the questions are answered. */}
       <div className="flow-picture today-stage" aria-hidden="true">
-        <StageArt scene="door" turn={step} />
+        <BandPicture booking={id} />
         <p className="stage-when desk-glass">New booking</p>
         <div className="stage-panel desk-glass"><div>
           <h2>{answers.act.trim() || "Your next show"}</h2>
