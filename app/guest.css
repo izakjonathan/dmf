@@ -34,9 +34,10 @@
   & .guest-left-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--calm-raised); color: var(--calm-muted); font: 700 var(--text-md)/1 var(--sans); }
   & .guest-left li[data-state="current"] .guest-left-mark { background: var(--calm-accent); color: var(--calm-on-accent); }
   & .guest-left li[data-state="done"] .guest-left-mark { background: var(--st-done-tint); color: var(--st-done); }
-  & .guest-promo { white-space: normal; padding-block: 12px; text-align: center; }
+  & .guest-promo { white-space: normal; padding-block: 12px; text-align: center; } & .guest-work > .guest-promo { background: var(--calm-surface); box-shadow: var(--desk-shadow); }
 
-  & .guest-work .sign-facts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* An odd number of facts: the date is the longest, so it gets the whole row. */
+  & .guest-work .sign-facts > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   & .guest-plan > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   & .guest-plan .guest-meta { font-size: var(--text-md); }
   & .guest-facts { display: grid; gap: 16px; margin: 0; } & .guest-facts dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
@@ -53,9 +54,13 @@
   & .guest-form .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   & .guest-form .form-wide { grid-column: 1 / -1; }
   & .guest-form fieldset { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 20px; border: 0; border-radius: var(--radius-lg); background: var(--calm-raised); }
-  & .guest-form legend { float: left; width: 100%; margin: 0; padding: 0; font: 700 var(--text-lg)/1.3 var(--sans); letter-spacing: -0.005em; text-transform: none; color: var(--calm-text); } & .guest-form legend + * { clear: both; }
+  /* Safari draws a heading in the flow on the edge of its group, so it is placed, and the group keeps room for it. */
+  & .guest-form fieldset:has(> legend) { --legend-pad: 20px; position: relative; padding-top: calc(var(--legend-pad) + 1.3 * var(--text-lg) + 16px); }
+  & .guest-form legend { position: absolute; top: var(--legend-pad); left: var(--legend-pad); right: var(--legend-pad); width: auto; margin: 0; padding: 0; font: 700 var(--text-lg)/1.3 var(--sans); letter-spacing: -0.005em; text-transform: none; color: var(--calm-text); }
   & .guest-form label:not(.check), & .guest-link { display: grid; align-content: start; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .guest-page :is(input:not([type="checkbox"], [type="hidden"]), select, textarea) { box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 12px 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background-color: var(--calm-raised); color: var(--calm-text); font: 500 1.0625rem/1.4 var(--sans); }
+  & .guest-page select { appearance: none; -webkit-appearance: none; padding-right: 40px; text-overflow: ellipsis; cursor: pointer;
+    background: linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 20px) 50% / 5px 5px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) calc(100% - 15px) 50% / 5px 5px no-repeat, var(--calm-raised); }
   & .guest-form fieldset :is(input:not([type="checkbox"]), select, textarea) { background-color: var(--calm-surface); }
   & .guest-page input::placeholder { color: var(--calm-muted); opacity: 1; }
   & .guest-form .check { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0; padding: 4px 0; font: 500 var(--text-base)/1.45 var(--sans); color: var(--calm-text); cursor: pointer; }
@@ -83,7 +88,7 @@
     & .guest-page { gap: 12px; padding: 12px 12px calc(32px + env(safe-area-inset-bottom)); } & .guest-split, & .guest-work { gap: 12px; }
     & .guest-stage { min-height: 320px; gap: 72px; padding: 12px; } & .guest-stage .stage-panel { padding: 16px; } & .guest-stage .stage-actions > * { min-height: 52px; }
     & :is(.guest-invite, .guest-left, .guest-plan, .guest-note, .guest-receipt), & .guest-form.desk-card { padding: 20px 16px; }
-    & .guest-form .grid { grid-template-columns: minmax(0, 1fr); } & .guest-form fieldset { padding: 16px; }
+    & .guest-form .grid { grid-template-columns: minmax(0, 1fr); } & .guest-form fieldset { padding: 16px; } & .guest-form fieldset:has(> legend) { --legend-pad: 16px; }
     & .guest-page .sign-more > .guest-form { padding: 4px 16px 20px; }
     & .contract-terms { grid-template-columns: minmax(0, 1fr); gap: 0; } & .contract-terms dd { margin-bottom: 12px; }
   }
