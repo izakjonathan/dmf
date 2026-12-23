@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, type CalendarBooking } from "../lib/calendar-view.ts";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, nextStartToday, nightOrder, performanceStarted, type CalendarBooking } from "../lib/calendar-view.ts";
 import { deriveBookingStage } from "../lib/booking-stage.ts";
 
 const day = "2026-12-07";
+const now = { date: day, time: "21:00" };
 const ready = deriveBookingStage({
   cancelled: false, invited: true, registered: 1, expected: 1, scheduled: true, fee: 10000,
   issued: true, signed: 0, signatureTarget: 1, legacyApproval: false, venueSigned: false,
@@ -40,14 +41,14 @@ test("Calendar puts today and future dates before past dates, retaining incomple
 
 test("Calendar permits reports for incomplete lineups but observes attendance and payment locks", () => {
   const booking = act("Ready", "21:00", "22:00");
-  assert.deepEqual(calendarAttendance(booking, day), { reason: "", canConfirmAsAgreed: true });
-  assert.match(calendarAttendance({ ...booking, date: "2026-12-09" }, day).reason, /performance date/);
-  assert.match(calendarAttendance({ ...booking, date: "2026-02-30" }, day).reason, /review/);
-  assert.match(calendarAttendance({ ...booking, cancelled: true }, day).reason, /cancelled/);
-  assert.match(calendarAttendance({ ...booking, approvedVersion: 1 }, day).reason, /venue signs/);
-  assert.match(calendarAttendance({ ...booking, members: booking.members.map(m => ({ ...m, paymentId: "synthetic" })) }, day).reason, /payment/);
+  assert.deepEqual(calendarAttendance(booking, now), { reason: "", canConfirmAsAgreed: true });
+  assert.match(calendarAttendance({ ...booking, date: "2026-12-09" }, now).reason, /performance date/);
+  assert.match(calendarAttendance({ ...booking, date: "2026-02-30" }, now).reason, /review/);
+  assert.match(calendarAttendance({ ...booking, cancelled: true }, now).reason, /cancelled/);
+  assert.match(calendarAttendance({ ...booking, approvedVersion: 1 }, now).reason, /venue signs/);
+  assert.match(calendarAttendance({ ...booking, members: booking.members.map(m => ({ ...m, paymentId: "synthetic" })) }, now).reason, /payment/);
   const incomplete = { ...booking, members: [], workflow: { label: "Waiting for registrations", action: "none" } as const };
-  assert.deepEqual(calendarAttendance(incomplete, day), { reason: "", canConfirmAsAgreed: false });
+  assert.deepEqual(calendarAttendance(incomplete, now), { reason: "", canConfirmAsAgreed: false });
 });
 
 test("Next set uses Copenhagen wall time through midnight and daylight saving", () => {
@@ -98,7 +99,24 @@ test("a paid musician stays locked while an unpaid colleague can have attendance
   const [unpaid] = booking.members;
   const paid = { ...unpaid, id: "paid", paymentId: "previous-payment" };
   booking.members = [paid, unpaid];
-  assert.equal(calendarAttendance(booking, day).reason, "");
-  assert.equal(calendarMemberAttendanceLocked(booking, paid), true);
-  assert.equal(calendarMemberAttendanceLocked(booking, unpaid), false);
+  assert.equal(calendarAttendance(booking, now).reason, "");
+  assert.equal(calendarMemberAttendanceLocked(paid), true);
+  assert.equal(calendarMemberAttendanceLocked(unpaid), false);
+});
+
+test("attendance opens at the start time, and a start after midnight belongs to the night before", () => {
+  const evening = act("Evening", "21:00", "22:00");
+  assert.equal(performanceStarted(evening, { date: day, time: "20:59" }), false);
+  assert.match(calendarAttendance(evening, { date: day, time: "20:59" }).reason, /when the show starts, at 21:00/);
+  assert.equal(performanceStarted(evening, now), true);
+  // Attendance recorded earlier can still be corrected.
+  assert.equal(calendarAttendance({ ...evening, confirmedAt: day }, { date: day, time: "10:00" }).reason, "");
+  const late = act("Late", "00:30", "01:30");
+  assert.equal(performanceStarted(late, { date: day, time: "23:59" }), false);
+  assert.equal(performanceStarted(late, { date: "2026-12-08", time: "00:30" }), true);
+  assert.equal(performanceStarted(act("No time"), { date: day, time: "00:00" }), true);
+  assert.equal(nextStartToday([late, evening], { date: day, time: "12:00" }), "21:00");
+  assert.equal(nextStartToday([late, evening], now), "");
+  assert.equal(nextStartToday([late], { date: "2026-12-08", time: "00:10" }), "00:30");
+  assert.deepEqual([late, act("No time"), evening].sort((a, b) => nightOrder(a).localeCompare(nightOrder(b))).map(({ act }) => act), ["Evening", "Late", "No time"]);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, nightOrder, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
@@ -20,11 +20,6 @@ const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const weekday = fmt({ weekday: "long" });
 const monthShort = fmt({ month: "short" });
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-// An act after midnight starts "earlier" on the clock but plays last.
-const nightOrder = (booking: CalendarBooking) => {
-  const start = showTimes(booking)?.start;
-  return !start ? "3" : (start < "12:00" ? "2" : "1") + start;
-};
 
 const Chevron = () => <svg className="night-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
@@ -45,6 +40,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   onOpen: Open;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
 }) {
+  const now: VenueClock = { date: today, time };
   // A night runs past midnight: until 6 in the morning, last night stays in front while something is left to confirm.
   const yesterday = new Date(at(today).getTime() - 86400000).toISOString().slice(0, 10);
   const lastNight = time < "06:00" ? days.find((day) => day.date === yesterday &&
@@ -70,7 +66,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   const front = live ?? next ?? active[0];
   const start = front && showTimes(front)?.start;
   const comingNight = upcoming.find((day) => day.activeCount > 0);
-  const askName = active.some((act) => !act.confirmedAt && calendarAttendance(act, today).canConfirmAsAgreed && act.members.length);
+  const askName = active.some((act) => !act.confirmedAt && calendarAttendance(act, now).canConfirmAsAgreed && act.members.length);
 
   return (
     <div className="calm-page calm-tonight">
@@ -98,22 +94,22 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
       </label>}
 
       {acts.length > 0 && <ol className="night-acts" aria-label="Tonight’s acts">
-        {acts.map((booking) => <TonightAct key={booking.id} booking={booking} today={today} live={live?.id === booking.id} by={by}
+        {acts.map((booking) => <TonightAct key={booking.id} booking={booking} now={now} live={live?.id === booking.id} by={by}
           open={openId === booking.id} onToggle={() => setChosen(openId === booking.id ? "" : booking.id)}
           onSave={async (act, data) => { await onSave(act, data); setChosen(undefined); }} onTickets={onTickets} onOpen={onOpen} />)}
       </ol>}
       {pencilled.length > 0 && <p className="night-note">Not confirmed: {pencilled.map((act) => act.act).join(", ")}</p>}
 
-      <Nights title="Next nights" days={upcoming} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
-      <Nights title="Past shows" days={past} short={3} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
-      <Nights title="Date not set" days={undated} today={today} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Next nights" days={upcoming} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Past shows" days={past} short={3} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Date not set" days={undated} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
     </div>
   );
 }
 
-function TonightAct({ booking, today, live, by, open, onToggle, onSave, onTickets, onOpen }: {
+function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets, onOpen }: {
   booking: CalendarBooking;
-  today: string;
+  now: VenueClock;
   live: boolean;
   by: string;
   open: boolean;
@@ -124,8 +120,8 @@ function TonightAct({ booking, today, live, by, open, onToggle, onSave, onTicket
 }) {
   const times = showTimes(booking);
   const schedule = booking.performance;
-  const { reason, canConfirmAsAgreed } = calendarAttendance(booking, today);
-  const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(booking, member) }));
+  const { reason, canConfirmAsAgreed } = calendarAttendance(booking, now);
+  const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(member) }));
   const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -193,7 +189,7 @@ function TonightAct({ booking, today, live, by, open, onToggle, onSave, onTicket
           </button>
         </form> : <>
           {!booking.cancelled && (reason || !members.length) && <p className="night-note">{reason || "No musicians have registered yet."}</p>}
-          {booking.confirmedAt && !booking.cancelled && booking.date <= today && <Tickets booking={booking} by={by} onTickets={onTickets} />}
+          {booking.confirmedAt && !booking.cancelled && booking.date <= now.date && <Tickets booking={booking} by={by} onTickets={onTickets} />}
           {!reason && !booking.cancelled && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>
             {booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
         </>}
@@ -240,10 +236,10 @@ function Facts({ booking }: { booking: CalendarBooking }) {
   return facts.length ? <dl className="night-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null;
 }
 
-function Nights({ title, days, today, short, focusId, onOpen, onConfirmDate }: {
+function Nights({ title, days, now, short, focusId, onOpen, onConfirmDate }: {
   title: string;
   days: Day[];
-  today: string;
+  now: VenueClock;
   /** Show this many until the rest is asked for. */
   short?: number;
   focusId?: string;
@@ -260,20 +256,20 @@ function Nights({ title, days, today, short, focusId, onOpen, onConfirmDate }: {
       <header><h2 id={headingId}>{title} <span>{days.length}</span></h2>
         {short && days.length > short && <button type="button" className="desk-soft" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}</header>
       {shown.map((day) => {
-        const plan = dateAttendancePlan(day.acts, day.date, today);
+        const plan = dateAttendancePlan(day.acts, day.date, now);
         const done = day.activeCount > 0 && day.acts.filter((act) => !act.cancelled && !act.tentative).every((act) => act.confirmedAt);
         return <details key={day.date || "undated"} open={hasFocus(day) || undefined}>
           <summary id={"calendar-day-" + day.date}>
             <span className="row-date"><b>{day.date ? Number(day.date.slice(8)) : "?"}</b><small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small></span>
             <span className="row-what"><strong>{day.acts.map((act) => act.act).join(", ")}</strong>
-              <small>{[day.date && weekday.format(at(day.date)) + (day.date.slice(0, 4) === today.slice(0, 4) ? "" : " " + day.date.slice(0, 4)),
+              <small>{[day.date && weekday.format(at(day.date)) + (day.date.slice(0, 4) === now.date.slice(0, 4) ? "" : " " + day.date.slice(0, 4)),
                 day.activeCount ? day.start && "from " + day.start : day.tentativeCount ? "not confirmed" : "cancelled"].filter(Boolean).join(", ")}</small></span>
             {done && <Tick label="Played" />}
             <Chevron />
           </summary>
           <ul>{day.acts.map((booking) => {
             const times = showTimes(booking);
-            const { reason } = calendarAttendance(booking, today);
+            const { reason } = calendarAttendance(booking, now);
             const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? "Played" : booking.workflow.label;
             return <li id={"calendar-act-" + booking.id} key={booking.id} data-cancelled={booking.cancelled || undefined}>
               <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>

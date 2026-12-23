@@ -15,6 +15,8 @@ import {
   type Booking,
 } from "../lib/bookings.ts";
 import { demoWorkspace, today } from "../lib/model.ts";
+import { setClock, startClock, lateEvening } from "./show-clock.ts";
+startClock();
 function fixture() {
   const state = demoWorkspace();
   state.venue.phone = "+4512345678";
@@ -206,6 +208,32 @@ test("future dates, stale lineups, missing exception notes and cancelled booking
   );
   booking.cancelled = true;
   assert.throws(() => confirmBooking(state, booking.id, input), /cancelled/);
+});
+test("attendance opens when the show starts, also for a show after midnight", () => {
+  const { state, booking } = fixture();
+  booking.companyFirst = booking.artistFirst = true;
+  const confirm = () => confirmBooking(state, booking.id, {
+    by: "Employee", members: booking.members.map((m) => ({ id: m.id, status: "played" })),
+  });
+  setClock("2026-12-07T19:59:00Z");
+  assert.throws(confirm, /opens when the show starts, at 21:00/);
+  booking.performance!.start = "00:30";
+  setClock(lateEvening);
+  assert.throws(confirm, /at 00:30/);
+  setClock("2026-12-07T23:30:00Z");
+  confirm();
+  assert.ok(booking.confirmedAt);
+  setClock(lateEvening);
+});
+test("a payment says what the booking is really waiting for", () => {
+  const { state, booking } = fixture();
+  booking.companyFirst = booking.artistFirst = true;
+  const status = () => pendingReason(state, booking, booking.members[0]);
+  assert.equal(status(), "Venue signature needed");
+  booking.expectedMembers = 3;
+  assert.equal(status(), "Waiting for registrations");
+  booking.performance = undefined;
+  assert.equal(status(), "Waiting for the band’s details");
 });
 test("a revised or invalid booking holds payments even with a previous signature", () => {
   const { state, booking } = fixture();

@@ -122,7 +122,7 @@ export function deriveBookingStage(f: StageFacts) {
     return {
       label: "Booked",
       action: "none",
-      reason: "Performance is confirmed on or after the booking date.",
+      reason: "Attendance can be recorded once the show starts.",
     } as const;
   if (!f.venueSigned && f.signatureTarget > 0)
     return { label: "Ready to sign", action: "sign" } as const;

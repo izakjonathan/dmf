@@ -167,7 +167,7 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
   );
 }
 
-function WhatsLeft({ booking }: Pick<Details, "booking">) {
+function WhatsLeft({ booking, isContact }: Pick<Details, "booking" | "isContact">) {
   const remaining = Math.max(0, booking.expectedMembers - booking.registered);
   const lineupDone = Boolean(booking.performance) && booking.expectedMembers > 0 && remaining === 0;
   const { required, signed, paid, paymentReview } = booking.progress;
@@ -193,8 +193,9 @@ function WhatsLeft({ booking }: Pick<Details, "booking">) {
       : [venueSignature, musicianSignatures, attendance];
   const steps: Step[] = [
     {
-      label: booking.performance ? "Sets and lineup size saved" : "Add your sets and lineup size",
-      detail: booking.performance ? undefined : "How many musicians are playing and how long your sets are.",
+      label: booking.performance ? "Sets and lineup size saved"
+        : isContact ? "Add your sets and lineup size" : "Your band contact adds the sets and lineup size",
+      detail: booking.performance || !isContact ? undefined : "How many musicians are playing and how long your sets are.",
       done: Boolean(booking.performance),
     },
     {
@@ -701,7 +702,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       </form>
                     </details>
                   )}
-            <WhatsLeft booking={booking} />
+            <WhatsLeft booking={booking} isContact={details.isContact} />
             {details.canAddPicture && <section className="desk-card guest-picture" aria-labelledby="band-picture-title">
               <h2 id="band-picture-title">Your picture</h2>
               <BandPictureEditor photo={booking.picture.length === 32 ? booking.picture : undefined} onSave={savePicture}

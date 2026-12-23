@@ -41,6 +41,8 @@ import {
   issueVouchers,
 } from "@/lib/model";
 import { bookingSigningEligible } from "@/lib/bookings";
+import { nextStartToday } from "@/lib/calendar-view";
+import { copenhagenDateTime } from "@/lib/civil-date";
 import { bookingView, workspaceView } from "@/lib/workspace-view";
 import { reservedFiling } from "@/lib/payment-reporting";
 export const maxDuration = 60;
@@ -56,11 +58,13 @@ async function deskResponse(req: Request) {
     const { initialized } = await metadata();
     return json({ mode: initialized ? "login" : "setup" });
   }
-  const day = today();
+  const now = copenhagenDateTime();
+  const day = now.date;
   const tag = req.headers.get("If-None-Match");
-  const previous = tag?.match(/^"stagebook-desk-(\d+)-(\d{4}-\d{2}-\d{2})"$/);
+  const previous = tag?.match(/^"stagebook-desk-(\d+)-(\d{4}-\d{2}-\d{2})-(\d{2}:\d{2})?"$/);
   let state: Workspace | null;
-  if (previous?.[2] === day && Number.isSafeInteger(Number(previous[1]))) {
+  // When the next show starts, its attendance opens, so the saved copy is only good until then.
+  if (previous?.[2] === day && (!previous[3] || now.time < previous[3]) && Number.isSafeInteger(Number(previous[1]))) {
     const result = await workspaceOperation("read", { ifRevision: Number(previous[1]) });
     if (result.unchanged) return new Response(null, {
       status: 304,
@@ -72,7 +76,7 @@ async function deskResponse(req: Request) {
   }
   if (!state?.auth) return json({ mode: "setup" });
   return json({ mode: "app", ...workspaceView(state) }, 200, {
-    ETag: `"stagebook-desk-${state.revision}-${day}"`,
+    ETag: `"stagebook-desk-${state.revision}-${day}-${nextStartToday(state.bookings ?? [], now)}"`,
   });
 }
 async function contractResponse(id: string) {

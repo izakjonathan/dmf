@@ -145,7 +145,7 @@ export default function BookingReview({
       <header className="calm-head">
         <div>
           <h1 id="approval-heading">{review?.countersign ? "Countersign" : "Review and sign"}</h1>
-          <p>{review?.countersign ? "The performance is confirmed. Check the terms, then countersign." : "Check the terms, then sign for the venue."}</p>
+          {!message && <p>{review?.countersign ? "The performance is confirmed. Check the terms, then countersign." : "Check the terms, then sign for the venue."}</p>}
         </div>
         <a className="desk-soft" href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
       </header>

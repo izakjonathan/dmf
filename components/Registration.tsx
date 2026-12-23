@@ -5,6 +5,8 @@ import {
   artistPerformanceSchema,
   musicianSchema,
   performerSignatureSchema,
+  signatureNameError,
+  signsAs,
   today,
   type ArtistPerformance,
   type ContractOffer,
@@ -132,6 +134,11 @@ export default function Registration({ token }: { token: string }) {
           version: details.offer.template.version,
         }
       : undefined;
+    const contractName = details?.signingOnly ? details.performerName : String(fields.name ?? "");
+    if (signature && contractName && !signsAs(String(signature.name), contractName)) {
+      setError(signatureNameError(contractName));
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -205,6 +212,7 @@ export default function Registration({ token }: { token: string }) {
       <label>
         Type your full name
         <input name="signatureName" autoComplete="name" required minLength={2} maxLength={300} />
+        {details.signingOnly && details.performerName && <span className="field-hint">As on the contract: {details.performerName}</span>}
       </label>
       <label className="check">
         <input name="signatureAccepted" type="checkbox" required />

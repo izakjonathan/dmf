@@ -24,3 +24,9 @@ test("sidebar counts group venue actions by area and flag overdue payments", () 
 test("zero counts are omitted and archived or cancelled bookings never count", () => {
   assert.deepEqual(navCounts(bookings([make("x", "sign", { cancelled: true }), make("y", "sign", { retentionArchived: true })]), "2026-12-13"), {});
 });
+
+test("tonight's count goes down as acts are confirmed", () => {
+  const night = (confirmedAt?: string) => navCounts(bookings([make("first", "pay", { confirmedAt: "2026-12-13T20:00:00Z" }), make("second", "pay", { confirmedAt })]), "2026-12-13").Calendar;
+  assert.equal(night()?.count, 1);
+  assert.equal(night("2026-12-13T21:00:00Z"), undefined);
+});

@@ -18,6 +18,10 @@ import * as bookingChanges from "../lib/booking-changes.ts";
 import * as bookingModel from "../lib/bookings.ts";
 import { bookingInvitationProgress } from "../lib/workflow-copy.ts";
 import { demoOperation } from "../lib/demo-store.ts";
+import * as calendarView from "../lib/calendar-view.ts";
+import * as civilDate from "../lib/civil-date.ts";
+import { setClock, startClock, lateEvening } from "./show-clock.ts";
+startClock();
 
 test("booking API completes registration, signatures, attendance and payment without exposing another musician's bank details", async () => {
   let state = model.demoWorkspace();
@@ -176,6 +180,8 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/band-gradient") return bandPictures;
         if (name === "@/lib/band-photo") return bandPhotos;
         if (name === "@/lib/privacy") return privacy;
+        if (name === "@/lib/calendar-view") return calendarView;
+        if (name === "@/lib/civil-date") return civilDate;
         if (name === "@/lib/public-limits") return { limitPublic: async () => undefined };
         if (name === "@/lib/payment-reporting") return paymentReporting;
         if (name === "@/lib/workspace-db-mail" || name === "./workspace-db-mail") return workspaceMail;
@@ -663,6 +669,10 @@ test("booking API completes registration, signatures, attendance and payment wit
       ctx,
     );
     assert.equal(wrongEmail.status, 403);
+    const wrongName = await signing.POST(post({ ...form, signature: { ...form.signature, name: "Someone Else" } }), ctx);
+    assert.equal(wrongName.status, 400);
+    assert.match((await wrongName.json()).error, new RegExp("name on the contract: " + invite.performer!.name));
+    form.signature.name = "  " + invite.performer!.name.toUpperCase().replace(" ", "  ") + " ";
     const signed = await signing.POST(post(form), ctx);
     assert.equal(signed.status, 200);
     assert.equal((await signing.POST(post(form), ctx)).status, 409);
@@ -920,8 +930,21 @@ test("booking API completes registration, signatures, attendance and payment wit
     data: { by: "Night Employee", note: "One musician did not play",
       members: [{ id: presentMember.id, status: "played" }, { id: absentMember.id, status: "absent" }] },
   }));
+  // Attendance opens when the show starts, and a saved copy of the workspace is renewed at that minute.
+  setClock("2026-12-07T18:59:00Z");
+  const early = await confirmCompanyShow();
+  assert.equal(early.status, 400);
+  assert.match((await early.json()).error, /opens when the show starts, at 20:00/);
+  state.auth = { email: "private-admin@example.test", passwordHash: "internal-auth-secret" };
+  const beforeShow = (await desk()).headers.get("etag")!;
+  assert.equal((await desk(beforeShow)).status, 304);
+  assert.equal(state.bookings![0].confirmedAt, undefined);
+  setClock("2026-12-07T19:00:00Z");
+  assert.equal((await desk(beforeShow)).status, 200);
+  delete state.auth;
   assert.equal((await confirmCompanyShow()).status, 200);
   assert.equal((await confirmCompanyShow()).status, 200);
+  setClock(lateEvening);
   const companyRequests = state.bookingMail!.filter((mail) => mail.kind === "contract");
   assert.equal(companyRequests.length, 2);
   assert.equal(bookingModel.bookingOverview(state)[0].members[0].status, "Awaiting signature");

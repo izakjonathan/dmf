@@ -209,6 +209,13 @@ export const performerSignatureSchema = z.object({
   version: z.enum([venueTemplate.version, dmfTemplate.version]),
 });
 
+/** The typed signature must be the name on the contract. Capitals and extra spaces do not matter. */
+export function signsAs(typed: string, name: string) {
+  const plain = (value: string) => value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("da");
+  return plain(typed) === plain(name);
+}
+export const signatureNameError = (name: string) => `Sign with the name on the contract: ${name.trim()}.`;
+
 export type ContractOffer = Omit<
   z.infer<typeof paymentContractSchema>,
   "accepted"

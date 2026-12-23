@@ -1,10 +1,22 @@
 "use client";
 
+import { amountHint, parseKroner } from "@/lib/amount";
 import { deviceName } from "@/lib/device-name";
 import { useState, type FormEvent } from "react";
 import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
 import { date, today } from "@/lib/model";
 import { bookingSlot, type Booking } from "@/lib/bookings";
+
+/** A kroner amount written the Danish way. The browser holds the form back while it can't be read. */
+function AmountInput({ min, defaultValue, ...props }: { name: string; min: number; required?: boolean; readOnly?: boolean; defaultValue: number | string }) {
+  return <input type="text" inputMode="decimal" maxLength={20} {...props} defaultValue={String(defaultValue).replace(".", ",")}
+    onChange={(event) => {
+      const { value } = event.target;
+      const amount = parseKroner(value);
+      event.target.setCustomValidity(!value.trim() ? "" : amount === null ? amountHint
+        : amount < min ? "Enter an amount above 0 kr." : amount > 100_000_000 ? "Enter at most 1.000.000 kr." : "");
+    }} />;
+}
 
 function ChangeReason({ notice }: { notice: string }) {
   return <>
@@ -43,9 +55,9 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
     const schedule = performance && (start !== performance.start || end !== performance.end)
       ? { start, end, expectedStart: performance.start, expectedEnd: performance.end } : undefined;
     onChange(action, {
-      ...common, act: value("act"), date: day, dueOn: due, fee: Math.round(Number(value("fee")) * 100),
+      ...common, act: value("act"), date: day, dueOn: due, fee: parseKroner(value("fee")),
       contactName: value("contactName"), contactEmail: value("contactEmail"), contactPhone: value("contactPhone"),
-      ticketPrice: !ticketSales && value("ticketPrice") !== "" ? Math.round(Number(value("ticketPrice")) * 100) : undefined,
+      ticketPrice: !ticketSales && value("ticketPrice") !== "" ? parseKroner(value("ticketPrice")) : undefined,
       schedule,
     });
   }
@@ -66,8 +78,8 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
             <label>Start time<input type="time" name="start" required defaultValue={performance.start} /></label>
             <label>End time<input type="time" name="end" required defaultValue={performance.end} /></label>
           </>}
-          <label>Fee per musician (DKK)<input type="number" name="fee" required min="0.01" max="1000000" step="0.01" defaultValue={booking.fee > 0 ? booking.fee / 100 : ""} /></label>
-          <label>Ticket price (DKK)<input type="number" name="ticketPrice" min="0" max="1000000" step="0.01" readOnly={ticketSales} defaultValue={ticketPrice ?? ""} /></label>
+          <label>Fee per musician (DKK)<AmountInput name="fee" required min={1} defaultValue={booking.fee > 0 ? booking.fee / 100 : ""} /></label>
+          <label>Ticket price (DKK)<AmountInput name="ticketPrice" min={0} readOnly={ticketSales} defaultValue={ticketPrice ?? ""} /></label>
         </div>
         <label>Booking contact<input name="contactName" defaultValue={booking.contactName ?? ""} required maxLength={300} /></label>
         <div className="booking-change-grid">

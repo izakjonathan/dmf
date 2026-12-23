@@ -10,7 +10,8 @@ import { BandPictureEditor } from "./BandPictureEditor";
 import { CalmBookingBoard, CalmDialog, CalmNewBooking, useBookingPanel } from "./CalmBookings";
 import { CalmContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
-import { calendarAttendance } from "@/lib/calendar-view";
+import { parseKroner } from "@/lib/amount";
+import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
 import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
 import { hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -362,7 +363,7 @@ export default function Bookings({
         save={(fields) => void act("technicalSchedule", booking.id, fields)} /> });
       menu.push({ label: "Edit performance schedule", panel: "schedule" });
     }
-    if (!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm")
+    if (!calendarAttendance(booking, calendarClock()).reason && booking.workflow.action !== "confirm")
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
@@ -743,7 +744,7 @@ export default function Bookings({
               )}
             </p>}
 
-            {!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm" &&
+            {!calendarAttendance(booking, calendarClock()).reason && booking.workflow.action !== "confirm" &&
               <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
                 {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
               </a>}
@@ -847,7 +848,7 @@ export default function Bookings({
         {notice && <p className="banner" role="status">{notice}</p>}
         <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} busy={busy}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
-          instructions={(booking, members) => <PaymentInstructions booking={booking} members={members} />}
+          instructions={(booking, members, onMissing) => <PaymentInstructions booking={booking} members={members} onMissing={onMissing} />}
           dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
       </section>
@@ -916,8 +917,8 @@ export default function Bookings({
             contactPhone: answers.contactPhone.trim() || undefined,
             venueNotes: answers.venueNotes.trim() || undefined, booker: answers.booker,
             tentative, requestId: bookingRequest.current,
-            fee: Math.round(Number(answers.fee) * 100),
-            ticketPrice: Math.round(Number(answers.ticketPrice || 0) * 100),
+            fee: parseKroner(answers.fee),
+            ticketPrice: parseKroner(answers.ticketPrice || "0"),
           });
           if (saved) setNewBookingOpen(false);
           return Boolean(saved);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { booking, emailedLink, expectFits, fillMusician, fillNewBooking, newShow, phoneSize, visitor, watch } from "./stagebook";
+import { booking, emailedLink, expectFits, fillMusician, fillNewBooking, newShow, phoneSize, startedShow, today, visitor, watch } from "./stagebook";
 
 test("a booking goes from request to payment", async ({ page, browser }) => {
   const problems = watch(page);
@@ -10,7 +10,8 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
 
   await test.step("the venue makes the booking", async () => {
     await page.goto("/");
-    const dialog = await fillNewBooking(page, show);
+    const dialog = await fillNewBooking(page, show, startedShow());
+    await expect(dialog.getByText("3.150 kr. per musician · ticket 80 kr.")).toBeVisible();
     await dialog.getByRole("button", { name: "Save and email the band" }).click();
     await expect(dialog).toBeHidden();
   });
@@ -61,6 +62,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.locator("form", { has: page.locator('[name="signer"]') }).getByRole("button").last().click();
     await page.getByRole("button", { name: "Send contracts" }).click();
     await expect(page.getByRole("heading", { name: "Signed and sent" })).toBeVisible();
+    await expect(page.getByText("Check the terms, then sign for the venue.")).toHaveCount(0);
   });
   const { members } = await booking(page, show);
 
@@ -71,8 +73,11 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
       const link = await emailedLink(page, "signingLink", id, members.find((member) => member.name === person.name)!.id);
       await phone.page.goto(link);
       await phone.page.getByLabel("Email this contract was sent to").fill(person.email);
-      await phone.page.getByLabel("Type your full name").fill(person.name);
+      await phone.page.getByLabel("Type your full name").fill("Someone Else");
       await phone.page.getByLabel(/I have read the contract/).check();
+      await phone.page.getByRole("button", { name: "Sign contract" }).click();
+      await expect(phone.page.getByRole("alert").filter({ hasText: "name on the contract: " + person.name })).toBeVisible();
+      await phone.page.getByLabel("Type your full name").fill(person.name.toLowerCase());
       await phone.page.getByRole("button", { name: "Sign contract" }).click();
       await expect(phone.page.getByRole("heading", { level: 1, name: "Signed" })).toBeVisible();
       await expectFits(phone.page);
@@ -96,6 +101,9 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await act.getByLabel("What happened?").fill("Ill");
     await act.getByRole("button", { name: "Confirm 1 of 2 played" }).click();
     await expect(head).toContainText("Played");
+    // Both have signed, and a mistake can still be corrected until the fee is paid.
+    await head.click();
+    await expect(act.getByRole("button", { name: "Change attendance" })).toBeVisible();
     await page.setViewportSize(size);
   });
 
@@ -104,9 +112,13 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     const card = page.getByRole("region", { name: show.act });
     await expect(card.getByText(anna.name)).toBeVisible();
     await expect(card.getByText(bo.name)).toHaveCount(0);
+    const tabs = page.getByRole("group", { name: "Views" });
+    expect(await tabs.evaluate((row) => row.scrollWidth - row.clientWidth), "every tab fits").toBeLessThanOrEqual(0);
     await card.getByLabel(anna.name).check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
+    // The demo keeps no bank details, so the warning shows without opening anything.
+    await expect(dialog.getByRole("alert").filter({ hasText: "Bank details are missing for " + anna.name })).toBeVisible();
     await dialog.getByLabel("Your name").fill("Sample Booker");
     await dialog.getByRole("button", { name: "Save payment" }).click();
     await expect(dialog).toBeHidden();
@@ -143,4 +155,30 @@ test("New booking explains what is wrong", async ({ page }) => {
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Enter the act’s name to continue.");
   await expect(dialog.getByLabel("Act name")).toBeFocused();
+});
+
+test("attendance opens when the show starts", async ({ page }) => {
+  const show = newShow("Early Bird");
+  await page.goto("/");
+  const dialog = await fillNewBooking(page, show, { date: today(), start: "23:59", end: "00:45" });
+  await dialog.getByRole("button", { name: "Save and email the band" }).click();
+  await expect(dialog).toBeHidden();
+  const { id } = await booking(page, show);
+  await page.setViewportSize(phoneSize);
+  await page.goto("/?calendar=" + id);
+  const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
+  await expect(act.getByText("Attendance opens when the show starts, at 23:59.")).toBeVisible();
+  await expect(act.getByRole("button", { name: /attendance|Confirm/ })).toHaveCount(0);
+});
+
+test("New booking warns about a past date and an unclear fee", async ({ page }) => {
+  const show = newShow("Old News");
+  await page.goto("/");
+  const dialog = await fillNewBooking(page, show, { date: "2025-03-14", start: "20:30", end: "21:20" });
+  await expect(dialog.getByText(/^Friday,? 14 March 2025$/)).toBeVisible();
+  await expect(dialog.getByText("This date is in the past. Check the day and the year.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Edit fee" }).click();
+  await dialog.locator('[name="fee"]').fill("3,150");
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Write the amount like 3.150 or 3.150,50.");
 });

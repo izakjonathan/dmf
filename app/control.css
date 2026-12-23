@@ -2248,6 +2248,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .sign-facts dd { font-size: 1.25rem; } & .sign-facts > div { padding: 16px; }
     & .sign-card li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
     & .page-tabs { gap: 0; padding: 4px; } & .page-tabs button { padding: 0 9px; font-size: var(--text-sm); }
+    /* Payments has four tabs and a number. They share the row, so all of it fits from 375 px. */
+    & .page-tabs[aria-label="Views"] { width: 100%; } & .page-tabs[aria-label="Views"] button { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 0 3px; }
+    & .page-tabs button .nav-badge { margin-left: 0; }
     & .pay-fields, & .honorarium-totals { grid-template-columns: minmax(0, 1fr); }
     & .honorarium-totals > div:first-child { grid-row: auto; }
     & .payment-history-cards .payment-record { padding-left: 16px; }

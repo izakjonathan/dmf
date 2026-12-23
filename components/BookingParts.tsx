@@ -1,6 +1,6 @@
 "use client";
 import { RevealSensitive } from "./RevealSensitive";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Booking, type BookingMail } from "@/lib/bookings";
 import { bookingMailStatus } from "@/lib/workflow-copy";
 import { today } from "@/lib/model";
@@ -210,32 +210,40 @@ export function BookingEmailCopy({
   );
 }
 
-export function PaymentInstructions({ booking, members }: {
+export function PaymentInstructions({ booking, members, onMissing }: {
   booking: View;
   members: View["members"];
+  /** Told who has no bank details on file, once the details have loaded. */
+  onMissing: (names: string[]) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
-    <details className="quiet-disclosure payment-instructions" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="quiet-disclosure payment-instructions">
       <summary>Payment instructions · {booking.act}</summary>
-      {open && <PaymentAccountList booking={booking} members={members} />}
+      <PaymentAccountList booking={booking} members={members} onMissing={onMissing} />
     </details>
   );
 }
 
-export function PaymentAccountList({ booking, members }: {
-  booking: View;
-  members: View["members"];
-}) {
+function PaymentAccountList({ booking, members, onMissing }: Parameters<typeof PaymentInstructions>[0]) {
   const [accounts, setAccounts] = useState<Account[]>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const report = useRef(onMissing);
+  report.current = onMissing;
+  const chosen = useRef(members);
+  chosen.current = members;
   const memberIds = members.map(({ id }) => id).join(":");
   useEffect(() => {
     const selectedIds = new Set(memberIds.split(":"));
     let current = true;
     request(undefined, "?accounts=" + encodeURIComponent(booking.id)).then((result) => {
-      if (current) setAccounts(result.accounts.filter((account: Account) => selectedIds.has(account.memberId)));
+      if (!current) return;
+      const found: Account[] = result.accounts.filter((account: Account) => selectedIds.has(account.memberId));
+      setAccounts(found);
+      report.current(chosen.current.filter((member) => {
+        const account = found.find((value) => value.memberId === member.id);
+        return member.paymentType !== "Cash" && !(account && payoutDetails(member.paymentType, account));
+      }).map((member) => member.name));
     }).catch((e: Error) => {
       if (current) setError(e.message);
     });
@@ -256,6 +264,13 @@ export function PaymentAccountList({ booking, members }: {
   </div>;
 }
 
+/** Where the money goes, or nothing when the musician has not given it. */
+function payoutDetails(method: View["members"][number]["paymentType"], account: Account) {
+  return method === "Bank transfer"
+    ? account.iban || [account.registration, account.account].filter(Boolean).join(" ")
+    : method === "Mobilepay" ? account.mobilePayNumber : "";
+}
+
 export function PaymentDetails({
   method,
   account,
@@ -265,13 +280,7 @@ export function PaymentDetails({
   account: Account;
   bookingId: string;
 }) {
-  const details =
-    method === "Bank transfer"
-      ? account.iban ||
-        [account.registration, account.account].filter(Boolean).join(" ")
-      : method === "Mobilepay"
-        ? account.mobilePayNumber
-        : "";
+  const details = payoutDetails(method, account);
   return (
     <>
       <p>
