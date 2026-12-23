@@ -10,7 +10,7 @@ import { useWorkspaceHref } from "./WorkspaceSurface";
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
-export function Reports({ workspace, control, onTaxReporting }: { workspace: ClientWorkspace; control?: boolean; onTaxReporting: () => void }) {
+export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
   const href = useWorkspaceHref();
   const [period, setPeriod] = useState<"month" | "week" | "year">("month");
   const [musician, setMusician] = useState("");
@@ -33,6 +33,14 @@ export function Reports({ workspace, control, onTaxReporting }: { workspace: Cli
   const chosen = [...workspace.musicians, ...workspace.deletedMusicians].find((m) => m.id === musician)?.name;
   return (
     <section className="report-page" aria-label="Payment totals">
+      <article className="today-stage side-stage" aria-labelledby="report-net">
+        <StageArt scene="bars" />
+        <p className="stage-when desk-glass">Net paid</p>
+        <div className="stage-panel desk-glass"><div>
+          <h2 id="report-net">{money(netPaid)}</h2>
+          <p>{[chosen || "All musicians", band || "all bands"].join(", ")}</p>
+        </div></div>
+      </article>
       <div className="report-tools">
       <div className="filters">
         <Field label="Group by">
@@ -81,16 +89,6 @@ export function Reports({ workspace, control, onTaxReporting }: { workspace: Cli
           onTaxReporting();
         }}>Tax reporting</a>
       </div>
-      {control ? <article className="today-stage side-stage" aria-labelledby="report-net">
-        <StageArt scene="bars" />
-        <p className="stage-when desk-glass">Net paid</p>
-        <div className="stage-panel desk-glass"><div>
-          <h2 id="report-net">{money(netPaid)}</h2>
-          <p>{[chosen || "All musicians", band || "all bands"].join(", ")}</p>
-        </div></div>
-      </article> : <div className="report-total">
-        <span>Net paid</span><strong>{money(netPaid)}</strong>
-      </div>}
       <section className="report-rows" aria-labelledby="report-periods">
       <h2 id="report-periods">By {period}</h2>
       {totals.size ? (

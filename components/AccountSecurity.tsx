@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { fields, request } from "./ControlForms";
 
 type Account = { demo?: boolean; email?: string; backup: { at: string | null; copies: number; unavailable?: boolean } | null };
-const moment = new Intl.DateTimeFormat("en-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
+const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
 
 function backupText(backup: Account["backup"]) {
   if (!backup) return "Backups are not set up here.";

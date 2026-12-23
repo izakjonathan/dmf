@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['db/workspace/**', '.github/workflows/workspace-postgres.yml']
   push:
-    branches: [main, stagebook-control-production, stagebook-control-m1]
+    branches: [main, stagebook-control-production]
     paths: ['db/workspace/**', '.github/workflows/workspace-postgres.yml']
 permissions:
   contents: read

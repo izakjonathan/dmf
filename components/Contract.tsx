@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 
 import { venueConditions, venueConditionsVersion, venueDataProtection } from "@/lib/contract-conditions";
 import {
   dmfConditionsVersion,
+  longDate,
   originalDmfPdf,
   money,
   today,
@@ -87,7 +87,7 @@ export function PaymentContractFields() {
         </label>
       </div>
       <label>
-        Organizer signature · type your full name
+        Organiser signature · type your full name
         <input name="organizerSigner" required minLength={2} maxLength={300} />
       </label>
       <label className="check">
@@ -194,7 +194,7 @@ export function ArtistPerformanceFields({
 }
 
 function signedDate(value: string) {
-  return new Intl.DateTimeFormat("en-DK", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Europe/Copenhagen",
@@ -218,7 +218,7 @@ export function ContractTerms({
         </p>
       )}
       <dl className="contract-terms">
-        <dt>Organizer</dt>
+        <dt>Organiser</dt>
         <dd>
           {organizer.legalName}
           <br />
@@ -239,14 +239,14 @@ export function ContractTerms({
             <dd>
               {offer.bookingAct}
               {offer.bookedMusicians
-                ? ` · ${offer.bookedMusicians} musicians`
+                ? ` · ${offer.bookedMusicians} ${offer.bookedMusicians === 1 ? "musician" : "musicians"}`
                 : ""}
             </dd>
           </>
         )}
         <dt>Performance</dt>
         <dd>
-          {offer.performanceDate}
+          {longDate(offer.performanceDate)}
           {offer.start && offer.end && (
             <>
               {" "}
@@ -289,10 +289,10 @@ export function ContractTerms({
         <dt>{recordedPayment ? "Payment date" : "Payment"}</dt>
         <dd>
           {recordedPayment
-            ? offer.payOn
+            ? offer.payOn ? longDate(offer.payOn) : "First working day after the performance"
             : (offer.paymentType || "Bank transfer") +
               " " +
-              (offer.payOn || "on the first working day after the performance")}
+              (offer.payOn ? "on " + longDate(offer.payOn) : "on the first working day after the performance")}
         </dd>
         {offer.requests && (
           <>
@@ -307,14 +307,14 @@ export function ContractTerms({
           </>
         )}
         <dt>Sign by</dt>
-        <dd>{offer.returnBy}</dd>
+        <dd>{longDate(offer.returnBy)}</dd>
         {offer.specialTerms && (
           <>
             <dt>Special agreements</dt>
             <dd>{offer.specialTerms}</dd>
           </>
         )}
-        <dt>Organizer signed</dt>
+        <dt>Organiser signed</dt>
         <dd>
           {offer.organizerSignedAt ? (
             <>

@@ -2215,8 +2215,8 @@ function tariffWarning(date, fee) {
     const minimum = tariff(date);
     return fee < minimum
         ? "This fee is below DMF's minimum tariff of " +
-            (minimum / 100).toLocaleString("en-GB") +
-            " kr per musician."
+            (minimum / 100).toLocaleString("da-DK") +
+            " kr. per musician."
         : "";
 }
 function deriveBookingStage(f) {

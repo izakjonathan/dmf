@@ -733,13 +733,13 @@ test("booking tariff warning is non-blocking and matches Apps Script on all rate
     [
       "2026-04-01",
       300000,
-      "This fee is below DMF's minimum tariff of 3,150 kr per musician.",
+      "This fee is below DMF's minimum tariff of 3.150 kr. per musician.",
     ],
     ["2027-03-31", 315000, ""],
     [
       "2027-04-01",
       315000,
-      "This fee is below DMF's minimum tariff of 3,200 kr per musician.",
+      "This fee is below DMF's minimum tariff of 3.200 kr. per musician.",
     ],
     ["2027-04-01", 320000, ""],
   ] as const) {

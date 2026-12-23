@@ -196,7 +196,7 @@ function WhatsLeft({ booking }: Pick<Details, "booking">) {
     },
     {
       label: booking.performance
-        ? `${booking.registered} of ${booking.expectedMembers} musicians registered`
+        ? `${booking.registered} of ${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"} registered`
         : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`,
       detail: lineupDone || booking.approved || booking.registrationExpired ? undefined : booking.performance
         ? `${remaining} still ${remaining === 1 ? "needs" : "need"} to add their details.`
@@ -420,7 +420,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   const needsShow = Boolean(canEditAct && booking && !booking.performance);
   const canShare = Boolean(canEditAct && details?.sharedPath && !lineupFull);
   const progress = booking && (booking.performance
-    ? `${booking.registered} of ${booking.expectedMembers} musicians registered`
+    ? `${booking.registered} of ${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"} registered`
     : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`);
   const shareAction = <button type="button" ref={shareButton} className={needsShow ? "desk-soft" : "calm-primary"} onClick={() => void shareMusicianLink()}>
     Share the musician link</button>;

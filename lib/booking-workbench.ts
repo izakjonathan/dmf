@@ -27,7 +27,7 @@ export function attendanceReview(booking: AttendanceBooking) {
   const resolved = booking.members.some((member) => Boolean(member.exceptionResolution));
   if (!note && !needsLineupReview && !firstException && !resolved) return null;
   const lineup = registered === 0 ? "No musicians registered" : incomplete
-    ? `${registered} of ${expected} musicians registered` : null;
+    ? `${registered} of ${expected} ${expected === 1 ? "musician" : "musicians"} registered` : null;
   return {
     note, lineup, firstExceptionId: firstException?.id, resolved,
     title: lineup ?? (firstException ? "Attendance exception" : "Attendance report"),

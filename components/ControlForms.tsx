@@ -543,7 +543,7 @@ export function VenueForm({
       </article>
       <form className="venue-cards" onSubmit={submit}>
         <section className="desk-card desk-form" aria-labelledby="venue-details">
-          <h2 id="venue-details">Organizer details</h2>
+          <h2 id="venue-details">Organiser details</h2>
           <div className="desk-fields">{details}</div>
         </section>
         <section className="desk-card desk-form" aria-labelledby="venue-tax">
@@ -556,7 +556,7 @@ export function VenueForm({
   );
   return (
     <form className="panel venue-form" onSubmit={submit}>
-      <h2>Organizer details</h2>
+      <h2>Organiser details</h2>
       <div className="grid">{details}</div>
       <h2>Tax reporting</h2>
       <div className="grid">{seNumber}</div>

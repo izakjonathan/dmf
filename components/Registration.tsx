@@ -11,6 +11,7 @@ import {
   type Musician,
   type SignedContract,
   money,
+  longDate,
 } from "@/lib/model";
 import { BankFields } from "./BankFields";
 import TaxFields from "./TaxFields";
@@ -37,8 +38,6 @@ type Details = {
   performerName?: string;
   performance?: Partial<ArtistPerformance>;
 };
-const dayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const longDate = (date: string) => /^\d{4}-\d\d-\d\d$/.test(date) ? dayFormat.format(new Date(date + "T12:00:00Z")) : date;
 
 function demoDetails(signingOnly: boolean): Details {
   const venue = {

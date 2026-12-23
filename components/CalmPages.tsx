@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
@@ -424,7 +425,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
         const saved = await onRecord([...recording.keys()].map((key) => { const [bookingId, memberId] = key.split(":"); return { bookingId, memberId }; }), {
           paidOn: String(data.get("paidOn") ?? ""), reference: String(data.get("reference") ?? ""), by: String(data.get("by") ?? ""),
         });
-        if (saved) { setRecording(null); setPicked([]); }
+        if (saved) { rememberDeviceName(String(data.get("by") ?? "")); setRecording(null); setPicked([]); }
       }}>
         <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
@@ -434,7 +435,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
         <div className="pay-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
           <label>Bank reference<input name="reference" maxLength={300} /></label>
-          <label>Your name<input name="by" required minLength={2} maxLength={300} /></label>
+          <label>Your name<input name="by" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
         </div>
         <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>
         </>}

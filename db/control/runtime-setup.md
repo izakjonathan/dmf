@@ -1,3 +1,5 @@
+> The separate Neon Auth login described below was removed on 23 December 2026. The directory uses the shared admin login and `CONTROL_WORKBOOK_DIRECTORY_*`.
+
 # Control runtime provisioning
 
 Sandbox only. Confirm the Neon project is stagebook-control-dev before proceeding.

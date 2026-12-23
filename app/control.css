@@ -1718,7 +1718,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
   & .content :is(.report-tools, .honorarium-filters) select:is(select):is(select) { min-height: 48px; background-color: var(--calm-surface); }
   & .content :is(.report-tools, .honorarium-filters) label { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  & .report-page > .report-tools { grid-column: 1 / -1; margin: 0; }
+  /* The figure first, then what it covers: beside each other on a computer, under each other on a phone. */
+  & .report-page { grid-template-rows: auto 1fr; } & .report-page > .side-stage { grid-row: 1 / span 2; } & .report-page > .report-tools { margin: 0; } & .report-page > .report-tools .filters { flex: 1 1 100%; margin: 0; } & .report-page > .report-tools .filters label { flex: 1 1 130px; min-width: 0; } & .report-page > .report-tools select:is(select):is(select) { width: 100%; min-width: 0; }
   & .report-total { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 220px; margin: 0; }
   & .report-total span { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; color: inherit; }
   & .report-total strong { font: 700 clamp(2.5rem, 4.4vw, 3.5rem)/1.05 var(--sans); letter-spacing: -0.045em; color: inherit; }
@@ -2096,6 +2097,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .workspace-task-dialog fieldset :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background: var(--calm-surface); }
   & .workspace-task-dialog fieldset > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 700 var(--text-base)/1.4 var(--sans); } & .workspace-task-dialog fieldset > legend + * { clear: both; }
   & .workspace-task-dialog form > button:not(.link, .action-quiet, .action-danger-quiet, .secondary) { min-height: 48px; padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+  & .account-security { display: grid; gap: 16px; } & .account-security > :is(.error, .banner) { margin: 0; } & .account-security form { display: grid; gap: 16px; margin: 0; }
+  & .account-security label { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & .account-security input { font-size: 1.0625rem; }
+  & .account-security .field-hint { margin: -8px 0 0; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
+  & .workspace-task-dialog .account-security form > button[value="signOutOthers"] { background: var(--st-you-tint); color: var(--st-you-text); box-shadow: none; border: 0; }
+  & .account-security > section { padding: 16px 20px; border-radius: var(--radius-lg); background: var(--calm-raised); } & .account-security h3 { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); } & .account-security section p { margin: 4px 0 0; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
   & .workspace-task-dialog button.action-icon.close { color: var(--calm-text); background: var(--calm-raised); }
 
   @container (min-width: 620px) {
@@ -2110,7 +2116,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .today-bento > *, & .today-bento > :is(.today-stage, .today-needs) { grid-column: 1 / -1; }
   }
   @media (max-width: 1100px) {
-    & :is(.pay-split, .report-page) { grid-template-columns: minmax(0, 1fr); }
+    & :is(.pay-split, .report-page) { grid-template-columns: minmax(0, 1fr); } & .report-page { grid-template-rows: none; } & .report-page > .side-stage { grid-row: auto; }
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
     & :is(.month-split, .contract-split, .sign-split, .venue-split) { grid-template-columns: minmax(0, 1fr); }
     & .venue-split .today-stage { position: relative; top: auto; min-height: 320px; }

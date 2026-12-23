@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceName } from "@/lib/device-name";
 import { useState, type FormEvent } from "react";
 import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
 import { date, today } from "@/lib/model";
@@ -7,7 +8,7 @@ import { bookingSlot, type Booking } from "@/lib/bookings";
 
 function ChangeReason({ notice }: { notice: string }) {
   return <>
-    <label>Recorded by<input name="by" required minLength={2} maxLength={300} /></label>
+    <label>Recorded by<input name="by" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
     <label>Reason for venue records<textarea name="reason" rows={2} required minLength={5} maxLength={500} /></label>
     <label className="booking-change-check"><input type="checkbox" name="notify" />{notice}</label>
   </>;

@@ -93,7 +93,7 @@ const controlHeadings: Record<Page, [string, string]> = {
   Reports: ["Reports", "Payment totals and grant reporting by period, musician or band."],
   "Tax reporting": ["Tax reporting", "Review paid honoraria and prepare the eIndkomst upload file."],
   Musicians: ["Musicians", "Registered musicians and their payment details."],
-  Venue: ["Venue", "Organizer details used on contracts and payments."],
+  Venue: ["Venue", "Organiser details used on contracts and payments."],
 };
 const contractViews = [
   ["review", "Review", "Review contracts"],
@@ -940,7 +940,7 @@ export default function Dashboard({ control = false }: {
             </section>
           )}
           {page === "Reports" && <>
-            <Reports workspace={data} control onTaxReporting={() => go("Tax reporting")} />
+            <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
             {snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
             {snapshot.database && <WorkbookReports />}
             {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">

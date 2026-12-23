@@ -265,8 +265,8 @@ export default function BookingReview({
               {review.performance.requests && <div className="contract-review-wide"><dt>Requests</dt><dd>{review.performance.requests}</dd></div>}
             </dl>
           </section>
-          <section className="contract-review-block" aria-label="Organizer and musicians">
-            <h4>Organizer and musicians</h4>
+          <section className="contract-review-block" aria-label="Organiser and musicians">
+            <h4>Organiser and musicians</h4>
             <p>{review.organizer.legalName} · CVR {review.organizer.cvr} · {review.organizer.address}</p>
             <ul className="contract-review-lineup">
               {review.members.map((member) => (

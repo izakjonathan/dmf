@@ -1,7 +1,10 @@
 name: Control PostgreSQL sandbox
 on:
+  pull_request:
+    paths: ['db/control/**', '.github/workflows/control-postgres.yml']
   push:
-    branches: [stagebook-control-m1]
+    branches: [stagebook-control-production]
+    paths: ['db/control/**', '.github/workflows/control-postgres.yml']
 permissions:
   contents: read
 jobs:

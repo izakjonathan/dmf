@@ -343,6 +343,10 @@ export const empty = (): Workspace => ({
   invites: [],
 });
 export const today = () => copenhagenDateTime().date;
+const writtenDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** A stored day such as 2026-12-23, written out: Wed, 23 December 2026. */
+export const longDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && isIsoDate(value) ? writtenDay.format(new Date(value + "T12:00:00Z")) : value;
 export const money = (øre: number) =>
   new Intl.NumberFormat("da-DK", {
     style: "currency",
@@ -372,8 +376,8 @@ export function tariffWarning(date: string, fee: number) {
   const minimum = tariff(date);
   return fee < minimum
     ? "This fee is below DMF's minimum tariff of " +
-        (minimum / 100).toLocaleString("en-GB") +
-        " kr per musician."
+        (minimum / 100).toLocaleString("da-DK") +
+        " kr. per musician."
     : "";
 }
 export function hasOtherPaymentPath(

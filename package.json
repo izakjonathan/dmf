@@ -12,7 +12,8 @@
     "check:workflow": "node scripts/sync-booking-workflow.mjs --check",
     "check:release": "node scripts/check-stagebook-release.mjs",
     "test:booking-lifecycle": "node --experimental-strip-types --test tests/booking-routes.test.ts",
-    "verify": "npm run check:workflow && npm test && npm run build"
+    "verify": "npm run check:workflow && npm test && npm run build",
+    "test:browser": "node tests/browser/journey.mjs"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -37,6 +38,7 @@
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "playwright": "1.66.1",
     "prettier": "3.6.2",
     "typescript": "5.9.3"
   },

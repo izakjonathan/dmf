@@ -3,8 +3,8 @@
 Venue bookings, musician contracts and payment records. Two sites in one Vercel project: the mobile Stagebook at `/` and the full control center at `/control`.
 
 ## Stack
-- Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Zod 3, Node >= 22.
-- Neon Postgres over HTTP, Neon Auth for `/control`, nodemailer through a durable mail queue, Vercel Queues and Cron.
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Zod 4, Node >= 22.
+- Neon Postgres over HTTP, one shared admin login (`lib/server.ts`), nodemailer through a durable mail queue, Vercel Queues and Cron.
 - Next.js 16 differs from older versions. Read the relevant guide in `node_modules/next/dist/docs/` before using an API you are unsure about.
 
 ## Branches and deploys
@@ -13,7 +13,8 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 - Neon project `Baros` is a separate project. Never touch it.
 
 ## Before every push
-Run `npm run verify` (workflow check, all tests, production build). It must pass.
+Run `npm run verify` (workflow check, all tests, production build), then `npm run test:browser` (one whole booking in a real browser, on made-up data). Both must pass.
+- In Zod 4 a `z.unknown()` field must be `.optional()` when the caller may leave it out, and ids use `z.guid()`.
 - `public/Code.gs` mirrors the stage logic in `lib/booking-stage.ts` and `lib/workflow-copy.ts`. After changing them run `npm run sync:booking-workflow`.
 - `next dev` and `next build` may generate `AGENTS.md`; do not commit changes to its managed block.
 
@@ -25,6 +26,7 @@ Run `npm run verify` (workflow check, all tests, production build). It must pass
 
 ## Data and store access
 - Booking data lives in an AES-256-GCM encrypted JSON envelope per venue (`stagebook_workspace.state`, revision compare-and-swap). Payouts are in the separate `payouts` table. The `audit` table is insert-only.
+- The daily scheduled job saves a verified, encrypted copy to Vercel Blob (`lib/workspace-backup.ts`, `docs/backup-and-restore.md`). Never log or email its contents.
 - Go through the workspace store in `lib/` (`workspace-postgres.ts`, `demo-store.ts` for demo). Do not write ad hoc queries against `state`.
 - SQL must be parameterized. Never concatenate user input into SQL.
 - Row-level security is on and forced on all data tables except `scope`. The runtime role can only UPDATE `state`; only the seed script inserts. Never delete the `state` row.
