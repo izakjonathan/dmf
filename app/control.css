@@ -1452,6 +1452,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     }
     & .calm-bar { background: var(--bar-tint); border: 0; box-shadow: var(--bar-edge); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
   }
+  /* Liquid glass on a band's picture: components/glass, set through its own variables. */
+  & .glass { --glass-ink: var(--calm-text); --glass-solid: var(--calm-surface); --glass-tint: color-mix(in srgb, var(--calm-surface) 52%, transparent); }
+  html[data-scheme="dark"] & .glass { --glass-tint: color-mix(in srgb, var(--calm-surface) 70%, transparent); --glass-sheen: rgb(255 255 255 / 0.1); --glass-glow: rgb(255 255 255 / 0.12); }
+  /* The round buttons on a picture. */
+  & :is(.dash-menu > summary, .calm-close).glass { --glass-radius: 50%; }
   & .desk-card { background: var(--calm-surface); color: var(--calm-text); border: 0; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
   & .desk-soft {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field);
@@ -1531,7 +1536,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
   & .stage-when { margin: 0; padding: 8px 16px; border-radius: var(--radius-pill); color: var(--calm-text); font: 700 var(--text-md)/1.4 var(--sans); }
   & .stage-panel { box-sizing: border-box; width: 100%; margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-radius: var(--radius-lg); color: var(--calm-text); }
-  & .stage-panel > div:first-child { flex: 1 1 260px; min-width: 0; }
+  & .stage-panel > div:first-of-type { flex: 1 1 260px; min-width: 0; }
   & .stage-panel h2 { margin: 0; font: 700 clamp(1.5rem, 2.4vw, 2rem)/1.12 var(--sans); letter-spacing: -0.025em; color: inherit; overflow-wrap: anywhere; }
   & .stage-panel p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-ink-soft); }
   & .today-stage:has(.stage-frame) .stage-panel p { color: var(--calm-text); }
@@ -1713,7 +1718,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .pay-month { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
   & .pay-side { position: sticky; top: 98px; display: grid; gap: var(--calm-stack); }
   & .pay-panel .stage-panel { flex-flow: column nowrap; justify-content: flex-end; align-items: stretch; padding: 20px 24px 24px; }
-  & .pay-panel .stage-panel > div:first-child { flex: none; }
+  & .pay-panel .stage-panel > div:first-of-type { flex: none; }
   & .pay-panel h2 { margin: 0 0 8px; font: 700 clamp(3rem, 5.4vw, 4.75rem)/1 var(--sans); letter-spacing: -0.05em; }
   & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } & .honorarium-totals > div:not(.today-stage) i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
   & .pay-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
@@ -1861,48 +1866,52 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* One booking, in the panel or in its window */
   & .calm-dialog:not([data-bare]) { background: var(--calm-surface); }
   & .calm-dialog:not([data-bare]) .calm-close { z-index: 2; background: var(--calm-raised); }
-  & .calm-dialog:has(.dash-stage) .calm-close { top: calc(clamp(20px, 3.4vw, 40px) + 12px); right: calc(clamp(20px, 3.4vw, 40px) + 12px); background: var(--calm-surface); color: var(--calm-text); box-shadow: var(--desk-float); }
+  & .calm-dialog:has(.dash-stage) .calm-close { top: calc(clamp(20px, 3.4vw, 40px) + 12px); right: calc(clamp(20px, 3.4vw, 40px) + 12px); background: var(--glass-tint); color: var(--calm-text); }
   & .booking-dashboard {
     container-type: inline-size; display: grid; gap: 16px; min-width: 0; color: var(--calm-text);
     & :is(h2, h3, p) { margin: 0; color: var(--calm-text); }
   }
   & .booking-dashboard .stage-panel h2 { font-size: clamp(1.5rem, 6cqi, 2rem); }
   & .calm-dialog .dash-top { padding-right: 56px; box-sizing: border-box; }
-  & .dash-stage { z-index: 1; min-height: 216px; gap: 48px; padding: 12px; border-radius: var(--radius-lg); }
+  & .today-stage.dash-stage { z-index: 1; min-height: 148px; gap: 12px; padding: 12px; border-radius: var(--radius-lg); }
   & .dash-stage .stage-panel { padding: 12px 16px; border-radius: var(--radius-md); }
   & .dash-top { position: relative; z-index: 1; display: flex; justify-content: flex-end; width: 100%; min-height: 44px; }
-  & :is(.dash-body, .dash-column) { display: grid; align-content: start; gap: 16px; min-width: 0; }
+  & :is(.dash-body, .dash-column) { display: grid; align-content: start; gap: 12px; min-width: 0; }
   /* What happens next. Orange only when something went wrong. */
-  & .dash-next { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius-lg); background: var(--calm-raised); font: 400 var(--text-md)/1.45 var(--sans); }
+  & .dash-next { display: grid; gap: 4px; padding: 12px 16px 16px; border-radius: var(--radius-lg); background: var(--calm-raised); font: 400 var(--text-md)/1.45 var(--sans); }
   & .dash-next[data-tone="you"] { background: var(--st-you-tint); } & .dash-next[data-tone="problem"] { background: var(--st-problem-tint); }
   & .dash-next > h3 { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; }
   & .dash-next :is(p, small, strong, h3, h4) { color: var(--calm-text); } & .dash-next p { font: 400 var(--text-md)/1.45 var(--sans); }
   & .dash-next .booking-attendance-report { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; background: transparent; }
-  & .dash-next .booking-attendance-note { padding: 8px 12px; border-radius: var(--calm-r-tile); background: color-mix(in srgb, var(--calm-surface) 70%, transparent); overflow-wrap: anywhere; }
-  & .dash-next .stage-actions { margin-top: 4px; }
+  & .dash-next .stage-actions { margin-top: 8px; }
   /* The four steps, one line each: where it stands on the left, how far it is on the right. */
-  & .dash-steps { display: grid; margin: 0; padding: 0; list-style: none; }
-  & .dash-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: var(--radius-md); box-sizing: border-box; }
-  & .dash-steps li[data-state="current"] { background: var(--st-you-tint); } & .dash-steps li[data-state="off"] { opacity: 0.6; }
+  & .dash-progress { display: grid; gap: 12px; padding: 4px 12px; }
+  & .dash-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  & .dash-steps li { position: relative; display: grid; align-content: start; min-width: 0; }
+  & .dash-steps li:not(:last-child)::after { content: ""; position: absolute; top: 11px; inset-inline: 30px -2px; height: 2px; border-radius: 1px; background: var(--calm-line); }
+  & .dash-steps li[data-state="done"]:not(:last-child)::after { background: var(--st-done); }
+  & .dash-steps li[data-state="off"] { opacity: 0.6; }
+  & .dash-steps strong { margin-top: 6px; font: 700 var(--text-md)/1.35 var(--sans); }
+  & .dash-steps small { font: 400 var(--text-sm)/1.35 var(--sans); color: var(--calm-muted); }
+  & .dash-facts { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-text); }
+  & .dash-facts::first-letter { text-transform: uppercase; }
   & .dash-step-mark { display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--calm-faint); border-radius: 50%; }
   & li[data-state="done"] > .dash-step-mark { border: 0; background: var(--st-done-tint); color: var(--st-done); }
   & li[data-state="current"] > .dash-step-mark { border: 7px solid var(--st-you); background: var(--calm-surface); }
-  & .dash-steps strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); }
-  & .dash-steps small { display: block; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); overflow-wrap: anywhere; }
-  & .dash-steps .dash-value { font: 500 var(--text-md)/1.4 var(--sans); text-align: end; }
+  & .dash-steps li[data-state="current"][data-tone="problem"] > .dash-step-mark { border-color: var(--st-problem); }
   & .dash-notes-list { display: grid; gap: 12px; margin: 0; } & .dash-notes-list dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .dash-notes-list dd { margin: 0; font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
   /* Everything else, as a list that opens in place. */
   & .dash-more { display: grid; margin: 0; padding: 4px; list-style: none; border-radius: var(--radius-lg); background: var(--calm-raised); }
-  & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
+  & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
   & .dash-row:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); }
   & .dash-row > span:first-child { margin-inline-end: auto; }
-  & .dash-row small { min-width: 0; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; overflow-wrap: anywhere; }
+  & .dash-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; }
   & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(180deg); }
   & .dash-row .booking-mail-marker { position: static; flex: none; }
   & .dash-panel { display: grid; gap: 12px; min-width: 0; padding: 8px 12px 16px; }
   & .dash-menu { position: relative; flex: none; align-self: flex-start; }
-  & .dash-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--calm-surface); box-shadow: var(--desk-float); list-style: none; cursor: pointer; }
+  & .dash-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; cursor: pointer; }
   & .dash-menu > summary::-webkit-details-marker { display: none; }
   & .dash-menu > ul { position: absolute; inset-inline-end: 0; top: 50px; z-index: var(--z-dropdown); width: max-content; max-width: 280px; margin: 0; padding: 6px; list-style: none; border-radius: var(--radius-lg); background: var(--calm-surface); box-shadow: var(--desk-float), 0 0 0 1px var(--calm-line); }
   & .dash-menu :is(a, button) { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 500 var(--text-md)/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; }
@@ -1914,6 +1923,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-card { display: grid; gap: 8px; min-width: 0; padding: 8px 12px 0; }
   & .dash-card h3 { font: 700 var(--text-base)/1.4 var(--sans); }
   & .dash-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  & .dash-card-head small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .dash-card-head .link { min-height: 32px; padding: 0; border: 0; background: none; color: var(--st-you-text); font: 700 var(--text-md)/1.4 var(--sans); text-decoration: none; cursor: pointer; }
   & .dash-card-head .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   & .dash-musicians table { width: 100%; border-collapse: collapse; }
