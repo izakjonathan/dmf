@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <GuestSurface>
       <main className="guest-page guest-single">
-        <GuestStage scene="door" title="Staff links are no longer active">
+        <GuestStage title="Staff links are no longer active">
           <p>Ask the venue for the schedule or to record attendance.</p>
         </GuestStage>
       </main>

@@ -1,5 +1,6 @@
+import { bandSeed } from "../lib/band-gradient.ts";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import test from "node:test";
 import { changeBooking } from "../lib/booking-changes.ts";
 import { bookingReceipt, queueBookingInvitation, type Booking, type BookingMail } from "../lib/bookings.ts";
@@ -48,8 +49,7 @@ test("every email has a designed version with the same links as its text", () =>
     assert.ok(html, name);
     assert.deepEqual(hrefs(html), new Set(letter.body.match(/https:\/\/\S+/g) ?? []), name);
     assert.doesNotMatch(html, /<Trio>|undefined|NaN|Invalid/, name);
-    const picture = /src="https:\/\/stagebook\.example\.test(\/mail\/\w+\.png)"/.exec(html)?.[1];
-    assert.ok(picture && existsSync("public" + picture), name);
+    assert.ok(html.includes(`src="https://stagebook.example.test/api/band-picture/${bandSeed(letter.bookingId!)}"`), name);
     return html;
   };
 

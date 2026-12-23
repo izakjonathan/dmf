@@ -1,3 +1,4 @@
+import { bandSeed } from "@/lib/band-gradient";
 import { assertCurrentAgreement, receiptContract } from "@/lib/contract-access";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
@@ -72,6 +73,7 @@ export async function GET(_req: Request, context: Context) {
       venue: { name, legalName, email },
       offer: offer ? publicOffer : null,
       signingOnly: Boolean(invite.paymentId || invite.bookingId),
+      picture: invite.bookingId && bandSeed(invite.bookingId),
       performerName: invite.performer?.name,
       performance: invite.offer?.artistPerformance
         ? state.musicians.find((item) => item.id === invite.musicianId)

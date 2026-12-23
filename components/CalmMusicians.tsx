@@ -2,7 +2,6 @@
 
 import { money, type Musician } from "@/lib/model";
 import { initials } from "./ControlForms";
-import { StageArt } from "./StageArt";
 
 const sorts = [["name", "Name"], ["band", "Band"], ["paid", "Paid out"]] as const;
 
@@ -44,7 +43,6 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
       </section>
       <div className="contract-chosen">
         <article className="today-stage side-stage" aria-labelledby="people-total">
-          <StageArt scene="people" />
           <p className="stage-when desk-glass">{rows.length} {rows.length === 1 ? "musician" : "musicians"}</p>
           <div className="stage-panel desk-glass"><div>
             <h2 id="people-total">{money(total)}</h2>

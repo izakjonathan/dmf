@@ -26,6 +26,7 @@ type Details = {
     | "dueOn"
   > & {
     registered: number;
+    picture: string;
     approved: boolean;
     registrationExpired?: boolean;
     artistFirst?: boolean;
@@ -510,7 +511,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   return (
     <main className="guest-page">
       <ViewportTheme />
-      <GuestStage scene="today" label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
+      <GuestStage seed={booking?.picture} label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
         actions={details && booking && (needsShow || canShare) ? <>
           {canShare && shareAction}
           {needsShow && <button type="button" className="calm-primary" onClick={() => openActEditor("schedule")}>Add show details</button>}

@@ -52,14 +52,14 @@ Run `npm run verify` (all tests, production build), then `npm run test:browser` 
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
 - The mobile Stagebook at `/` and `/control` share one `Dashboard` and one design. `/` (no `control` prop, class `.pocket-desk`) is made for the phone: it opens on Tonight (`components/CalmTonight.tsx`) and has its own tab bar. `/control` is made for the desktop. Both follow the light/dark switch. The pages bands and musicians open from an email (`/b`, `/register`, `/r`, `/night`) use the same blue design through `components/GuestSurface.tsx`, `GuestStage.tsx` and `app/guest.css`: phone first, following the phone's light or dark setting.
-- Emails: `lib/mail-html.ts` builds the designed version when an email is sent, beside the plain text in `mail.body`, which stays the source of its links. Pictures are in `public/mail`. To see every email, run `MAIL_PREVIEW_DIR=/tmp/mails node --experimental-strip-types --test tests/mail-html.test.ts`.
+- Emails: `lib/mail-html.ts` builds the designed version when an email is sent, beside the plain text in `mail.body`, which stays the source of its links. The picture is the band’s gradient from `/api/band-picture`; `public/mail` only serves emails sent before 23 December 2026. To see every email, run `MAIL_PREVIEW_DIR=/tmp/mails node --experimental-strip-types --test tests/mail-html.test.ts`.
 - `/control` has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. The Swiss glass redesign (branch `redesign/swiss-glass`) sets the colours, top bar and Today in the last block of `app/control.css`; glass is only for things that float. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
 
 ### Visual direction
 Avoid generic AI aesthetics; make creative, distinctive choices within the rules above. If they conflict, the rules above win.
 - Commit to a single dominant color with one sharp accent, using the existing theme variables.
 - Never use purple-to-blue gradients on white backgrounds.
-- Prefer layered CSS gradients or geometric patterns over flat solid backgrounds. Hero sections need atmospheric depth.
+- No decorative artwork on general pages, sign-in included. A picture always stands for a band: its own, or its gradient (`components/BandPicture.tsx`).
 - One well-orchestrated page-load reveal beats scattered micro-interactions. Respect the reduced-motion rules in `app/foundation.css`.
 
 ## Product rules

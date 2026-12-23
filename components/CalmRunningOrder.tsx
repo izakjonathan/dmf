@@ -4,7 +4,6 @@ import { useState } from "react";
 import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
-import { StageArt } from "./StageArt";
 import { StatusMark } from "./CalmBookings";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
@@ -109,7 +108,6 @@ function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
   return (
     <article id="calm-night" className="run-tonight desk-card" aria-labelledby="calm-night-title" aria-live="polite">
       <header className="today-stage">
-        <StageArt />
         <div className="stage-panel desk-glass">
           <div>
             <h2 id="calm-night-title">{title}</h2>

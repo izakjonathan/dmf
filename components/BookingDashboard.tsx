@@ -5,7 +5,7 @@ import { money } from "@/lib/model";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import type { RecordBooking } from "./BookingRecord";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 
 type Member = RecordBooking["members"][number];
 type TileState = "done" | "current" | "todo" | "off";
@@ -21,8 +21,6 @@ const day = (value: string) => new Date(value.slice(0, 10) + "T12:00:00Z");
 const kroner = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 
 /** The same booking always gets the same turn of the picture. */
-const turnOf = (id: string) => [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 3;
-
 /** How far each of the four steps has come, worked out from the booking alone. */
 export function dashboardTiles(booking: RecordBooking, today: string) {
   const members = booking.members;
@@ -87,7 +85,7 @@ export function BookingDashboard({
   return (
     <article className="booking-dashboard" aria-labelledby={"dash-title-" + booking.id}>
       <header className="today-stage dash-stage">
-        <StageArt scene="booking" turn={turnOf(booking.id)} />
+        <BandPicture booking={booking.id} />
         <div className="dash-top">
           <p className="stage-when desk-glass">
             {isDay(booking.date) ? longDate.format(day(booking.date)) : "Date to be agreed"}

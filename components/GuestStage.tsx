@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { StageArt, type StageScene } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 
 /** The picture at the top of a guest page: whose page it is, what it is about, and the one thing to do. */
-export function GuestStage({ scene, label, title, children, actions }: {
-  scene: StageScene;
+export function GuestStage({ seed, label, title, children, actions }: {
+  /** The band the page is about, if any. */
+  seed?: string;
   label?: string;
   title: string;
   children?: ReactNode;
@@ -11,7 +12,7 @@ export function GuestStage({ scene, label, title, children, actions }: {
 }) {
   return (
     <header className="today-stage guest-stage">
-      <StageArt scene={scene} />
+      <BandPicture seed={seed} />
       <div className="guest-top">
         <strong className="desk-glass guest-brand">stagebook<span>.</span></strong>
         {label && <p className="stage-when desk-glass">{label}</p>}

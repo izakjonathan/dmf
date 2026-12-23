@@ -903,8 +903,8 @@ export default function Bookings({
         {renderBookingDashboard(open)}
       </CalmDialog>}
       {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); }}>
-        <CalmNewBooking busy={busy} error={error} onSave={async (answers, tentative) => {
-          bookingRequest.current ||= crypto.randomUUID();
+        <CalmNewBooking busy={busy} error={error} onSave={async (answers, tentative, id) => {
+          bookingRequest.current ||= id;
           const saved = await act("createBooking", undefined, {
             act: answers.act, date: answers.date, start: answers.start, end: answers.end,
             contactName: answers.contactName, contactEmail: answers.contactEmail,

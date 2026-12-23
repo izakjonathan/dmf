@@ -7,7 +7,7 @@ import { bookingDestination } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { StatusMark } from "./CalmBookings";
-import { StageArt } from "./StageArt";
+import { BandPicture } from "./BandPicture";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
@@ -83,7 +83,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
       </header>
 
       <article className="today-stage night-stage" aria-labelledby="night-front">
-        <StageArt turn={Math.max(0, active.findIndex((act) => act.id === front?.id))} />
+        <BandPicture booking={front?.id} />
         <p className="stage-when desk-glass">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</p>
         <div className="stage-panel desk-glass">
           <div>

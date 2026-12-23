@@ -1,3 +1,4 @@
+import { bandSeed } from "./band-gradient.ts";
 import { bookingSlot, type Booking, type BookingMail } from "./bookings.ts";
 import { money, type ContractOffer, type Workspace } from "./model.ts";
 
@@ -9,7 +10,7 @@ import { money, type ContractOffer, type Workspace } from "./model.ts";
  */
 const light = {
   canvas: "#e4e8f1", surface: "#ffffff", raised: "#eef1f8", text: "#10131b", muted: "#4d5464",
-  accent: "#1c36d8", onAccent: "#ffffff", ink: "#10131b", onInk: "#ffffff", onInkSoft: "#c3c9d8", stage: "#1c36d8",
+  accent: "#1c36d8", onAccent: "#ffffff", ink: "#10131b", onInk: "#ffffff", onInkSoft: "#c3c9d8",
 };
 const dark = {
   canvas: "#0c0f18", surface: "#171b27", raised: "#232938", text: "#f2f4fa", muted: "#a7afc1",
@@ -19,7 +20,6 @@ const font = "font-family:'Schibsted Grotesk','Helvetica Neue',Helvetica,Arial,s
 
 type Fact = { label: string; value: string; strong?: boolean };
 type Letter = {
-  picture: "today" | "contract" | "people" | "calendar";
   title: string;
   lead: string;
   facts?: Fact[];
@@ -85,14 +85,14 @@ function letterFor(state: Workspace, mail: BookingMail, origin: string, attached
     ].filter(item => item.value);
     const name = offer.bookingAct || act;
     if (mail.kind === "receipt") return {
-      picture: "contract", title: "Your signed contract",
+      title: "Your signed contract",
       lead: `You and ${host} have both signed the contract${name ? ` for ${name}` : ""}. Keep it for your records.`,
       facts: terms, action: { label: "Open the contract", url },
       notes: [...(attached ? ["The signed contract is attached as a PDF."] : []), "The link is private and works for one year."],
     };
     const deadline = offer.returnBy ? `Please sign by ${day(offer.returnBy)}.` : "";
     return {
-      picture: "contract", title: mail.kind === "reminder" ? "Your contract is waiting for you" : "Your contract is ready to sign",
+      title: mail.kind === "reminder" ? "Your contract is waiting for you" : "Your contract is ready to sign",
       lead: [`${host} has a contract for you${name ? ` for ${name}` : ""}.`, "Check the terms, then sign with your name.", deadline].filter(Boolean).join(" "),
       facts: terms, action: { label: "Review and sign", url },
       notes: [...(attached ? ["The contract is attached as a PDF."] : []), "The link is private. Please don’t forward it."],
@@ -100,24 +100,24 @@ function letterFor(state: Workspace, mail: BookingMail, origin: string, attached
   }
   if (!booking) return undefined;
   if (mail.kind === "invitation") return contactLink ? {
-    picture: "today", title: act, lead: `${venue} has booked you. Add your show details, then send the musicians their link.`,
+    title: act, lead: `${venue} has booked you. Add your show details, then send the musicians their link.`,
     facts: facts(), action: { label: "Add show details", url: contactLink }, share,
     notes: ["The button is your private link. Pass on only the link for the musicians."],
   } : undefined;
   if (mail.kind === "reminder") return contactLink ? {
-    picture: "today", title: "Your booking isn’t complete yet",
+    title: "Your booking isn’t complete yet",
     lead: `${venue} still needs the show details or some of the musicians for ${act}.`,
     facts: facts(), action: { label: "Complete the show details", url: contactLink }, share,
     notes: ["The button is your private link. Pass on only the link for the musicians."],
   } : undefined;
   if (mail.kind === "verification") return found[0] ? {
-    picture: "people", title: "Open your musician details",
+    title: "Open your musician details",
     lead: `Use the button to enter or update your details for ${act}. It works for 30 minutes.`,
     facts: facts(), action: { label: "Open my details", url: found[0].url },
     notes: ["The link is private. Please don’t forward it.", "Every musician must register before playing."],
   } : undefined;
   if (mail.kind === "approval") return found[0] ? {
-    picture: "people", title: `${act} is ready for you to approve`,
+    title: `${act} is ready for you to approve`,
     lead: "The musicians have completed the booking details. Review the lineup, times and fees, then approve and sign.",
     facts: facts(), action: { label: "Open Stagebook", url: found[0].url },
   } : undefined;
@@ -125,7 +125,7 @@ function letterFor(state: Workspace, mail: BookingMail, origin: string, attached
     const previous = /^Previously booked as .+$/m.exec(mail.body)?.[0]
       .replace(/\d{4}-\d{2}-\d{2}(?=\.$)/, value => day(value));
     return {
-      picture: "calendar", title: "Your booking has changed",
+      title: "Your booking has changed",
       lead: [`These are the current details for ${act}.`, previous].filter(Boolean).join(" "),
       facts: facts([{ label: "Fee per musician", value: money(booking.fee) }, { label: "Payment date", value: day(booking.dueOn) }]),
       action: contactLink ? { label: "Open the booking", url: contactLink }
@@ -135,7 +135,7 @@ function letterFor(state: Workspace, mail: BookingMail, origin: string, attached
     };
   }
   if (mail.kind === "cancellation") return {
-    picture: "calendar", title: "Your booking is cancelled",
+    title: "Your booking is cancelled",
     lead: `The booking for ${act} on ${day(booking.date)} has been cancelled. Questions? Contact ${venue}.`,
   };
   return undefined;
@@ -165,6 +165,8 @@ export function mailHtml(state: Workspace, mail: BookingMail, { origin, attached
   if (!letter) return undefined;
   const { venue } = state;
   const { action, share, facts, notes } = letter;
+  const band = mail.bookingId;
+  const picture = band ? `${origin}/api/band-picture/${bandSeed(band)}` : "";
   const paragraph = (text: string, size = 17, tone: "text" | "muted" = "text") =>
     `<p class="${tone}" style="margin:12px 0 0;${font}font-size:${size}px;line-height:${size + 9}px;color:${light[tone]};">${text}</p>`;
   const sender = [venue.name, venue.address, venue.email].filter(Boolean).map(escape).join("<br>");
@@ -188,8 +190,8 @@ a{text-underline-offset:3px}
 <tr><td style="padding:0 8px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td class="text" style="${font}font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.8px;color:${light.text};">stagebook<span class="link" style="color:${light.accent};">.</span></td>
 <td class="muted" align="right" style="${font}font-size:14px;line-height:20px;color:${light.muted};">${escape(venue.name)}</td></tr></table></td></tr>
-<tr><td bgcolor="${light.stage}" style="background:${light.stage};border-radius:24px 24px 0 0;font-size:0;line-height:0;"><img src="${escape(origin)}/mail/${letter.picture}.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;"></td></tr>
-<tr><td class="surface pad" bgcolor="${light.surface}" style="padding:32px 32px 36px;background:${light.surface};border-radius:0 0 24px 24px;">
+${picture ? `<tr><td style="font-size:0;line-height:0;"><img src="${escape(picture)}" width="600" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;"></td></tr>` : ""}
+<tr><td class="surface pad" bgcolor="${light.surface}" style="padding:32px 32px 36px;background:${light.surface};border-radius:${picture ? "0 0 24px 24px" : "24px"};">
 <h1 class="title text" style="margin:0;${font}font-size:34px;line-height:38px;font-weight:700;letter-spacing:-1px;color:${light.text};">${escape(letter.title)}</h1>
 ${paragraph(escape(letter.lead))}
 ${facts?.length ? factRows(facts) : ""}
