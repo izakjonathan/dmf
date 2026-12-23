@@ -6,7 +6,6 @@ import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
 import { NightResultCard } from "./NightResult";
-import { useWorkspaceHref } from "./WorkspaceSurface";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 const ranges = [["upcoming", "Upcoming"], ["past", "Past shows"], ["undated", "Date pending"]] as const;
@@ -33,7 +32,6 @@ export default function CalmRunningOrder({ days, today, revision, targetDay, onB
   onConfirm: (booking: CalendarBooking, button: HTMLButtonElement) => void;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
 }) {
-  const href = useWorkspaceHref();
   const rangeOf = (day: Day): Range => !day.date ? "undated" : day.date < today ? "past" : "upcoming";
   const [rangeChoice, setRange] = useState<Range>();
   const [dayChoice, setDay] = useState<string>();
@@ -83,17 +81,16 @@ export default function CalmRunningOrder({ days, today, revision, targetDay, onB
           </ul>
         </section>
 
-        {selected && <Night day={selected} today={today} revision={revision} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
+        {selected && <Night day={selected} today={today} revision={revision} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
       </div> : <p className="run-none desk-card">No shows in this range.</p>}
     </section>
   );
 }
 
-function Night({ day, today, revision, href, plan, onConfirm, onConfirmDate }: {
+function Night({ day, today, revision, plan, onConfirm, onConfirmDate }: {
   day: Day;
   today: string;
   revision: number;
-  href: (target: string) => string;
   plan: { available: boolean; acts: CalendarBooking[] } | undefined;
   onConfirm: (booking: CalendarBooking, button: HTMLButtonElement) => void;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
@@ -148,7 +145,7 @@ function Night({ day, today, revision, href, plan, onConfirm, onConfirmDate }: {
             data-played={(booking.confirmedAt && !booking.cancelled) || undefined}>
             <div className="act-time"><b>{times?.start || "TBC"}</b>{times?.end && times.end !== times.start && <small>to {times.end}</small>}</div>
             <div className="act-what">
-              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}><a href={href(bookingDestination(booking.id))}>{booking.act}</a></h3>
+              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}><a href={bookingDestination(booking.id)}>{booking.act}</a></h3>
               <p>{meta}</p>
             </div>
             <span className="desk-pill" data-kind={booking.cancelled ? undefined : kind}>{!booking.cancelled && <StatusMark kind={kind} />}{status}</span>

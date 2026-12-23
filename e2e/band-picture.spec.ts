@@ -7,7 +7,7 @@ const jpeg = (background: string) => sharp({ create: { width: 1200, height: 900,
 test("a band replaces its gradient with its own picture, and the venue can take it away", async ({ page, browser }) => {
   const problems = watch(page);
   const show = newShow("Silver Window");
-  await page.goto("/control");
+  await page.goto("/");
   const dialog = await fillNewBooking(page, show);
   await dialog.getByRole("button", { name: "Save and email the band" }).click();
   await expect(dialog).toBeHidden();
@@ -36,7 +36,7 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1200);
   await expectFits(band.page);
 
-  await page.goto("/control?booking=" + id);
+  await page.goto("/?booking=" + id);
   const desk = page.getByRole("main").locator(".booking-dashboard").filter({ hasText: show.act });
   await expect(desk.locator(".band-picture")).toHaveAttribute("data-photo", "true");
   await desk.getByRole("button", { name: "Band picture" }).click();

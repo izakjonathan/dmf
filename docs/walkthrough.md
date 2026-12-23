@@ -16,7 +16,7 @@ STAGEBOOK_DEMO=1 VERCEL_ENV=preview npx next dev -p 3100
 node scripts/seed-demo-bookings.mjs      # in a second terminal
 ```
 
-`VERCEL_ENV=preview` is what opens `/control` on demo data. There is no sign-in. Data lives in memory, so a restart erases it, and running the script twice adds the bookings twice. If the script reports a refused booking, the fields have changed: update it from the schema in `app/api/bookings/route.ts`.
+`VERCEL_ENV=preview` is what opens the artist directory on demo data. There is no sign-in. Data lives in memory, so a restart erases it, and running the script twice adds the bookings twice. If the script reports a refused booking, the fields have changed: update it from the schema in `app/api/bookings/route.ts`.
 
 ## The whole flow
 
@@ -39,7 +39,7 @@ At each step ask: is the next action obvious, is anything typed twice, is a butt
 - Wait for a booking name to appear and for `document.fonts.ready`, not for a fixed time.
 - Take the "before" pictures before the first edit, with the same data as "after".
 - Look at every picture, and collect console errors and failed requests.
-- Compare each `/control` page with Today, the reference design in [app/CSS.md](../app/CSS.md).
+- Compare each page with Today, the reference design in [app/CSS.md](../app/CSS.md).
 - Emails: `MAIL_PREVIEW_DIR=/tmp/mails node --experimental-strip-types --test tests/mail-html.test.ts`
 
 ## Report

@@ -5,5 +5,5 @@ import { closeSession } from "@/lib/server";
 
 export async function signOutWorkbook() {
   await closeSession();
-  redirect("/control");
+  redirect("/");
 }

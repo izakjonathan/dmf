@@ -38,7 +38,7 @@ function useResults<T>(query: string, revision: number) {
   return { value: loaded?.query === query ? loaded.value : undefined, error, load, set: (value: T) => setLoaded({ query, value }) };
 }
 
-/** The result of one night, with the field for bar sales. Only for /control: the phone site must not show it. */
+/** The result of one night, with the field for bar sales. Only for a computer: the phone's pages must not show it. */
 export function NightResultCard({ date, revision, onSaved }: { date: string; revision: number; onSaved?: () => void }) {
   const { value, error, load, set } = useResults<{ night: NightResult | null }>("?date=" + date, revision);
   const [editing, setEditing] = useState(false);

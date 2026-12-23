@@ -2,10 +2,12 @@
 
 Stagebook runs one venue's live-music bookings from request to payment: the booking, the band's lineup, DMF musician contracts, attendance on the night, payment records, and the reports to SKAT, Københavns Kommune and the accountant.
 
-It has two sites in one Vercel project:
+It is one site, at `/`, for every screen:
 
-- **`/`** is the staff site for phones: tonight's running order, and confirming who played and how many tickets were sold.
-- **`/control`** is the control center for bookers: bookings, calendar, payments, musicians, venue settings and reports. It works on desktop and phone.
+- **On a phone** it opens on Tonight: the running order, confirming who played, and how many tickets were sold.
+- **On a computer** it opens on Today: what needs the venue, tonight's acts and payments. The running order with bar sales and the result of a night is only here.
+
+Bookings, calendar, payments, contracts, musicians, venue settings and reports are the same pages on both. `/control` forwards old links.
 
 Bands and musicians get private links: the band page `/b/<token>` (lineup, details, what's left, night sheet) and the contract page `/r/<token>` (sign with a typed name).
 

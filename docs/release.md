@@ -31,7 +31,7 @@ Wait about two minutes, then check:
 
 - The newest production deployment in Vercel is ready, and its commit is the one just pushed.
 - `/api/session` answers with `"connected": true`.
-- `/` shows "Sign in to Stagebook" and `/control` shows "Sign in to Stagebook Control". Wait for the text; an early screenshot only shows loading.
+- `/` shows "Sign in to Stagebook", and `/control` forwards to it. Wait for the text; an early screenshot only shows loading.
 - Something that changed is visible, if it can be seen without signing in.
 - Vercel shows no new runtime errors.
 

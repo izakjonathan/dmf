@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { expectFits, watch } from "./stagebook";
+import { computerSize, expectFits, phoneSize, watch } from "./stagebook";
 
 const views = ["", "?view=bookings", "?view=calendar", "?view=payments", "?view=contracts", "?view=musicians", "?view=reports", "?view=tax-reporting", "?view=venue"];
-const pages = [...views.map((view) => "/control" + view), ...views.map((view) => "/" + view), "/register/demo", "/register/demo-contract"];
+const pages = [...views.map((view) => "/" + view), "/directory", "/register/demo", "/register/demo-contract"];
 
 for (const path of pages) {
   for (const scheme of ["light", "dark"] as const) {
@@ -18,3 +18,23 @@ for (const path of pages) {
     });
   }
 }
+
+test("a phone opens on Tonight, a computer on Today, and turning a phone keeps it on Tonight", async ({ page }) => {
+  const first = page.getByRole("heading", { level: 1 });
+  await page.setViewportSize(phoneSize);
+  await page.goto("/");
+  await expect(first).toHaveText("Tonight");
+  await page.setViewportSize({ width: phoneSize.height, height: phoneSize.width });
+  await expect(first).toHaveText("Tonight");
+  await expectFits(page);
+  await page.setViewportSize(computerSize);
+  await expect(first).toHaveText("Today");
+});
+
+test("links to the old control center still open the right page", async ({ page }) => {
+  for (const [old, now] of [["/control", "/"], ["/control?view=payments", "/?view=payments"], ["/control?booking=x#booking-details", "/?booking=x#booking-details"], ["/control?directory=1", "/directory"]]) {
+    await page.goto(old);
+    const url = new URL(page.url());
+    expect(url.pathname + url.search + url.hash).toBe(now);
+  }
+});
