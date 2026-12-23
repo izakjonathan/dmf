@@ -6,6 +6,8 @@ import {
 } from "../lib/bookings.ts";
 import { changeBooking } from "../lib/booking-changes.ts";
 import { demoWorkspace, today } from "../lib/model.ts";
+import { startClock } from "./show-clock.ts";
+startClock();
 
 const signing = (id: string) => ({ hash: id, url: "https://example.com/" + id });
 const url = (id: string) => "https://example.com/b/" + id;
@@ -89,4 +91,15 @@ test("a musician who signed before the show can still be recorded as absent and 
   });
   assert.equal(pendingReason(state, booking, played), "Ready to pay");
   assert.equal(pendingReason(state, booking, absent), "Artist absent");
+  // A mistake can be put right until the fee is paid, also after the musicians have signed.
+  const correct = (first: string, second: string) => confirmBooking(state, booking.id, {
+    by: "Staff", note: "Corrected", members: [{ id: played.id, status: first }, { id: absent.id, status: second }],
+  });
+  for (const contract of state.contracts) contract.performerSignedAt = new Date(Date.now() + 60000).toISOString();
+  correct("absent", "played");
+  assert.equal(pendingReason(state, booking, played), "Artist absent");
+  assert.equal(pendingReason(state, booking, absent), "Ready to pay");
+  absent.paymentId = "paid";
+  assert.throws(() => correct("played", "absent"), /paid musician cannot be changed/);
+  correct("played", "played");
 });
