@@ -201,7 +201,7 @@ test("workbench does not push external wait, completed or cancelled work into ve
   const items = Object.fromEntries(
     entries.map((item) => [item.booking.id, item]),
   );
-  assert.match(items.queued.title, /invitation email to be sent/);
+  assert.match(items.queued.title, /Sending the invitation/);
   assert.match(items.contact.title, /band contact/);
   assert.match(items.signed.title, /musician signatures/);
   assert.match(items.show.title, /show day/);

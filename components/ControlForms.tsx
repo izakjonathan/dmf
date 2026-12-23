@@ -483,7 +483,7 @@ export function MusicianEditor({
 
 const venueFields = [
   ["name", "Venue name"],
-  ["legalName", "Legal organizer name"],
+  ["legalName", "Legal organiser name"],
   ["address", "Full address"],
   ["cvr", "CVR"],
   ["email", "Email"],

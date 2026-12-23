@@ -214,7 +214,7 @@ test("a revised or invalid booking holds payments even with a previous signature
   booking.version++;
   assert.equal(
     pendingReason(state, booking, booking.members[0]),
-    "Company approval needed",
+    "Venue signature needed",
   );
   booking.sourceError = "Invalid input";
   assert.equal(

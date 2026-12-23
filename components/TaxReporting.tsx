@@ -1,5 +1,6 @@
 "use client";
 
+import { Amount } from "./CalmMotion";
 import { useMemo, useState } from "react";
 import { money, today, type Payment } from "@/lib/model";
 import { buildHonorariumReport, honorariumReviewCsv } from "@/lib/tax-report";
@@ -60,9 +61,9 @@ export default function TaxReporting({ payments, database, control }: {
       <dl className="honorarium-totals" aria-label="Recorded payment totals">
         {control ? <div className="today-stage side-stage">
           <dt><span className="stage-when desk-glass">Paid out</span></dt>
-          <dd className="stage-panel desk-glass">{money(report.paid)}</dd>
+          <dd className="stage-panel desk-glass"><span><Amount value={report.paid} /></span></dd>
         </div> : <div><dt>Paid out</dt><dd>{money(report.paid)}</dd></div>}
-        <div><dt>Refunds to reconcile</dt><dd>{money(report.refunds)}</dd></div>
+        <div><dt>Refunds to reconcile</dt><dd><Amount value={report.refunds} /></dd></div>
         <div><dt>Payment entries</dt><dd>{report.rows.filter((row) => row.kind === "Payment").length}</dd></div>
       </dl>
 

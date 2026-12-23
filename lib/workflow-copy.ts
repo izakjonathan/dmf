@@ -291,7 +291,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
       invitation.action === "refresh";
     const waiting = invitationsPending
       ? {
-          title: "Waiting for the invitation email to be sent",
+          title: "Sending the invitation",
           detail: invitation.detail,
         }
       : hint;

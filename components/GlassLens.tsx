@@ -9,8 +9,6 @@ import { useEffect, useRef, useState } from "react";
  */
 const opticalScale = 24, strength = 0.7, guard = 220;
 const skipped = "script, iframe, object, embed, video, audio, img, source, dialog, [popover], [data-glass-ignore]";
-/** Pictures and dark panels: a bar above one of these gets denser glass, so its text stays readable. */
-const backdrops = ".band-picture, .night-result, .pay-month, .today-pay, .report-total";
 type Lens = { width: number; height: number; image: string; reflection: string; scattering: string };
 
 function smoothstep(from: number, to: number, value: number) {
@@ -104,10 +102,6 @@ export function GlassLens({ name, source }: { name: "glass-top" | "glass-bottom"
         size = width + "x" + height;
         setLens(drawLens(width, height, parseFloat(getComputedStyle(bar).borderTopLeftRadius) || height / 2));
       }
-      layers.current?.toggleAttribute("data-dark", [...page.querySelectorAll(backdrops)].some((node) => {
-        const box = node.getBoundingClientRect();
-        return box.height > 0 && box.bottom > glass.top + 10 && box.top < glass.bottom - 10 && box.right > glass.left && box.left < glass.right;
-      }));
       const top = page.getBoundingClientRect().top;
       if (dirty || Math.abs(top - builtAt) > guard / 2) {
         dirty = false;

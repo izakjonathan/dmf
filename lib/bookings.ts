@@ -216,14 +216,14 @@ export function pendingReason(
   if (booking.confirmedAt && member.attendance === "absent")
     return "Artist absent";
   if (booking.companyFirst) {
-    if (booking.approvedVersion !== booking.version) return "Company approval needed";
+    if (booking.approvedVersion !== booking.version) return "Venue signature needed";
     if (!booking.confirmedAt) return "Performance confirmation needed";
     if (member.attendance !== "played") return "Performance issue";
   }
   if (booking.artistFirst && booking.contractsVersion !== booking.version)
     return "Registration or contract details needed";
   if (!booking.artistFirst && booking.approvedVersion !== booking.version)
-    return "Company approval needed";
+    return "Venue signature needed";
   const contract = state.contracts?.find(
     (item) =>
       item.id === member.contractId && item.bookingVersion === booking.version,

@@ -37,7 +37,7 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   await expectFits(band.page);
 
   await page.goto("/control?booking=" + id);
-  const desk = page.locator(".booking-dashboard").filter({ hasText: show.act });
+  const desk = page.getByRole("main").locator(".booking-dashboard").filter({ hasText: show.act });
   await expect(desk.locator(".band-picture")).toHaveAttribute("data-photo", "true");
   await desk.getByRole("button", { name: "Band picture" }).click();
   page.once("dialog", (question) => void question.accept());

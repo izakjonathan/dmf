@@ -34,5 +34,6 @@ Read the failing step, then look at the screenshot and `error-context.md` in `te
 - A new page goes in the list in `e2e/pages.spec.ts`.
 - A new step in the booking flow goes in `e2e/booking.spec.ts`.
 - Find things by their visible label or role, as a person would, not by CSS class.
+- Look inside `page.getByRole("main")` or the dialog. The glass bars hold a hidden copy of what is behind them, which the page itself would also find.
 
 Not covered: signing in, the real database, real email, a real iPhone and how a page looks.
