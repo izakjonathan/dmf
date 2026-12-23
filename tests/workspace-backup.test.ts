@@ -81,6 +81,6 @@ test("a downloaded backup can be checked and turned into restore statements", t 
   const file = join(mkdtempSync(join(tmpdir(), "stagebook-")), "copy.json");
   writeFileSync(file, text);
   const sql = execFileSync(process.execPath, ["--experimental-strip-types", "scripts/check-backup.mjs", file, "--sql"], { env: { ...process.env, ...env }, encoding: "utf8" });
-  assert.match(sql, /^BEGIN;\nINSERT INTO stagebook_workspace\.payouts .*\nUPDATE stagebook_workspace\.state SET revision = 7,.*\nCOMMIT;\n$/);
+  assert.match(sql, /^BEGIN;\nINSERT INTO stagebook_workspace\.state .*, 7, true, .*\nINSERT INTO stagebook_workspace\.payouts .*\nCOMMIT;\n$/);
   assert.doesNotMatch(sql, new RegExp(key + "|" + payoutKey));
 });

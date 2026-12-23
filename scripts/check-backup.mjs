@@ -13,8 +13,9 @@ else {
   const backup = JSON.parse(text);
   const quote = value => "'" + String(value).replaceAll("'", "''") + "'";
   console.log("BEGIN;");
+  // The workspace comes first: payout records refer to it, and in a new database it does not exist yet.
+  console.log(`INSERT INTO stagebook_workspace.state (venue_id, revision, initialized, envelope) VALUES (${quote(backup.venue)}, ${Number(backup.revision)}, ${Boolean(backup.initialized)}, ${quote(JSON.stringify(backup.envelope))}::jsonb) ON CONFLICT (venue_id) DO UPDATE SET revision = excluded.revision, initialized = excluded.initialized, envelope = excluded.envelope, updated_at = now();`);
   for (const row of backup.payouts)
     console.log(`INSERT INTO stagebook_workspace.payouts (venue_id, reference, musician_id, envelope) VALUES (${quote(backup.venue)}, ${quote(row.reference)}, ${quote(row.musician_id)}, ${quote(JSON.stringify(row.envelope))}::jsonb) ON CONFLICT (venue_id, reference) DO UPDATE SET musician_id = excluded.musician_id, envelope = excluded.envelope;`);
-  console.log(`UPDATE stagebook_workspace.state SET revision = ${Number(backup.revision)}, initialized = ${Boolean(backup.initialized)}, envelope = ${quote(JSON.stringify(backup.envelope))}::jsonb, updated_at = now() WHERE venue_id = ${quote(backup.venue)};`);
   console.log("COMMIT;");
 }
