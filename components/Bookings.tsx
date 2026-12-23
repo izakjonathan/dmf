@@ -305,7 +305,7 @@ export default function Bookings({
     return { text, primary, tool, exceptionId: reviewAttendance ? attendance?.firstExceptionId : undefined };
   }
 
-  /** The booking as a small dashboard (control center): next step, four step tiles, musicians, notes, shortcuts. */
+  /** The booking as a small dashboard (control center): next step, the four steps, musicians, notes and the rest. */
   function renderBookingDashboard(booking: View) {
     const next = bookingNext(booking, true);
     const attendance = attendanceReview(booking);
@@ -315,9 +315,14 @@ export default function Bookings({
     const canShare = live && !booking.registrationClosed && !booking.registrationExpired;
     const hasTasks = booking.members.some((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const tariff = tariffWarning(booking.date, booking.fee);
+    const reviewing = Boolean(attendance?.needsAttention && next.tool === "details");
+    // While waiting, the heading says for what, so the line under it doesn't have to repeat it.
+    const waiting = !reviewing && !booking.cancelled && booking.workflow.action === "none" ? venueNextStep(booking) : null;
+    const canCorrectAttendance = !calendarAttendance(booking, calendarClock()).reason && booking.workflow.action !== "confirm";
+    const correctAttendance = <a className="button action-primary" href={bookingDestination(booking.id, "confirm")}>Correct attendance</a>;
     const attention = booking.sourceError || attendance || hasTasks || tariff ? <>
       {booking.sourceError && <p className="error">{booking.sourceError}</p>}
-      {renderAttendanceReport(booking)}
+      {renderAttendanceReport(booking, reviewing)}
       {renderTaskList(booking, next.exceptionId)}
       {tariff && <p className="fine">{tariff}</p>}
     </> : undefined;
@@ -330,17 +335,17 @@ export default function Bookings({
       {booking.contactPhone && <div><dt>Phone</dt><dd><a href={`tel:${booking.contactPhone.replace(/[^+\d]/g, "")}`}>{booking.contactPhone}</a></dd></div>}
     </dl>;
     const panels: DashboardPanel[] = [
-      { id: "links", label: canShare ? "Band links" : "Band contact", content: <>{contact}{canShare && renderBandLinks(booking)}</> },
-      { id: "email", label: "Emails", badge: booking.mail.length ? String(booking.mail.length) : undefined,
+      { id: "links", label: canShare ? "Band contact and links" : "Band contact", value: booking.contactName || undefined, content: <>{contact}{canShare && renderBandLinks(booking)}</> },
+      { id: "email", label: "Emails", value: booking.mail.length ? String(booking.mail.length) : "None",
         attention: booking.mail.some(needsEmailAttention), content: renderBookingTool(booking, "email", undefined, true) },
     ];
-    if (signedMembers.length && onViewContract) panels.push({ id: "contracts", label: "Signed contracts", content: <ul className="booking-links">
+    if (signedMembers.length && onViewContract) panels.push({ id: "contracts", label: "Signed contracts", value: String(signedMembers.length), content: <ul className="booking-links">
       {signedMembers.map((member) => <li key={member.id}><span><strong>{member.name}</strong></span>
         <button type="button" className="secondary" aria-haspopup="dialog" disabled={viewingContract}
           onClick={() => onViewContract(member.contractId!)}>View</button></li>)}
     </ul> });
     if (live && booking.date <= today() && booking.artistFirst)
-      panels.push({ id: "tickets", label: "Tickets", badge: booking.operations?.ticketsSold !== undefined ? String(booking.operations.ticketsSold) : undefined,
+      panels.push({ id: "tickets", label: "Tickets", value: booking.operations?.ticketsSold !== undefined ? `${booking.operations.ticketsSold} sold` : "Not entered",
         content: renderTicketSales(booking) });
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
@@ -363,12 +368,14 @@ export default function Bookings({
         save={(fields) => void act("technicalSchedule", booking.id, fields)} /> });
       menu.push({ label: "Edit performance schedule", panel: "schedule" });
     }
-    if (!calendarAttendance(booking, calendarClock()).reason && booking.workflow.action !== "confirm")
+    if (canCorrectAttendance && !(reviewing && !hasTasks))
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
-      next={{ text: next.text, panel: next.tool === "email" ? "email" : undefined, primary: next.tool === "details" ? null : next.primary }}
-      attention={attention}
+      next={{ label: reviewing ? attendance?.title : waiting?.title, text: waiting ? waiting.detail : next.text, panel: next.tool === "email" ? "email" : undefined,
+        primary: next.tool !== "details" ? next.primary : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null }}
+      attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || hasTasks)}
+      share={canShare && booking.performance && <button type="button" className="link" disabled={busy} onClick={() => void act("link", booking.id)}>Copy sign-up link</button>}
       cprMissing={(member) => { const musician = musicians.get(member.musicianId); return Boolean(musician && needsCpr(musician) && !hasCpr(musician)); }}
       canEditNotes={live}
       notesEditor={<form className="booking-form" onSubmit={(event) => {
@@ -382,13 +389,13 @@ export default function Bookings({
       panels={panels} menu={menu} />;
   }
 
-  function renderAttendanceReport(booking: View) {
+  function renderAttendanceReport(booking: View, titled = false) {
     const attendance = attendanceReview(booking);
     return <>
           {attendance && <section className="booking-attendance-report" aria-label="Attendance report">
-            <h3>{attendance.title}</h3>
-            {booking.confirmedBy && <p className="fine">Recorded by {booking.confirmedBy}</p>}
+            {!titled && <h3>{attendance.title}</h3>}
             {attendance.note && <p className="booking-attendance-note">{attendance.note}</p>}
+            {booking.confirmedBy && <p className="fine">Recorded by {booking.confirmedBy}</p>}
             {attendance.lineup && <p className="fine">This report does not register unlisted musicians or create a payment.</p>}
             {attendance.resolved && <details className="quiet-disclosure">
               <summary>Resolved attendance exceptions</summary>
