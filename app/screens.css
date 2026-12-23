@@ -24,7 +24,7 @@
   max-width: 22ch;
   color: var(--ink);
   font: 675 clamp(1.95rem, 7vw, 3.45rem)/1.01 var(--display);
-  letter-spacing: -.05em;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -88,7 +88,7 @@
   align-items: baseline;
   gap: 9px;
   font-size: clamp(1.25rem, 3.2vw, 1.65rem);
-  letter-spacing: -.025em;
+  letter-spacing: -0.0125em;
   overflow-wrap: anywhere;
 }
 .booking-record-status::before {
@@ -334,7 +334,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 .bookings-screen .performance-heading > time b {
   font: 650 clamp(1.5625rem, 4.8vw, 2.5rem)/.9 var(--display);
-  letter-spacing: -.05em;
+  letter-spacing: -0.025em;
 }
 .bookings-screen .performance-heading :is(h1,h2) {
   max-width: 24ch;
@@ -384,14 +384,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
    preview and pages behind it still use the real, editable palette. */
 
 /* ===== calendar ===== */
-@font-face {
-  font-family: "Calendar Anton";
-  src: url("/fonts/anton.woff2") format("woff2");
-  font-display: swap;
-  font-style: normal;
-  font-weight: 400;
-}
-
 /* The date is a single, stable disclosure. The poster is its content. */
 .calendar-period-title {
   margin: 0; color: var(--muted);
@@ -429,7 +421,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   color: var(--calendar-lime); text-align: center;
 }
 .calendar-date-stamp b {
-  font: 400 2.1875rem/.98 var(--calendar-display); letter-spacing: -.02em;
+  font: 400 2.1875rem/.98 var(--calendar-display); letter-spacing: -0.01em;
 }
 .calendar-date-stamp span {
   color: var(--muted); font: 650 0.75rem/1.15 var(--sans); letter-spacing: .09em; text-transform: uppercase;
@@ -460,7 +452,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .calendar-dialog h2 {
   margin: 0;
   font: 400 clamp(1.3125rem, 3vw, 1.6875rem)/1.12 var(--display);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
 }
 .calendar-dialog h2:focus { outline: none; }
 .calendar-dialog .calendar-dialog-act { margin: 5px 0 0; color: var(--muted); font-size: var(--text-md); overflow-wrap: anywhere; }
@@ -488,9 +480,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
    Screen only: the official contract and print layouts keep their original type. */
 @media screen {
   :root {
-    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --display: var(--sans);
-    --mono: var(--sans);
     --type-section: clamp(48px, 5vw, 64px);
     --type-body: 16px;
   }
@@ -500,7 +489,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     font-size: var(--type-body);
     font-weight: 400;
     line-height: 1.32;
-    letter-spacing: -.015em;
+    letter-spacing: -0.0075em;
   }
 
   h1, h2, .sign-in .auth-title, .bookings-screen .performance-heading :is(h1, h2) {
@@ -508,7 +497,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     font-size: var(--type-section);
     font-weight: 400;
     line-height: 1.05;
-    letter-spacing: -.03em;
+    letter-spacing: -0.015em;
   }
 
   :where(.workspace-shell, .gate) :is(button, .button, label, summary), .workspace-shell :is(.action-primary, .secondary, .action-danger), .workspace-shell form button:is([type="submit"], :not([type])):not([class]) {
@@ -524,7 +513,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   ) {
     font-family: var(--sans);
     font-size: var(--text-base);
-    letter-spacing: -.015em;
+    letter-spacing: -0.0075em;
   }
 
   :where(.workspace-shell, .gate) :is(.fine, small), .bookings-screen .running-kicker, .bookings-screen .performance-heading > time {
@@ -636,7 +625,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .honorarium-report h2 {
   margin: 0 0 8px;
   font: 400 clamp(1.125rem, 2.4vw, 1.5625rem)/1.16 var(--display);
-  letter-spacing: -.025em;
+  letter-spacing: -0.0125em;
 }
 .honorarium-guide p { max-width: 67ch; margin: 8px 0; }
 .honorarium-source-links { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-block-start: 14px; }
@@ -742,7 +731,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --running-print: var(--sb-detail-text, #0c0b10);
     --show-lime: var(--poster);
     --show-ink: var(--poster-type);
-    --show-display: "Calendar Anton", Impact, "Arial Narrow", sans-serif;
+    --show-display: var(--sans);
     --show-dark: var(--paper);
     --show-dark-raised: var(--surface);
     --show-dark-ink: var(--card-ink);
@@ -811,7 +800,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     padding: var(--tile-pad);
     border-radius: var(--tile-radius);
   }
-  .honorarium-totals dd { font-size: clamp(1.375rem, 4vw, 2.875rem); line-height: 1; letter-spacing: -.055em; }
+  .honorarium-totals dd { font-size: clamp(1.375rem, 4vw, 2.875rem); line-height: 1; letter-spacing: -0.0275em; }
   .honorarium-entries li, .workspace-shell .honorarium-months button { background: var(--surface); }
   .honorarium-guide h2 { color: var(--ink); }
 
@@ -903,7 +892,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell .bookings-screen .show-poster :is(h1,h2,h3) {
     max-width: none; margin: 6px 0 0;
     font: 400 clamp(2.1875rem, 10vw, 4.5rem)/1.02 var(--show-display);
-    color: var(--ink); letter-spacing: -.022em; text-transform: uppercase; overflow-wrap: anywhere;
+    color: var(--ink); letter-spacing: -0.011em; text-transform: uppercase; overflow-wrap: anywhere;
   }
   .workspace-shell .bookings-screen .show-poster :is(h1,h2,h3)[data-name-size="long"] { font-size: clamp(1.8125rem, 8vw, 3.625rem); }
   .bookings-screen .show-poster > :is(time, .running-kicker) {
@@ -945,7 +934,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
   .workspace-shell .show-dialog .show-dialog-heading h2 {
     color: inherit; font: 400 clamp(1.5625rem, 7vw, 2.375rem)/1.05 var(--show-display);
-    letter-spacing: -.01em; text-transform: uppercase; overflow-wrap: anywhere;
+    letter-spacing: -0.005em; text-transform: uppercase; overflow-wrap: anywhere;
   }
   .workspace-shell .show-dialog .show-dialog-heading p { color: inherit; }
   .workspace-shell .show-dialog .dialog-inner .close { background: var(--show-ink); color: #fff; top: 10px; right: 10px; }
@@ -1030,7 +1019,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
   .sign-in .auth-title {
     font: 400 clamp(2.375rem, 9.5vw, 4.25rem)/1.03 var(--show-display);
-    letter-spacing: -.02em;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
   }
@@ -1067,7 +1056,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3, .honorarium-totals dd) {
     color: inherit;
     font: 400 clamp(1.5rem, 6vw, 2.6875rem)/1.08 var(--show-display);
-    letter-spacing: -.015em;
+    letter-spacing: -0.0075em;
     overflow-wrap: anywhere;
   }
   .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3) { text-transform: uppercase; margin: 0; }
@@ -1094,7 +1083,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell :is(.honorarium-totals > div:first-child) > * { color: inherit; }
   .workspace-shell .section-title { flex-wrap: wrap; }
   .workspace-shell :is(.section-title h2, .honorarium-report h2, .report-rows h2, .contract-review > h2) {
-    font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display); text-transform: uppercase; letter-spacing: -.01em;
+    font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display); text-transform: uppercase; letter-spacing: -0.005em;
   }
   .workspace-shell .contracts-screen { display: grid; gap: var(--tile-gap); min-width: 0; }
   .workspace-shell .contract-review, .workspace-shell .report-rows {

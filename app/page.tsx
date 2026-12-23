@@ -1,4 +1,3 @@
-import "@fontsource-variable/schibsted-grotesk";
 import Dashboard from "@/components/Dashboard";
 import { SchemeRuntime, schemeScript } from "@/components/SchemeSwitch";
 
