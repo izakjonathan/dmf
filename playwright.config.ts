@@ -17,6 +17,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: origin,
+    actionTimeout: 20_000,
+    navigationTimeout: 30_000,
     locale: "en-GB",
     timezoneId: "Europe/Copenhagen",
     screenshot: "only-on-failure",
