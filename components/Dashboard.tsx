@@ -11,7 +11,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormE
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
-import { CalmMonth } from "./CalmPages";
+import { CalmCount } from "./CalmMotion";
+import { CalmMonth, kr } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
@@ -846,14 +847,14 @@ export default function Dashboard({ control = false }: {
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
                       <div className="stage-panel desk-glass">
                         <div>
-                          <h2 id="history-total">{money(history.reduce((sum, payment) => sum + net(payment), 0)).replace(/\s*kr\.$/u, "")}<i> kr.</i></h2>
+                          <h2 id="history-total"><CalmCount value={history.reduce((sum, payment) => sum + net(payment), 0)} format={kr} /><i> kr.</i></h2>
                           <p>{history.length} {history.length === 1 ? "payment record" : "payment records"}</p>
                         </div>
                         <div className="pay-actions"><button type="button" className="calm-primary" disabled={busy}
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid this month</span><b>{money(paid(today().slice(0, 7))).replace(/\s*kr\.$/u, "")}<i> kr.</i></b></p>
+                    <p className="pay-month"><span>Paid this month</span><b><CalmCount value={paid(today().slice(0, 7))} format={kr} /><i> kr.</i></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
