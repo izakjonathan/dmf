@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState, type FormEvent } from "reac
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { money, today } from "@/lib/model";
 import type { BarSales, MonthResult, NightResult } from "@/lib/night-result";
-import { StatusMark } from "./CalmBookings";
+import { chevron, StatusMark } from "./CalmBookings";
 
 const at = (day: string) => new Date(day + "T12:00:00Z");
 const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
@@ -136,9 +136,9 @@ export function NightsReport({ revision }: { revision: number }) {
       <header>
         <h2 id="nights-title">Nights <span aria-live="polite">{monthYear.format(at(month + "-15"))}</span></h2>
         <div className="month-step">
-          <button type="button" aria-label="Previous month" onClick={() => step(-1)}>‹</button>
+          <button type="button" aria-label="Previous month" onClick={() => step(-1)}>{chevron("left")}</button>
           <button type="button" disabled={month === today().slice(0, 7)} onClick={() => { setOpen(""); setMonth(today().slice(0, 7)); }}>This month</button>
-          <button type="button" aria-label="Next month" disabled={month >= today().slice(0, 7)} onClick={() => step(1)}>›</button>
+          <button type="button" aria-label="Next month" disabled={month >= today().slice(0, 7)} onClick={() => step(1)}>{chevron("right")}</button>
         </div>
       </header>
       {error ? <p role="alert">{error} <button type="button" className="desk-soft" onClick={() => void load()}>Try again</button></p>
@@ -158,7 +158,7 @@ export function NightsReport({ revision }: { revision: number }) {
               </tr>
               {open === night.date && <tr className="night-detail"><td colSpan={5}><NightResultCard date={night.date} revision={revision} onSaved={() => void load()} /></td></tr>}
             </Fragment>)}</tbody>
-            <tfoot><tr><th scope="row">Total for {count(value.nights.length, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{money(total.bar)}</td>
+            <tfoot><tr><th scope="row">Total for {count(value.nights.length, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === value.nights.length ? "Not entered" : money(total.bar)}</td>
               <td data-label="Fees">{money(total.fees)}</td><td data-label="Result">{money(total.result)}</td></tr></tfoot>
           </table>
           <p>{[total.incomplete ? `${count(total.incomplete, "night")} not complete.` : "Every night is complete.",

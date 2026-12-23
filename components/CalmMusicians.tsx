@@ -1,6 +1,7 @@
 "use client";
 
 import { money, type Musician } from "@/lib/model";
+import { Amount } from "./CalmMotion";
 import { initials } from "./ControlForms";
 
 const sorts = [["name", "Name"], ["band", "Band"], ["paid", "Paid out"]] as const;
@@ -45,15 +46,14 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
         <article className="today-stage side-stage" aria-labelledby="people-total">
           <p className="stage-when desk-glass">{rows.length} {rows.length === 1 ? "musician" : "musicians"}</p>
           <div className="stage-panel desk-glass"><div>
-            <h2 id="people-total">{money(total)}</h2>
+            <h2 id="people-total"><Amount value={total} /></h2>
             <p>Paid out in total</p>
           </div></div>
         </article>
-        {!deleted && <section className="contract-people desk-card" aria-labelledby="people-missing">
+        {!deleted && missing.length > 0 && <section className="contract-people desk-card" aria-labelledby="people-missing">
           <header><h2 id="people-missing">CPR missing <span>{missing.length}</span></h2></header>
-          {missing.length ? <ul>{missing.map((musician) => <li key={musician.id}><strong>{musician.name}</strong>
+          <ul>{missing.map((musician) => <li key={musician.id}><strong>{musician.name}</strong>
             <button type="button" className="desk-soft" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id)}>Add CPR</button></li>)}</ul>
-            : <p className="today-none">No CPR numbers are missing.</p>}
         </section>}
       </div>
     </div>

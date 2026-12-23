@@ -1,16 +1,14 @@
 "use client";
+import { Amount } from "./CalmMotion";
 import { Field } from "./ControlForms";
 import { useState } from "react";
 import { isoWeek, money, net, type ClientWorkspace } from "@/lib/model";
 
 import { paymentTotalsCsv } from "@/lib/control-center";
-import { workspacePath } from "@/lib/workspace-location";
-import { useWorkspaceHref } from "./WorkspaceSurface";
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
-export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorkspace; onTaxReporting: () => void }) {
-  const href = useWorkspaceHref();
+export function Reports({ workspace }: { workspace: ClientWorkspace }) {
   const [period, setPeriod] = useState<"month" | "week" | "year">("month");
   const [musician, setMusician] = useState("");
   const [band, setBand] = useState("");
@@ -35,7 +33,7 @@ export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorksp
       <article className="today-stage side-stage" aria-labelledby="report-net">
         <p className="stage-when desk-glass">Net paid</p>
         <div className="stage-panel desk-glass"><div>
-          <h2 id="report-net">{money(netPaid)}</h2>
+          <h2 id="report-net"><Amount value={netPaid} /></h2>
           <p>{[chosen || "All musicians", band || "all bands"].join(", ")}</p>
         </div></div>
       </article>
@@ -81,11 +79,6 @@ export function Reports({ workspace, onTaxReporting }: { workspace: ClientWorksp
           a.href = url; a.download = "stagebook-payment-totals-" + period + ".csv"; a.click();
           setTimeout(() => URL.revokeObjectURL(url), 30000);
         }}>Download totals CSV</button>
-        <a className="button secondary" href={href(workspacePath("Tax reporting"))} onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-          event.preventDefault();
-          onTaxReporting();
-        }}>Tax reporting</a>
       </div>
       <section className="report-rows" aria-labelledby="report-periods">
       <h2 id="report-periods">By {period}</h2>

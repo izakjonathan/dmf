@@ -5,8 +5,8 @@ import { useState, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
-import { calmStatus, StatusMark } from "./CalmBookings";
-import { CalmCount } from "./CalmMotion";
+import { chevron, calmStatus, StatusMark } from "./CalmBookings";
+import { Amount } from "./CalmMotion";
 import { BandPicture } from "./BandPicture";
 import type { View } from "./BookingParts";
 
@@ -17,12 +17,10 @@ const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const shortDay = fmt({ weekday: "short", day: "numeric", month: "short" });
 const monthTitle = fmt({ month: "long", year: "numeric" });
 const monthOnly = fmt({ month: "long" });
-export const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
+const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 const waitingForPayment = (member: View["members"][number]) =>
   !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status);
 
-const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
 
 // An act after midnight starts "earlier" on the clock, so the night runs from noon to noon.
 const nightOrder = (booking: View) => {
@@ -74,7 +72,9 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const upcoming = bookings.filter((booking) => isDay(booking.date) && booking.date > day).sort(byDate);
   const ahead = upcoming.filter((booking) => booking.date <= end);
   const needs = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
-  const confirmed = tonight.filter((booking) => booking.confirmedAt).length;
+  // A pencilled act is listed but not counted, as on the phone's Tonight page.
+  const booked = tonight.filter((booking) => !booking.tentative);
+  const confirmed = booked.filter((booking) => booking.confirmedAt).length;
   const featured = tonight.find((booking) => booking.id === picked) ?? tonight.find((booking) => !booking.confirmedAt) ?? tonight[0] ?? upcoming[0];
   const isTonight = featured?.date === day;
   const start = featured && showTimes(featured)?.start;
@@ -114,7 +114,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
         <section className="today-lineup desk-card" aria-labelledby="calm-tonight">
           <header>
             <h2 id="calm-tonight">Tonight</h2>
-            {tonight.length > 0 && <span>{confirmed} of {tonight.length} confirmed</span>}
+            {booked.length > 0 && <span>{confirmed} of {booked.length} confirmed</span>}
           </header>
           {tonight.length ? <ul>
             {tonight.map((booking) => {
@@ -159,7 +159,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
         <div className="today-pay" aria-label="Payment overview" role="group">
           <button type="button" className="pay-ready" onClick={onPayments}>
             <span>Ready to pay</span>
-            <b><CalmCount value={readyAmount} format={kr} /><i> kr.</i></b>
+            <b><Amount value={readyAmount} /></b>
             {ready.length ? <span className="pay-lines">
               {ready.slice(0, 3).map(({ booking, amount }) => <span key={booking.id}>
                 <span>{booking.act}{isDay(booking.dueOn) && `, by ${fmt({ day: "numeric", month: "short" }).format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
@@ -169,7 +169,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
           </button>
           <button type="button" className="pay-done desk-card" onClick={onPayments}>
             <span>Paid in {monthOnly.format(noon(day))}</span>
-            <b><CalmCount value={paid} format={kr} /><i> kr.</i></b>
+            <b><Amount value={paid} /></b>
           </button>
         </div>
       </div>
@@ -366,7 +366,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
           <p className="stage-when desk-glass">Ready to pay</p>
           <div className="stage-panel desk-glass">
           <div>
-            <h2 id="calm-pay-title"><CalmCount value={amountOf(all)} format={kr} /><i> kr.</i></h2>
+            <h2 id="calm-pay-title"><Amount value={amountOf(all)} /></h2>
             <p className="pay-note">{all.length === 0 ? "Nothing to pay right now." : `${all.length} ${all.length === 1 ? "fee" : "fees"}. Pay from your bank as usual, then record it here.`}</p>
           </div>
           {all.length > 0 && <div className="pay-actions">
@@ -378,7 +378,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
           </div>}
           </div>
         </article>
-        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><CalmCount value={paid} format={kr} /><i> kr.</i></b></p>
+        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
         </div>
 
         <div className="pay-list">

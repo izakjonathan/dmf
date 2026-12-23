@@ -138,7 +138,7 @@ export function paymentProgress(
   if (booking.cancelled) return { subtitle: "Cancelled", attention: false };
   if (!booking.fee) return { subtitle: "Fee not confirmed", attention: true };
   if (booking.approvedVersion !== booking.version)
-    return { subtitle: "Company approval needed", attention: true };
+    return { subtitle: "Venue signature needed", attention: true };
   if (!booking.confirmedAt)
     return { subtitle: "Performance confirmation needed", attention: true };
   if (visible.some(excludedFromPayment))

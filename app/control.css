@@ -1438,7 +1438,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .glass-lens, & .glass-lens > span, & .glass-sample > span { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
   & .glass-lens { inset: -1px; z-index: -1; overflow: hidden; } & .glass-lens > svg { position: absolute; }
   & .glass-sample { visibility: hidden; background: var(--calm-bg); } & .glass-lens[data-on] > .glass-sample { visibility: visible; }
-  & .glass-tint { background: var(--glass-tint); transition: background 200ms ease; } & .glass-lens[data-dark] > .glass-tint { background: var(--glass-tint-picture); }
+  /* Timeantal's denser tint, which it uses over dark things: here a list with dark dates is always scrolling by. */
+  & .glass-tint { background: var(--glass-tint-picture); }
   & .glass-rim { background: 0 0 / 100% 100% no-repeat; box-shadow: inset 0 0 0 0.45px rgb(38 59 43 / 0.16), inset 0 1px 1px rgb(255 255 255 / 0.32); }
   & :is(.calm-bar, .control-tabbar):has(> .glass-lens[data-on]) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 6px 17px rgb(37 54 39 / 0.085), 0 1px 3px rgb(37 54 39 / 0.055);
     text-shadow: 0 0 5px var(--glass-halo), 0 0 12px var(--glass-halo); & [aria-current="page"], & .calm-primary, & .nav-badge { text-shadow: none; } }
@@ -1524,6 +1525,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .stage-panel > div:first-child { flex: 1 1 260px; min-width: 0; }
   & .stage-panel h2 { margin: 0; font: 700 clamp(1.5rem, 2.4vw, 2rem)/1.12 var(--sans); letter-spacing: -0.025em; color: inherit; overflow-wrap: anywhere; }
   & .stage-panel p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-ink-soft); }
+  & .today-stage:has(.stage-frame) .stage-panel p { color: var(--calm-text); }
   & .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   & .stage-panel .desk-soft { background: color-mix(in srgb, var(--calm-surface) 82%, transparent); }
   & :is(.calm-today, .stage-actions) :is(.action-primary, .calm-primary, a.button) {
@@ -1704,7 +1706,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .pay-panel .stage-panel { flex-flow: column nowrap; justify-content: flex-end; align-items: stretch; padding: 20px 24px 24px; }
   & .pay-panel .stage-panel > div:first-child { flex: none; }
   & .pay-panel h2 { margin: 0 0 8px; font: 700 clamp(3rem, 5.4vw, 4.75rem)/1 var(--sans); letter-spacing: -0.05em; }
-  & .pay-panel h2 i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; }
+  & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } & .honorarium-totals > div:not(.today-stage) i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
   & .pay-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
   & .pay-actions button { min-height: 52px; border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .pay-actions .calm-primary { flex: 1 1 200px; white-space: normal; }
@@ -2082,7 +2084,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
   /* The mobile Stagebook: Tonight, for one hand and a dark room. Big rows, one open act, the button at full width. */
   & .calm-tonight { display: grid; gap: 12px; }
-  & :is(.calm-tonight, .calm-today) > .calm-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; }
+  & :is(.calm-tonight, .calm-today) > .calm-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 0; }
   & .calm-tonight .night-stage { min-height: 216px; gap: 32px; }
   & .calm-tonight .stage-panel > div { width: 100%; }
   & .night-meter { display: flex; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -2169,7 +2171,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .content { padding: 20px var(--calm-gutter) calc(120px + env(safe-area-inset-bottom)); }
     & .today-stage { gap: 128px; } & .calm-tonight .night-stage { gap: 32px; }
     & .stage-actions { width: 100%; }
-    &.pocket-desk .control-desk-pagehead { padding-top: 20px; }
+    & .control-desk-pagehead { padding-top: 20px; }
     & .stage-actions > * { flex: 1 1 auto; }
     html & .control-tabbar {
       inset: auto 12px calc(12px + env(safe-area-inset-bottom)); width: auto; padding: 6px; border-radius: var(--radius-xl);

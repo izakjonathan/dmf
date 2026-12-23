@@ -85,7 +85,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
 
   await test.step("on the night, staff confirm that only one of them played", async () => {
     await page.goto("/");
-    await page.getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
+    await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
     const head = act.getByRole("button", { name: show.act });
     if (await head.getAttribute("aria-expanded") === "false") await head.click();

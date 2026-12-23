@@ -11,8 +11,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormE
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
-import { CalmCount } from "./CalmMotion";
-import { CalmMonth, kr } from "./CalmPages";
+import { Amount } from "./CalmMotion";
+import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { deskUrl, useWorkspace } from "./useWorkspace";
@@ -749,15 +749,13 @@ export default function Dashboard({ control = false }: {
               </button>
             </div>
           )}
-          {page !== "Bookings" && !focusBooking && !reviewId && (navGroup(page) === "Bookings" || navGroup(page) === "Payments") && (
+          {!focusBooking && !reviewId && navGroup(page) === "Payments" && (
             <div className="desk-segments page-tabs" role="group" aria-label="Views">
               {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
-              {(navGroup(page) === "Bookings"
-                ? [{ tab: "Bookings" as Page, label: "Bookings" }, { tab: "Contracts" as Page, label: "Contracts" }]
-                : [{ tab: "Payments" as Page, label: "To pay", view: "queue" as const },
+              {[{ tab: "Payments" as Page, label: "To pay", view: "queue" as const },
                   { tab: "Payments" as Page, label: "Payment history", view: "history" as const },
-                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting" }]
-              ).map(({ tab, label, view }: { tab: Page; label: string; view?: "queue" | "history" }) => {
+                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting" },
+              ].map(({ tab, label, view }: { tab: Page; label: string; view?: "queue" | "history" }) => {
                 const badge = view === "history" ? undefined : counts[tab as keyof typeof counts];
                 return <button key={label} type="button" aria-pressed={page === tab && (!view || paymentView === view)}
                   onClick={() => { go(tab); if (view) setPaymentView(view); }}>
@@ -847,14 +845,14 @@ export default function Dashboard({ control = false }: {
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
                       <div className="stage-panel desk-glass">
                         <div>
-                          <h2 id="history-total"><CalmCount value={history.reduce((sum, payment) => sum + net(payment), 0)} format={kr} /><i> kr.</i></h2>
+                          <h2 id="history-total"><Amount value={history.reduce((sum, payment) => sum + net(payment), 0)} /></h2>
                           <p>{history.length} {history.length === 1 ? "payment record" : "payment records"}</p>
                         </div>
                         <div className="pay-actions"><button type="button" className="calm-primary" disabled={busy}
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid this month</span><b><CalmCount value={paid(today().slice(0, 7))} format={kr} /><i> kr.</i></b></p>
+                    <p className="pay-month"><span>Paid this month</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
@@ -885,7 +883,7 @@ export default function Dashboard({ control = false }: {
           )}
           {page === "Reports" && <>
             {control && <NightsReport revision={data.revision} />}
-            <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
+            <Reports workspace={data} />
             {snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
             {snapshot.database && <WorkbookReports />}
             {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
