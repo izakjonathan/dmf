@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { signOutWorkbook } from "./workbook-actions";
 
-/** The Control center frame for the artist directory, which is a page of its own. */
+/** The frame for the artist directory, which is a page of its own. */
 export function DirectoryFrame({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
     <div className="shell workspace-shell control-desk calm-desk directory-desk">
@@ -10,7 +10,7 @@ export function DirectoryFrame({ title, intro, children }: { title: string; intr
         <span />
         <div className="calm-bar-actions">
           <form action={signOutWorkbook}><button className="directory-out">Sign out</button></form>
-          <a className="calm-primary calm-back-link" href="/control">Back to Control</a>
+          <a className="calm-primary calm-back-link" href="/">Back</a>
         </div>
       </header>
       <main className="main">

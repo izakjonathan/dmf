@@ -21,7 +21,7 @@ export default function BookingCalendar({
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
-  /** The Control center's running order. Without it, the mobile Stagebook's Tonight screen. */
+  /** The running order, for a computer. Without it, the phone's Tonight screen. */
   desktop?: boolean;
   onBack?: () => void;
 }) {

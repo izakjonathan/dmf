@@ -13,11 +13,10 @@ const monthLabel = (index: number) => monthName.format(new Date(Date.UTC(2020, i
 const displayDate = (date: string) => /^\d{4}-\d\d-\d\d$/.test(date) ? date.split("-").reverse().join(".") : date || "Not recorded";
 const chunk = 40;
 
-export default function TaxReporting({ payments, database, control }: {
-  payments: readonly Payment[]; database?: boolean; control: boolean;
+export default function TaxReporting({ payments, database }: {
+  payments: readonly Payment[]; database?: boolean;
 }) {
   const currentYear = today().slice(0, 4);
-  const liveReporting = database && control;
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState("");
   const [venue, setVenue] = useState("");
@@ -31,7 +30,7 @@ export default function TaxReporting({ payments, database, control }: {
   const report = useMemo(() => buildHonorariumReport(payments, { year, month, venue: scopedVenue }),
     [payments, year, month, scopedVenue]);
 
-  const allRows = useMemo(() => liveReporting ? buildHonorariumReport(payments, { year }).rows : [], [payments, year, liveReporting]);
+  const allRows = useMemo(() => database ? buildHonorariumReport(payments, { year }).rows : [], [payments, year, database]);
 
   function download() {
     const url = URL.createObjectURL(new Blob([honorariumReviewCsv(report)], { type: "text/csv;charset=utf-8" }));
@@ -59,15 +58,14 @@ export default function TaxReporting({ payments, database, control }: {
       </div>
 
       <dl className="honorarium-totals" aria-label="Recorded payment totals">
-        {control ? <div className="today-stage side-stage">
+        <div className="today-stage side-stage">
           <dt><span className="stage-when desk-glass">Paid out</span></dt>
           <dd className="stage-panel desk-glass"><span><Amount value={report.paid} /></span></dd>
-        </div> : <div><dt>Paid out</dt><dd>{money(report.paid)}</dd></div>}
+        </div>
         <div><dt>Refunds to reconcile</dt><dd><Amount value={report.refunds} /></dd></div>
         <div><dt>Payment entries</dt><dd>{report.rows.filter((row) => row.kind === "Payment").length}</dd></div>
       </dl>
 
-      {database && !control && <a className="button secondary" href="/control?view=tax-reporting">Open tax reporting in Control</a>}
       {!database && <section className="honorarium-guide eindkomst-panel" aria-labelledby="eindkomst-heading">
         <div className="honorarium-report-heading">
           <h2 id="eindkomst-heading">eIndkomst upload file</h2>
@@ -121,11 +119,11 @@ export default function TaxReporting({ payments, database, control }: {
         {(report.voided > 0 || report.tests > 0 || report.needsReview > 0) && <p className="honorarium-fine">
           Excluded: {report.voided} voided, {report.tests} tagged test and {report.needsReview} invalid or duplicate records.
         </p>}
-        {liveReporting && <PaymentReporting rows={allRows} scopedRows={report.rows}
+        {database && <PaymentReporting rows={allRows} scopedRows={report.rows}
           refundedPaymentIds={new Set(payments.filter(row => row.kind === "Refund" && !row.voidReason && row.originalPaymentId)
             .map(row => row.originalPaymentId!))}
           period={year + (month ? "-" + month : "")} venue={scopedVenue} limit={limit} />}
-        {!liveReporting && report.rows.length > 0 && <ul className="honorarium-entries">
+        {!database && report.rows.length > 0 && <ul className="honorarium-entries">
           {report.rows.slice(0, limit).map((row) => <li key={row.id}>
             <div>
               <strong>{row.name || "Recipient needs review"}</strong>

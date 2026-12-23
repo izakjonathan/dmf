@@ -1,5 +1,4 @@
 "use client";
-import { useWorkspaceHref } from "./WorkspaceSurface";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -45,7 +44,6 @@ export default function BookingReview({
   calm?: boolean;
   onSigned?: () => void;
 }) {
-  const href = useWorkspaceHref();
   const [review, setReview] = useState<Review>();
   const [message, setMessage] = useState("");
   const [picture, setPicture] = useState<string>();
@@ -149,7 +147,7 @@ export default function BookingReview({
           <h1 id="approval-heading">{review?.countersign ? "Countersign" : "Review and sign"}</h1>
           <p>{review?.countersign ? "The performance is confirmed. Check the terms, then countersign." : "Check the terms, then sign for the venue."}</p>
         </div>
-        <a className="desk-soft" href={href("/?booking=" + encodeURIComponent(id))}>Back to booking</a>
+        <a className="desk-soft" href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
       </header>
       {error && <div className="error sign-error" role="alert">
         <p>{error}</p>
@@ -160,7 +158,7 @@ export default function BookingReview({
         <div className="stage-panel desk-glass">
           <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
-            <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={href("/?booking=" + encodeURIComponent(id))}>Open booking</a>
+            <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={"/?booking=" + encodeURIComponent(id)}>Open booking</a>
             {sending === "ready" && <button type="button" className="calm-primary" disabled={busy} onClick={() => void sendContracts()}>{busy ? "Sending…" : "Send contracts"}</button>}
           </div>}
         </div>
@@ -227,7 +225,7 @@ export default function BookingReview({
 
   return (
     <section className="booking-form contract-review" aria-labelledby="approval-heading">
-      <a href={href("/?booking=" + encodeURIComponent(id))}>Back to booking</a>
+      <a href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
       <h2 id="approval-heading">
         {review?.countersign
           ? "Countersign completed performance"

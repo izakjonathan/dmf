@@ -6,16 +6,16 @@ Four global files, imported in this order by `app/layout.tsx`. The order is the 
 |---|---|
 | `foundation.css` | Tokens (type scale `--text-*`, radii `--radius-*`, z-index `--z-*`), focus and reduced-motion rules, base layout, the original mobile Stagebook styles. |
 | `screens.css` | Screen-specific styles shared by both sites: running order, calendar, bookings, reports, show workspace. |
-| `control.css` | The `/control` desk. Everything is scoped under `.shell.workspace-shell.control-desk` (written once as a nested block) so it wins over the older rules without `!important`. |
+| `control.css` | The whole workspace, on a phone and on a computer. Everything is scoped under `.shell.workspace-shell.control-desk` (written once as a nested block) so it wins over the older rules without `!important`. |
 | `guest.css` | The pages bands and musicians open from an email, scoped under `.guest-desk`, including what they print. Reuses the parts in the last block of `control.css`. |
 
 Other CSS: `components/*.css` (imported by the component).
 
-`/control` is mostly used on a desktop, so lay it out there first and keep it usable on a phone. The mobile Stagebook at `/` is the phone tool.
+Stagebook has one address, `/`, for every screen. Lay out every page for a phone and for a computer: staff confirm the night on a phone, and the office work is done on a computer. `useWide` decides which first page someone gets.
 
-The base palette of `/control` is blue on cool grey, in light and dark (`html[data-scheme]` in `control.css`). The earlier green and black look is retired: do not bring it back.
+The base palette is blue on cool grey, in light and dark (`html[data-scheme]` in `control.css`). The earlier green and black look is retired: do not bring it back.
 
-The `/control` reference design is **Today** (`CalmToday`, last block of `control.css`). Build every other page from its parts, and compare it with Today side by side before showing it:
+The reference design is **Today** (`CalmToday`, last block of `control.css`). Build every other page from its parts, and compare it with Today side by side before showing it:
 - Page: tinted canvas, 48px page title on the left, one supporting fact on the right. 12 columns, 16px gaps, usually split 7 and 5.
 - Content sits in solid `.desk-card` panels (24px corners, no outline). Lists are rows inside a card, never loose cards or ruled lines.
 - A row: 52px date tile or time, bold name with one muted line under it, then a `.desk-pill` status or a `.desk-soft` button. The selected row is filled with `--st-you-tint`, never outlined.
@@ -27,9 +27,9 @@ The `/control` reference design is **Today** (`CalmToday`, last block of `contro
 Rules of thumb
 - Use `var(--text-*)` and `var(--radius-*)`; do not add new one-off sizes or radii.
 - Colours come from the theme variables (`--accent`, `--paper`, `--muted`, `--cd-*`); avoid new hex values.
-- New `/control` styles go in `control.css` inside the scoped block. Before deleting a class, grep the components: a class that no component references is dead.
+- New workspace styles go in `control.css` inside the scoped block. Before deleting a class, grep the components: a class that no component references is dead.
 - Check changes with before/after screenshots at 1440, 768 and 390 px.
 - Text fields are forced to at least 16px on touch screens and windows up to 820px (end of `foundation.css`), so iOS never zooms when a field is tapped. Don't work around it with `maximum-scale` in the viewport; that blocks pinch-zoom.
 - The signing page (`.sign-page` in `BookingReview.tsx`, `calm`) and New booking (`.calm-flow`) follow the same rules: the picture on one side, the form in a solid card on the other. The mobile Stagebook keeps the plain version of the signing page.
-- Every `/control` page and the Artist directory are now on this design. `.side-stage` is the picture with a total beside a list, `.people-list` a list of people, `.desk-form` with `.desk-fields` a plain form in a card.
+- Every page and the Artist directory are now on this design. `.side-stage` is the picture with a total beside a list, `.people-list` a list of people, `.desk-form` with `.desk-fields` a plain form in a card.
 - Tonight (`.calm-tonight`, `.night-*`) is the mobile Stagebook's first screen: rows at least 56px, one act open at a time, and the confirm button at full width above the tab bar.

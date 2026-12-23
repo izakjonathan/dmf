@@ -1,6 +1,6 @@
 # Stagebook (`stagebook-dmf`)
 
-Venue bookings, musician contracts and payment records. Two sites in one Vercel project: the mobile Stagebook at `/` and the full control center at `/control`.
+Venue bookings, musician contracts and payment records. One site at `/` for phone and computer. `/control` only forwards old links.
 
 ## Stack
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Zod 4, Node >= 22.
@@ -51,9 +51,9 @@ Run `npm run verify` (all tests, production build), then `npm run test:browser` 
 - Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, `app/guest.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
-- The mobile Stagebook at `/` and `/control` share one `Dashboard` and one design. `/` (no `control` prop, class `.pocket-desk`) is made for the phone: it opens on Tonight (`components/CalmTonight.tsx`) and has its own tab bar. `/control` is made for the desktop. Both follow the light/dark switch. The pages bands and musicians open from an email (`/b`, `/register`, `/r`, `/night`) use the same blue design through `components/GuestSurface.tsx`, `GuestStage.tsx` and `app/guest.css`: phone first, following the phone's light or dark setting.
+- There is one `Dashboard`, at `/`, with the same pages everywhere. `useWide` (`components/useWide.ts`) picks the first page: Tonight (`components/CalmTonight.tsx`, class `.pocket-desk`) on a phone, Today on a computer. The running order, bar sales and Result are for a computer only. It follows the light/dark switch. The pages bands and musicians open from an email (`/b`, `/register`, `/r`, `/night`) use the same blue design through `components/GuestSurface.tsx`, `GuestStage.tsx` and `app/guest.css`: phone first, following the phone's light or dark setting.
 - Emails: `lib/mail-html.ts` builds the designed version when an email is sent, beside the plain text in `mail.body`, which stays the source of its links. The picture is the band’s gradient from `/api/band-picture`; `public/mail` only serves emails sent before 23 December 2026. To see every email, run `MAIL_PREVIEW_DIR=/tmp/mails node --experimental-strip-types --test tests/mail-html.test.ts`.
-- `/control` has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. The Swiss glass redesign (branch `redesign/swiss-glass`) sets the colours, top bar and Today in the last block of `app/control.css`; glass is only for things that float. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
+- The workspace has one layout (`.calm-desk` in `app/control.css`): Today (`CalmToday` in `components/CalmPages.tsx`), the bookings board and dialogs in `components/CalmBookings.tsx`, and the running order in `components/CalmRunningOrder.tsx`, in Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk`. The Swiss glass redesign (branch `redesign/swiss-glass`) sets the colours, top bar and Today in the last block of `app/control.css`; glass is only for things that float. It must work in light and dark. The old classic layout was removed; its last version is kept on the branch `classic-control-2026-12-16`.
 
 ### Visual direction
 Avoid generic AI aesthetics; make creative, distinctive choices within the rules above. If they conflict, the rules above win.
@@ -67,7 +67,7 @@ Avoid generic AI aesthetics; make creative, distinctive choices within the rules
 - Flow: Request, Contract, Show, Payment. A booking may start as not confirmed (shown on the calendar, nothing emailed) until the venue presses Confirm booking. Venue signs first, then presses Send contracts; musicians can sign before the show. Attendance is confirmed on the night, and only musicians who played and signed are paid. Payments are made outside the app, by bank transfer only, and recorded in it.
 - New contracts use the venue's own terms in `lib/contract-conditions.ts`. The signing page, the venue's signing dialog and the PDF (`lib/contract-pdf.ts`) all print that text. Never edit the text of a version that has been signed: add a new version. Contracts signed on the DMF terms keep them.
 - Booking complete and payment complete are separate states.
-- Result per night: tickets + bar sales - musician fees, all excl. VAT, for every act on a date. One calculation in `lib/night-result.ts`. Bar sales go in through `saveBarSales` and out only through `/api/night-results`, never with the workspace, the phone site or a report to SKAT, the accountant or Copenhagen. An empty amount is not 0. Call it "Result", never profit.
+- Result per night: tickets + bar sales - musician fees, all excl. VAT, for every act on a date. One calculation in `lib/night-result.ts`. Bar sales go in through `saveBarSales` and out only through `/api/night-results`, never with the workspace, on a phone or in a report to SKAT, the accountant or Copenhagen. An empty amount is not 0. Call it "Result", never profit.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

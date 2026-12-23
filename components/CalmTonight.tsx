@@ -8,7 +8,6 @@ import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { StatusMark } from "./CalmBookings";
 import { BandPicture } from "./BandPicture";
-import { useWorkspaceHref } from "./WorkspaceSurface";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -251,7 +250,6 @@ function Nights({ title, days, today, short, focusId, onOpen, onConfirmDate }: {
   onOpen: Open;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
 }) {
-  const href = useWorkspaceHref();
   const [all, setAll] = useState(false);
   if (!days.length) return null;
   const headingId = "nights-" + title.replace(/\W+/g, "-");
@@ -283,7 +281,7 @@ function Nights({ title, days, today, short, focusId, onOpen, onConfirmDate }: {
               <Facts booking={booking} />
               <div className="night-links">
                 {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Confirm performance"}</button>}
-                <a className="desk-soft" href={href(bookingDestination(booking.id))}>Open booking</a>
+                <a className="desk-soft" href={bookingDestination(booking.id)}>Open booking</a>
               </div>
             </li>;
           })}</ul>

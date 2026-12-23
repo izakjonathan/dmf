@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { booking, emailedLink, expectFits, fillMusician, fillNewBooking, newShow, visitor, watch } from "./stagebook";
+import { booking, emailedLink, expectFits, fillMusician, fillNewBooking, newShow, phoneSize, visitor, watch } from "./stagebook";
 
 test("a booking goes from request to payment", async ({ page, browser }) => {
   const problems = watch(page);
+  const size = page.viewportSize()!;
   const show = newShow("Night Harbour");
   const musicians = ["Anna Example", "Bo Example"].map((name, index) => ({ name, email: show.contactEmail.replace("contact", "musician" + index) }));
   const [anna, bo] = musicians;
 
   await test.step("the venue makes the booking", async () => {
-    await page.goto("/control");
+    await page.goto("/");
     const dialog = await fillNewBooking(page, show);
     await dialog.getByRole("button", { name: "Save and email the band" }).click();
     await expect(dialog).toBeHidden();
@@ -52,7 +53,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
   });
 
   await test.step("the venue signs and sends the contracts", async () => {
-    await page.goto("/control?review=" + id);
+    await page.goto("/?review=" + id);
     await expect(page.getByRole("heading", { name: show.act })).toBeVisible();
     for (const person of musicians) await expect(page.getByRole("main").getByText(person.email)).toBeVisible();
     await page.locator('[name="signer"]').fill("Sample Venue");
@@ -84,6 +85,8 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
   });
 
   await test.step("on the night, staff confirm that only one of them played", async () => {
+    // Tonight is the phone's first page, so the computer borrows a phone's size for this step.
+    await page.setViewportSize(phoneSize);
     await page.goto("/");
     await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
@@ -93,10 +96,11 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await act.getByLabel("What happened?").fill("Ill");
     await act.getByRole("button", { name: "Confirm 1 of 2 played" }).click();
     await expect(head).toContainText("Played");
+    await page.setViewportSize(size);
   });
 
   await test.step("only the musician who played can be paid", async () => {
-    await page.goto("/control?view=payments");
+    await page.goto("/?view=payments");
     const card = page.getByRole("region", { name: show.act });
     await expect(card.getByText(anna.name)).toBeVisible();
     await expect(card.getByText(bo.name)).toHaveCount(0);
@@ -119,7 +123,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
 
 test("an unconfirmed booking emails nobody until it is confirmed", async ({ page }) => {
   const show = newShow("Low Tide");
-  await page.goto("/control");
+  await page.goto("/");
   const dialog = await fillNewBooking(page, show);
   await dialog.getByRole("button", { name: "Save as not confirmed" }).click();
   await expect(dialog).toBeHidden();
@@ -127,13 +131,13 @@ test("an unconfirmed booking emails nobody until it is confirmed", async ({ page
   const emails = async () => (await (await page.request.get("/api/workspace?desk=1")).text()).includes("invitation:" + id);
   expect(await emails()).toBe(false);
 
-  await page.goto("/control?booking=" + id);
+  await page.goto("/?booking=" + id);
   await page.getByRole("button", { name: "Confirm booking" }).first().click();
   await expect.poll(emails).toBe(true);
 });
 
 test("New booking explains what is wrong", async ({ page }) => {
-  await page.goto("/control");
+  await page.goto("/");
   await page.getByRole("button", { name: "New booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New booking" });
   await dialog.getByRole("button", { name: "OK" }).click();

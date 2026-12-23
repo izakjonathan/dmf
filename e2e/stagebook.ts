@@ -1,6 +1,9 @@
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 
 /** Today in Copenhagen, which is the day Stagebook goes by. */
+export const phoneSize = { width: 390, height: 844 };
+export const computerSize = { width: 1440, height: 900 };
+
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" }).format(new Date());
 
 export const unique = () => Math.random().toString(36).slice(2, 8);

@@ -198,7 +198,8 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
 export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
-  onRunningOrder: () => void;
+  /** Not on a phone, where Tonight does that job. */
+  onRunningOrder?: () => void;
 }) {
   const day = today();
   const [{ offset, direction }, setMonth] = useState<{ offset: number; direction?: "forward" | "back" }>({ offset: 0 });
@@ -271,7 +272,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
             <button type="button" onClick={() => moveMonth(0)} disabled={offset === 0}>This month</button>
             <button type="button" aria-label="Next month" onClick={() => moveMonth(1)}>{chevron("right")}</button>
           </div>
-          <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>
+          {onRunningOrder && <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>}
         </div>
       </header>
       <div className="month-split">

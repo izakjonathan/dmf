@@ -15,7 +15,7 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
     try {
       const response = await fetch(directoryUrl, { cache: "no-store", signal });
       if (response.status === 401) {
-        window.location.replace("/control");
+        window.location.replace("/");
         return;
       }
       if (response.status === 403) {
@@ -48,7 +48,7 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
       body: JSON.stringify(change),
     });
     if (response.status === 401) {
-      window.location.replace("/control");
+      window.location.replace("/");
       throw Error("Sign in again to continue.");
     }
     if (!response.ok) {

@@ -1,50 +1,11 @@
-import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
-import { admin, demoEnabled, RequestError } from "@/lib/server";
-import Dashboard from "@/components/Dashboard";
-import { ControlSurface } from "@/components/WorkspaceSurface";
-import ControlDirectory from "./ControlDirectory";
-import { controlAvailable, controlProductionOrigin } from "./environment";
-import { workbookDirectoryBinding, workbookDirectoryMembership } from "./workbook-directory";
-import { DirectoryFrame } from "./DirectoryFrame";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
+/** The control center used to have this address. Saved links keep working: the browser carries a #part along by itself. */
 export default async function ControlPage({ searchParams }: {
-  searchParams: Promise<{ directory?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (!controlAvailable()) notFound();
-  const productionOrigin = controlProductionOrigin();
-  if (productionOrigin && (await headers()).get("host") !== new URL(productionOrigin).host) notFound();
-
-  const { directory } = await searchParams;
-  if (directory !== "1") {
-    return <ControlSurface><Dashboard control /></ControlSurface>;
-  }
-
-  try {
-    await admin();
-  } catch (issue) {
-    if (issue instanceof RequestError && issue.status === 401) redirect("/control");
-    throw issue;
-  }
-  const binding = demoEnabled() ? null : workbookDirectoryBinding();
-  let activeVenue;
-  try {
-    if (binding) activeVenue = await workbookDirectoryMembership(binding);
-  } catch {
-    // The operational workspace remains accessible while the directory is offline.
-  }
-  if (activeVenue) return <ControlDirectory activeVenue={activeVenue} />;
-
-  return <DirectoryFrame title="Artist directory" intro="Musicians and bands saved for this venue.">
-    <article className="today-stage directory-none">
-      <div className="stage-panel desk-glass">
-        <div>
-          <h2>Not available yet</h2>
-          <p>{binding ? "Could not open the linked venue directory." : "A venue directory hasn’t been linked to this Stagebook workspace."}</p>
-        </div>
-      </div>
-    </article>
-  </DirectoryFrame>;
+  const { directory, ...rest } = await searchParams;
+  if (directory === "1") redirect("/directory");
+  const query = new URLSearchParams(Object.entries(rest).flatMap(([key, value]) => [value ?? []].flat().map((item) => [key, item])));
+  redirect("/" + (query.size ? "?" + query : ""));
 }

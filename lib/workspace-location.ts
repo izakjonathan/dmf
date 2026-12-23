@@ -12,7 +12,7 @@ export const workspaceSlugs = {
 
 export type WorkspacePage = keyof typeof workspaceSlugs;
 
-export function workspaceLocation(search: string, hash = "", defaultPage: WorkspacePage = "Calendar") {
+export function workspaceLocation(search: string, hash = "") {
   const params = new URLSearchParams(search);
   const payment = params.get("bookingPayments");
   const review = params.get("review");
@@ -25,14 +25,9 @@ export function workspaceLocation(search: string, hash = "", defaultPage: Worksp
   if (booking) return { page: "Bookings" as const, booking, review: "" };
   const page = (Object.keys(workspaceSlugs) as WorkspacePage[])
     .find((candidate) => workspaceSlugs[candidate] === params.get("view"));
-  return { page: page || defaultPage, booking: "", review: "" } as const;
+  return { page: page || "Overview", booking: "", review: "" } as const;
 }
 
 export function workspacePath(page: WorkspacePage) {
   return "/?view=" + workspaceSlugs[page];
-}
-
-export function controlWorkspaceHref(path: string) {
-  const url = new URL(path, "https://stagebook.invalid");
-  return "/control" + url.search + url.hash;
 }

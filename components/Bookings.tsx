@@ -1,6 +1,5 @@
 "use client";
 import { deviceName } from "@/lib/device-name";
-import { useWorkspaceHref } from "./WorkspaceSurface";
 import { readyToReviewContract } from "@/lib/contract-payment-view";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { signingDeadline } from "@/lib/bookings";
@@ -52,7 +51,6 @@ export default function Bookings({
   /** Moves to another page of the new layout. */
   onNavigate?: (page: "Payments" | "Calendar" | "Running order") => void;
 }) {
-  const href = useWorkspaceHref();
   const { bookings } = snapshot;
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
   const [localBooking, setLocalBooking] = useState("");
@@ -268,7 +266,7 @@ export default function Bookings({
       if (action === "pay" && focused) label = "Open payment queue";
       if (action === "sign" && focused && booking.artistFirst && !booking.companyFirst) label = "Review and countersign";
       return <a className={"button " + (action === "confirm" && !focused ? "secondary" : "action-primary")}
-        href={href(bookingDestination(booking.id, action))}>{label}</a>;
+        href={bookingDestination(booking.id, action)}>{label}</a>;
     }
     return null;
   }
@@ -366,7 +364,7 @@ export default function Bookings({
     }
     if (!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm")
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
-        href: href(bookingDestination(booking.id, "confirm")) });
+        href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
       next={{ text: next.text, panel: next.tool === "email" ? "email" : undefined, primary: next.tool === "details" ? null : next.primary }}
       attention={attention}
@@ -746,7 +744,7 @@ export default function Bookings({
             </p>}
 
             {!calendarAttendance(booking, today()).reason && booking.workflow.action !== "confirm" &&
-              <a className="action-quiet" href={href(bookingDestination(booking.id, "confirm"))}>
+              <a className="action-quiet" href={bookingDestination(booking.id, "confirm")}>
                 {booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar"}
               </a>}
           </MoreTools>}
@@ -870,10 +868,10 @@ export default function Bookings({
           renderActions={({ booking, canSign, canIssue }) => <>
             {snapshot.database && !booking.retentionArchived && <button type="button" className="desk-soft" aria-haspopup="dialog"
               onClick={(event) => openBookingTool(booking.id, "changes", event.currentTarget)}>Change history</button>}
-            {canSign && <a className="button action-primary" href={href(bookingDestination(booking.id, "sign"))}>{bookingActionLabels.sign}</a>}
+            {canSign && <a className="button action-primary" href={bookingDestination(booking.id, "sign")}>{bookingActionLabels.sign}</a>}
             {canIssue && <button type="button" className={canSign ? "desk-soft" : "action-primary"} disabled={busy}
               onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
-            {!canSign && !canIssue && <a className="button action-primary" href={href(bookingDestination(booking.id))}>Open booking</a>}
+            {!canSign && !canIssue && <a className="button action-primary" href={bookingDestination(booking.id)}>Open booking</a>}
           </>} />
         {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
       </section>

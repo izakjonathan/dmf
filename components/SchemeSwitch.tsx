@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useState } from "react";
 
-// Light or dark for the control center, remembered per device. "system" follows the phone or computer.
+// Light or dark for Stagebook, remembered per device. "system" follows the phone or computer.
 export type Scheme = "light" | "dark" | "system";
 export const schemeKey = "stagebook-scheme";
 const schemeChange = "stagebook-scheme-change";
 
-// Runs before the page paints (see app/control/layout.tsx), so a light page never flashes dark.
+// Runs before the page paints (see app/page.tsx), so a light page never flashes dark.
 const scriptFor = (fallback: Scheme) => `try{var s=localStorage.getItem("${schemeKey}")||"${fallback}";if(s==="system")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.scheme=s}catch(e){document.documentElement.dataset.scheme="dark"}`;
 export const schemeScript = scriptFor("dark");
 export const guestSchemeScript = scriptFor("system");
@@ -26,7 +26,7 @@ function apply(scheme: Scheme) {
   document.documentElement.dataset.scheme = light ? "light" : "dark";
 }
 
-// Keeps the page in step with the saved choice and with the system setting, and clears it when leaving /control.
+// Keeps the page in step with the saved choice and with the system setting, and clears it when leaving Stagebook.
 export function SchemeRuntime({ fallback = "dark" }: { fallback?: Scheme }) {
   useEffect(() => {
     apply(readScheme(fallback));
