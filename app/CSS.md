@@ -22,6 +22,7 @@ The reference design is **Today** (`CalmToday`, last block of `control.css`). Bu
 - One solid blue button for the main action in a view. Everything else is `.desk-soft`.
 - One near-black panel (`--desk-ink`) for money. Orange means a problem, or the stage picture. Green means done.
 - Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on a band’s picture. The labels use `--glass-tint-picture`; the top bar uses the `--bar-*` glass and the dock the clearer `--dock-tint`. `components/useDock.ts` moves the dock’s capsule. Pictures belong to bands: use `BandPicture` only where one band or booking is shown. It is a gradient made from the booking’s id (`lib/band-gradient.ts`). Everywhere else `.today-stage` is a plain card.
+- One booking (`BookingDashboard`): the band’s picture with name and time, then one card that says what happens next (`.dash-next`, orange only for a problem), the four steps as lines (`.dash-steps`), musicians, notes, and the rest as a list that opens in place (`.dash-more`). Say each thing once.
 - Page tabs and filters are a white pill with the chosen one in ink, like the top bar.
 
 Rules of thumb

@@ -1064,7 +1064,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --muted: var(--running-print);
   }
   .workspace-shell .workspace-dialog-heading { background: var(--show-lime); color: var(--show-ink); border-radius: 0; }
-  .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3, .honorarium-totals dd, .report-total strong) {
+  .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3, .honorarium-totals dd) {
     color: inherit;
     font: 400 clamp(1.5rem, 6vw, 2.6875rem)/1.08 var(--show-display);
     letter-spacing: -.015em;
@@ -1106,11 +1106,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .report-tools .filters { flex: 1 1 460px; margin: 0; }
   .report-tools .filters > label { min-width: 0; }
   .report-tools select { width: 100%; margin-bottom: 0; }
-  .report-total {
-    display: grid; gap: 5px; margin-block: 14px var(--tile-gap); padding: var(--tile-pad);
-    border-radius: var(--tile-radius); background: var(--running-stock); color: var(--running-print);
-  }
-  .report-total strong { display: block; }
   .report-rows td:last-child, .report-rows th:last-child { text-align: end; }
   .honorarium-report .honorarium-guide { min-width: 0; }
   .honorarium-guide > summary { cursor: pointer; min-height: 44px; align-content: center; }
