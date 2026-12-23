@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * The lens of the top bar and the phone's tab bar, from Timeantal's liquid glass dock: what lies behind the bar is bent at its edge.
  * Safari can't bend the real page behind an element, so a small, inert copy of the part under the bar is bent instead.
+ * An iPhone scrolls ahead of scripts, so a moving page is shown through the browser's own blur, and bent once it is still.
  * Put it first in the bar. Each bar has its own fixed filter name, which Safari needs.
  */
 const opticalScale = 24, strength = 0.7, guard = 220;
@@ -93,9 +94,11 @@ export function GlassLens({ name, source }: { name: "glass-top" | "glass-bottom"
     const bar = layers.current?.parentElement, copyRoom = mirror.current, page = document.querySelector(source);
     if (!bar || !copyRoom || !page) return;
     const reduce = window.matchMedia("(prefers-reduced-transparency: reduce)");
-    let frame = 0, dirty = true, size = "", builtAt = Infinity, copies: { copy: HTMLElement; offset: number }[] = [];
+    let frame = 0, still = 0, dirty = true, size = "", builtAt = Infinity, copies: { copy: HTMLElement; offset: number }[] = [];
+    const moving = () => layers.current?.hasAttribute("data-moving");
     const draw = () => {
       frame = 0;
+      if (moving()) return;
       const glass = bar.getBoundingClientRect(), width = Math.round(glass.width), height = Math.round(glass.height);
       if (!width || !height || reduce.matches || document.querySelector("dialog[open]")) return;
       if (size !== width + "x" + height) {
@@ -117,20 +120,37 @@ export function GlassLens({ name, source }: { name: "glass-top" | "glass-bottom"
     };
     const soon = () => { frame ||= requestAnimationFrame(draw); };
     const again = () => { dirty = true; soon(); };
-    const resized = new ResizeObserver(again), changed = new MutationObserver(again);
+    const animating = () => page.getAnimations({ subtree: true }).some((animation) =>
+      animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    const settle = () => {
+      if (animating()) { still = window.setTimeout(settle, 60); return; }
+      layers.current?.removeAttribute("data-moving");
+      again();
+    };
+    const move = () => {
+      layers.current?.setAttribute("data-moving", "");
+      window.clearTimeout(still);
+      still = window.setTimeout(settle, 120);
+    };
+    // A counting amount changes on every frame. It is copied when it is done.
+    const counting = ({ target }: MutationRecord) => (target instanceof Element ? target : target.parentElement)?.closest(".calm-count");
+    const resized = new ResizeObserver(again), changed = new MutationObserver((records) => { if (!records.every(counting)) again(); });
     resized.observe(bar);
     window.addEventListener("resize", again);
     resized.observe(page);
     changed.observe(page, { subtree: true, childList: true, attributes: true, characterData: true });
-    document.addEventListener("scroll", soon, { passive: true, capture: true });
+    document.addEventListener("scroll", move, { passive: true, capture: true });
+    page.addEventListener("animationstart", move);
     document.addEventListener("transitionend", again, true);
     soon();
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(still);
       window.removeEventListener("resize", again);
       resized.disconnect();
       changed.disconnect();
-      document.removeEventListener("scroll", soon, true);
+      document.removeEventListener("scroll", move, true);
+      page.removeEventListener("animationstart", move);
       document.removeEventListener("transitionend", again, true);
       copyRoom.replaceChildren();
     };
@@ -148,6 +168,7 @@ export function GlassLens({ name, source }: { name: "glass-top" | "glass-bottom"
         <feComposite in="scattered" in2="diffusion" operator="in" result="centre" />
         <feMerge><feMergeNode in="refracted" /><feMergeNode in="centre" /></feMerge>
       </filter></defs></svg>}
+    <span className="glass-native" />
     <span className="glass-sample" style={lens && { filter: `url(#${name}) saturate(112%)` }}><span ref={mirror} inert /></span>
     <span className="glass-tint" />
     {lens && <span className="glass-rim" style={{ backgroundImage: `url("${lens.reflection}")` }} />}

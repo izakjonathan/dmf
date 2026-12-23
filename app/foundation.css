@@ -333,7 +333,8 @@ textarea {
 }
 
 input[type="date"] {
-  display: block;
+  display: flex;
+  align-items: center;
   appearance: none;
   -webkit-appearance: none;
   min-inline-size: 0;
@@ -644,7 +645,8 @@ label small {
 }
 
 input[type="time"] {
-  display: block;
+  display: flex;
+  align-items: center;
   appearance: none;
   -webkit-appearance: none;
   min-inline-size: 0;
