@@ -1,14 +1,21 @@
 import { createHash } from "node:crypto";
 import { del, get, list, put } from "@vercel/blob";
 import type { Workspace } from "./model.ts";
-import { openRecord, payoutContext, stateContext, workspaceEncryptionKeys, type PayoutDetails, type SealedValue } from "./workspace-db-codec.ts";
+import { directoryContext, openRecord, payoutContext, sealRecord, stateContext, workspaceEncryptionKeys, type PayoutDetails, type SealedValue } from "./workspace-db-codec.ts";
 import { workspaceDatabase } from "./workspace-db-http.ts";
 
 /**
  * A daily copy of the workspace in the private file store, outside the database. Records are copied as they are
  * stored, still sealed, so a copy is useless without STAGEBOOK_WORKSPACE_KEY and STAGEBOOK_PAYOUT_KEY.
+ * The musician directory lives unsealed in a database of its own, so its copy is sealed here with the workspace key.
  * scripts/check-backup.mjs checks a copy; the owner has the restore steps.
  */
+export type DirectoryCopy = {
+  venue: { id: string; name: string };
+  member: { actor: string; role: string };
+  bands: { id: string; name: string }[];
+  musicians: { id: string; name: string; instrument: string; note: string; bandIds: string[] }[];
+};
 export type WorkspaceBackup = {
   format: "stagebook-backup-v1";
   takenAt: string;
@@ -17,6 +24,8 @@ export type WorkspaceBackup = {
   initialized: boolean;
   envelope: SealedValue;
   payouts: { reference: string; musician_id: string; envelope: SealedValue }[];
+  /** Copies from before 23 December 2026, and days when the directory could not be read, have none. */
+  directory?: SealedValue;
 };
 const folder = "backups/";
 const keepDays = 35;
@@ -24,6 +33,9 @@ const day = 86_400_000;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export const backupConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN) && process.env.STAGEBOOK_STORAGE === "postgres";
+
+export const openDirectory = (backup: WorkspaceBackup) => backup.directory &&
+  openRecord<DirectoryCopy>(backup.directory, workspaceEncryptionKeys().workspaceRing, directoryContext(backup.venue, backup.takenAt));
 
 /** Opens every record with the current keys, so a copy that could not be restored is never counted as a backup. */
 export function checkBackup(text: string) {
@@ -37,11 +49,14 @@ export function checkBackup(text: string) {
   const stored = new Set(backup.payouts.map(row => row.reference));
   const needed = [...state.musicians, ...(state.bookings ?? []).flatMap(booking => booking.members)].map(item => item.sensitiveRef);
   if (needed.some(reference => reference && !stored.has(reference))) throw Error("The backup is missing payout records.");
-  return { takenAt: backup.takenAt, revision: backup.revision, bookings: state.bookings?.length ?? 0, musicians: state.musicians.length,
+  const directory = openDirectory(backup);
+  const bands = new Set(directory?.bands.map(band => band.id));
+  if (directory?.musicians.some(person => person.bandIds.some(id => !bands.has(id)))) throw Error("The backup is missing bands from the directory.");
+  return { directory: directory ? { bands: bands.size, musicians: directory.musicians.length } : null, takenAt: backup.takenAt, revision: backup.revision, bookings: state.bookings?.length ?? 0, musicians: state.musicians.length,
     contracts: state.contracts?.length ?? 0, payouts: backup.payouts.length };
 }
 
-export async function backupWorkspace(now = new Date()) {
+export async function backupWorkspace(now = new Date(), directory?: DirectoryCopy | null) {
   const query = workspaceDatabase(process.env.STAGEBOOK_WORKSPACE_DATABASE_URL, "runtime");
   // One statement, so the state and its payout records belong to the same moment.
   const [row] = await query(
@@ -50,7 +65,9 @@ export async function backupWorkspace(now = new Date()) {
          FROM stagebook_workspace.payouts WHERE venue_id = stagebook_workspace.venue()))
      FROM stagebook_workspace.state WHERE venue_id = stagebook_workspace.venue()`);
   if (!row?.[0]) throw Error("The database workspace could not be read.");
-  const text = JSON.stringify({ format: "stagebook-backup-v1", takenAt: now.toISOString(), ...JSON.parse(row[0]) });
+  const backup: WorkspaceBackup = { format: "stagebook-backup-v1", takenAt: now.toISOString(), ...JSON.parse(row[0]) };
+  if (directory) backup.directory = sealRecord(directory, workspaceEncryptionKeys().workspace, directoryContext(backup.venue, backup.takenAt));
+  const text = JSON.stringify(backup);
   const counts = checkBackup(text);
   const name = folder + "stagebook-" + now.toISOString().slice(0, 10) + ".json";
   await put(name, text, { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,

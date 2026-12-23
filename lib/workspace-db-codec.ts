@@ -58,3 +58,4 @@ export function openRecord<T>(value: SealedValue, key: Buffer | readonly Buffer[
 
 export const stateContext = (venue: string, revision: number) => ["stagebook-state-v1", venue, revision];
 export const payoutContext = (venue: string, reference: string, musicianId: string) => ["stagebook-payout-v1", venue, reference, musicianId];
+export const directoryContext = (venue: string, takenAt: string) => ["stagebook-directory-v1", venue, takenAt];

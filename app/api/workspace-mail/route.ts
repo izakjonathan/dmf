@@ -1,3 +1,4 @@
+import { copyDirectory } from "@/app/control/workbook-directory";
 import { backupConfigured, backupWorkspace } from "@/lib/workspace-backup";
 import { cleanExpiredLoginAttempts } from "@/lib/workspace-login-throttle";
 import { cleanExpiredPublicRequests } from "@/lib/workspace-public-throttle";
@@ -18,19 +19,28 @@ function schedulerAuthorized(req: Request) {
 /** The daily copy. A failure is reported by email, because nobody would otherwise notice until a copy is needed. */
 async function dailyBackup() {
   if (process.env.VERCEL_ENV !== "production" || !backupConfigured()) return "off";
-  try {
-    await backupWorkspace();
-    return "saved";
-  } catch (error) {
-    console.error("Stagebook backup failed:", error instanceof Error ? error.message : "unknown error");
+  const report = async (what: string, error: unknown, subject: string, text: string) => {
+    console.error(what, error instanceof Error ? error.message : "unknown error");
     const sender = icloudMailConfig();
-    if (sender) await sendIcloudMail({
-      to: sender.address,
-      subject: "Stagebook could not save today’s backup",
-      text: "The daily backup of Stagebook failed. Your bookings are not affected, but today has no new copy.\n\nStagebook tries again tomorrow morning. If you get this email two days in a row, the backup needs to be looked at.",
-    }).catch(() => undefined);
+    if (sender) await sendIcloudMail({ to: sender.address, subject,
+      text: text + "\n\nStagebook tries again tomorrow morning. If you get this email two days in a row, the backup needs to be looked at." }).catch(() => undefined);
+  };
+  // The directory is a database of its own. When it is slow or down, the bookings are still backed up.
+  let missing: unknown, timer: ReturnType<typeof setTimeout> | undefined;
+  const directory = await Promise.race([copyDirectory(), new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Error("The directory took too long to answer.")), 8000);
+  })]).catch(error => { missing = error ?? Error("unknown error"); return null; }).finally(() => clearTimeout(timer));
+  try {
+    await backupWorkspace(new Date(), directory);
+  } catch (error) {
+    await report("Stagebook backup failed:", error, "Stagebook could not save today’s backup",
+      "The daily backup of Stagebook failed. Your bookings are not affected, but today has no new copy.");
     return "failed";
   }
+  if (!missing) return "saved";
+  await report("Stagebook directory backup failed:", missing, "Today’s Stagebook backup has no musician directory",
+    "Today’s backup has your bookings, contracts and payments, but the musician directory could not be read.");
+  return "saved without the directory";
 }
 
 export async function GET(req: Request) {

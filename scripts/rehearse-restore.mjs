@@ -1,12 +1,13 @@
 // Proves that a backup can be restored: backs up a made-up workspace with the app's own code, damages the
 // database, runs the restore statements and opens the result with the app's own code.
-// Needs an empty local PostgreSQL with db/workspace/00*.sql applied, named by the usual PG* variables.
+// Needs an empty local PostgreSQL with db/workspace/00*.sql and db/control/00*.sql applied, named by the usual PG* variables.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { directoryQueries, directoryScope, directoryWriteQueries } from "../app/control/directory-queries.ts";
 import { seedWorkspace } from "../lib/demo-store.ts";
 import { payoutContext, payoutKeys, sealRecord, stateContext } from "../lib/workspace-db-codec.ts";
 
@@ -90,10 +91,29 @@ async function expectOriginal(when) {
   }
 }
 
+// The musician directory, written and read with the app's own queries and restricted role.
+const actor = "rehearsal-" + randomUUID();
+const directory = { venue: { id: randomUUID(), name: "Rehearsal's venue" }, member: { actor, role: "admin" },
+  bands: ["A band", "O'Band"].map(name => ({ id: randomUUID(), name })), musicians: [] };
+directory.musicians = [["Ada", "Drums", "Knows\nthe way"], ["Bo", "", ""]].map(([name, instrument, note], index) =>
+  ({ id: randomUUID(), name, instrument, note, bandIds: directory.bands.slice(index).map(band => band.id).sort() }));
+const asApp = queries => psql(["BEGIN;", "SET LOCAL ROLE stagebook_control_runtime;", "\\o /dev/null", ...directoryScope(actor, directory.venue.id), "\\o", ...queries, "COMMIT;"]
+  .map(item => typeof item === "string" ? item : item.query.replace(/\$(\d+)/g, (_, index) => quote(item.params[index - 1])) + ";").join("\n"));
+const readDirectory = () => ({
+  bands: asApp([directoryQueries[0]]).map(([id, name]) => ({ id, name })),
+  musicians: asApp([directoryQueries[1]]).map(([id, name, instrument, note, bands]) => ({ id, name, instrument, note, bandIds: JSON.parse(bands) })),
+});
+const expectDirectory = when => assert.deepEqual(readDirectory(), { bands: directory.bands, musicians: directory.musicians }, when + ": the directory differs");
+psql(`INSERT INTO stagebook_control.venues VALUES ('${directory.venue.id}', ${quote(directory.venue.name)});
+  INSERT INTO stagebook_control.memberships VALUES ('${directory.venue.id}', '${actor}', 'admin');`);
+for (const band of directory.bands) asApp(directoryWriteQueries(directory.venue.id, { kind: "band", create: true, ...band }));
+for (const person of directory.musicians) asApp(directoryWriteQueries(directory.venue.id, { kind: "musician", create: true, ...person }));
+
 const folder = mkdtempSync(join(tmpdir(), "stagebook-restore-"));
 try {
   await expectOriginal("Before");
-  await backupWorkspace();
+  expectDirectory("Before");
+  await backupWorkspace(new Date(), directory);
   const file = join(folder, "backup.json");
   writeFileSync(file, [...files.values()][0]);
   const restore = () => psql(execFileSync(process.execPath, ["--experimental-strip-types", "scripts/check-backup.mjs", file, "--sql"], { encoding: "utf8" }));
@@ -114,13 +134,25 @@ try {
   scope();
   await expectOriginal("After a total loss");
 
+  // The directory: first one damaged musician, then everything lost.
+  const restoreDirectory = () => psql(execFileSync(process.execPath, ["--experimental-strip-types", "scripts/check-backup.mjs", file, "--directory-sql"], { encoding: "utf8" }));
+  asApp(directoryWriteQueries(directory.venue.id, { kind: "musician", create: false, ...directory.musicians[0], name: "Wrong", bandIds: [] }));
+  assert.throws(() => expectDirectory("Damaged"));
+  restoreDirectory();
+  expectDirectory("After damage");
+  psql(["band_members", "musicians", "bands", "memberships"].map(table => `DELETE FROM stagebook_control.${table} WHERE venue_id = '${directory.venue.id}';`).join("\n")
+    + `DELETE FROM stagebook_control.venues WHERE id = '${directory.venue.id}';`);
+  assert.throws(() => expectDirectory("Lost"));
+  restoreDirectory();
+  expectDirectory("After a total loss");
+
   // 3. Stagebook can save again on top of the restored data.
   const { state } = await database.current();
   state.venue.name = "Restored venue";
   state.revision++;
   await database.write(state, 41);
   assert.equal((await database.current()).state.venue.name, "Restored venue");
-  console.log(`Restored ${original.bookings.length} bookings, ${original.musicians.length} musicians and ${payouts.length} payout records, after damage and after a total loss.`);
+  console.log(`Restored ${original.bookings.length} bookings, ${original.musicians.length} musicians, ${payouts.length} payout records and a directory of ${directory.musicians.length}, after damage and after a total loss.`);
 } finally {
   rmSync(folder, { recursive: true, force: true });
 }

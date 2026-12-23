@@ -1,10 +1,10 @@
 name: Workspace PostgreSQL schema
 on:
   pull_request:
-    paths: ['db/workspace/**', 'lib/workspace-*', 'scripts/*backup*', 'scripts/rehearse-restore.mjs', '.github/workflows/workspace-postgres.yml']
+    paths: ['db/workspace/**', 'lib/workspace-*', 'scripts/*backup*', 'scripts/rehearse-restore.mjs', 'db/control/00*', 'app/control/directory-queries.ts', '.github/workflows/workspace-postgres.yml']
   push:
     branches: [main, stagebook-control-production]
-    paths: ['db/workspace/**', 'lib/workspace-*', 'scripts/*backup*', 'scripts/rehearse-restore.mjs', '.github/workflows/workspace-postgres.yml']
+    paths: ['db/workspace/**', 'lib/workspace-*', 'scripts/*backup*', 'scripts/rehearse-restore.mjs', 'db/control/00*', 'app/control/directory-queries.ts', '.github/workflows/workspace-postgres.yml']
 permissions:
   contents: read
 jobs:
@@ -46,5 +46,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci
-      - name: Back up, damage and restore a made-up workspace
-        run: npm run test:restore
+      - name: Back up, damage and restore a made-up workspace and directory
+        run: |
+          for f in db/control/00*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; done
+          npm run test:restore

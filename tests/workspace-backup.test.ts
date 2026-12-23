@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { empty } from "../lib/model.ts";
 import { payoutContext, sealRecord, stateContext } from "../lib/workspace-db-codec.ts";
-import { backupWorkspace, checkBackup, lastBackup } from "../lib/workspace-backup.ts";
+import { backupWorkspace, checkBackup, lastBackup, type DirectoryCopy } from "../lib/workspace-backup.ts";
 
 const key = "a".repeat(64), payoutKey = "b".repeat(64);
 const venue = "a187235e-7505-4bdd-9a7f-d52fb22e7b6e";
@@ -22,6 +22,11 @@ function fixture(lost = false) {
       envelope: sealRecord(details, Buffer.from(payoutKey, "hex"), payoutContext(venue, "reference", "musician")) }],
   };
 }
+const directory: DirectoryCopy = {
+  venue: { id: "00000000-0000-4000-8000-000000000011", name: "Fictional venue" }, member: { actor: "fictional-user", role: "admin" },
+  bands: [{ id: "00000000-0000-4000-8000-000000000041", name: "Fictional band" }],
+  musicians: [{ id: "00000000-0000-4000-8000-000000000021", name: "Fictional O'Player", instrument: "Guitar", note: "Private note", bandIds: ["00000000-0000-4000-8000-000000000041"] }],
+};
 function settings(t: test.TestContext) {
   const values = { STAGEBOOK_WORKSPACE_KEY: key, STAGEBOOK_PAYOUT_KEY: payoutKey, STAGEBOOK_STORAGE: "postgres",
     BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_fictional_" + "x".repeat(24),
@@ -57,12 +62,21 @@ test("the daily backup is verified, read back, kept 35 days, and never contains 
     if (url.searchParams.has("prefix")) return Response.json({ hasMore: false, blobs: [...store.keys()].map(about) });
     return new Response(store.get(path), { headers: { "content-type": "application/json", etag: "tag", "last-modified": new Date().toUTCString(), "content-length": "1" } });
   });
-  const counts = await backupWorkspace(new Date("2026-12-23T07:10:00Z"));
+  const counts = await backupWorkspace(new Date("2026-12-23T07:10:00Z"), directory);
+  assert.deepEqual(counts.directory, { bands: 1, musicians: 1 });
   assert.deepEqual({ musicians: counts.musicians, payouts: counts.payouts, revision: counts.revision }, { musicians: 1, payouts: 1, revision: 7 });
   const saved = store.get("backups/stagebook-2026-12-23.json")!;
-  assert.doesNotMatch(saved, /fictional@example|12345678/);
+  assert.doesNotMatch(saved, /fictional@example|12345678|O'Player|Private note|Fictional/);
   assert.deepEqual([...store.keys()].sort(), ["backups/notes.txt", "backups/stagebook-2026-12-20.json", "backups/stagebook-2026-12-23.json"]);
   assert.equal((await lastBackup())?.at, "2026-12-23T07:10:00.000Z");
+
+  const file = join(mkdtempSync(join(tmpdir(), "stagebook-")), "copy.json");
+  writeFileSync(file, saved);
+  const sql = execFileSync(process.execPath, ["--experimental-strip-types", "scripts/check-backup.mjs", file, "--directory-sql"], { encoding: "utf8" });
+  assert.match(sql, /^BEGIN;\nINSERT INTO stagebook_control\.venues .*\nINSERT INTO stagebook_control\.memberships .*\nINSERT INTO stagebook_control\.bands .*\nINSERT INTO stagebook_control\.musicians .*'Fictional O''Player'.*\nINSERT INTO stagebook_control\.band_members .*\nCOMMIT;\n$/);
+  await assert.rejects(backupWorkspace(new Date("2026-12-23T08:10:00Z"), { ...directory, bands: [] }), /missing bands/);
+  assert.equal((await backupWorkspace(new Date("2026-12-21T07:10:00Z"))).directory, null);
+  store.delete("backups/stagebook-2026-12-21.json");
 
   damaged = true;
   await assert.rejects(backupWorkspace(new Date("2026-12-24T07:10:00Z")), /read back/);
