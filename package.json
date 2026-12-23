@@ -10,7 +10,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:booking-lifecycle": "node --experimental-strip-types --test tests/booking-routes.test.ts",
     "verify": "npm test && npm run build",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:restore": "node --experimental-strip-types scripts/rehearse-restore.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

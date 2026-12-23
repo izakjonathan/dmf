@@ -26,6 +26,8 @@ A backup cannot be read without `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_
 2. Compare tables, row counts, `state.revision` and `updated_at` with what is expected.
 3. This does not prove that the data can be decrypted. Say so, unless the owner has run the app against the restored branch.
 
+After changing the backup, the restore statements, the codec or the schema, run `npm run test:restore` against an empty local PostgreSQL with `db/workspace/00*.sql` applied. It backs up a made-up workspace, damages it and restores it. GitHub runs it for changes in `db/workspace`.
+
 ## Change the schema
 
 1. Add a new numbered file in `db/workspace/` or `db/control/`, with its test. Never edit an applied file.
