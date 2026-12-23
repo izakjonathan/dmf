@@ -54,7 +54,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
   await test.step("the venue signs and sends the contracts", async () => {
     await page.goto("/control?review=" + id);
     await expect(page.getByRole("heading", { name: show.act })).toBeVisible();
-    for (const person of musicians) await expect(page.getByText(person.email)).toBeVisible();
+    for (const person of musicians) await expect(page.getByRole("main").getByText(person.email)).toBeVisible();
     await page.locator('[name="signer"]').fill("Sample Venue");
     await page.locator('[name="accepted"]').check();
     await page.locator("form", { has: page.locator('[name="signer"]') }).getByRole("button").last().click();
