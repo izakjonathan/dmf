@@ -26,6 +26,8 @@ import {
   type Invite,
   type SignedContract,
   hasCpr,
+  signatureNameError,
+  signsAs,
   needsCpr,
 } from "@/lib/model";
 import { bookingReceipt } from "@/lib/bookings";
@@ -129,6 +131,8 @@ async function handlePost(req: Request, context: Context) {
           "Use the email address the venue sent this link to.",
           403,
         );
+      if (!signsAs(signature.name, invite.performer.name))
+        throw new RequestError(signatureNameError(invite.performer.name), 400);
       const contract: SignedContract = {
         id: invite.id,
         ...(process.env.STAGEBOOK_STORAGE === "postgres" &&
@@ -180,6 +184,8 @@ async function handlePost(req: Request, context: Context) {
         "Use the email address the venue sent this link to.",
         403,
       );
+    if (signature && !signsAs(signature.name, candidate.name))
+      throw new RequestError(signatureNameError(candidate.name), 400);
     const index = state.musicians.findIndex((item) =>
       offer
         ? !item.mergedInto && item.email.toLowerCase() === candidate.email
