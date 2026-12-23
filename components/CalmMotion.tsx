@@ -43,6 +43,13 @@ function CalmCount({ value, format }: { value: number; format: (value: number) =
   </span>;
 }
 
+const whole = (value: number) => value.toLocaleString("da-DK");
+
+/** A number that is not money, counted up the same way. */
+export function Count({ value }: { value: number }) {
+  return <CalmCount value={value} format={whole} />;
+}
+
 const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 
 /** A large amount: it counts up, and "kr." is small beside it. */
