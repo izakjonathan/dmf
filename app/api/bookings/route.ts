@@ -1,6 +1,7 @@
 import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
 import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
+import { copenhagenDateTime } from "@/lib/civil-date";
 import {
   admin,
   bookingSigningCredentials,
@@ -377,7 +378,7 @@ async function handlePost(req: Request) {
         })
         .parse(input.data);
       const { acts, available } = dateAttendancePlan(
-        (state.bookings || []).filter((booking) => booking.date === value.date), value.date, today(),
+        (state.bookings || []).filter((booking) => booking.date === value.date), value.date, copenhagenDateTime(),
       );
       const reviewed = new Map(value.acts.map((act) => [act.id, act]));
       if (!available || reviewed.size !== acts.length || reviewed.size !== value.acts.length ||
