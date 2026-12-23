@@ -3,20 +3,18 @@ const safari = process.env.ENGINE === "webkit", o = "http://localhost:3111";
 const say = (t) => console.log(safari ? "::notice title=look::" + t : t);
 const b = await (safari ? webkit.launch() : chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME_PATH }));
 const { defaultBrowserType, ...iphone } = devices["iPhone 15"];
-for (const plain of [false, true]) {
+const variants = { full: "", "no filter": ".glass-sample{filter:none!important}", clipped: ".glass-sample > span{overflow:hidden!important}", "no rim": ".glass-rim{display:none!important}", "no native": ".glass-native{display:none!important}",
+  "no sample": ".glass-sample{display:none!important}", "hidden when moving": ".glass-lens[data-moving] > .glass-sample, .glass-lens[data-moving] > .glass-rim{display:none!important}", "no panels": ".desk-glass,.desk-glass::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}", none: ".glass-lens{display:none!important}" };
+for (const [name, css] of Object.entries(variants)) {
   const c = await b.newContext({ ...iphone, viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 });
-  await c.addInitScript(() => { localStorage.setItem("stagebook-scheme", "light");
-    window.rec = (ms, f) => new Promise((done) => { const out = [], t0 = performance.now(); const tick = () => { const t = performance.now() - t0; out.push([Math.round(t), f()]); if (t < ms) requestAnimationFrame(tick); else done(out); }; requestAnimationFrame(tick); }); });
-  const p = await c.newPage(); p.on("pageerror", (e) => say("error " + e.message));
-  await p.goto(o + "/?view=bookings"); await p.waitForLoadState("networkidle");
-  if (plain) await p.addStyleTag({ content: ".glass-lens{display:none!important}" });
-  const lens = await p.evaluate(() => rec(2000, () => [...document.querySelectorAll(".glass-lens")].map((l) => (l.hasAttribute("data-on") ? 1 : 0) + (l.hasAttribute("data-moving") ? "m" : "")).join(",")));
-  say(`${plain ? "no lens" : "lens"} idle frames ${lens.length} in 2s; states ${lens.filter((x, i) => !i || x[1] !== lens[i - 1][1]).map((x) => x.join(":")).join(" ")}; animations ${await p.evaluate(() => document.querySelector("main").getAnimations({ subtree: true }).map((a) => (a.animationName || a.transitionProperty) + a.playState).join())}`);
-  const run = (click, f) => p.evaluate(([click, f]) => { const go = [...document.querySelectorAll(click)].find((e) => !e.closest(".glass-lens")); const fn = new Function("return " + f); const r = rec(1600, fn); go.click(); return r; }, [click, f]);
-  const brief = (r) => `${r.length} frames, longest gap ${Math.max(...r.map((x, i) => i ? x[0] - r[i - 1][0] : 0))}ms: ` + r.filter((_, i) => i % Math.ceil(r.length / 14) === 0).map((x) => x.join("=")).join(" ");
-  say(`${plain ? "no lens" : "lens"} new booking ${brief(await run(".calm-new", "Math.round(document.querySelector('dialog[open]')?.getBoundingClientRect().top ?? -1)"))}`);
-  await p.locator("dialog[open] .calm-close").click(); await p.waitForTimeout(900);
-  say(`${plain ? "no lens" : "lens"} page ${brief(await run(".control-tabbar button:nth-of-type(4)", "+getComputedStyle(document.querySelector('main .content')).opacity"))}`);
+  await c.addInitScript((css) => { localStorage.setItem("stagebook-scheme", "light"); document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = css; document.head.append(s); });
+    window.rec = (ms) => new Promise((done) => { let n = 0, last = performance.now(), gap = 0; const t0 = last; const tick = () => { const t = performance.now(); gap = Math.max(gap, t - last); last = t; n++; if (t - t0 < ms) requestAnimationFrame(tick); else done(`${n}f/${Math.round(gap)}ms`); }; requestAnimationFrame(tick); }); }, css);
+  const p = await c.newPage();
+  await p.goto(o + "/?view=bookings"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(1500);
+  const idle = await p.evaluate(() => rec(1000));
+  const scroll = await p.evaluate(async () => { const r = rec(1500); for (let i = 1; i <= 12; i++) { window.scrollTo(0, i * 12); await new Promise((d) => setTimeout(d, 30)); } return r; });
+  const open = await p.evaluate(() => { const r = rec(1200); [...document.querySelectorAll(".calm-new")].find((e) => !e.closest(".glass-lens")).click(); return r; });
+  say(`${name}: idle ${idle}, scroll and settle ${scroll}, new booking ${open}`);
   await c.close();
 }
 await b.close();
