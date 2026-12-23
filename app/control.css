@@ -1709,8 +1709,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .page-tabs button .nav-badge { position: static; margin-left: 8px; background: var(--st-problem-tint); color: var(--calm-text); font-weight: 700; }
   & .control-desk-pagehead { padding: 32px var(--calm-gutter) 16px; }
   & .control-desk-pagehead p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
-  & :is(.pay-split, .report-page) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
-  & :is(.pay-month, .report-total) { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
+  & .pay-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
+  & .pay-month { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
   & .pay-side { position: sticky; top: 98px; display: grid; gap: var(--calm-stack); }
   & .pay-panel .stage-panel { flex-flow: column nowrap; justify-content: flex-end; align-items: stretch; padding: 20px 24px 24px; }
   & .pay-panel .stage-panel > div:first-child { flex: none; }
@@ -1765,16 +1765,18 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
   & .content :is(.report-tools, .honorarium-filters) select:is(select):is(select) { min-height: 48px; background-color: var(--calm-surface); }
   & .content :is(.report-tools, .honorarium-filters) label { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  /* The figure first, then what it covers: beside each other on a computer, under each other on a phone. */
-  & .report-page { grid-template-rows: auto 1fr; } & .report-page > .side-stage { grid-row: 1 / span 2; } & .report-page > .report-tools { margin: 0; } & .report-page > .report-tools .filters { flex: 1 1 100%; margin: 0; } & .report-page > .report-tools .filters label { flex: 1 1 130px; min-width: 0; } & .report-page > .report-tools select:is(select):is(select) { width: 100%; min-width: 0; }
-  & .report-total { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 220px; margin: 0; }
-  & .report-total span { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; color: inherit; }
-  & .report-total strong { font: 700 clamp(2.5rem, 4.4vw, 3.5rem)/1.05 var(--sans); letter-spacing: -0.045em; color: inherit; }
-  & .report-rows { margin: 0; padding: 12px; border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
-  & .report-rows h2 { margin: 0; padding: 8px 12px; font: 700 1.25rem/1.4 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); }
-  & .report-rows > p { margin: 0; padding: 12px; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); }
+  /* One card: the figure and what it covers on one line, the periods under it. */
+  & .report-page { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; padding: 24px; }
+  & .report-net h2 { margin: 0; font: 700 1.25rem/1.4 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); }
+  & .report-net p { margin: 4px 0; font: 700 clamp(2.25rem, 3.6vw, 3rem)/1.05 var(--sans); letter-spacing: -0.045em; color: var(--calm-text); } & .report-net i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; }
+  & .report-net small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .content .report-page .report-tools { flex-wrap: nowrap; margin: 0; } & .report-page .filters { flex-wrap: nowrap; margin: 0; }
+  & .content .report-page .report-tools :is(select:is(select):is(select), .button.secondary) { background-color: var(--calm-raised); white-space: nowrap; }
+  & .content .report-page .report-tools select:is(select):is(select) { width: 100%; min-width: 150px; }
+  & .report-rows { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; background: none; }
+  & .report-rows > p { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); }
   & .report-rows table { width: 100%; border-collapse: collapse; }
-  & .report-rows :is(th, td) { padding: 14px 12px; border: 0; background: transparent; font: 500 var(--text-base)/1.3 var(--sans); text-align: start; color: var(--calm-text); }
+  & .report-rows :is(th, td) { padding: 12px 0; border: 0; background: transparent; font: 500 var(--text-base)/1.3 var(--sans); text-align: start; color: var(--calm-text); }
   & .report-rows th { padding-block: 4px; letter-spacing: 0; text-transform: none; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .report-rows :is(th, td):last-child { text-align: end; } & .report-rows td:last-child { font-weight: 700; }
   & .content > .desk-portal-card { margin: 16px 0 0; padding: 24px; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
@@ -1864,14 +1866,41 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     container-type: inline-size; display: grid; gap: 16px; min-width: 0; color: var(--calm-text);
     & :is(h2, h3, p) { margin: 0; color: var(--calm-text); }
   }
-  & .dash-stage { z-index: 1; min-height: 300px; gap: 72px; padding: 12px; border-radius: var(--radius-lg); }
-  & .dash-stage .stage-panel { padding: 16px; border-radius: var(--radius-md); }
   & .booking-dashboard .stage-panel h2 { font-size: clamp(1.5rem, 6cqi, 2rem); }
-  & .booking-dashboard .stage-panel .dash-next-label { margin-top: 6px; color: var(--calm-text); }
-  & .dash-top { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
   & .calm-dialog .dash-top { padding-right: 56px; box-sizing: border-box; }
-  & .booking-dashboard :is(.dash-sub, .dash-label, .dash-empty) { color: var(--calm-muted); }
-  & .booking-dashboard .dash-next-text { color: var(--calm-ink-soft); }
+  & .dash-stage { z-index: 1; min-height: 216px; gap: 48px; padding: 12px; border-radius: var(--radius-lg); }
+  & .dash-stage .stage-panel { padding: 12px 16px; border-radius: var(--radius-md); }
+  & .dash-top { position: relative; z-index: 1; display: flex; justify-content: flex-end; width: 100%; min-height: 44px; }
+  & :is(.dash-body, .dash-column) { display: grid; align-content: start; gap: 16px; min-width: 0; }
+  /* What happens next. Orange only when something went wrong. */
+  & .dash-next { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius-lg); background: var(--calm-raised); font: 400 var(--text-md)/1.45 var(--sans); }
+  & .dash-next[data-tone="you"] { background: var(--st-you-tint); } & .dash-next[data-tone="problem"] { background: var(--st-problem-tint); }
+  & .dash-next > h3 { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; }
+  & .dash-next :is(p, small, strong, h3, h4) { color: var(--calm-text); } & .dash-next p { font: 400 var(--text-md)/1.45 var(--sans); }
+  & .dash-next .booking-attendance-report { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; background: transparent; }
+  & .dash-next .booking-attendance-note { padding: 8px 12px; border-radius: var(--calm-r-tile); background: color-mix(in srgb, var(--calm-surface) 70%, transparent); overflow-wrap: anywhere; }
+  & .dash-next .stage-actions { margin-top: 4px; }
+  /* The four steps, one line each: where it stands on the left, how far it is on the right. */
+  & .dash-steps { display: grid; margin: 0; padding: 0; list-style: none; }
+  & .dash-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: var(--radius-md); box-sizing: border-box; }
+  & .dash-steps li[data-state="current"] { background: var(--st-you-tint); } & .dash-steps li[data-state="off"] { opacity: 0.6; }
+  & .dash-step-mark { display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--calm-faint); border-radius: 50%; }
+  & li[data-state="done"] > .dash-step-mark { border: 0; background: var(--st-done-tint); color: var(--st-done); }
+  & li[data-state="current"] > .dash-step-mark { border: 7px solid var(--st-you); background: var(--calm-surface); }
+  & .dash-steps strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); }
+  & .dash-steps small { display: block; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); overflow-wrap: anywhere; }
+  & .dash-steps .dash-value { font: 500 var(--text-md)/1.4 var(--sans); text-align: end; }
+  & .dash-notes-list { display: grid; gap: 12px; margin: 0; } & .dash-notes-list dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .dash-notes-list dd { margin: 0; font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
+  /* Everything else, as a list that opens in place. */
+  & .dash-more { display: grid; margin: 0; padding: 4px; list-style: none; border-radius: var(--radius-lg); background: var(--calm-raised); }
+  & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
+  & .dash-row:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); }
+  & .dash-row > span:first-child { margin-inline-end: auto; }
+  & .dash-row small { min-width: 0; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; overflow-wrap: anywhere; }
+  & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(180deg); }
+  & .dash-row .booking-mail-marker { position: static; flex: none; }
+  & .dash-panel { display: grid; gap: 12px; min-width: 0; padding: 8px 12px 16px; }
   & .dash-menu { position: relative; flex: none; align-self: flex-start; }
   & .dash-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--calm-surface); box-shadow: var(--desk-float); list-style: none; cursor: pointer; }
   & .dash-menu > summary::-webkit-details-marker { display: none; }
@@ -1879,30 +1908,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-menu :is(a, button) { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 500 var(--text-md)/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; }
   & .dash-menu :is(a, button):hover { background: var(--calm-raised); }
 
-  & .dash-next-label { font: 700 var(--text-base)/1.4 var(--sans); }
-  & .dash-next-text { font: 400 var(--text-md)/1.45 var(--sans); }
-  & .dash-attention { display: grid; gap: 12px; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--st-problem-tint); font: 400 var(--text-md)/1.45 var(--sans); }
-  & .dash-attention :is(p, small, strong, h3, h4) { color: var(--calm-text); }
-  & .dash-attention .booking-attendance-report { margin: 0; padding: 0; border: 0; background: transparent; }
 
-  & .dash-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-  & .dash-tile { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 16px; border-radius: var(--radius-lg); background: var(--calm-raised); }
-  & .dash-tile[data-state="current"] { background: var(--st-you-tint); }
-  & .dash-tile[data-state="off"] { opacity: 0.6; }
-  & .dash-tile-head { display: flex; justify-content: space-between; gap: 8px; font: 700 var(--text-md)/1.4 var(--sans); }
-  & .dash-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--calm-muted); white-space: nowrap; }
   & .dash-dot { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
-  & .dash-state[data-state="done"] { color: var(--st-done); } & .dash-state[data-state="current"] { color: var(--st-you-text); }
-  & .dash-state:is([data-state="done"], [data-state="current"]) .dash-dot { background: currentColor; }
-  & .dash-big { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.03em; }
-  & .dash-big small { font: 400 var(--text-md)/1 var(--sans); letter-spacing: 0; color: var(--calm-muted); }
-  & .dash-meter { display: block; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 12%, transparent); overflow: hidden; }
-  & .dash-meter i { display: block; height: 100%; border-radius: inherit; background: var(--st-you); }
-  & .dash-tile[data-state="done"] .dash-meter i { background: var(--st-done); }
-  & .dash-sub, & .dash-label { font: 400 var(--text-sm)/1.4 var(--sans); color: var(--calm-muted); overflow-wrap: anywhere; }
 
   & .dash-card { display: grid; gap: 8px; min-width: 0; padding: 8px 12px 0; }
-  & .board-panel .dash-shortcuts { padding-bottom: 4px; }
   & .dash-card h3 { font: 700 var(--text-base)/1.4 var(--sans); }
   & .dash-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   & .dash-card-head .link { min-height: 32px; padding: 0; border: 0; background: none; color: var(--st-you-text); font: 700 var(--text-md)/1.4 var(--sans); text-decoration: none; cursor: pointer; }
@@ -1918,15 +1927,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-mark[data-tone="open"] { background: transparent; color: var(--calm-faint); }
   & .dash-mark[data-tone="warn"] { padding: 0 8px; border-radius: var(--radius-pill); background: var(--st-problem-tint); font: 700 var(--text-xs)/1 var(--sans); }
   & .dash-mark[data-tone="warn"], & .dash-musicians small[data-tone="warn"] { color: var(--calm-text); }
-  & .dash-empty { font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
-  & .dash-notes-grid { display: grid; gap: 8px; }
-  & .dash-notes-grid > div { padding: 12px 16px; border-radius: var(--calm-r-tile); background: var(--calm-raised); }
-  & .dash-note { font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
-  & .dash-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
-  & .dash-shortcut { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
-  & .dash-shortcut small { font-weight: 400; color: var(--calm-muted); }
-  & .dash-shortcut[aria-expanded="true"] { background: var(--calm-text); color: var(--calm-bg); } & .dash-shortcut[aria-expanded="true"] small { color: inherit; }
-  & .dash-panel { padding: 16px 20px 20px; border-radius: var(--radius-lg); background: var(--calm-raised); }
+  & .booking-dashboard .dash-empty { font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
   & .dash-panel .control-booking-section { padding: 0; border: 0; } & .dash-panel .control-booking-section > h3 { display: none; }
   & .booking-dashboard .invite-row { padding: 12px 16px; border: 0; border-radius: var(--calm-r-tile); background: var(--calm-surface); }
   & .booking-dashboard .booking-form { margin: 0; padding: 0; border: 0; }
@@ -2085,6 +2086,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .content :is(label.eindkomst-confirm, .copenhagen-clip-members label, .eindkomst-select) input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--calm-accent); }
   & .content :is(.copenhagen-reports, .desk-authority-reports, .honorarium-report) select { padding-right: 40px; min-width: 104px; }
   & .content :is(.copenhagen-form, .payment-reporting-review, .eindkomst-form) { display: grid; gap: 16px; padding-top: 16px; }
+  & .content .copenhagen-reports > header p { margin-top: 4px; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); opacity: 1; }
+  & .content .copenhagen-reports > header a { display: inline; padding: 0; border: 0; color: var(--st-you-text); font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  & .content .copenhagen-reports > header a:hover { text-decoration: underline; }
+  /* The grant form sits straight on its card, with the fields in one line. */
+  & .content .copenhagen-content > .copenhagen-form { margin: 0; padding: 0; background: none; }
+  & .content .copenhagen-content > .copenhagen-form > fieldset input { background-color: var(--calm-raised); }
+  & .content .desk-workbook-year { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .content .copenhagen-form .eindkomst-company label { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .content .eindkomst-form fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
   & .content .eindkomst-form legend { padding: 0 0 8px; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); }
   & .content .eindkomst-form fieldset > p { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
@@ -2149,7 +2158,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .workspace-task-dialog button.action-icon.close { color: var(--calm-text); background: var(--calm-raised); }
 
   @container (min-width: 620px) {
-    & .dash-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } & .dash-notes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .dash-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   }
 
   @media (max-width: 960px) {
@@ -2163,7 +2172,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .today-bento > *, & .today-bento > :is(.today-stage, .today-needs) { grid-column: 1 / -1; }
   }
   @media (max-width: 1100px) {
-    & :is(.pay-split, .report-page) { grid-template-columns: minmax(0, 1fr); } & .report-page { grid-template-rows: none; } & .report-page > .side-stage { grid-row: auto; }
+    & .pay-split { grid-template-columns: minmax(0, 1fr); } & .report-page { grid-template-columns: minmax(0, 1fr); }
+    & .content .report-page .report-tools, & .report-page .report-tools .filters { flex-wrap: wrap; } & .report-page .report-tools .filters label { flex: 1 1 140px; min-width: 0; }
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
     & :is(.month-split, .contract-split, .sign-split, .venue-split) { grid-template-columns: minmax(0, 1fr); }
     & .venue-split .today-stage { position: relative; top: auto; }
@@ -2247,6 +2257,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .directory-band { grid-template-columns: 52px minmax(0, 1fr); padding-block: 12px; } & .directory-actions { grid-column: 1 / -1; }
     & .sign-facts dd { font-size: 1.25rem; } & .sign-facts > div { padding: 16px; }
     & .sign-card li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
+    & .report-page .report-tools .filters label:first-child { flex-basis: 100%; } & .report-page .report-tools > button { width: 100%; }
     & .page-tabs { gap: 0; padding: 4px; } & .page-tabs button { padding: 0 9px; font-size: var(--text-sm); }
     /* Payments has four tabs and a number. They share the row, so all of it fits from 375 px. */
     & .page-tabs[aria-label="Views"] { width: 100%; } & .page-tabs[aria-label="Views"] button { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 0 3px; }

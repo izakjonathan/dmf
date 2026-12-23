@@ -182,3 +182,24 @@ test("New booking warns about a past date and an unclear fee", async ({ page }) 
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Write the amount like 3.150 or 3.150,50.");
 });
+
+test("a booking says each thing once and opens the rest in place", async ({ page }) => {
+  await page.goto("/?view=bookings");
+  const show = newShow("Clear Details");
+  const dialog = await fillNewBooking(page, show);
+  await dialog.getByRole("button", { name: "Save and email the band" }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto(`/?view=bookings&booking=${(await booking(page, show)).id}`);
+
+  const details = page.locator(".booking-dashboard").filter({ hasText: show.act });
+  await expect(details.getByRole("list", { name: "Booking at a glance" }).getByRole("listitem")).toHaveCount(4);
+  await expect(details.getByText(/^Waiting for the band/)).toHaveCount(1);
+  await expectFits(page);
+
+  const contact = details.getByRole("button", { name: /^Band contact/ });
+  await contact.click();
+  await expect(contact).toHaveAttribute("aria-expanded", "true");
+  await expect(details.getByRole("link", { name: show.contactEmail })).toBeVisible();
+  await details.getByRole("button", { name: /^Emails/ }).click();
+  await expect(contact).toHaveAttribute("aria-expanded", "false");
+});

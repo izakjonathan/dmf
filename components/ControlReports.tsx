@@ -29,14 +29,12 @@ export function Reports({ workspace }: { workspace: ClientWorkspace }) {
   const netPaid = selected.reduce((sum, p) => sum + net(p), 0);
   const chosen = [...workspace.musicians, ...workspace.deletedMusicians].find((m) => m.id === musician)?.name;
   return (
-    <section className="report-page" aria-label="Payment totals">
-      <article className="today-stage side-stage" aria-labelledby="report-net">
-        <p className="stage-when desk-glass">Net paid</p>
-        <div className="stage-panel desk-glass"><div>
-          <h2 id="report-net"><Amount value={netPaid} /></h2>
-          <p>{[chosen || "All musicians", band || "all bands"].join(", ")}</p>
-        </div></div>
-      </article>
+    <section className="report-page desk-card" aria-labelledby="report-net">
+      <header className="report-net">
+        <h2 id="report-net">Net paid</h2>
+        <p><Amount value={netPaid} /></p>
+        <small>{[chosen || "All musicians", band || "all bands"].join(", ")}</small>
+      </header>
       <div className="report-tools">
       <div className="filters">
         <Field label="Group by">
@@ -80,8 +78,7 @@ export function Reports({ workspace }: { workspace: ClientWorkspace }) {
           setTimeout(() => URL.revokeObjectURL(url), 30000);
         }}>Download totals CSV</button>
       </div>
-      <section className="report-rows" aria-labelledby="report-periods">
-      <h2 id="report-periods">By {period}</h2>
+      <section className="report-rows" aria-label={"By " + period}>
       {totals.size ? (
         <table>
           <thead>
