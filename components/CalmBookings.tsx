@@ -11,9 +11,6 @@ import { StageArt } from "./StageArt";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
-const statusNames: Record<CalmStatus, string> = {
-  you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done",
-};
 
 export function calmStatus(bookings: readonly View[]) {
   const items = new Map(bookingQueueItems(bookings).map((item) => [item.booking.id, item]));
@@ -37,8 +34,6 @@ export function StatusMark({ kind }: { kind: CalmStatus }) {
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const weekdayDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");

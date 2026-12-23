@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import type { calendarDays } from "@/lib/calendar-view";
 
 const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 
 export function DayCardContent({
   date, title, meta, pending, due, link, aside,
@@ -37,27 +35,3 @@ export function DayCardContent({
   );
 }
 
-export function ScheduledDayContent({
-  day, today,
-}: {
-  day: ReturnType<typeof calendarDays>[number];
-  today: string;
-}) {
-  const value = day.date ? new Date(day.date + "T00:00:00Z") : null;
-  const window = day.activeCount > 0 && day.start
-    ? day.end ? day.start + "–" + day.end + (day.overnight ? " (next day)" : "") : "From " + day.start
-    : "";
-  return (
-    <DayCardContent date={day.date} pending={day.partlyScheduled}
-      title={<>
-        {value ? weekday.format(value) : "Unscheduled"}
-        {value && value.getUTCFullYear() !== Number(today.slice(0, 4)) && <> {value.getUTCFullYear()}</>}
-        {" · "}{day.activeCount} {day.activeCount === 1 ? "act" : "acts"}
-      </>}
-      meta={(window || day.cancelledCount > 0 || day.tentativeCount > 0) ? <>
-        {window}
-        {day.tentativeCount > 0 && <>{window && " · "}{day.tentativeCount} not confirmed</>}
-        {day.cancelledCount > 0 && <>{(window || day.tentativeCount > 0) && " · "}{day.cancelledCount} cancelled</>}
-      </> : undefined} />
-  );
-}

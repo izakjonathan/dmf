@@ -1,12 +1,10 @@
 "use client";
 import { RevealSensitive } from "./RevealSensitive";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { type Booking, type BookingMail } from "@/lib/bookings";
-import { DayCardContent } from "./DayCard";
 import { bookingMailStatus } from "@/lib/workflow-copy";
 import { today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
-import { bookingQueueItems } from "@/lib/booking-workbench";
 
 export function bookingDate(date: string) {
   const [year, month, day] = date.split("-");
@@ -40,94 +38,10 @@ export async function request(body?: object, query = "") {
   return result;
 }
 
-export const queueDate = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
-export function queueDateLabel(date: string) {
-  const value = new Date(date + "T00:00:00Z");
-  return Number.isNaN(value.getTime())
-    ? "Date pending"
-    : queueDate.format(value);
-}
 
-export function BookingsWorkbench({
-  bookings,
-  query,
-  renderAct,
-}: {
-  bookings: View[];
-  query: string;
-  renderAct: (booking: View) => ReactNode;
-}) {
-  const [showAllWaiting, setShowAllWaiting] = useState(false);
-  const items = bookingQueueItems(bookings);
-  const search = query.trim().toLocaleLowerCase();
-  const matches = search
-    ? items.filter((item) => item.booking.act.toLocaleLowerCase().includes(search))
-    : [];
-  const groups = [
-    { id: "blockers", label: "Needs attention", items: items.filter((item) => item.group === "blockers") },
-    { id: "venue", label: "To review", items: items.filter((item) => item.group === "venue") },
-    { id: "waiting", label: "Waiting", items: items.filter((item) => item.group === "waiting") },
-  ].filter((group) => group.items.length > 0);
 
-  return (
-    <section className="booking-queue booking-work-list" aria-label="Work queue">
-      {search ? (
-        <div className="calendar-period">
-          <header className="calendar-period-head"><h2 className="calendar-period-title">Search results · {matches.length}</h2></header>
-          {matches.length
-            ? <BookingQueueRows items={matches} renderAct={renderAct} />
-            : <p className="booking-queue-empty" role="status">No active bookings match that name.</p>}
-        </div>
-      ) : groups.length ? (
-        <>
-          {groups.map((group) => {
-            const waiting = group.id === "waiting";
-            return (
-              <section key={group.id} className="calendar-period" data-lane={group.id} aria-labelledby={"bookings-lane-" + group.id}>
-                <header className="calendar-period-head">
-                  <h2 className="calendar-period-title" id={"bookings-lane-" + group.id}>{group.label} · {group.items.length}</h2>
-                  {waiting && group.items.length > 3 && (
-                    <button type="button" className="calendar-past-toggle" aria-expanded={showAllWaiting}
-                      aria-controls="waiting-bookings" onClick={() => setShowAllWaiting(!showAllWaiting)}>
-                      {showAllWaiting ? "Show fewer" : "See all"} <span aria-hidden="true">→</span>
-                    </button>
-                  )}
-                </header>
-                <div id={waiting ? "waiting-bookings" : undefined}>
-                  <BookingQueueRows items={waiting && !showAllWaiting ? group.items.slice(0, 3) : group.items}
-                    renderAct={renderAct} />
-                </div>
-              </section>
-            );
-          })}
-        </>
-      ) : (
-        <p className="booking-queue-empty">
-          {bookings.length ? "No bookings need action right now." : "No bookings yet. Add one to get started."}
-        </p>
-      )}
-    </section>
-  );
-}
 
-export function bookingIssueLabel(sourceError: string | undefined, detail: string) {
-  if (sourceError?.startsWith("The booking row is missing"))
-    return "Missing from the booking sheet";
-  if (detail === "A signing link has expired or been revoked.")
-    return "Signing link unavailable";
-  if (detail.length > 64 || sourceError) return "Booking needs review";
-  return detail;
-}
-
-export function clearPointerReturn(element: HTMLElement) {
-  delete element.dataset.pointerReturn;
-}
 
 export function needsEmailAttention(mail: View["mail"][number]) {
   return ["failed", "uncertain"].includes(mail.status) || (mail.status === "pending" && Boolean(mail.error));
@@ -143,51 +57,7 @@ export function signingTask(booking: View, member: BookingMember) {
   return member.signingDeadline >= today() && member.contractId && !member.signed ? "copy" : null;
 }
 
-export function BookingActDisclosure({ booking, date = booking.date, due, meta, children }: {
-  booking: View;
-  date?: string;
-  due?: boolean;
-  meta?: string;
-  children: ReactNode;
-}) {
-  const day = new Date(date + "T00:00:00Z");
-  const valid = Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === date;
-  return (
-    <details className="calendar-day booking-act-disclosure" data-dated={valid}>
-      <summary className="calendar-day-title" id={"booking-act-toggle-" + booking.id}
-        onBlur={(event) => clearPointerReturn(event.currentTarget)}
-        onKeyDown={(event) => clearPointerReturn(event.currentTarget)}>
-        <DayCardContent date={date} title={booking.act} due={due} meta={meta || (valid ? undefined : "Date pending")} />
-      </summary>
-      <div className="booking-act-expanded">{children}</div>
-    </details>
-  );
-}
 
-export function BookingQueueRows({ items, renderAct }: {
-  items: ReturnType<typeof bookingQueueItems<View>>;
-  renderAct: (booking: View) => ReactNode;
-}) {
-  return (
-    <ul className="calendar-days booking-work-rows">
-      {items.map(({ booking, title, detail, cta, group, attendance }) => {
-        const note = attendance?.needsAttention && !booking.sourceError ? attendance.title : group === "blockers" ? bookingIssueLabel(booking.sourceError, detail)
-          : group === "waiting" ? (title === "Check booking progress" ? booking.workflow.label : title) : null;
-        const history = !attendance?.needsAttention && attendance?.note ? "Attendance note" : "";
-        const meta = [note || cta, history].filter(Boolean).join(" · ");
-        const payment = booking.workflow.action === "pay" && !attendance?.needsAttention;
-        return (
-          <li key={booking.id}>
-            <BookingActDisclosure booking={booking} date={payment ? booking.dueOn : booking.date} due={payment}
-              meta={meta || undefined}>
-              {renderAct(booking)}
-            </BookingActDisclosure>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export function VenueNotes({
   notes,

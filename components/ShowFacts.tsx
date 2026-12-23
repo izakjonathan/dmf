@@ -6,15 +6,6 @@ export function showNameSize(act: string) {
   return act.length > 30 ? "long" : act.length > 12 ? "medium" : undefined;
 }
 
-export function ShowTiming({ show }: { show?: { start?: string; end?: string } }) {
-  const overnight = show?.start && show?.end && show.end < show.start;
-  return (
-    <dl className="calendar-lead-timing show-timing">
-      <div><dt>On stage</dt><dd>{show?.start || "Not set"}</dd></div>
-      <div><dt>Curtain{overnight && <small> · next day</small>}</dt><dd>{show?.end || "Not set"}</dd></div>
-    </dl>
-  );
-}
 
 export function ShowFacts({ booking, attendanceLabel }: { booking: Show; attendanceLabel?: string }) {
   const names = booking.members.map(({ name }) => name).filter(Boolean);

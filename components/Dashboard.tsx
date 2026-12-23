@@ -825,13 +825,13 @@ export default function Dashboard({ control = false }: {
             ? <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={showRunningOrder} />
             : <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={control}
               onBack={() => go("Calendar")} />)}
-          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking} desktop
+          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
             initialQuery={deskEntry.query} initialCreate={deskEntry.create}
             onSelectBooking={selectControlBooking}
-            calm onCloseBooking={closeControlBooking}
+            onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Contracts" && reviewId && <BookingReview id={reviewId} calm onSigned={() => refreshQuietly(true)} />}
-          {page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} desktop calm calmPage="today"
+          {page === "Overview" && <Bookings key={"today-" + deskView} {...bookingProps} calmPage="today"
             onNavigate={(target) => {
               if (target === "Running order" && control) showRunningOrder();
               else if (target === "Running order") go("Calendar");
@@ -890,8 +890,6 @@ export default function Dashboard({ control = false }: {
                   key={deskView}
                   {...bookingProps}
                   payments
-                  calm
-                  desktop
                   focusBooking={focusBooking}
                 />
               ) : (
@@ -968,7 +966,7 @@ export default function Dashboard({ control = false }: {
                 ))}
               </div>
 
-              {contractView === "review" && <Bookings {...bookingProps} contracts desktop calm />}
+              {contractView === "review" && <Bookings {...bookingProps} contracts />}
 
               {contractView === "copies" && <section aria-label="Contract copies">
                 {data.contracts.length ? (

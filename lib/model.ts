@@ -60,7 +60,6 @@ export function validIban(iban: string) {
 const clock = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a valid time.");
-export const optionalClock = z.union([clock, z.literal("")]);
 export const artistPerformanceSchema = z
   .object({
     start: clock,
