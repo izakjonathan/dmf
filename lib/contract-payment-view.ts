@@ -80,7 +80,7 @@ export function contractProgress(booking: Booking) {
     bookingBlocker(booking) ||
     (booking.workflow.action === "sign" &&
     (booking.companyFirst || !booking.artistFirst)
-      ? "Company signature needed"
+      ? "Venue signature needed"
       : undefined) ||
     (failed ? "A musician’s signing request needs attention" : undefined) ||
     (booking.workflow.action === "sign"

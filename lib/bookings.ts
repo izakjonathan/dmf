@@ -731,9 +731,9 @@ export function bookingContractStatus(state: Workspace, booking: Booking) {
   if (booking.companyFirst) {
     if (booking.approvedVersion !== booking.version)
       return booking.performance && booking.members.length === booking.expectedMembers && booking.fee
-        ? "Ready for company signature" : "Waiting for booking details";
+        ? "Ready for venue signature" : "Waiting for booking details";
     const sent = booking.contractsSentVersion === booking.version || Boolean(booking.confirmedAt);
-    if (!sent) return "Company signed · Ready to send contracts";
+    if (!sent) return "Venue signed · Ready to send contracts";
     const played = booking.confirmedAt
       ? booking.members.filter((member) => member.attendance === "played")
       : booking.members;
@@ -742,7 +742,7 @@ export function bookingContractStatus(state: Workspace, booking: Booking) {
     return !played.length ? "Performance exception needs review" :
       signed === played.length
         ? booking.confirmedAt ? "All performing musicians signed" : "All musicians signed · Waiting for performance confirmation"
-        : `Company signed · ${signed}/${played.length} musicians signed`;
+        : `Venue signed · ${signed}/${played.length} musicians signed`;
   }
   if (booking.artistFirst) {
     if (booking.approvedVersion === booking.version)
@@ -780,7 +780,7 @@ export function bookingContractStatus(state: Workspace, booking: Booking) {
   if (booking.approvedVersion !== booking.version)
     return booking.performance &&
       booking.members.length === booking.expectedMembers
-      ? "Ready for company signature"
+      ? "Ready for venue signature"
       : "Waiting for booking details";
   const signed = booking.members.filter((member) =>
     state.contracts?.some(
@@ -791,7 +791,7 @@ export function bookingContractStatus(state: Workspace, booking: Booking) {
   ).length;
   return signed === booking.expectedMembers
     ? "All contracts signed"
-    : `Company signed · ${signed}/${booking.expectedMembers} artists signed`;
+    : `Venue signed · ${signed}/${booking.expectedMembers} musicians signed`;
 }
 
 export function bookingOverview(state: Workspace) {
@@ -831,14 +831,14 @@ export function bookingOverview(state: Workspace) {
           ? "Signed"
           : booking.companyFirst && !bookingSigningEligible(booking, member.id)
             ? booking.approvedVersion !== booking.version
-              ? "Awaiting company signature"
+              ? "Awaiting venue signature"
               : booking.contractsSentVersion !== booking.version && !booking.confirmedAt
                 ? "Ready to send"
                 : "Signing request not released"
             : !invite
             ? booking.artistFirst
               ? "Awaiting contract"
-              : "Awaiting company signature"
+              : "Awaiting venue signature"
             : invite.revoked
               ? "Revoked"
               : invite.offer && invite.offer.returnBy < day

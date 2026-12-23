@@ -297,11 +297,11 @@ export function BookingChecklist({ booking }: { booking: View }) {
           </strong>
         </li>
         <li>
-          <span>Company signature</span>
+          <span>Venue signature</span>
           <strong>{company ? "Signed" : "Waiting"}</strong>
         </li>
         <li>
-          <span>Artist signatures</span>
+          <span>Musician signatures</span>
           <strong>
             {signed}/{booking.expectedMembers}
           </strong>

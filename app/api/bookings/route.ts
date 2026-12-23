@@ -262,7 +262,7 @@ async function handlePost(req: Request) {
             i.bookingVersion === booking?.version,
         );
       if (booking && !bookingSigningEligible(booking, memberId))
-        throw new RequestError("The signing request is held until the company signs and the musician’s performance is confirmed.", 409);
+        throw new RequestError("The signing request is held until the venue signs and the musician’s performance is confirmed.", 409);
       if (!invite || (invite.offer && invite.offer.returnBy < today()))
         throw Error("Reissue the contract to create an active signing link.");
       return json({ link: paymentSigningPath(invite) });

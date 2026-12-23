@@ -301,10 +301,10 @@ async function handlePost(req: Request) {
       if (input.action === "sign")
         return json({
           message:
-            "The company signature is already saved. Check the contract status in Stagebook.",
+            "The venue signature is already saved. Check the contract status in Stagebook.",
         });
       throw new RequestError(
-        "The company has already signed this version.",
+        "The venue has already signed this version.",
         409,
       );
     }
@@ -328,7 +328,7 @@ async function handlePost(req: Request) {
       legacy ? undefined : { sheetBookingId: booking.id },
     );
     if (booking.companyFirst && !booking.confirmedAt)
-      return json({ message: "Company signature saved. Send the contracts to the musicians from the booking." });
+      return json({ message: "Venue signature saved. Now send the musicians their contracts." });
     const ids = new Set(
       booking.members
         .filter(
@@ -347,12 +347,12 @@ async function handlePost(req: Request) {
           ids.has(mail.id) && mail.status === "sent",
       ).length;
       return json({
-        message: `Company signature saved. ${sent} of ${ids.size} ${data.countersign ? "signed copies" : "requests"} sent. Check Stagebook for individual email and signature status.`,
+        message: `Venue signature saved. ${sent} of ${ids.size} ${data.countersign ? "signed copies" : "requests"} sent. Check Stagebook for individual email and signature status.`,
       });
     } catch {
       return json({
         message:
-          "Company signature saved. Email status is unconfirmed. Check Stagebook before retrying.",
+          "Venue signature saved. Email status is unconfirmed. Check Stagebook before retrying.",
       });
     }
   } catch (error) {

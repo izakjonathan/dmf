@@ -88,7 +88,7 @@ test("staff sees the outstanding contract blocker and exact availability through
   const registered = {
     ...second,
     signed: false,
-    signatureStatus: "Awaiting company signature",
+    signatureStatus: "Awaiting venue signature",
   };
   const booking = { ...show, members: [member, registered] };
   assert.equal(readyToReviewContract(booking), true);
@@ -98,7 +98,7 @@ test("staff sees the outstanding contract blocker and exact availability through
       approvedVersion: 0,
       workflow: { action: "sign", label: "Ready to sign" },
     }).subtitle,
-    /Company signature/,
+    /Venue signature/,
   );
   assert.match(
     contractProgress({ ...booking, confirmedAt: undefined, workflow: { action: "send", label: "Ready to send contracts" } }).subtitle,

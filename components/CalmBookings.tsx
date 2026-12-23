@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
@@ -249,17 +250,17 @@ const blank: Answers = { act: "", date: "", start: "", end: "", contactName: "",
 const draftKey = "stagebook-calm-booking-draft";
 const kr = (value: string) => Number(value).toLocaleString("da-DK") + " kr.";
 
-type Step = { id: string; question: string; help?: string; fields: { name: keyof Answers; label: string; type?: string; optional?: boolean; placeholder?: string; area?: boolean; min?: string }[] };
+type Step = { id: string; question: string; help?: string; fields: { name: keyof Answers; label: string; type?: string; optional?: boolean; missing?: string; placeholder?: string; area?: boolean; min?: string }[] };
 const steps: Step[] = [
-  { id: "act", question: "What’s the act called?", fields: [{ name: "act", label: "Act name", placeholder: "Type the name" }] },
-  { id: "date", question: "When do they play?", fields: [{ name: "date", label: "Show date", type: "date" }] },
-  { id: "time", question: "What time are they on stage?", fields: [{ name: "start", label: "Start", type: "time" }, { name: "end", label: "End", type: "time" }] },
+  { id: "act", question: "What’s the act called?", fields: [{ name: "act", label: "Act name", missing: "the act’s name", placeholder: "Type the name" }] },
+  { id: "date", question: "When do they play?", fields: [{ name: "date", label: "Show date", missing: "a date", type: "date" }] },
+  { id: "time", question: "What time are they on stage?", fields: [{ name: "start", label: "Start", missing: "a start time", type: "time" }, { name: "end", label: "End", missing: "an end time", type: "time" }] },
   { id: "contact", question: "Who’s the band contact?", help: "They get the link to add the lineup.",
-    fields: [{ name: "contactName", label: "Name" }, { name: "contactEmail", label: "Email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
-  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0", optional: true, placeholder: "0" }] },
+    fields: [{ name: "contactName", label: "Name", missing: "the contact’s name" }, { name: "contactEmail", label: "Email", missing: "the contact’s email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
+  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", missing: "a fee", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0", optional: true, placeholder: "0" }] },
   { id: "notes", question: "Anything the band should know?", help: "Optional. Load-in, parking, backline. Shown on their night sheet.",
     fields: [{ name: "venueNotes", label: "Notes for the band", area: true, optional: true, placeholder: "Load in from 18:30…" }] },
-  { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", placeholder: "Your name" }] },
+  { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", missing: "your name", placeholder: "Your name" }] },
 ];
 
 /** New booking, one question at a time: type, press Enter, the next question appears. */
@@ -269,7 +270,8 @@ export function CalmNewBooking({ busy, error, onSave }: {
   onSave: (answers: Answers, tentative: boolean) => Promise<boolean>;
 }) {
   const [answers, setAnswers] = useState<Answers>(() => {
-    try { return { ...blank, ...JSON.parse(sessionStorage.getItem(draftKey) || "{}") }; } catch { return blank; }
+    const start = { ...blank, booker: deviceName() };
+    try { return { ...start, ...JSON.parse(sessionStorage.getItem(draftKey) || "{}") }; } catch { return start; }
   });
   const [step, setStep] = useState(0);
   const [stepDirection, setStepDirection] = useState<"forward" | "back">();
@@ -292,8 +294,8 @@ export function CalmNewBooking({ busy, error, onSave }: {
     const invalid = fields.find((field) => !field.checkValidity());
     if (invalid) {
       invalid.focus();
-      const label = steps[index].fields.find((field) => field.name === invalid.name)?.label;
-      return invalid.validity.valueMissing && label ? `Enter ${label.toLowerCase()} to continue.` : invalid.validationMessage || "Check this answer.";
+      const missing = steps[index].fields.find((field) => field.name === invalid.name)?.missing;
+      return invalid.validity.valueMissing && missing ? `Enter ${missing} to continue.` : invalid.validationMessage || "Check this answer.";
     }
     if (steps[index]?.id === "time" && answers.start === answers.end) {
       fields.find((field) => field.name === "end")?.focus();
@@ -312,6 +314,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
   }
   async function save(tentative: boolean) {
     if (await onSave(answers, tentative)) {
+      rememberDeviceName(answers.booker);
       try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
     }
   }
@@ -368,11 +371,11 @@ export function CalmNewBooking({ busy, error, onSave }: {
             </div>)}
           </dl>
           {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
-          <div className="calm-actions">
+          <p className="calm-hint">Not confirmed: it shows on the calendar, and nothing is sent until you confirm it.</p>
+          <div className="calm-actions calm-save">
             <button type="button" className="calm-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and email the band"}</button>
             <button type="button" className="calm-secondary" disabled={busy} onClick={() => void save(true)}>Save as not confirmed</button>
           </div>
-          <p className="calm-hint">Not confirmed: it shows on the calendar, and nothing is sent until you confirm it.</p>
         </div> : <div className="calm-question" key={current.id} data-calm-step-motion={stepDirection}>
           <h2><span aria-hidden="true">{step + 1} →</span>{current.question}</h2>
           {current.help && <p className="calm-help">{current.help}</p>}

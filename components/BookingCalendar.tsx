@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
@@ -8,7 +9,6 @@ import { WorkspaceIcon } from "./WorkspaceChrome";
 import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
 
-const employeeKey = "stagebook-employee";
 export default function BookingCalendar({
   snapshot,
   accept,
@@ -27,7 +27,7 @@ export default function BookingCalendar({
 }) {
   const [employee, setEmployee] = useState("");
   useEffect(() => {
-    try { setEmployee(sessionStorage.getItem(employeeKey) || ""); } catch { /* Optional convenience. */ }
+    setEmployee(deviceName());
   }, []);
   async function save(payload: object, by: string) {
     const result = await fetch("/api/bookings?desk=1", {
@@ -41,7 +41,7 @@ export default function BookingCalendar({
     else {
       try { await refresh(true); } catch { /* The mutation succeeded; do not invite a second confirmation. */ }
     }
-    try { sessionStorage.setItem(employeeKey, by); } catch { /* Only convenience. */ }
+    rememberDeviceName(by);
     setEmployee(by);
   }
   const bookings = snapshot.bookings;

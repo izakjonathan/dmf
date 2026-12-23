@@ -76,8 +76,8 @@ export function venueNextStep(booking: VenueBooking) {
   if (reason) return { title: "Waiting for show day", detail: reason };
   if (!booking.performance || booking.members.length < booking.expectedMembers)
     return {
-      title: "Waiting for the booking invitation",
-      detail: "Open the booking for email status and registration links.",
+      title: booking.performance ? "Waiting for the musicians to register" : "Waiting for the band’s show details",
+      detail: "The band adds them through their link. To send it yourself, copy it under Band links.",
     };
   return null;
 }
@@ -287,7 +287,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
     const group: WorkbenchGroup =
       // A pencilled booking is a possibility, not a to-do: it sits with the waiting items.
       key === "details" ? "blockers" : key === "none" || key === "book" ? "waiting" : "venue";
-    const invitation = bookingInvitationProgress(booking.mail || []);
+    const invitation = bookingInvitationProgress(booking.mail || [], true);
     const invitationsPending =
       label === "Booked" &&
       !reason &&
@@ -295,7 +295,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
       invitation.action === "refresh";
     const waiting = invitationsPending
       ? {
-          title: "Waiting for Google to send the invitation",
+          title: "Waiting for the invitation email to be sent",
           detail: invitation.detail,
         }
       : hint;

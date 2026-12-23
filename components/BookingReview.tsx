@@ -50,6 +50,8 @@ export default function BookingReview({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Signed, and the contracts can now go to the musicians. */
+  const [sending, setSending] = useState<"ready" | "sent">();
   const load = useCallback(
     async (signal?: AbortSignal) => {
       setBusy(true);
@@ -64,7 +66,7 @@ export default function BookingReview({
         if (!response.ok) throw Error(result.error);
         if (result.signed)
           setMessage(
-            "The company signature is already recorded. Open the booking to check artist signatures.",
+            "The venue signature is already recorded. Open the booking to check the musicians’ signatures.",
           );
         else setReview(result);
       } catch (error) {
@@ -106,8 +108,31 @@ export default function BookingReview({
         throw Error(result.error);
       }
       setMessage(result.message);
+      if (review.companyFirst && !review.countersign) setSending("ready");
       onSigned?.();
       setReview(undefined);
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendContracts() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sendContracts", id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      setSending("sent");
+      setMessage("The contracts are on their way to the musicians.");
+      onSigned?.();
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -126,13 +151,16 @@ export default function BookingReview({
       </header>
       {error && <div className="error sign-error" role="alert">
         <p>{error}</p>
-        {!review && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
+        {!review && !message && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
       </div>}
-      {!review && !error && <article className="today-stage sign-done">
+      {!review && (message || !error) && <article className="today-stage sign-done">
         <StageArt scene="contract" />
         <div className="stage-panel desk-glass">
-          <div role="status"><h2>{message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
-          {message && <div className="stage-actions"><a className="button action-primary" href={href("/?booking=" + encodeURIComponent(id))}>Open booking</a></div>}
+          <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
+          {message && <div className="stage-actions">
+            <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={href("/?booking=" + encodeURIComponent(id))}>Open booking</a>
+            {sending === "ready" && <button type="button" className="calm-primary" disabled={busy} onClick={() => void sendContracts()}>{busy ? "Sending…" : "Send contracts"}</button>}
+          </div>}
         </div>
       </article>}
       {review && <div className="sign-split">
@@ -146,16 +174,16 @@ export default function BookingReview({
             </div></div>
           </article>
           <dl className="sign-facts">
-            <div className="desk-card"><dt>Fee per artist</dt><dd>{money(review.fee)}</dd></div>
-            <div className="sign-total"><dt>Total for {review.members.length} {review.members.length === 1 ? "artist" : "artists"}</dt><dd>{money(review.fee * review.members.length)}</dd></div>
+            <div className="desk-card"><dt>Fee per musician</dt><dd>{money(review.fee)}</dd></div>
+            <div className="sign-total"><dt>Total for {review.members.length} {review.members.length === 1 ? "musician" : "musicians"}</dt><dd>{money(review.fee * review.members.length)}</dd></div>
             <div className="desk-card"><dt>Payment due</dt><dd>{showDate(review.dueOn, shortDate)}</dd></div>
-            <div className="desk-card"><dt>Artist signatures due</dt><dd>{showDate(review.returnBy, shortDate)}</dd></div>
+            <div className="desk-card"><dt>Musicians sign by</dt><dd>{showDate(review.returnBy, shortDate)}</dd></div>
           </dl>
           {review.performance.requests && <section className="sign-card desk-card" aria-labelledby="sign-requests">
             <h2 id="sign-requests">Requests</h2><p>{review.performance.requests}</p>
           </section>}
-          <section className="sign-card desk-card" aria-labelledby="sign-artists">
-            <h2 id="sign-artists">Artists <span>{review.members.length}</span></h2>
+          <section className="sign-card desk-card" aria-labelledby="sign-musicians">
+            <h2 id="sign-musicians">Musicians <span>{review.members.length}</span></h2>
             <ul>{review.members.map((member) => <li key={member.id}><strong>{member.name}</strong><span>{member.email}</span><span>{member.method}</span></li>)}</ul>
           </section>
           {review.terms?.map((contract) => (
@@ -187,9 +215,9 @@ export default function BookingReview({
           </label>
           <button type="submit" className="calm-primary" disabled={busy}>
             {busy ? "Saving signature…" : review.countersign ? "Countersign and send signed copies"
-              : review.companyFirst ? "Sign for the company" : "Confirm, sign and email artists"}
+              : review.companyFirst ? "Sign for the venue" : "Confirm, sign and email musicians"}
           </button>
-          {review.companyFirst && <p>After you sign, send the contracts to the musicians from the booking. Only musicians who played are paid.</p>}
+          {review.companyFirst && <p>After you sign, press Send contracts. Only musicians who played are paid.</p>}
         </form>
       </div>}
     </section>
@@ -230,15 +258,15 @@ export default function BookingReview({
             <dl className="contract-review-facts">
               <div><dt>On stage</dt><dd>{review.performance.start}–{review.performance.end} · {review.performance.sets} × {review.performance.minutesPerSet} min</dd></div>
               {review.performance.genre && <div><dt>Genre</dt><dd>{review.performance.genre}</dd></div>}
-              <div><dt>Fee per artist</dt><dd>{money(review.fee)}</dd></div>
+              <div><dt>Fee per musician</dt><dd>{money(review.fee)}</dd></div>
               <div><dt>Total</dt><dd>{money(review.fee * review.members.length)}</dd></div>
               <div><dt>Payment due</dt><dd>{review.dueOn}</dd></div>
-              <div><dt>Artist signatures due</dt><dd>{review.returnBy}</dd></div>
+              <div><dt>Musicians sign by</dt><dd>{review.returnBy}</dd></div>
               {review.performance.requests && <div className="contract-review-wide"><dt>Requests</dt><dd>{review.performance.requests}</dd></div>}
             </dl>
           </section>
-          <section className="contract-review-block" aria-label="Organizer and artists">
-            <h4>Organizer and artists</h4>
+          <section className="contract-review-block" aria-label="Organizer and musicians">
+            <h4>Organizer and musicians</h4>
             <p>{review.organizer.legalName} · CVR {review.organizer.cvr} · {review.organizer.address}</p>
             <ul className="contract-review-lineup">
               {review.members.map((member) => (
@@ -273,7 +301,7 @@ export default function BookingReview({
             </details>
           )}
           <label>
-            Company signer’s full name
+            Venue signer’s full name
             <input
               name="signer"
               autoComplete="name"
@@ -282,7 +310,7 @@ export default function BookingReview({
               maxLength={300}
             />
           </label>
-          {review.companyFirst && <p>After you sign, send the contracts to the musicians from the booking. Only musicians who played are paid.</p>}
+          {review.companyFirst && <p>After you sign, press Send contracts. Only musicians who played are paid.</p>}
           <label className="check">
             <input type="checkbox" name="accepted" required />I confirm these
             terms and sign on behalf of the venue.
@@ -292,7 +320,7 @@ export default function BookingReview({
               ? "Saving signature…"
               : review.countersign
                 ? "Countersign and send signed copies"
-                : review.companyFirst ? "Sign for the company" : "Confirm, sign and email artists"}
+                : review.companyFirst ? "Sign for the venue" : "Confirm, sign and email musicians"}
           </button>
         </form>
       )}

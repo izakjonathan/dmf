@@ -1,4 +1,5 @@
 "use client";
+import { deviceName } from "@/lib/device-name";
 import { showTimes } from "@/lib/calendar-view";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 import { BookingContractProgress, BookingPaymentSplit, displayWorkflowPaymentAmount } from "./ContractPaymentProgress";
@@ -172,7 +173,7 @@ export default function Bookings({
   }, [bookings, payments]);
   useEffect(() => {
     const savedDate = sessionStorage.getItem("stagebook-booking-date");
-    const savedEmployee = sessionStorage.getItem("stagebook-employee");
+    const savedEmployee = deviceName();
     if (savedDate) {
       setSelectedDate(savedDate);
       setPast(savedDate < today());
@@ -297,7 +298,7 @@ export default function Bookings({
                   confirmTentative: "Booking confirmed. The band contact is emailed their link.",
                   sendContracts: "Contracts sent to the musicians. Check email status for delivery.",
                   approve:
-                    "Company signature saved. Check email status for each signing request.",
+                    "Venue signature saved. Check email status for each signing request.",
                   resendInvitation:
                     "Current invitation queued for the next email run.",
                   reissue:
@@ -1170,7 +1171,7 @@ export default function Bookings({
               });
             }}
           >
-            <p className="fine">Reopens registration and requires a new company signature. Recorded attendance is kept.</p>
+            <p className="fine">Reopens registration and requires a new venue signature. Recorded attendance is kept.</p>
             {booking.members.length > 0 && <label>
               Remove musician
               <select name="memberId" defaultValue="">
