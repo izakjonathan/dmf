@@ -59,7 +59,7 @@ Run `npm run verify` (all tests, production build), then `npm run test:browser` 
 Avoid generic AI aesthetics; make creative, distinctive choices within the rules above. If they conflict, the rules above win.
 - Commit to a single dominant color with one sharp accent, using the existing theme variables.
 - Never use purple-to-blue gradients on white backgrounds.
-- No decorative artwork on general pages, sign-in included. A picture always stands for a band: its own, or its gradient (`components/BandPicture.tsx`). Uploads go only through `lib/band-photo.ts`, which redraws every file and stores it in the private file store, named in `booking.photo`.
+- No decorative artwork on general pages. The one exception is sign-in (`components/SignInStage.tsx`): a full-screen gradient behind one liquid glass card, because the glass needs something to bend. Everywhere else a picture stands for a band: its own, or its gradient (`components/BandPicture.tsx`). Uploads go only through `lib/band-photo.ts`, which redraws every file and stores it in the private file store, named in `booking.photo`.
 - One well-orchestrated page-load reveal beats scattered micro-interactions. Respect the reduced-motion rules in `app/foundation.css`.
 
 ## Product rules
@@ -68,6 +68,8 @@ Avoid generic AI aesthetics; make creative, distinctive choices within the rules
 - New contracts use the venue's own terms in `lib/contract-conditions.ts`. The signing page, the venue's signing dialog and the PDF (`lib/contract-pdf.ts`) all print that text. Never edit the text of a version that has been signed: add a new version. Contracts signed on the DMF terms keep them.
 - Booking complete and payment complete are separate states.
 - Result per night: tickets + bar sales - musician fees, all excl. VAT, for every act on a date. One calculation in `lib/night-result.ts`. Bar sales go in through `saveBarSales` and out only through `/api/night-results`, never with the workspace, on a phone or in a report to SKAT, the accountant or Copenhagen. An empty amount is not 0. Call it "Result", never profit.
+- Dashboard (`components/Insights.tsx`, sums in `lib/insights.ts`): what sells and which nights are free, from the same calculation (`nightsSince`). A number nobody entered is left out of averages, and nothing is concluded from fewer than three shows. On a phone it leaves out bar sales and Result.
+- Guides for new users: the text is in `lib/guides.ts`, the page is `components/Guide.tsx`. When a screen or a button name changes, update its guide in the same change.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
