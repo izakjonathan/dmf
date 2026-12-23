@@ -43,7 +43,7 @@ export const maxDuration = 60;
 type Context = { params: Promise<{ token: string }> };
 function findBooking(state: Workspace, raw: string) {
   if (!/^[a-f0-9]{64}$/.test(raw))
-    throw new RequestError("Invalid booking link.", 404);
+    throw new RequestError("This link doesn’t work. Check that you opened all of it, or ask the venue for a new one.", 404);
   const booking = state.bookings?.find(
     (b) =>
       bookingTokenMatches(bookingGuestId(b), raw) ||
@@ -56,7 +56,7 @@ function findBooking(state: Workspace, raw: string) {
     booking.retentionArchived ||
     booking.sourceError
   )
-    throw new RequestError("This booking is unavailable or cancelled.", 404);
+    throw new RequestError("This booking is cancelled, or the link is out of date. Contact the venue, or ask them for a new link.", 404);
   return booking;
 }
 function registrationExpired() {
