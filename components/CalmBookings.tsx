@@ -97,8 +97,6 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
     if (group?.title === title) group.items.push(booking);
     else groups.push({ title, items: [booking] });
   }
-  const active = visible.filter((booking) => matches(booking, "active")).length;
-  const needsYou = visible.filter((booking) => matches(booking, "you")).length;
 
   const selected = panel ? visible.find((booking) => booking.id === selectedId) ?? shown[0] : undefined;
 
@@ -107,7 +105,6 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
       <header className="calm-head">
         <div>
           <h1 id="calm-board-title">Bookings</h1>
-          <p>{active} active, {needsYou === 0 ? "nothing needs you" : needsYou === 1 ? "1 needs you" : `${needsYou} need you`}</p>
         </div>
         <label className="board-find">
           <span className="sr-only">Find a booking</span>
@@ -163,7 +160,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
               : filter === "active" && !needle ? <button type="button" className="calm-primary" onClick={onNew}>New booking</button> : null}
           </div>}
         </div>
-        {selected && panel && <aside id="board-panel" className="board-panel desk-card" aria-label="Selected booking">{panel(selected)}</aside>}
+        {selected && panel && <aside key={selected.id} id="board-panel" className="board-panel desk-card" aria-label="Selected booking">{panel(selected)}</aside>}
       </div>
     </section>
   );
@@ -202,9 +199,12 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     const from = { opacity: style.opacity, translate: style.translate };
     for (const animation of dialog.getAnimations()) animation.cancel();
     dialog.inert = true;
+    // The page behind comes back while the window leaves.
+    markDialog(dialog, false);
+    const phone = window.matchMedia("(max-width: 820px)").matches;
     const animation = dialog.animate(
-      [from, { opacity: 0, translate: bare ? "none" : "0 6px" }],
-      { duration: 120, easing: "ease-in", fill: "forwards" },
+      [from, phone ? { opacity: 1, translate: "0 100%" } : { opacity: 0, translate: "0 12px" }],
+      { duration: phone ? 280 : 180, easing: phone ? "cubic-bezier(0.4, 0, 0.8, 0.4)" : "ease-in", fill: "forwards" },
     );
     exit.current = animation;
     animation.onfinish = () => close.current();

@@ -235,7 +235,6 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   // The show in front: the next one in the month on screen, or its first one when the month is over.
   const live = agenda.flatMap(([, items]) => items).filter((booking) => !booking.cancelled);
   const featured = live.find((booking) => booking.date >= day) ?? live[0];
-  const monthCount = agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled).length, 0);
   const block = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
     const start = showTimes(booking)?.start;
@@ -263,8 +262,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       <header className="calm-head">
         <div>
           <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}>{monthTitle.format(first)}</h1>
-          <p aria-live="polite"><span className="sr-only">{monthTitle.format(first)}. </span>
-            {monthCount === 0 ? "No shows this month" : monthCount === 1 ? "1 show this month" : `${monthCount} shows this month`}</p>
+          <p className="sr-only" aria-live="polite">{monthTitle.format(first)}</p>
         </div>
         <div className="head-tools">
           <div className="month-step">
@@ -275,7 +273,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
           {onRunningOrder && <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>}
         </div>
       </header>
-      <div className="month-split">
+      <div className="month-split" key={monthKey} data-calm-month-motion={direction}>
       <div className="month-card desk-card" role="table" aria-labelledby="calm-month-title">
         <div className="month-week month-names" role="row">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name} role="columnheader">{name}</span>)}

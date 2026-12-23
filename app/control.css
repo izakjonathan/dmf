@@ -441,7 +441,7 @@ kbd {
   & .desk-ledger-table { min-width: 560px; }
   & .inbox > header { padding-inline: 16px; }
   & form.venue-form, & .content > form { max-width: none; }
-  & dialog { width: calc(100vw - 16px); max-width: none; max-height: calc(100svh - 16px); } }
+  & dialog { width: calc(100vw - 16px); max-width: none; max-height: calc(100% - 16px); } }
 }
 
 /* Phones: every ledger table becomes a list of stacked cards (no sideways scrolling). */
@@ -725,13 +725,14 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* Dialogs sit above a fixed dim layer. */
 .shell.workspace-shell.control-desk.calm-desk .calm-dialog {
-  width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100svh - 64px); margin: auto; padding: 0; border: 0; border-radius: var(--calm-r-card);
+  width: min(760px, calc(100vw - 32px)); max-width: none; max-height: calc(100% - 64px); margin: auto; padding: 0; border: 0; border-radius: var(--calm-r-card);
   background: var(--calm-surface); color: var(--calm-text); box-shadow: 0 40px 120px rgb(0 0 0 / 0.5); overflow: auto; overscroll-behavior: contain;
   &::backdrop { background: transparent; }
   & .calm-dialog-body { position: relative; padding: 28px; }
   & .calm-close { position: absolute; top: 24px; right: 24px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
     background: var(--calm-raised); color: var(--calm-text); cursor: pointer; }
-  &[data-bare] { width: 100vw; height: 100svh; max-height: none; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
+  /* 100% and not 100svh: in an app on the Home Screen, svh also counts the strip behind the clock. */
+  &[data-bare] { width: 100%; height: 100%; margin: 0; max-height: none; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
   &[data-bare] .calm-dialog-body { height: 100%; box-sizing: border-box; padding: 0; }
   &[data-bare] .calm-close { top: 18px; right: clamp(16px, 3.4vw, 48px); }
   &[data-bare]::backdrop { background: transparent; }
@@ -788,7 +789,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & .calm-new-label { display: none; }
     & .calm-new-plus { display: block; }
     & .calm-bookings { padding-top: 8px; }
-    & .calm-dialog:not([data-bare]) { width: 100vw; max-height: calc(100svh - 40px); margin: auto 0 0; border-radius: var(--calm-r-card) var(--calm-r-card) 0 0; }
+    & .calm-dialog:not([data-bare]) { width: 100vw; max-height: calc(100% - 40px); margin: auto 0 0; border-radius: var(--calm-r-card) var(--calm-r-card) 0 0; }
     & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 20px 16px 32px; }
     & .calm-dialog .calm-close { top: 16px; right: 16px; }
     & .calm-fields[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
@@ -1077,13 +1078,12 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     pointer-events: none; background: var(--calm-scrim); opacity: 0; visibility: hidden;
   }
   html[data-calm-dialog] &::after { opacity: 1; visibility: visible; }
-  html[data-calm-dialog="bare"] &::after { background: color-mix(in srgb, var(--calm-bg) 82%, transparent); }
   html[data-calm-dialog] & > :is(.calm-bar, .control-tabbar, .main) { filter: blur(8px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .shell.workspace-shell.control-desk.calm-desk {
-    --calm-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+    --calm-ease: cubic-bezier(0.2, 0.7, 0.3, 1); --calm-glide: cubic-bezier(0.22, 1, 0.36, 1);
 
     & :is(.calm-nav, .control-tabbar)[data-ready] > :is(.calm-nav-pill, .calm-tab-pill) {
       transition: transform 160ms var(--calm-ease), opacity 120ms ease-out;
@@ -1095,39 +1095,49 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
       transform: scale(0.98);
     }
 
-    /* Commit the next state immediately. Animate only the cue that explains the change. */
-    & :is(.control-desk-pagehead[data-calm-page-motion], [data-calm-page-motion] .calm-head) h1:not([data-calm-month-motion]),
-    & [data-calm-month-motion] {
-      --calm-enter-x: 8px; --calm-enter-y: 0px;
-      animation: calm-cue-in 160ms var(--calm-ease);
+    /* A page slides in from the side it lies on in the menu, with its heading just ahead. */
+    & .main { overflow-x: clip; }
+    & .main > [data-calm-page-motion], & [data-calm-month-motion] {
+      --calm-enter-x: 28px;
+      animation: calm-enter 380ms var(--calm-glide) backwards;
     }
-    & :is(.control-desk-pagehead[data-calm-page-motion="back"], [data-calm-page-motion="back"] .calm-head) h1:not([data-calm-month-motion]),
-    & [data-calm-month-motion="back"] { --calm-enter-x: -8px; }
+    & .main > [data-calm-page-motion="back"], & [data-calm-month-motion="back"] { --calm-enter-x: -28px; }
+    & .main > .content[data-calm-page-motion] { animation-delay: 40ms; }
+    & .payments-page > * { animation: calm-enter 260ms ease-out backwards; }
 
-    & .calm-question[data-calm-step-motion] > h2 {
-      --calm-enter-y: 6px;
-      animation: calm-cue-in 150ms var(--calm-ease);
-    }
-    & .calm-question[data-calm-step-motion="back"] > h2 { --calm-enter-y: -6px; }
+    /* A booking opens beside the list on a computer, as a window on a tablet and as a sheet on a phone. */
+    & .board-panel { --calm-enter-x: 20px; animation: calm-enter 340ms var(--calm-glide) backwards; }
+    & dialog[open] { --calm-enter-y: 24px; animation: calm-enter 340ms var(--calm-glide) backwards; }
+    & .calm-dialog[data-bare][open] { --calm-enter-y: 0px; animation-duration: 240ms; }
+    & .calm-dialog[data-bare] .calm-flow > * { --calm-enter-y: 28px; animation: calm-enter 480ms var(--calm-glide) backwards; }
+    & .calm-dialog[data-bare] .flow-card { animation-delay: 70ms; }
+    & .calm-flow-stage { overflow-x: hidden; }
+    & .calm-question[data-calm-step-motion] { --calm-enter-x: 28px; animation: calm-enter 340ms var(--calm-glide) backwards; }
+    & .calm-question[data-calm-step-motion="back"] { --calm-enter-x: -28px; }
+    & :is(.calm-more, .control-more):popover-open { --calm-enter-y: 12px; animation: calm-enter 260ms var(--calm-glide) backwards; }
 
-    & .calm-dialog[open] {
-      --calm-enter-y: 8px;
-      animation: calm-cue-in 170ms var(--calm-ease);
-    }
-    & .calm-dialog[data-bare] { --calm-enter-y: 0px; }
-    & :is(.calm-more, .control-more):popover-open {
-      --calm-enter-y: 4px;
-      animation: calm-cue-in 135ms var(--calm-ease);
-    }
+    &::after { transition: opacity 280ms ease, visibility 0s linear 280ms; }
+    html[data-calm-dialog] &::after { transition: opacity 280ms ease; }
+    & > :is(.calm-bar, .control-tabbar, .main) { transition: filter 280ms ease; }
 
-    &::after { transition: opacity 130ms ease, visibility 0s linear 130ms; }
-    html[data-calm-dialog] &::after { transition: opacity 130ms ease; }
+    @media (max-width: 820px) {
+      & .calm-dialog[open], & .calm-dialog[data-bare][open] { animation: calm-sheet 460ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+      & .calm-dialog[data-bare] .calm-flow > * { animation: none; }
+    }
   }
 }
 
-@keyframes calm-cue-in {
-  from { opacity: 0.76; translate: var(--calm-enter-x, 0px) var(--calm-enter-y, 5px); }
-  to { opacity: 1; translate: none; }
+@keyframes calm-enter {
+  from { opacity: 0; translate: var(--calm-enter-x, 0px) var(--calm-enter-y, 0px); }
+}
+@keyframes calm-sheet { from { translate: 0 100%; } }
+
+/* On a phone the page behind a sheet is dimmed, not blurred: blurring a whole page makes the sheet stutter. */
+@media (max-width: 820px) {
+  .shell.workspace-shell.control-desk.calm-desk {
+    html[data-calm-dialog] & > :is(.calm-bar, .control-tabbar, .main) { filter: none; }
+    html[data-calm-dialog="bare"] &::after { background: var(--calm-scrim); }
+  }
 }
 
 /* Today as a dashboard: things to do beside tonight and money, then the next two weeks */
@@ -1197,7 +1207,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     box-shadow: 0 0 0 1px var(--calm-line); }
 
   /* New booking covers the page completely: one question, nothing behind it. */
-  html[data-calm-dialog="bare"] &::after { background: var(--calm-bg); }
+  @media (min-width: 821px) { html[data-calm-dialog="bare"] &::after { background: var(--calm-bg); } }
 }
 
 /* More opens under its own button where the browser can anchor it; elsewhere it keeps the right-hand position. */
@@ -1437,7 +1447,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
   & .glass-lens, & .glass-lens > span, & .glass-sample > span { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
   & .glass-lens { inset: -1px; z-index: -1; overflow: hidden; } & .glass-lens > svg { position: absolute; }
-  & .glass-sample { visibility: hidden; background: var(--calm-bg); } & .glass-lens[data-on] > .glass-sample { visibility: visible; }
+  & .glass-native { -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%); }
+  & .glass-sample { visibility: hidden; background: var(--calm-bg); transition: opacity 200ms ease; } & .glass-lens[data-on] > .glass-sample { visibility: visible; } & .glass-lens[data-moving] > .glass-sample { visibility: hidden; opacity: 0; transition: none; }
   /* Timeantal's denser tint, which it uses over dark things: here a list with dark dates is always scrolling by. */
   & .glass-tint { background: var(--glass-tint-picture); }
   & .glass-rim { background: 0 0 / 100% 100% no-repeat; box-shadow: inset 0 0 0 0.45px rgb(38 59 43 / 0.16), inset 0 1px 1px rgb(255 255 255 / 0.32); }

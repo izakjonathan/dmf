@@ -82,7 +82,7 @@ const controlHeadings: Record<Page, [string, string]> = {
   Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
   Calendar: ["Calendar", "Running order for each show date, in Copenhagen time."],
   Contracts: ["Contracts", "Review, sign and follow up on musician agreements."],
-  Payments: ["Payments", "Fees due, ready to pay and already paid."],
+  Payments: ["Payments", ""],
   Reports: ["Reports", "Payment totals and grant reporting by period, musician or band."],
   "Tax reporting": ["Tax reporting", "Review paid honoraria and prepare the eIndkomst upload file."],
   Musicians: ["Musicians", "Registered musicians and their payment details."],
@@ -729,7 +729,7 @@ export default function Dashboard() {
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {["Bookings", "Overview", "Calendar"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
-          <h1>{controlHeadings[page][0]}</h1><p>{controlHeadings[page][1]}</p>
+          <h1>{controlHeadings[page][0]}</h1>{controlHeadings[page][1] && <p>{controlHeadings[page][1]}</p>}
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (
