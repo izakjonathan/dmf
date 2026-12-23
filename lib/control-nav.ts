@@ -25,14 +25,14 @@ export function queueUrgency(item: QueueItem, day: string) {
 export type NavBadge = { count: number; tone: "normal" | "late" };
 export type NavCounts = Partial<Record<"Bookings" | "Calendar" | "Contracts" | "Payments", NavBadge>>;
 
-/** Counts shown next to the sidebar items. Only non-zero counts are returned. */
+/** Counts shown next to the sidebar items. Calendar counts tonight’s acts that still need confirming. Only non-zero counts are returned. */
 export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: string): NavCounts {
   const { nextActions, today } = controlCenter(bookings, day);
   const late = (items: QueueItem[]) => items.some((item) => queueUrgency(item, day) === 0);
   const inArea = (area: QueueArea) => nextActions.filter((item) => queueArea(item) === area);
   const entries: [keyof NavCounts, QueueItem[] | number][] = [
     ["Bookings", nextActions],
-    ["Calendar", today.length],
+    ["Calendar", today.filter((booking) => !booking.confirmedAt).length],
     ["Contracts", inArea("Contracts")],
     ["Payments", inArea("Finance")],
   ];

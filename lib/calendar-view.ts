@@ -9,6 +9,36 @@ export function showTimes(booking: { performance?: { start: string; end: string 
   return booking.performance ?? booking.slot;
 }
 
+export type VenueClock = ReturnType<typeof copenhagenDateTime>;
+type Timed = { date: string } & Parameters<typeof showTimes>[0];
+
+/** When the show starts, in venue time. A night runs until 6, so a start after midnight falls on the next date. */
+function startsAt(booking: Timed) {
+  const time = showTimes(booking)?.start ?? "";
+  if (time >= "06:00" || !time || !isIsoDate(booking.date)) return { date: booking.date, time };
+  const next = new Date(booking.date + "T12:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
+  return { date: next.toISOString().slice(0, 10), time };
+}
+
+/** Attendance can be recorded from the moment the show starts. Without a start time, the whole date counts. */
+export function performanceStarted(booking: Timed, now: VenueClock) {
+  const start = startsAt(booking);
+  return start.date < now.date || (start.date === now.date && start.time <= now.time);
+}
+
+/** The next start later today, when attendance opens for another act. Empty when there is none. */
+export function nextStartToday(bookings: readonly Timed[], now: VenueClock) {
+  return bookings.map(startsAt).filter(({ date, time }) => date === now.date && time > now.time)
+    .map(({ time }) => time).sort()[0] ?? "";
+}
+
+/** Sorts the acts of one night. An act after midnight starts "earlier" on the clock but plays last. */
+export function nightOrder(booking: Parameters<typeof showTimes>[0]) {
+  const start = showTimes(booking)?.start;
+  return !start ? "3" : (start < "12:00" ? "2" : "1") + start;
+}
+
 export type CalendarCard = Pick<CalendarBooking,
   "id" | "date" | "act" | "expectedMembers" | "confirmedAt" | "confirmedBy" | "cancelled" | "retentionArchived" | "tentative"
 > & {
@@ -118,28 +148,27 @@ export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
   return act ? { id: act.id, label: "Today’s running order" } : null;
 }
 
-export function calendarMemberAttendanceLocked(
-  booking: CalendarBooking,
-  member: CalendarBooking["members"][number],
-) {
-  // Musicians can sign before the show; their attendance locks once it is recorded and they have signed.
-  return Boolean(member.paymentId || member.exceptionResolution || (booking.companyFirst && member.signed && booking.confirmedAt));
+export function calendarMemberAttendanceLocked(member: CalendarBooking["members"][number]) {
+  // A mistake can be corrected until the fee is paid or the exception is resolved.
+  return Boolean(member.paymentId || member.exceptionResolution);
 }
 
-export function calendarAttendance(booking: CalendarBooking, today: string) {
+export function calendarAttendance(booking: CalendarBooking, now: VenueClock) {
   const reason = booking.cancelled
     ? "This act was cancelled."
     : booking.tentative
     ? "This booking isn’t confirmed."
     : booking.retentionArchived || booking.sourceError || !isIsoDate(booking.date)
       ? "Booking details need review before attendance can be recorded."
-      : booking.date > today
+      : booking.date > now.date
         ? "Available on the performance date."
+        : !booking.confirmedAt && !performanceStarted(booking, now)
+        ? `Attendance opens when the show starts, at ${showTimes(booking)?.start}.`
         : booking.members.length > 0 && booking.members.every((member) => member.paymentId)
           ? "Attendance is locked after payment."
           : booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version
             ? "Attendance is locked after the venue signs."
-            : booking.members.length > 0 && booking.members.every((member) => calendarMemberAttendanceLocked(booking, member))
+            : booking.members.length > 0 && booking.members.every((member) => calendarMemberAttendanceLocked(member))
               ? "Attendance is locked for all musicians on this act."
               : "";
   return { reason, canConfirmAsAgreed: !reason && !booking.confirmedAt && (booking.workflow.action === "confirm" || Boolean(booking.companyFirst && booking.workflow.action === "sign")) };

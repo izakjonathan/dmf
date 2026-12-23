@@ -236,7 +236,7 @@ export function verifyPassword(value: string, stored: string) {
 }
 export function findInvite(state: Workspace, raw: string) {
   if (!/^[a-f0-9]{64}$/.test(raw))
-    throw new RequestError("This registration link is invalid.", 404);
+    throw new RequestError("This link doesn’t work. Check that you opened all of it, or ask the venue for a new one.", 404);
   const invite = state.invites.find(
     (item) =>
       item.hash === hash(raw) &&

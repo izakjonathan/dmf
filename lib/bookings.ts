@@ -2,6 +2,8 @@ import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts"
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
 import { deriveBookingStage } from "./booking-stage.ts";
+import { performanceStarted, showTimes, type VenueClock } from "./calendar-view.ts";
+import { copenhagenDateTime } from "./civil-date.ts";
 import {
   artistPerformanceSchema,
   contractPerformance,
@@ -216,7 +218,12 @@ export function pendingReason(
   if (booking.confirmedAt && member.attendance === "absent")
     return "Artist absent";
   if (booking.companyFirst) {
-    if (booking.approvedVersion !== booking.version) return "Venue signature needed";
+    if (booking.approvedVersion !== booking.version) {
+      // The venue can only sign once the band has filled in its part.
+      if (!booking.performance) return "Waiting for the band’s details";
+      if (booking.members.length < booking.expectedMembers) return "Waiting for registrations";
+      return "Venue signature needed";
+    }
     if (!booking.confirmedAt) return "Performance confirmation needed";
     if (member.attendance !== "played") return "Performance issue";
   }
@@ -580,15 +587,15 @@ export function reopenBooking(state: Workspace, id: string, input: unknown) {
 type DateAttendanceAct = Pick<Booking,
   "date" | "cancelled" | "tentative" | "retentionArchived" | "confirmedAt" | "sourceError" |
   "expectedMembers" | "artistFirst" | "companyFirst" | "approvedVersion" | "version"
-> & {
+> & Parameters<typeof showTimes>[0] & {
   members: readonly Pick<BookingMember, "paymentId" | "exceptionResolution">[];
 };
 
-export function dateAttendancePlan<T extends DateAttendanceAct>(bookings: readonly T[], day: string, venueToday: string) {
+export function dateAttendancePlan<T extends DateAttendanceAct>(bookings: readonly T[], day: string, now: VenueClock) {
   const active = bookings.filter((booking) => booking.date === day && !booking.cancelled && !booking.tentative && !booking.retentionArchived);
   const acts = active.filter((booking) => !booking.confirmedAt);
-  const available = Boolean(day && day <= venueToday && active.length > 1 && acts.length > 0 &&
-    acts.every((booking) => !booking.sourceError && booking.expectedMembers > 0 &&
+  const available = Boolean(day && day <= now.date && active.length > 1 && acts.length > 0 &&
+    acts.every((booking) => performanceStarted(booking, now) && !booking.sourceError && booking.expectedMembers > 0 &&
       booking.members.length === booking.expectedMembers &&
       !booking.members.some((member) => member.paymentId || member.exceptionResolution) &&
       !(booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version)));
@@ -609,6 +616,8 @@ export function confirmBooking(state: Workspace, id: string, input: unknown) {
   const booking = activeBooking(state, id);
   if (booking.date > today())
     throw Error("Confirm the performance on its date or afterwards.");
+  if (!booking.confirmedAt && !performanceStarted(booking, copenhagenDateTime()))
+    throw Error(`Attendance opens when the show starts, at ${showTimes(booking)?.start}.`);
   if (booking.sourceError) throw Error(booking.sourceError);
   const value = attendanceSchema.parse(input);
   const ids = new Set(value.members.map((m) => m.id));
@@ -639,10 +648,6 @@ export function confirmBooking(state: Workspace, id: string, input: unknown) {
     booking.members.some(
       (member) =>
         (member.exceptionResolution ||
-          // A musician who signed after the show confirmed their attendance by signing.
-          (booking.companyFirst && booking.confirmedAt && state.contracts?.some((contract) =>
-            contract.id === member.contractId && contract.bookingVersion === booking.version &&
-            contract.performerSignedAt >= booking.confirmedAt!)) ||
           (booking.artistFirst &&
             !booking.companyFirst && booking.approvedVersion === booking.version)) &&
         value.members.find((m) => m.id === member.id)?.status !==
@@ -1030,7 +1035,7 @@ export function bookingStage(state: Workspace, booking: Booking) {
       booking.approvedVersion === booking.version ||
       (Boolean(booking.confirmedAt) && targets.length === 0),
     confirmed: Boolean(booking.confirmedAt),
-    canConfirm: booking.date <= today(),
+    canConfirm: performanceStarted(booking, copenhagenDateTime()),
     paymentStates,
   });
 }
