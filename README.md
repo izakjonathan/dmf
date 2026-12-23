@@ -49,7 +49,7 @@ Code layout: routes in `app/`, UI in `components/`, domain logic in `lib/` (`mod
 npm ci
 STAGEBOOK_DEMO=1 npm run dev      # in-memory test workspace with synthetic data
 npm run verify                    # all tests, production build
-npm run test:browser              # one whole booking in a real browser (after a build)
+npm run test:browser              # the booking flow and every page in a real browser (after a build)
 ```
 
 The test workspace resets on restart and simulates email. Run `npm run verify` before every push. The project rules for contributors, including Claude, are in [CLAUDE.md](CLAUDE.md).
