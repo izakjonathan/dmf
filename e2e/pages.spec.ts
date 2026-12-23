@@ -84,3 +84,38 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   await dock.getByRole("button", { name: /Bookings/ }).click();
   await expect(title).toHaveText("Bookings");
 });
+
+test("Today opens the chosen act with its facts, and shows what needs the venue as tiles", async ({ page }) => {
+  await page.setViewportSize(computerSize);
+  await page.goto("/");
+  const lineup = page.getByRole("region", { name: "Tonight" });
+  const acts = lineup.locator("li > button");
+  await expect(acts.first()).toBeVisible();
+  for (let index = 0; index < await acts.count(); index += 1) {
+    await acts.nth(index).click();
+    await expect(acts.nth(index)).toHaveAttribute("aria-pressed", "true");
+    // Only the chosen act shows its facts.
+    await expect(lineup.locator("dl")).toHaveCount(1);
+    await expect(lineup.getByRole("listitem").nth(index).locator("dl")).toContainText(/Musicians.*joined.*Contracts.*signed.*Fees/);
+  }
+
+  const needs = page.getByRole("region", { name: /^Needs you/ });
+  const tiles = needs.getByRole("listitem");
+  await expect(tiles.first()).toBeVisible();
+  const count = Number((await needs.getByRole("heading").innerText()).match(/\d+/)![0]);
+  await expect(tiles).toHaveCount(Math.min(count, 3));
+  if (count > 3) {
+    await needs.getByRole("button", { name: `Show all ${count}` }).click();
+    await expect(tiles).toHaveCount(count);
+  }
+  await expect(tiles.first().locator(".tile-picture > .band-picture")).toBeVisible();
+  await expectFits(page);
+  const act = tiles.first().locator(".needs-act");
+  const name = await act.innerText();
+  await act.click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name }).or(page.locator(".booking-dashboard").getByRole("heading", { name })).first()).toBeVisible();
+
+  await page.goto("/");
+  await lineup.getByRole("button", { name: "Running order" }).click();
+  await expect(page.locator(".calm-run")).toBeVisible();
+});
