@@ -34,17 +34,25 @@ export async function visitor(browser: Browser) {
   return { page: await context.newPage(), close: () => context.close() };
 }
 
+/** A show that has already started, so attendance is open. Before 6 in the morning that is last night's show. */
+export function startedShow() {
+  const [date, time] = [today(), new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Copenhagen", hour: "2-digit", minute: "2-digit" })];
+  if (time >= "06:00") return { date, start: "06:00", end: "06:50" };
+  const yesterday = new Date(new Date(date + "T12:00:00Z").getTime() - 86_400_000).toISOString().slice(0, 10);
+  return { date: yesterday, start: "20:30", end: "21:20" };
+}
+
 /** Answers the seven New booking questions and stops at the review. */
-export async function fillNewBooking(page: Page, show: Show) {
+export async function fillNewBooking(page: Page, show: Show, when = { date: today(), start: "20:30", end: "21:20" }) {
   await page.getByRole("button", { name: "New booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New booking" });
   const next = async () => dialog.getByRole("button", { name: /^(OK|Skip)$/ }).click();
   const answers: [string, string][][] = [
     [["act", show.act]],
-    [["date", today()]],
-    [["start", "20:30"], ["end", "21:20"]],
+    [["date", when.date]],
+    [["start", when.start], ["end", when.end]],
     [["contactName", "Sample Contact"], ["contactEmail", show.contactEmail]],
-    [["fee", "3150"], ["ticketPrice", "80"]],
+    [["fee", "3.150"], ["ticketPrice", "80"]],
     [["venueNotes", "Load in from 18:30"]],
     [["booker", "Sample Booker"]],
   ];

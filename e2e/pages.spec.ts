@@ -31,6 +31,18 @@ test("a phone opens on Tonight, a computer on Today, and turning a phone keeps i
   await expect(first).toHaveText("Today");
 });
 
+test("a broken link says what to do", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We can’t find this page");
+  await expect(page.getByRole("link", { name: "Go to Stagebook" })).toBeVisible();
+  await expectFits(page);
+  for (const path of ["/b/", "/register/"]) {
+    await page.goto(path + "0".repeat(64));
+    await expect(page.getByRole("alert").filter({ hasText: /ask (them|the venue) for a new/i })).toBeVisible();
+    await expectFits(page);
+  }
+});
+
 test("links to the old control center still open the right page", async ({ page }) => {
   for (const [old, now] of [["/control", "/"], ["/control?view=payments", "/?view=payments"], ["/control?booking=x#booking-details", "/?booking=x#booking-details"], ["/control?directory=1", "/directory"]]) {
     await page.goto(old);
