@@ -1450,6 +1450,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* Liquid glass on a band's picture: components/glass, set through its own variables. */
   & .glass { --glass-ink: var(--calm-text); --glass-solid: var(--calm-surface); --glass-tint: color-mix(in srgb, var(--calm-surface) 52%, transparent); }
   html[data-scheme="dark"] & .glass { --glass-tint: color-mix(in srgb, var(--calm-surface) 70%, transparent); --glass-sheen: rgb(255 255 255 / 0.1); --glass-glow: rgb(255 255 255 / 0.12); }
+  /* Panels and labels keep the clear tint of the design. components/StageGlass.tsx raises it only where the picture needs it. */
+  & .glass-card { --glass-tint: color-mix(in srgb, var(--calm-surface) var(--tint-light, 20%), transparent); }
+  html[data-scheme="light"] & .glass-card[data-light-text] { --calm-text: var(--desk-on-ink); --calm-ink-soft: var(--desk-on-ink); --glass-solid: var(--desk-ink); }
+  html[data-scheme="light"] & .glass-card[data-light-text="dark"] { --glass-tint: color-mix(in srgb, var(--desk-ink) var(--tint-light, 20%), transparent); }
+  html[data-scheme="dark"] & .glass-card { --glass-tint: color-mix(in srgb, var(--calm-surface) var(--tint-dark, 56%), transparent); }
   /* The round buttons on a picture. */
   & :is(.dash-menu > summary, .calm-close).glass { --glass-radius: 50%; }
   & .desk-card { background: var(--calm-surface); color: var(--calm-text); border: 0; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
@@ -1604,7 +1609,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.calm-month, .calm-run) > .calm-head { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   & :is(.calm-month, .calm-run) > .calm-head p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
   & .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  & .calm-head .desk-soft { min-height: 48px; background: var(--calm-surface); box-shadow: var(--desk-shadow); }
+  /* Straight on the page the soft blue would hardly show. */
+  & :is(.calm-head, .today-ahead > header) .desk-soft { min-height: 48px; background: var(--calm-surface); box-shadow: var(--desk-shadow); }
   & .month-step { display: flex; padding: 2px; border-radius: var(--calm-r-field); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
   & .month-step button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
   & .month-step button:hover:not(:disabled) { background: var(--calm-raised); }
@@ -1801,7 +1807,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .honorarium-totals .stage-when { display: inline-block; color: var(--calm-text); }
   & .honorarium-totals > .today-stage > dd { margin-top: 0; font: 700 clamp(2.25rem, 3.6vw, 3rem)/1.1 var(--sans); letter-spacing: -0.0225em; }
   & .honorarium-report > :is(section, details) { box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
-  & .honorarium-report > details { padding-block: 4px; }
+  & .honorarium-report > details { padding-block: 4px; } & .honorarium-report > details:not([open]) { gap: 0; }
   & .content :is(.honorarium-report, .desk-portal-card) h2, & .honorarium-report > details > summary { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
   & .content :is(.honorarium-report, .desk-portal-card) :is(p, .honorarium-fine) { font-weight: 400; }
   & .content :is(.honorarium-report, .desk-portal-card) .action-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
@@ -1960,7 +1966,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.contract-list, .contract-people) h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
   & .contract-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) auto 48px; }
-  & .contract-sort { display: flex; gap: 4px; }
+  & .contract-sort { display: flex; gap: 4px; margin-inline: -12px; }
   & .contract-sort button { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-muted); font: 400 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .contract-sort button:hover { background: var(--calm-raised); }
   & .contract-sort button[aria-pressed="true"] { color: var(--calm-text); font-weight: 700; }
@@ -2030,7 +2036,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .flow-card { container-type: inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: var(--calm-r-hero); background: var(--calm-surface); box-shadow: var(--desk-shadow); overflow: hidden; }
   & .flow-card :is(.calm-flow-top, .calm-flow-stage) { width: min(640px, calc(100% - 64px)); }
   & .calm-flow-top { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; align-items: center; padding-top: 16px; padding-right: 0; }
-  & .flow-card .calm-flow-top > p:first-child { display: none; }
+  & .flow-card .calm-flow-top > p:first-child { display: none; } & .flow-card .calm-flow-top { min-height: 76px; padding-top: 0; }
   & .flow-card .calm-flow-top { grid-template-columns: minmax(0, 1fr) auto; box-sizing: border-box; padding-right: clamp(0px, 84px - (100cqi - 640px) / 2, 60px); }
   & .calm-progress li { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
   & .calm-progress li[data-state="now"] { background: color-mix(in srgb, var(--st-you) 50%, var(--calm-surface)); } & .calm-progress li[data-state="done"], html[data-scheme="light"] & .calm-progress li[data-state="done"] { background: var(--st-you); }
@@ -2275,6 +2281,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .people-list .board-row .desk-pill { grid-column: 2; grid-row: 2; } & .people-list .person-paid { grid-column: 3; grid-row: 1; min-width: 0; }
     & .people-list .person-mark { grid-row: 1 / 3; align-self: start; } & .people-list .board-row > span:empty { display: none; }
     & .directory-band { grid-template-columns: 52px minmax(0, 1fr); padding-block: 12px; } & .directory-actions { grid-column: 1 / -1; }
+    & .sign-more > summary { padding-inline: 16px; }
     & .sign-facts dd { font-size: 1.25rem; } & .sign-facts > div { padding: 16px; }
     & .sign-card li { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
     & .report-page .report-tools .filters label:first-child { flex-basis: 100%; } & .report-page .report-tools > button { width: 100%; }
@@ -2285,9 +2292,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .pay-fields, & .honorarium-totals { grid-template-columns: minmax(0, 1fr); }
     & .honorarium-totals > div:first-child { grid-row: auto; }
     & .payment-history-cards .payment-record { padding-left: 16px; }
-    & .board-row, & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 4px 12px; padding: 12px; }
+    /* Bookings: the name and times get the whole width; the status and the steps share the line under them. */
+    & .board-row, & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 6px 12px; padding: 12px; }
+    & .board-row:has(.row-steps) .row-what { grid-column: 2 / 4; }
     & .board-row .row-date { grid-row: 1 / 3; align-self: start; }
-    & .board-row .desk-pill { grid-column: 2 / 4; }
+    & .board-row .desk-pill { grid-column: 2 / 4; } & .board-row:has(.row-steps) .desk-pill { grid-column: 2; }
     & :is(.month-list, .month-pending) .board-row { grid-template-columns: 52px minmax(0, 1fr); }
     & :is(.month-list, .month-pending) .board-row .desk-pill { grid-column: 2; }
     & .run-act { grid-template-columns: 72px minmax(0, 1fr); gap: 8px 12px; }
@@ -2300,7 +2309,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .nights-report tr:not(.night-detail) > :first-child { grid-column: 1 / -1; } & .nights-report tr:not(.night-detail) > [data-label]::before { content: attr(data-label); font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
     & .nights-report tr:has([aria-expanded="true"]) { background: var(--st-you-tint); } & .nights-report .night-detail, & .nights-report .night-detail > td { display: block; }
     & .row-signed { grid-column: 3; grid-row: 1; }
-    & .row-steps { grid-column: 3; grid-row: 1; } & .row-steps small { display: none; }
+    & .row-steps { grid-column: 3; grid-row: 2; } & .row-steps small { display: none; }
   }
   @media (max-width: 350px) {
     & .control-tabbar > button { font-size: 0.625rem; }
