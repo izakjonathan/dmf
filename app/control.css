@@ -1165,8 +1165,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   .shell.workspace-shell.control-desk.calm-desk {
     & .calm-board .calm-head .calm-primary { display: none; }
   }
-  /* No bounce past the top or the end, like an app: the bars stay where they are. */
-  html:has(.calm-desk) { overscroll-behavior-y: none; scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
+  html:has(.calm-desk) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
 }
 
 /* The booking window sits on the page colour, with white cards, like the pages behind it */
