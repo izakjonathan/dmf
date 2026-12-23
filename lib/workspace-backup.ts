@@ -7,7 +7,7 @@ import { workspaceDatabase } from "./workspace-db-http.ts";
 /**
  * A daily copy of the workspace in the private file store, outside the database. Records are copied as they are
  * stored, still sealed, so a copy is useless without STAGEBOOK_WORKSPACE_KEY and STAGEBOOK_PAYOUT_KEY.
- * docs/backup-and-restore.md says how to put one back.
+ * scripts/check-backup.mjs checks a copy; the owner has the restore steps.
  */
 export type WorkspaceBackup = {
   format: "stagebook-backup-v1";

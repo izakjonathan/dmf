@@ -32,7 +32,7 @@ Run `npm run verify` (workflow check, all tests, production build), then `npm ru
 
 ## Data and store access
 - Booking data lives in an AES-256-GCM encrypted JSON envelope per venue (`stagebook_workspace.state`, revision compare-and-swap). Payouts are in the separate `payouts` table. The `audit` table is insert-only.
-- The daily scheduled job saves a verified, encrypted copy to Vercel Blob (`lib/workspace-backup.ts`, `docs/backup-and-restore.md`). Never log or email its contents.
+- The daily scheduled job saves a verified, encrypted copy to Vercel Blob (`lib/workspace-backup.ts`). The owner has the restore steps. Never log or email its contents.
 - Go through the workspace store in `lib/` (`workspace-postgres.ts`, `demo-store.ts` for demo). Do not write ad hoc queries against `state`.
 - SQL must be parameterized. Never concatenate user input into SQL.
 - Row-level security is on and forced on all data tables except `scope`. The runtime role can only UPDATE `state`; only the seed script inserts. Never delete the `state` row.

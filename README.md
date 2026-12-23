@@ -30,7 +30,7 @@ All reports come from what the booking and payment flow records. Nothing is impo
 
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript, Zod. Hosted on Vercel in `fra1`.
 - Neon Postgres over HTTP. Each venue's workspace is one AES-256-GCM encrypted JSON envelope in `stagebook_workspace.state`, saved with a revision compare-and-swap. CPR and bank details live in the separate `payouts` table under a separate key. The `audit` table is insert-only. Row-level security scopes every query to one venue.
-- One shared admin login for both sites. Changing the password, or signing out other devices, ends every other session. A verified, still encrypted backup is saved every morning; see [docs/backup-and-restore.md](docs/backup-and-restore.md).
+- One shared admin login for both sites. Changing the password, or signing out other devices, ends every other session.
 - Email goes through a durable outbox: Vercel Queues wakes the sender after each change and a daily cron sweeps reminders. Providers: iCloud SMTP or Resend.
 
 Code layout: routes in `app/`, UI in `components/`, domain logic in `lib/` (`model.ts`, `bookings.ts`, `workspace-postgres.ts`, the reporting modules), schema in `db/`, tests in `tests/`.
