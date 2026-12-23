@@ -567,7 +567,7 @@ html[data-scheme="dark"] {
   --sb-detail: #86a2ff; --sb-detail-text: #0a1030; --sb-poster: #86a2ff; --sb-poster-text: #0a1030;
   --sb-overlay: #04060e; --sb-shadow: #000000;
   /* Glass and the stage picture, shared by the sign-in page and every page inside */
-  --desk-glass: rgb(20 25 39 / 0.84); --desk-glass-edge: rgb(255 255 255 / 0.14);
+  --glass-tint: rgb(16 20 32 / 0.16); --glass-tint-picture: rgb(16 20 32 / 0.56); --glass-halo: rgb(12 15 24 / 0.95);
   color-scheme: dark;
   background: var(--sb-canvas);
 }
@@ -580,7 +580,7 @@ html[data-scheme="light"] {
   --sb-success: #0d5a30; --sb-success-panel: #d5f0df; --sb-success-line: #93cfaa; --sb-warning: #8a2f0b;
   --sb-detail: #1c36d8; --sb-detail-text: #ffffff; --sb-poster: #1c36d8; --sb-poster-text: #ffffff;
   --sb-overlay: #0c1232; --sb-shadow: #10141e;
-  --desk-glass: rgb(255 255 255 / 0.72); --desk-glass-edge: rgb(255 255 255 / 0.6);
+  --glass-tint: rgb(248 252 245 / 0.16); --glass-tint-picture: rgb(246 251 242 / 0.56); --glass-halo: rgb(245 252 240 / 0.95);
   color-scheme: light;
   background: var(--sb-canvas);
 }
@@ -1421,14 +1421,27 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 }
 .shell.workspace-shell.control-desk.calm-desk {
   /* Shared parts */
-  & .desk-glass, & .calm-bar {
-    background: var(--calm-surface); border: 1px solid var(--desk-glass-edge); box-shadow: var(--desk-float);
-  }
+  /* Timeantal's clear liquid glass. The two bars also have its lens, see components/GlassLens.tsx. */
+  & .desk-glass, & .calm-bar { background: var(--calm-surface); border: 1px solid transparent; box-shadow: 0 5px 15px rgb(37 54 39 / 0.1), 0 1px 3px rgb(37 54 39 / 0.09); }
+  & .desk-glass { position: relative; }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    & .desk-glass, & .calm-bar {
-      background: var(--desk-glass); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+    & .desk-glass {
+      background: radial-gradient(ellipse at 18% -45%, rgb(255 255 255 / 0.38), transparent 49%), radial-gradient(ellipse at 91% 160%, rgb(238 252 242 / 0.22), transparent 49%), var(--glass-tint-picture);
+      box-shadow: 0 5px 15px rgb(37 54 39 / 0.1), 0 1px 3px rgb(37 54 39 / 0.09), inset 0 0 0 0.65px rgb(38 59 43 / 0.12), inset 0 1px 2px rgb(255 255 255 / 0.82), inset 0 -1px 2px rgb(238 252 242 / 0.48);
+      -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%);
+      &::before { content: ""; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; pointer-events: none;
+        background: conic-gradient(from 25deg, transparent 0deg, rgb(255 255 255 / 0.82) 61deg, transparent 112deg, transparent 170deg, rgb(238 252 242 / 0.48) 222deg, transparent 275deg);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0); }
     }
+    & .calm-bar { background: var(--glass-tint); -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%); }
   }
+  & .glass-lens, & .glass-lens > span, & .glass-sample > span { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  & .glass-lens { inset: -1px; z-index: -1; overflow: hidden; } & .glass-lens > svg { position: absolute; }
+  & .glass-sample { visibility: hidden; background: var(--calm-bg); } & .glass-lens[data-on] > .glass-sample { visibility: visible; }
+  & .glass-tint { background: var(--glass-tint); transition: background 200ms ease; } & .glass-lens[data-dark] > .glass-tint { background: var(--glass-tint-picture); }
+  & .glass-rim { background: 0 0 / 100% 100% no-repeat; box-shadow: inset 0 0 0 0.45px rgb(38 59 43 / 0.16), inset 0 1px 1px rgb(255 255 255 / 0.32); }
+  & :is(.calm-bar, .control-tabbar):has(> .glass-lens[data-on]) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 6px 17px rgb(37 54 39 / 0.085), 0 1px 3px rgb(37 54 39 / 0.055);
+    text-shadow: 0 0 5px var(--glass-halo), 0 0 12px var(--glass-halo); & [aria-current="page"], & .calm-primary, & .nav-badge { text-shadow: none; } }
   & .desk-card { background: var(--calm-surface); color: var(--calm-text); border: 0; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
   & .desk-soft {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field);
@@ -2159,8 +2172,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .stage-actions > * { flex: 1 1 auto; }
     html & .control-tabbar {
       inset: auto 12px calc(12px + env(safe-area-inset-bottom)); width: auto; padding: 6px; border-radius: var(--radius-xl);
-      background: var(--desk-glass); border: 1px solid var(--desk-glass-edge); box-shadow: var(--desk-float);
-      -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+      background: var(--glass-tint); border: 1px solid transparent; -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%);
     }
     & .control-tabbar > button { min-height: 52px; border-radius: var(--radius-lg); color: var(--calm-text); }
     & .control-tabbar .calm-tab-pill { border-radius: var(--radius-lg); }
@@ -2235,7 +2247,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .today-needs li > :last-child { grid-column: 2; justify-self: start; }
   }
   @media (prefers-reduced-transparency: reduce) {
-    & .desk-glass, & .calm-bar, html & .control-tabbar { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    & .desk-glass, & .calm-bar, html & .control-tabbar { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } & .glass-lens, & .desk-glass::before { display: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
     & .desk-soft { transition: transform 100ms var(--calm-ease); } & .desk-soft:active { transform: scale(0.98); }
