@@ -1,6 +1,6 @@
 # Walking through Stagebook on sample data
 
-Use Stagebook the way the venue, a band and a musician do, and look at every screen. `npm run test:browser` clicks through one booking by itself; this guide is for looking and judging. For the automated route scenario, see [isolated-booking-qa.md](isolated-booking-qa.md).
+Use Stagebook the way the venue, a band and a musician do, and look at every screen. The [browser tests](browser-tests.md) click through the main flow by themselves; this guide is for looking and judging. For the automated route scenario, see [isolated-booking-qa.md](isolated-booking-qa.md).
 
 ## Safety
 

@@ -10,7 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:booking-lifecycle": "node --experimental-strip-types --test tests/booking-routes.test.ts",
     "verify": "npm test && npm run build",
-    "test:browser": "node tests/browser/journey.mjs"
+    "test:browser": "playwright test"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -31,11 +31,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "22.19.19",
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "playwright": "1.66.1",
     "prettier": "3.6.2",
     "typescript": "5.9.3"
   },

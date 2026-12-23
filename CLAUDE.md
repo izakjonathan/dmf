@@ -10,6 +10,7 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 ## Guides: read before you start
 - Releasing, previews or rolling back: `docs/release.md`.
 - Testing by hand, screenshots or an audit: `docs/walkthrough.md`. `scripts/seed-demo-bookings.mjs` adds sample bookings to a local demo.
+- Changing a screen or the booking flow: `docs/browser-tests.md`. Update the tests in `e2e/` in the same change.
 - Anything that touches the production database, backups or keys: `docs/data-safety.md`.
 - This repository is public. Never commit IDs, keys, real personal data, backup details or known weaknesses.
 
@@ -19,7 +20,7 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 - Neon project `Baros` is a separate project. Never touch it.
 
 ## Before every push
-Run `npm run verify` (all tests, production build), then `npm run test:browser` (one whole booking in a real browser, on made-up data). Both must pass.
+Run `npm run verify` (all tests, production build), then `npm run test:browser` (the booking flow and every main page in a real browser, on made-up data). Both must pass.
 - In Zod 4 a `z.unknown()` field must be `.optional()` when the caller may leave it out, and ids use `z.guid()`.
 - `next dev` and `next build` may generate `AGENTS.md`; do not commit changes to its managed block.
 
