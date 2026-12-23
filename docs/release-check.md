@@ -1,4 +1,6 @@
-# Stagebook release check
+# Stagebook release check (old Google Sheets build)
+
+This compares copies of the Apps Script from the Google Sheets build. It is not part of a normal release: use [release.md](release.md).
 
 Stagebook has three independently changing copies of its Apps Script:
 
