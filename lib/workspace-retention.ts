@@ -101,6 +101,7 @@ export function anonymizeWorkspace(state: Workspace, plan: ReturnType<typeof wor
     booking.retentionArchived = true;
     delete booking.sourceSignature;
     delete booking.promotion;
+    delete booking.photo;
     delete booking.attendanceNote;
     delete booking.correction;
     delete booking.changes;

@@ -92,3 +92,11 @@ test("an email without a usable link stays plain text, and foreign links never b
   assert.equal(mailHtml(state, mail("verification", "Open:\nhttps://stagebook.example.test.evil.example/b/1"), { origin }), undefined);
   assert.equal(mailHtml(state, mail("tariff", origin + "/b/1"), { origin }), undefined);
 });
+
+test("emails show the band's own picture once it has one", () => {
+  const { state, booking } = fixture();
+  booking.photo = "a".repeat(32);
+  queueBookingInvitation(state, booking, link);
+  const html = mailHtml(state, last(state), { origin });
+  assert.ok(html!.includes(`src="${origin}/api/band-picture/${booking.photo}-wide"`));
+});

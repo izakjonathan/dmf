@@ -85,7 +85,7 @@ export function BookingDashboard({
   return (
     <article className="booking-dashboard" aria-labelledby={"dash-title-" + booking.id}>
       <header className="today-stage dash-stage">
-        <BandPicture booking={booking.id} />
+        <BandPicture booking={booking} />
         <div className="dash-top">
           <p className="stage-when desk-glass">
             {isDay(booking.date) ? longDate.format(day(booking.date)) : "Date to be agreed"}

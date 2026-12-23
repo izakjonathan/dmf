@@ -7,6 +7,7 @@ import { money } from "@/lib/model";
 import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";
+import { BandPictureEditor } from "./BandPictureEditor";
 import { GuestStage } from "./GuestStage";
 import { StatusMark } from "./CalmBookings";
 import { ViewportTheme } from "./ViewportTheme";
@@ -44,6 +45,7 @@ type Details = {
     phone?: string;
   };
   members?: { name: string; signed: boolean }[];
+  canAddPicture?: boolean;
   promotion?: Booking["promotion"];
   ticketPrice?: number;
   email?: string;
@@ -311,6 +313,13 @@ export default function BookingRegistration({ token }: { token: string }) {
       setShowManualLink(true);
     }
   }
+  async function savePicture(image: string | null) {
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "picture", verification: verification || undefined, data: { image } }) });
+    const result = await response.json().catch(() => ({})) as Partial<Details> & { error?: string };
+    if (!response.ok) throw Error(result.error || "The picture could not be saved. Try again.");
+    setDetails((current) => ({ ...current!, ...result }));
+  }
   async function submit(
     event: FormEvent<HTMLFormElement>,
     action: "act" | "register" | "verify",
@@ -511,7 +520,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   return (
     <main className="guest-page">
       <ViewportTheme />
-      <GuestStage seed={booking?.picture} label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
+      <GuestStage picture={booking?.picture} label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
         actions={details && booking && (needsShow || canShare) ? <>
           {canShare && shareAction}
           {needsShow && <button type="button" className="calm-primary" onClick={() => openActEditor("schedule")}>Add show details</button>}
@@ -637,7 +646,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                         </label>
                         <div className="desk-fields">
                           <label>
-                            Press photo link
+                            Link to more press photos
                             <input
                               name="photoUrl"
                               type="url"
@@ -693,8 +702,13 @@ export default function BookingRegistration({ token }: { token: string }) {
                     </details>
                   )}
             <WhatsLeft booking={booking} />
+            {details.canAddPicture && <section className="desk-card guest-picture" aria-labelledby="band-picture-title">
+              <h2 id="band-picture-title">Your picture</h2>
+              <BandPictureEditor photo={booking.picture.length === 32 ? booking.picture : undefined} onSave={savePicture}
+                note="Shown to the venue and your musicians, and in emails about this show. The venue can use it to promote the show, so choose one you have the rights to." />
+            </section>}
             {canEditAct && booking.performance && !hasPromotion && (
-              <button type="button" className="desk-soft guest-promo" onClick={() => openActEditor("promotion")}>Add a bio, photo or website for the venue’s promotion</button>
+              <button type="button" className="desk-soft guest-promo" onClick={() => openActEditor("promotion")}>Add a bio or website for the venue’s promotion</button>
             )}
             {!registrationOpen && <p className="desk-card guest-note">
               {details.isContact ? "Registration is closed. For any changes, write to " : "Need help? Write to "}

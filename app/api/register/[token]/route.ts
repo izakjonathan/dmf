@@ -1,4 +1,5 @@
-import { bandSeed } from "@/lib/band-gradient";
+import type { Workspace } from "@/lib/model";
+import { bandPicture } from "@/lib/band-gradient";
 import { assertCurrentAgreement, receiptContract } from "@/lib/contract-access";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
@@ -46,6 +47,7 @@ function registrationOffer(invite: Invite) {
   return invite.offer ?? null;
 }
 
+const pictureOf = (state: Workspace, id?: string) => id ? bandPicture(state.bookings?.find((booking) => booking.id === id) ?? { id }) : undefined;
 export async function GET(_req: Request, context: Context) {
   try {
     await limitPublic(_req, "register-read", 60, 60);
@@ -58,7 +60,7 @@ export async function GET(_req: Request, context: Context) {
         bookingId: contract.bookingId,
         musicianId: contract.musicianId,
       });
-      return json({ receipt: contract });
+      return json({ receipt: contract, picture: pictureOf(state, contract.bookingId) });
     }
     const invite = findInvite(state, token);
     assertCurrentAgreement(state, invite);
@@ -73,7 +75,7 @@ export async function GET(_req: Request, context: Context) {
       venue: { name, legalName, email },
       offer: offer ? publicOffer : null,
       signingOnly: Boolean(invite.paymentId || invite.bookingId),
-      picture: invite.bookingId && bandSeed(invite.bookingId),
+      picture: pictureOf(state, invite.bookingId),
       performerName: invite.performer?.name,
       performance: invite.offer?.artistPerformance
         ? state.musicians.find((item) => item.id === invite.musicianId)

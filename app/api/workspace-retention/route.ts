@@ -2,6 +2,7 @@ import { equals, fail, json } from "@/lib/server";
 import { anonymizeWorkspace, workspaceRetentionPlan } from "@/lib/workspace-retention";
 import { workspaceDatabase } from "@/lib/workspace-db-http";
 import { openRecord, sealRecord, stateContext, workspaceEncryptionKeys } from "@/lib/workspace-db-codec";
+import { deleteBandPhotos } from "@/lib/band-photo";
 import { today, type Workspace } from "@/lib/model";
 
 export const maxDuration = 60;
@@ -27,6 +28,7 @@ async function retention(req: Request, apply: boolean) {
     const plan = workspaceRetentionPlan(workspace, Number(today().slice(0, 4)) - years);
     const execute = apply && process.env.STAGEBOOK_RETENTION_ENABLED === "1";
     if (!execute || !plan.ids.size) return json({ dryRun: !execute, counts: plan.counts });
+    const photos = (workspace.bookings ?? []).filter(booking => plan.bookings.has(booking.id)).map(booking => booking.photo);
     const retained = anonymizeWorkspace(workspace, plan, new Date().toISOString());
     retained.revision++;
     const sealed = sealRecord(retained, keys.workspace, stateContext(venue, retained.revision));
@@ -34,6 +36,7 @@ async function retention(req: Request, apply: boolean) {
       [revision, JSON.stringify(sealed), JSON.stringify([...plan.ids])]);
     if (!updated || !["t", "true"].includes(updated[0] ?? ""))
       return json({ error: "The workspace changed. Rerun the retention check." }, 409);
+    try { await deleteBandPhotos(photos); } catch { console.error("Stagebook could not delete the pictures of archived bookings"); }
     return json({ dryRun: false, counts: plan.counts });
   } catch (issue) {
     return fail(issue);

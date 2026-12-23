@@ -83,7 +83,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
       </header>
 
       <article className="today-stage night-stage" aria-labelledby="night-front">
-        <BandPicture booking={front?.id} />
+        <BandPicture booking={front} />
         <p className="stage-when desk-glass">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</p>
         <div className="stage-panel desk-glass">
           <div>

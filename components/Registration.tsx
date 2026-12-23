@@ -85,6 +85,7 @@ export default function Registration({ token }: { token: string }) {
     demo ? demoDetails(token === "demo-contract") : null,
   );
   const [contract, setContract] = useState<SignedContract | null>(null);
+  const [picture, setPicture] = useState<string>();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,6 +106,7 @@ export default function Registration({ token }: { token: string }) {
         if (!response.ok) throw Error(data.error);
         if (active) {
           if (data.receipt) {
+            setPicture(data.picture);
             setContract(data.receipt);
             setSaved(true);
             return;
@@ -222,7 +224,7 @@ export default function Registration({ token }: { token: string }) {
   return (
     <main className={"guest-page" + (details && !saved && details.signingOnly ? "" : " guest-single")}>
       <ViewportTheme />
-      <GuestStage seed={contract?.bookingId ? bandSeed(contract.bookingId) : details?.picture} label={details?.venue.name ?? contract?.offer.organizer.name} title={title}
+      <GuestStage picture={picture ?? details?.picture} label={details?.venue.name ?? contract?.offer.organizer.name} title={title}
         actions={saved && contract && !demo && contract.offer.conditionsVersion === venueConditionsVersion
           ? <a className="button action-primary" href={pdf + (details ? "" : "?receipt=1")} target="_blank" rel="noreferrer">Open as PDF</a> : undefined}>
         {!details && !saved && !error && <p role="status">Opening…</p>}

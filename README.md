@@ -12,6 +12,7 @@ Bands and musicians get private links: the band page `/b/<token>` (lineup, detai
 ## The flow
 
 1. **Request.** The booker creates a booking: act, date, start and end, band contact, fee per musician, ticket price, notes for the band. A booking can be saved as not confirmed: it shows on the calendar as a possible booking and nothing is emailed. One click on **Confirm booking** starts the rest. Once confirmed, Stagebook emails the contact a link to the band page.
+   The band can add its own picture on the band page; until then the booking shows a gradient made for it.
 2. **Contract.** Each musician joins from the band link with their own details and bank account (payment is by bank transfer only). A person living in Denmark must give a CPR number; a business gives its CVR, whether it is a sole trader or a company, and whether a sole trader charges VAT; someone living abroad gives their country. Gender is optional. When the lineup is complete, the venue reviews and signs, then presses **Send contracts** to email each musician their contract. Musicians can sign before the show.
 3. **Show.** On the night, staff confirm which musicians played and enter tickets sold. Exceptions need a note. A musician who did not play can no longer sign and is not paid.
 4. **Payment.** The venue pays musicians who played and signed by bank transfer, as usual, and records each payment in Stagebook. A payment to a Danish-resident person can't be recorded without their CPR number. Every payment record gets a voucher number, `SB-YYYY-NNNN`.

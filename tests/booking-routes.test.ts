@@ -9,6 +9,8 @@ import { runInNewContext } from "node:vm";
 import { createHash } from "node:crypto";
 import ts from "typescript";
 import * as model from "../lib/model.ts";
+import * as bandPhotos from "../lib/band-photo.ts";
+import sharp from "sharp";
 import * as bandPictures from "../lib/band-gradient.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as paymentReporting from "../lib/payment-reporting.ts";
@@ -172,6 +174,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
         if (name === "@/lib/band-gradient") return bandPictures;
+        if (name === "@/lib/band-photo") return bandPhotos;
         if (name === "@/lib/privacy") return privacy;
         if (name === "@/lib/public-limits") return { limitPublic: async () => undefined };
         if (name === "@/lib/payment-reporting") return paymentReporting;
@@ -821,6 +824,26 @@ test("booking API completes registration, signatures, attendance and payment wit
     new Request("https://example.com/api/bookings/" + links[0]), contactContext,
   )).json();
   assert.equal(contactView.ticketPrice, 0);
+  // Only the band contact and the venue can change the picture, and it leaves the agreement alone.
+  process.env.STAGEBOOK_DEMO = "1";
+  const image = (await sharp({ create: { width: 640, height: 480, channels: 3, background: "#805030" } }).png().toBuffer()).toString("base64");
+  const versionBeforePicture = state.bookings![0].version;
+  const sendPicture = (context: object, data: unknown) => artist.POST(post({ action: "picture", data }), context);
+  assert.equal((await sendPicture(sharedContext, { image })).status, 403);
+  assert.equal((await sendPicture(contactContext, { image: Buffer.from("not a picture").toString("base64") })).status, 400);
+  const pictured = await sendPicture(contactContext, { image });
+  assert.equal(pictured.status, 200);
+  const bandPhoto = (state.bookings![0] as bookingModel.Booking).photo!;
+  assert.match(bandPhoto, /^[a-f0-9]{32}$/);
+  assert.equal((await pictured.json()).booking.picture, bandPhoto);
+  assert.equal(state.bookings![0].version, versionBeforePicture);
+  administrator = false;
+  assert.equal((await owner.POST(post({ action: "picture", id: bookingId, data: { image: null } }))).status, 401);
+  administrator = true;
+  assert.equal((await owner.POST(post({ action: "picture", id: bookingId, data: { image: null } }))).status, 200);
+  assert.equal((state.bookings![0] as bookingModel.Booking).photo, undefined);
+  assert.equal(await bandPhotos.readBandPhoto(bandPhoto), undefined);
+  delete process.env.STAGEBOOK_DEMO;
   const proofForContact = hash("synthetic-contact-proof");
   const proofForMusician = hash("synthetic-musician-proof");
   state.bookingVerifications = [

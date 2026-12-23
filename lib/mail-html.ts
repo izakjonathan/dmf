@@ -1,4 +1,4 @@
-import { bandSeed } from "./band-gradient.ts";
+import { bandPicture } from "./band-gradient.ts";
 import { bookingSlot, type Booking, type BookingMail } from "./bookings.ts";
 import { money, type ContractOffer, type Workspace } from "./model.ts";
 
@@ -165,8 +165,8 @@ export function mailHtml(state: Workspace, mail: BookingMail, { origin, attached
   if (!letter) return undefined;
   const { venue } = state;
   const { action, share, facts, notes } = letter;
-  const band = mail.bookingId;
-  const picture = band ? `${origin}/api/band-picture/${bandSeed(band)}` : "";
+  const band = mail.bookingId ? state.bookings?.find((booking) => booking.id === mail.bookingId) ?? { id: mail.bookingId } : undefined;
+  const picture = band ? `${origin}/api/band-picture/${bandPicture(band)}${"photo" in band && band.photo ? "-wide" : ""}` : "";
   const paragraph = (text: string, size = 17, tone: "text" | "muted" = "text") =>
     `<p class="${tone}" style="margin:12px 0 0;${font}font-size:${size}px;line-height:${size + 9}px;color:${light[tone]};">${text}</p>`;
   const sender = [venue.name, venue.address, venue.email].filter(Boolean).map(escape).join("<br>");

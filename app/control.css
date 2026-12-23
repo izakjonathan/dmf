@@ -250,7 +250,7 @@
 .control-gate .control-gate-mark { font: 750 1.75rem/1 var(--sans); letter-spacing: -0.04em; color: var(--ink); }
 .control-gate .control-gate-mark span { color: var(--accent); }
 .control-gate.gate.sign-in > .gate-inner {
-  display: grid; box-sizing: border-box; width: auto; max-width: none; height: auto; margin: 0; padding: 32px; border: 0; border-radius: var(--radius-xl); background: var(--paper);
+  display: grid; justify-self: stretch; box-sizing: border-box; width: auto; max-width: none; height: auto; margin: 0; padding: 32px; border: 0; border-radius: var(--radius-xl); background: var(--paper);
 }
 .control-gate .auth-title { margin: 0 0 8px; font: 700 clamp(1.75rem, 4vw, 2rem)/1.12 var(--sans); letter-spacing: -0.035em; text-wrap: balance; text-transform: none; color: var(--ink); }
 .control-gate .auth-intro { margin: 0 0 24px; color: var(--muted); font-size: var(--text-base); }
@@ -1496,6 +1496,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* A band without a picture gets a gradient (lib/band-gradient.ts), with a fine grain over it. */
   & .band-picture { background: center / cover no-repeat; }
   & .band-picture::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay; background: url("/grain.svg") 0 0 / 160px; }
+  & .band-picture[data-photo]::after { content: none; }
+  & .picture-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } & .picture-editor p { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
+  & .picture-editor img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-md); background: var(--calm-raised); }
+  & .picture-actions { display: flex; flex-wrap: wrap; gap: 8px; } & .picture-actions > :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
   /* Without a band there is no picture: the same parts on a plain card. */
   & .today-stage:not(:has(.stage-frame)) { min-height: 0; gap: 8px; padding: 24px; background: var(--calm-surface); box-shadow: var(--desk-shadow);
     & .desk-glass { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
