@@ -2,7 +2,7 @@
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type ReactNode } from "react";
-import { showTimes } from "@/lib/calendar-view";
+import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
@@ -21,12 +21,6 @@ const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 const waitingForPayment = (member: View["members"][number]) =>
   !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status);
 
-
-// An act after midnight starts "earlier" on the clock, so the night runs from noon to noon.
-const nightOrder = (booking: View) => {
-  const start = showTimes(booking)?.start;
-  return !start ? "3" : (start < "12:00" ? "2" : "1") + start;
-};
 const byNight = (a: View, b: View) => nightOrder(a).localeCompare(nightOrder(b));
 
 type Snapshot = WorkspaceView & { checkedAt: number };
@@ -328,7 +322,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   /** Records the picked fees as paid; resolves true when saved. */
   onRecord: (members: { bookingId: string; memberId: string }[], fields: { paidOn: string; reference: string; by: string }) => Promise<boolean>;
   /** Bank details for one booking's picked musicians. */
-  instructions: (booking: View, members: View["members"]) => React.ReactNode;
+  instructions: (booking: View, members: View["members"], onMissing: (names: string[]) => void) => React.ReactNode;
   /** Wraps the record form in the layout's dialog. */
   dialog: (content: React.ReactNode, close: () => void) => React.ReactNode;
 }) {
@@ -343,6 +337,8 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   const all = [...amounts.keys()];
   const [picked, setPicked] = useState<string[]>([]);
   const [recording, setRecording] = useState<Map<string, number> | null>(null);
+  // Musicians without bank details, per booking, so the warning can stand right above the Save button.
+  const [missing, setMissing] = useState<Record<string, string[]>>({});
   const chosen = picked.filter((key) => amounts.has(key));
   const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
   const selectionChanged = recording && [...recording].some(([key, amount]) => amounts.get(key) !== amount);
@@ -355,6 +351,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   };
 
   const paid = paidIn(payments, day.slice(0, 7));
+  const noDetails = Object.values(missing).flat();
   const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
 
   return (
@@ -370,7 +367,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
           </div>
           {all.length > 0 && <div className="pay-actions">
             <button type="button" className="calm-primary" disabled={!chosen.length || busy}
-              onClick={() => setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!])))}>
+              onClick={() => { setMissing({}); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>
               {chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Pick fees to record"}</button>
             <button type="button" className="desk-soft" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>
               {chosen.length === all.length ? "Clear" : "Pick all"}</button>
@@ -429,12 +426,14 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
         <p>{recording.size} {recording.size === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
         {ready.filter((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id)))
-          .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => recording.has(booking.id + ":" + member.id)))}</div>)}
+          .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => recording.has(booking.id + ":" + member.id)),
+            (names) => setMissing((value) => ({ ...value, [booking.id]: names })))}</div>)}
         <div className="pay-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
           <label>Bank reference<input name="reference" maxLength={300} /></label>
           <label>Your name<input name="by" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
         </div>
+        {noDetails.length > 0 && <p className="error" role="alert">Bank details are missing for {noDetails.join(", ")}. Get them from the musician and pay first. Save only if the money has been sent.</p>}
         <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>
         </>}
       </form>, () => setRecording(null))}

@@ -6,7 +6,7 @@ import { WorkspaceIcon } from "./WorkspaceChrome";
 export const bookingToolLabels = {
   details: "Booking details",
   changes: "Change or cancel booking",
-  correction: "Correct terms or roster",
+  correction: "Change fee or musicians",
   email: "Email status",
 };
 

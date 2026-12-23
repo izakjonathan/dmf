@@ -2,7 +2,8 @@
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { showTimes } from "@/lib/calendar-view";
+import { amountHint, parseKroner } from "@/lib/amount";
+import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
@@ -37,7 +38,7 @@ export function StatusMark({ kind }: { kind: CalmStatus }) {
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
@@ -88,7 +89,8 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
   const shown = matching.filter((booking) => matches(booking, filter))
     .sort((a, b) => {
       if (!isDay(a.date) || !isDay(b.date)) return isDay(a.date) ? -1 : isDay(b.date) ? 1 : 0;
-      return filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+      return (filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
+        || nightOrder(a).localeCompare(nightOrder(b));
     });
   const groups: { title: string; items: View[] }[] = [];
   for (const booking of shown) {
@@ -246,16 +248,17 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
 type Answers = Record<"act" | "date" | "start" | "end" | "contactName" | "contactEmail" | "contactPhone" | "fee" | "ticketPrice" | "venueNotes" | "booker", string>;
 const blank: Answers = { act: "", date: "", start: "", end: "", contactName: "", contactEmail: "", contactPhone: "", fee: "3150", ticketPrice: "", venueNotes: "", booker: "" };
 const draftKey = "stagebook-calm-booking-draft";
-const kr = (value: string) => Number(value).toLocaleString("da-DK") + " kr.";
+const kr = (value: string) => ((parseKroner(value) ?? 0) / 100).toLocaleString("da-DK") + " kr.";
+const largestAmount = 100_000_000; // øre, the most the booking accepts
 
-type Step = { id: string; question: string; help?: string; fields: { name: keyof Answers; label: string; type?: string; optional?: boolean; missing?: string; placeholder?: string; area?: boolean; min?: string }[] };
+type Step = { id: string; question: string; help?: string; fields: { name: keyof Answers; label: string; type?: string; optional?: boolean; missing?: string; placeholder?: string; area?: boolean; /** Lowest amount, in øre. */ min?: number }[] };
 const steps: Step[] = [
   { id: "act", question: "What’s the act called?", fields: [{ name: "act", label: "Act name", missing: "the act’s name", placeholder: "Type the name" }] },
   { id: "date", question: "When do they play?", fields: [{ name: "date", label: "Show date", missing: "a date", type: "date" }] },
   { id: "time", question: "What time are they on stage?", fields: [{ name: "start", label: "Start", missing: "a start time", type: "time" }, { name: "end", label: "End", missing: "an end time", type: "time" }] },
   { id: "contact", question: "Who’s the band contact?", help: "They get the link to add the lineup.",
     fields: [{ name: "contactName", label: "Name", missing: "the contact’s name" }, { name: "contactEmail", label: "Email", missing: "the contact’s email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
-  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", missing: "a fee", type: "number", min: "1" }, { name: "ticketPrice", label: "Ticket price, kr.", type: "number", min: "0", optional: true, placeholder: "0" }] },
+  { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", missing: "a fee", type: "amount", min: 1 }, { name: "ticketPrice", label: "Ticket price, kr.", type: "amount", min: 0, optional: true, placeholder: "0" }] },
   { id: "notes", question: "Anything the band should know?", help: "Optional. Load-in, parking, backline. Shown on their night sheet.",
     fields: [{ name: "venueNotes", label: "Notes for the band", area: true, optional: true, placeholder: "Load in from 18:30…" }] },
   { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", missing: "your name", placeholder: "Your name" }] },
@@ -299,6 +302,13 @@ export function CalmNewBooking({ busy, error, onSave }: {
       const missing = steps[index].fields.find((field) => field.name === invalid.name)?.missing;
       return invalid.validity.valueMissing && missing ? `Enter ${missing} to continue.` : invalid.validationMessage || "Check this answer.";
     }
+    for (const field of steps[index]?.fields ?? []) {
+      if (field.type !== "amount" || !answers[field.name].trim()) continue;
+      const amount = parseKroner(answers[field.name]);
+      if (amount !== null && amount >= (field.min ?? 0) && amount <= largestAmount) continue;
+      fields.find((input) => input.name === field.name)?.focus();
+      return amount === null ? amountHint : amount > largestAmount ? "Enter at most 1.000.000 kr." : "Enter a fee above 0 kr.";
+    }
     if (steps[index]?.id === "time" && answers.start === answers.end) {
       fields.find((field) => field.name === "end")?.focus();
       return "The end time must differ from the start time.";
@@ -325,9 +335,10 @@ export function CalmNewBooking({ busy, error, onSave }: {
     setAnswers((value) => ({ ...value, [name]: event.target.value }));
   };
   const optionalEmpty = current && current.fields.every((field) => field.optional && !answers[field.name].trim());
-  const fee = Math.round(Number(answers.fee) * 100);
+  const fee = parseKroner(answers.fee) ?? 0;
   const feeWarning = answers.date && fee > 0 ? tariffWarning(answers.date, fee) : "";
   const date = isDay(answers.date) ? longDay.format(noon(answers.date)) : "—";
+  const pastDate = isDay(answers.date) && answers.date < today() ? "This date is in the past. Check the day and the year." : "";
   const summary: [string, string, number][] = [
     ["Act", answers.act, 0], ["Date", date, 1], ["On stage", `${answers.start} to ${answers.end}`, 2],
     ["Band contact", [answers.contactName, answers.contactEmail, answers.contactPhone].filter(Boolean).join(" · "), 3],
@@ -352,7 +363,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
           <h2>{answers.act.trim() || "Your next show"}</h2>
           <p>{[isDay(answers.date) && longDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
             .filter(Boolean).join(", ") || "Date and time to come"}</p>
-          {step > 4 && Number(answers.fee) > 0 && <p>{kr(answers.fee)} per musician</p>}
+          {step > 4 && fee > 0 && <p>{kr(answers.fee)} per musician</p>}
         </div></div>
       </div>
       <div className="flow-card">
@@ -366,6 +377,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
       <div className="calm-flow-stage" ref={box}>
         {review ? <div className="calm-question" key="review" data-calm-step-motion={stepDirection}>
           <h2>Review booking</h2>
+          {pastDate && <p className="calm-hint" role="status">{pastDate}</p>}
           <dl className="calm-summary">
             {summary.map(([label, value, index]) => <div key={label}>
               <dt>{label}</dt><dd>{value || "—"}</dd>
@@ -389,12 +401,14 @@ export function CalmNewBooking({ busy, error, onSave }: {
               };
               const input = field.area
                 ? <textarea {...props} rows={3} maxLength={1000} className="calm-field" />
-                : <input {...props} type={field.type ?? "text"} min={field.min} maxLength={field.type ? undefined : 300}
+                : <input {...props} type={field.type === "amount" ? "text" : field.type ?? "text"} inputMode={field.type === "amount" ? "decimal" : undefined}
+                  maxLength={field.type === "amount" ? 20 : field.type ? undefined : 300}
                   autoComplete="off" className="calm-field" />;
               return current.fields.length === 1 ? <div key={field.name}>{input}</div>
                 : <label key={field.name}><span>{field.label}{field.optional && <i> optional</i>}</span>{input}</label>;
             })}
           </div>
+          {current.id === "date" && pastDate && <p className="calm-hint" role="status">{pastDate}</p>}
           {current.id === "fee" && feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
           <div className="calm-actions">
             <button type="button" className="calm-primary" onClick={next}>{optionalEmpty ? "Skip" : "OK"}

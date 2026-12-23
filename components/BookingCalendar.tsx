@@ -2,7 +2,7 @@
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking } from "@/lib/calendar-view";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking, type VenueClock } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { WorkspaceIcon } from "./WorkspaceChrome";
@@ -77,12 +77,12 @@ export default function BookingCalendar({
     if (!focusAct(focusBooking)) return;
     handledFocus.current = focusBooking;
     const target = targetDay.acts.find((act) => act.id === focusBooking);
-    if (location.hash === "#confirm-performance" && target && !calendarAttendance(target, date).reason) {
+    if (location.hash === "#confirm-performance" && target && !calendarAttendance(target, { date, time }).reason) {
       openingButton.current = null;
       setNotice("");
       setDialogId(target.id);
     }
-  }, [focusBooking, targetDay, date]);
+  }, [focusBooking, targetDay, date, time]);
 
   function focusAct(id: string) {
     const act = document.getElementById("calendar-act-" + id);
@@ -112,7 +112,7 @@ export default function BookingCalendar({
     <section ref={root} className="desk-calendar calm-calendar" aria-label="Calendar">
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
-      {desktop ? <CalmRunningOrder days={days} today={date} revision={snapshot.workspace.revision} targetDay={targetDay} key={focusBooking} onBack={onBack}
+      {desktop ? <CalmRunningOrder days={days} today={date} time={time} revision={snapshot.workspace.revision} targetDay={targetDay} key={focusBooking} onBack={onBack}
         onConfirm={(booking, button) => {
           openingButton.current = button;
           setNotice("");
@@ -139,7 +139,7 @@ export default function BookingCalendar({
             setNotice("");
             setDateReview({ date, acts });
           }} />}
-      {current && <ConfirmationDialog key={current.id} booking={current} date={date} employee={employee}
+      {current && <ConfirmationDialog key={current.id} booking={current} now={{ date, time }} employee={employee}
         onClose={close} onSave={async (data) => {
           await save({ action: "attendance", id: current.id, data }, data.by);
           done("Performance recorded for " + current.act + ".");
@@ -157,9 +157,9 @@ export default function BookingCalendar({
   );
 }
 
-function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
+function ConfirmationDialog({ booking, now, employee, onSave, onClose }: {
   booking: CalendarBooking;
-  date: string;
+  now: VenueClock;
   employee: string;
   onSave: (data: AttendanceInput) => Promise<void>;
   onClose: () => void;
@@ -169,12 +169,12 @@ function ConfirmationDialog({ booking, date, employee, onSave, onClose }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
-  const { canConfirmAsAgreed, reason } = calendarAttendance(booking, date);
+  const { canConfirmAsAgreed, reason } = calendarAttendance(booking, now);
   const showEditor = editing || !canConfirmAsAgreed;
   const dialogTitle = booking.confirmedAt ? "Update attendance" : showEditor ? "Record attendance" : "Confirm performance";
   const members = booking.members.map((member) => ({
     ...member,
-    attendanceLocked: calendarMemberAttendanceLocked(booking, member),
+    attendanceLocked: calendarMemberAttendanceLocked(member),
   }));
   async function submit(data: AttendanceInput) {
     if (submitting.current || reason) return;

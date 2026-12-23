@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays } from "@/lib/calendar-view";
+import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
@@ -22,11 +22,12 @@ const plural = (count: number, word: string) => count + " " + word + (count === 
  * The running order in the new layout: the nights on the left, and the chosen night with its acts beside them.
  * Confirming a performance or a whole night hands back to the calendar, which owns the confirmation dialogs.
  */
-export default function CalmRunningOrder({ days, today, revision, targetDay, onBack, onConfirm, onConfirmDate }: {
+export default function CalmRunningOrder({ days, today, time, revision, targetDay, onBack, onConfirm, onConfirmDate }: {
   days: Day[];
   /** Changes with every save, so the result of the night follows attendance and ticket sales. */
   revision: number;
   today: string;
+  time: string;
   targetDay?: Day;
   onBack?: () => void;
   onConfirm: (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -40,7 +41,7 @@ export default function CalmRunningOrder({ days, today, revision, targetDay, onB
   const visible = days.filter((day) => rangeOf(day) === range);
   const ordered = range === "past" ? [...visible].reverse() : visible;
   const selected = visible.find((day) => day.date === (dayChoice ?? targetDay?.date)) ?? ordered[0];
-  const plan = selected && dateAttendancePlan(selected.acts, selected.date, today);
+  const plan = selected && dateAttendancePlan(selected.acts, selected.date, { date: today, time });
 
   return (
     <section className="calm-page calm-run" aria-labelledby="calm-run-title">
@@ -81,20 +82,21 @@ export default function CalmRunningOrder({ days, today, revision, targetDay, onB
           </ul>
         </section>
 
-        {selected && <Night day={selected} today={today} revision={revision} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
+        {selected && <Night day={selected} now={{ date: today, time }} revision={revision} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
       </div> : <p className="run-none desk-card">No shows in this range.</p>}
     </section>
   );
 }
 
-function Night({ day, today, revision, plan, onConfirm, onConfirmDate }: {
+function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
   day: Day;
-  today: string;
+  now: VenueClock;
   revision: number;
   plan: { available: boolean; acts: CalendarBooking[] } | undefined;
   onConfirm: (booking: CalendarBooking, button: HTMLButtonElement) => void;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
 }) {
+  const today = now.date;
   const counted = day.acts.filter((act) => !act.cancelled && !act.tentative);
   const recorded = counted.filter((act) => act.confirmedAt).length;
   const showMeter = Boolean(day.date) && day.date <= today && counted.length > 0;
@@ -104,7 +106,7 @@ function Night({ day, today, revision, plan, onConfirm, onConfirmDate }: {
       day.start ? (day.end ? `${day.start} to ${day.end}${day.overnight ? " (next day)" : ""}` : `from ${day.start}`) : "times pending",
       plural(day.activeCount, "act")].filter(Boolean).join(", ");
   // One solid button per view: the whole night when that is possible, otherwise the first act still to confirm.
-  const lead = plan?.available ? undefined : day.acts.find((act) => !act.confirmedAt && !calendarAttendance(act, today).reason)?.id;
+  const lead = plan?.available ? undefined : day.acts.find((act) => !act.confirmedAt && !calendarAttendance(act, now).reason)?.id;
 
   return (
     <article id="calm-night" className="run-tonight desk-card" aria-labelledby="calm-night-title" aria-live="polite">
@@ -130,7 +132,7 @@ function Night({ day, today, revision, plan, onConfirm, onConfirmDate }: {
         {day.acts.map((booking) => {
           const schedule = booking.performance;
           const times = showTimes(booking);
-          const { reason } = calendarAttendance(booking, today);
+          const { reason } = calendarAttendance(booking, now);
           const meta = [
             schedule?.sets && schedule.minutesPerSet ? schedule.sets + " × " + schedule.minutesPerSet + " min" : "",
             booking.members.length > 0 ? plural(booking.members.length, "musician") : "Lineup coming",
