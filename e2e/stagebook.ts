@@ -1,0 +1,83 @@
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+
+/** Today in Copenhagen, which is the day Stagebook goes by. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" }).format(new Date());
+
+export const unique = () => Math.random().toString(36).slice(2, 8);
+
+export type Show = { act: string; contactEmail: string };
+export const newShow = (name: string): Show => {
+  const id = unique();
+  return { act: `${name} ${id}`, contactEmail: `contact-${id}@example.test` };
+};
+
+/** Collects crashes and console errors on a page, so a test can fail on them. */
+export function watch(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") problems.push(`${page.url()}: ${message.text()}`); });
+  return problems;
+}
+
+/** A separate visitor, such as a musician on their own phone. */
+export async function visitor(browser: Browser) {
+  const context = await browser.newContext();
+  return { page: await context.newPage(), close: () => context.close() };
+}
+
+/** Answers the seven New booking questions and stops at the review. */
+export async function fillNewBooking(page: Page, show: Show) {
+  await page.getByRole("button", { name: "New booking" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New booking" });
+  const next = async () => dialog.getByRole("button", { name: /^(OK|Skip)$/ }).click();
+  const answers: [string, string][][] = [
+    [["act", show.act]],
+    [["date", today()]],
+    [["start", "20:30"], ["end", "21:20"]],
+    [["contactName", "Sample Contact"], ["contactEmail", show.contactEmail]],
+    [["fee", "3150"], ["ticketPrice", "80"]],
+    [["venueNotes", "Load in from 18:30"]],
+    [["booker", "Sample Booker"]],
+  ];
+  for (const fields of answers) {
+    for (const [name, value] of fields) await dialog.locator(`[name="${name}"]`).fill(value);
+    await next();
+  }
+  await expect(dialog.getByRole("heading", { name: "Review booking" })).toBeVisible();
+  return dialog;
+}
+
+type Links = "contactLink" | "link" | "signingLink";
+type View = { id: string; act: string; members: { id: string; name: string }[] };
+
+/** The booking as the control center loads it. */
+export async function booking(page: Page, show: Show): Promise<View> {
+  const response = await page.request.get("/api/workspace?desk=1");
+  expect(response.ok()).toBe(true);
+  const found = findBooking(await response.json(), show.act);
+  expect(found, `${show.act} is saved`).toBeTruthy();
+  return found!;
+}
+function findBooking(data: { bookings?: View[] }, act: string) {
+  return data.bookings?.find((entry) => entry.act === act);
+}
+
+/** The private links go out by email, which the demo only simulates, so the test asks for the same link here. */
+export async function emailedLink(page: Page, action: Links, id: string, memberId?: string): Promise<string> {
+  const response = await page.request.post("/api/bookings", {
+    headers: { origin: new URL(page.url()).origin },
+    data: { action, id, ...(memberId && { data: { memberId } }) },
+  });
+  const result = await response.json();
+  expect(response.ok(), JSON.stringify(result)).toBe(true);
+  return result.link;
+}
+
+export async function fillMusician(form: Locator, person: { name: string; email: string }) {
+  await form.getByLabel("Legal name").fill(person.name);
+  await form.getByLabel("Email").fill(person.email);
+  await form.getByLabel("Full address").fill("Sample Street 1, 2200 Copenhagen");
+  await form.getByLabel("CPR number").fill("010190-1234"); // made up
+  await form.getByLabel("Bank registration number").fill("0000");
+  await form.getByLabel("Bank account number").fill("0000000000");
+}

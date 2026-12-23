@@ -20,7 +20,7 @@ Get a tested change live without overwriting other work, and prove that it works
    ```
 
    If the last command lists commits, rebase onto them and test again. Never force-push.
-2. Run `npm run verify` on the exact code being released. It must pass.
+2. Run `npm run verify` on the exact code being released. It must pass. After a change to screens or the booking flow, run `npm run test:browser` too, or wait for the browser check on the pull request.
 3. Read the diff. No secrets, sample data or temporary files.
 4. Note the current production commit, so there is something to go back to.
 5. Push with `git push origin HEAD:stagebook-control-production`. If this commit was already built as a preview, Vercel does not build it again for production: add an empty commit first with `git commit --allow-empty -m "Release <what changed>"`.

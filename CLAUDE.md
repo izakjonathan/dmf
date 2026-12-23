@@ -10,6 +10,7 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 ## Guides: read before you start
 - Releasing, previews or rolling back: `docs/release.md`.
 - Testing by hand, screenshots or an audit: `docs/walkthrough.md`. `scripts/seed-demo-bookings.mjs` adds sample bookings to a local demo.
+- Changing a screen or the booking flow: `docs/browser-tests.md`. Update the tests in `e2e/` in the same change.
 - Anything that touches the production database, backups or keys: `docs/data-safety.md`.
 - This repository is public. Never commit IDs, keys, real personal data, backup details or known weaknesses.
 
@@ -19,7 +20,7 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 - Neon project `Baros` is a separate project. Never touch it.
 
 ## Before every push
-Run `npm run verify` (workflow check, all tests, production build). It must pass.
+Run `npm run verify` (workflow check, all tests, production build). It must pass. After a change to screens or the booking flow, also run `npm run test:browser`.
 - `public/Code.gs` mirrors the stage logic in `lib/booking-stage.ts` and `lib/workflow-copy.ts`. After changing them run `npm run sync:booking-workflow`.
 - `next dev` and `next build` may generate `AGENTS.md`; do not commit changes to its managed block.
 

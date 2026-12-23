@@ -1,6 +1,6 @@
 # Walking through Stagebook on sample data
 
-Use Stagebook the way the venue, a band and a musician do, and look at every screen. The unit tests do not click through the app. For the automated route scenario, see [isolated-booking-qa.md](isolated-booking-qa.md).
+Use Stagebook the way the venue, a band and a musician do, and look at every screen. The [browser tests](browser-tests.md) check that the main flow works; this is for judging how it looks and feels. For the automated route scenario, see [isolated-booking-qa.md](isolated-booking-qa.md).
 
 ## Safety
 
