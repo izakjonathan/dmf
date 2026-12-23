@@ -8,7 +8,9 @@ import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { dashboardTiles } from "./BookingDashboard";
+import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -176,13 +178,15 @@ function markDialog(dialog: HTMLDialogElement, open: boolean) {
   else delete document.documentElement.dataset.calmDialog;
 }
 
-export function CalmDialog({ label, onClose, children, wide = false, bare = false, busy = false }: {
+export function CalmDialog({ label, onClose, children, wide = false, bare = false, busy = false, onPicture = false }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
   bare?: boolean;
   busy?: boolean;
+  /** The close button sits on a band's picture, so it is glass. */
+  onPicture?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
@@ -236,7 +240,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss.current(); }}>
       <div className="calm-dialog-body">
-        <button type="button" className="calm-close" aria-label="Close" disabled={busy} onClick={() => dismiss.current()}>
+        <button type="button" className={onPicture ? "calm-close glass" : "calm-close"} aria-label="Close" disabled={busy} onClick={() => dismiss.current()}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {children}
@@ -358,13 +362,13 @@ export function CalmNewBooking({ busy, error, onSave }: {
       {/* The booking takes shape on the picture while the questions are answered. */}
       <div className="flow-picture today-stage" aria-hidden="true">
         <BandPicture booking={{ id }} />
-        <p className="stage-when desk-glass">New booking</p>
-        <div className="stage-panel desk-glass"><div>
+        <StageGlass picture={bandPicture({ id })} className="stage-when">New booking</StageGlass>
+        <StageGlass picture={bandPicture({ id })} className="stage-panel"><div>
           <h2>{answers.act.trim() || "Your next show"}</h2>
           <p>{[isDay(answers.date) && longDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
             .filter(Boolean).join(", ") || "Date and time to come"}</p>
           {step > 4 && fee > 0 && <p>{kr(answers.fee)} per musician</p>}
-        </div></div>
+        </div></StageGlass>
       </div>
       <div className="flow-card">
       <div className="calm-flow-top">

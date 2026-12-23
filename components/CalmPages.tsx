@@ -7,7 +7,9 @@ import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
+import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -89,9 +91,9 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
       <div className="today-bento">
         <article className="today-stage" aria-labelledby="today-stage-title">
           <BandPicture booking={featured} />
-          {featured && <p className="stage-when desk-glass">
-            {isTonight ? start ? `On stage ${start}` : "Tonight" : `Next up ${shortDay.format(noon(featured.date))}${start ? ", " + start : ""}`}</p>}
-          <div className="stage-panel desk-glass">
+          {featured && <StageGlass picture={bandPicture(featured)} className="stage-when">
+            {isTonight ? start ? `On stage ${start}` : "Tonight" : `Next up ${shortDay.format(noon(featured.date))}${start ? ", " + start : ""}`}</StageGlass>}
+          <StageGlass picture={featured && bandPicture(featured)} className="stage-panel">
             <div aria-live="polite">
               <h2 id="today-stage-title">{featured ? featured.act : "No shows booked"}</h2>
               <p>{featured ? describe(featured) || mark(featured).text : "Add the first booking to fill the calendar."}</p>
@@ -102,7 +104,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
                 {renderAction(featured)}
               </> : <button type="button" className="calm-primary" onClick={onNew}>New booking</button>}
             </div>
-          </div>
+          </StageGlass>
         </article>
 
         <section className="today-lineup desk-card" aria-labelledby="calm-tonight">
@@ -289,15 +291,15 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       <div className="month-side">
         <article className="today-stage" aria-labelledby="month-stage-title">
           <BandPicture booking={featured} />
-          {featured && <p className="stage-when desk-glass">{featured.date === day ? "Tonight" : shortDay.format(noon(featured.date))}
-            {showTimes(featured)?.start && `, ${showTimes(featured)!.start}`}</p>}
-          <div className="stage-panel desk-glass">
+          {featured && <StageGlass picture={bandPicture(featured)} className="stage-when">{featured.date === day ? "Tonight" : shortDay.format(noon(featured.date))}
+            {showTimes(featured)?.start && `, ${showTimes(featured)!.start}`}</StageGlass>}
+          <StageGlass picture={featured && bandPicture(featured)} className="stage-panel">
             <div>
               <h2 id="month-stage-title">{featured ? featured.act : "No shows yet"}</h2>
               <p>{featured ? status.get(featured.id)!.text : `Nothing is booked in ${monthOnly.format(first)}.`}</p>
             </div>
             {featured && <div className="stage-actions"><button type="button" className="calm-primary" onClick={() => onOpen(featured.id)}>Open booking</button></div>}
-          </div>
+          </StageGlass>
         </article>
         <section className="month-key desk-card" aria-labelledby="month-key-title">
           <h2 id="month-key-title">In {monthOnly.format(first)}</h2>

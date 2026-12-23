@@ -7,7 +7,9 @@ import { bookingDestination } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { StatusMark } from "./CalmBookings";
+import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -79,14 +81,14 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
 
       <article className="today-stage night-stage" aria-labelledby="night-front">
         <BandPicture booking={front} />
-        <p className="stage-when desk-glass">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</p>
-        <div className="stage-panel desk-glass">
+        <StageGlass picture={front && bandPicture(front)} className="stage-when">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</StageGlass>
+        <StageGlass picture={front && bandPicture(front)} className="stage-panel">
           <div>
             <h2 id="night-front">{front ? front.act : comingNight ? longDay.format(at(comingNight.date)) : "Nothing booked"}</h2>
             <p>{front ? `${confirmed} of ${plural(active.length, "act")} confirmed` : comingNight ? `Next night, ${plural(comingNight.activeCount, "act")}${comingNight.start ? ` from ${comingNight.start}` : ""}` : "New shows appear here."}</p>
             {active.length > 1 && <ol className="night-meter" aria-hidden="true">{active.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>}
           </div>
-        </div>
+        </StageGlass>
       </article>
 
       {askName && <label className="night-name desk-card">Your name, for the attendance record

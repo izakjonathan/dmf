@@ -349,15 +349,17 @@ export default function Bookings({
         content: renderTicketSales(booking) });
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
-    if (live) panels.push({ id: "picture", label: "Band picture", content: <BandPictureEditor photo={booking.photo}
+    if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, content: <BandPictureEditor photo={booking.photo}
       note={booking.photo ? "Uploaded by the band or the venue. Shown on this booking, on the band’s page and in emails." : "The band can add its own picture on its page, or you can add one here. Until then the booking shows its gradient."}
       onSave={async (image) => {
         const result = await request({ action: "picture", id: booking.id, data: { image } });
         if (result.workspace && result.bookings) accept(result);
       }} /> });
-    if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel",
+    if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel", hidden: true,
       content: renderBookingTool(booking, "changes", undefined, true) });
     const menu: DashboardMenuItem[] = [];
+    if (canChange) menu.push({ label: booking.cancelled ? "Change history" : "Change or cancel", panel: "changes" });
+    if (live) menu.push({ label: "Band picture", panel: "picture" });
     if (canCorrect) {
       panels.push({ id: "correction", label: bookingToolLabels.correction, hidden: true, content: renderBookingTool(booking, "correction", undefined, true) });
       menu.push({ label: bookingToolLabels.correction, panel: "correction" });
@@ -372,7 +374,7 @@ export default function Bookings({
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
-      next={{ label: reviewing ? attendance?.title : waiting?.title, text: waiting ? waiting.detail : next.text, panel: next.tool === "email" ? "email" : undefined,
+      next={{ label: reviewing ? attendance?.title : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
         primary: next.tool !== "details" ? next.primary : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null }}
       attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || hasTasks)}
       share={canShare && booking.performance && <button type="button" className="link" disabled={busy} onClick={() => void act("link", booking.id)}>Copy sign-up link</button>}
@@ -394,9 +396,9 @@ export default function Bookings({
     return <>
           {attendance && <section className="booking-attendance-report" aria-label="Attendance report">
             {!titled && <h3>{attendance.title}</h3>}
-            {attendance.note && <p className="booking-attendance-note">{attendance.note}</p>}
-            {booking.confirmedBy && <p className="fine">Recorded by {booking.confirmedBy}</p>}
-            {attendance.lineup && <p className="fine">This report does not register unlisted musicians or create a payment.</p>}
+            {attendance.note ? <p>{booking.confirmedBy || "The venue"} wrote “{attendance.note}”.</p>
+              : booking.confirmedBy && <p>Recorded by {booking.confirmedBy}.</p>}
+            {attendance.lineup && <p>A note does not register or pay anyone.</p>}
             {attendance.resolved && <details className="quiet-disclosure">
               <summary>Resolved attendance exceptions</summary>
               <ul className="booking-attendance-resolved">
@@ -908,7 +910,7 @@ export default function Bookings({
         describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />
         : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
-      {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onClose={() => {
+      {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onPicture onClose={() => {
         setError(""); setNotice("");
         if (localBooking) setLocalBooking(""); else onCloseBooking?.();
       }}>

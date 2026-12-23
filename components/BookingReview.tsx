@@ -9,6 +9,7 @@ import {
 } from "@/lib/model";
 import { ContractConditions, ContractTerms } from "./Contract";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
 
 const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -155,23 +156,23 @@ export default function BookingReview({
       </div>}
       {!review && (message || !error) && <article className="today-stage sign-done">
         <BandPicture picture={picture} />
-        <div className="stage-panel desk-glass">
+        <StageGlass picture={picture} className="stage-panel">
           <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
             <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={"/?booking=" + encodeURIComponent(id)}>Open booking</a>
             {sending === "ready" && <button type="button" className="calm-primary" disabled={busy} onClick={() => void sendContracts()}>{busy ? "Sending…" : "Send contracts"}</button>}
           </div>}
-        </div>
+        </StageGlass>
       </article>}
       {review && <div className="sign-split">
         <div className="sign-terms">
           <article className="today-stage" aria-labelledby="sign-act">
             <BandPicture picture={picture} />
-            <p className="stage-when desk-glass">{showDate(review.date, longDate)}</p>
-            <div className="stage-panel desk-glass"><div>
+            <StageGlass picture={picture} className="stage-when">{showDate(review.date, longDate)}</StageGlass>
+            <StageGlass picture={picture} className="stage-panel"><div>
               <h2 id="sign-act">{review.act}</h2>
               <p>On stage {review.performance.start} to {review.performance.end}, {review.performance.sets} × {review.performance.minutesPerSet} min{review.performance.genre && `, ${review.performance.genre}`}</p>
-            </div></div>
+            </div></StageGlass>
           </article>
           <dl className="sign-facts">
             <div className="desk-card"><dt>Fee per musician</dt><dd>{money(review.fee)}</dd></div>

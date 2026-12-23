@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
 
 /** The picture at the top of a guest page: whose page it is, what it is about, and the one thing to do. */
 export function GuestStage({ picture, label, title, children, actions }: {
@@ -14,13 +15,13 @@ export function GuestStage({ picture, label, title, children, actions }: {
     <header className="today-stage guest-stage">
       <BandPicture picture={picture} />
       <div className="guest-top">
-        <strong className="desk-glass guest-brand">stagebook<span>.</span></strong>
-        {label && <p className="stage-when desk-glass">{label}</p>}
+        <StageGlass picture={picture} className="guest-brand">stagebook<span>.</span></StageGlass>
+        {label && <StageGlass picture={picture} className="stage-when">{label}</StageGlass>}
       </div>
-      <div className="stage-panel desk-glass">
+      <StageGlass picture={picture} className="stage-panel">
         <div><h1>{title}</h1>{children}</div>
         {actions && <div className="stage-actions">{actions}</div>}
-      </div>
+      </StageGlass>
     </header>
   );
 }
