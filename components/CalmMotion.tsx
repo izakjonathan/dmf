@@ -24,12 +24,13 @@ function CalmCount({ value, format }: { value: number; format: (value: number) =
       return;
     }
     write(start);
-    // The clock starts at the first painted frame, so a busy page never skips the beginning.
+    // A new page slides in first. The amount waits at 0 until it can be read, and only then starts counting.
+    const wait = start === 0 ? 320 : 0;
     let began = 0, frame = 0;
     const tick = (now: number) => {
       began ||= now;
-      const progress = Math.min(1, (now - began) / 800);
-      write(progress === 1 ? value : Math.round(start + (value - start) * (1 - (1 - progress) ** 3)));
+      const progress = Math.min(1, Math.max(0, now - began - wait) / 1000);
+      write(progress === 1 ? value : Math.round(start + (value - start) * (1 - (1 - progress) ** 2)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

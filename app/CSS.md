@@ -21,7 +21,7 @@ The reference design is **Today** (`CalmToday`, last block of `control.css`). Bu
 - A row: 52px date tile or time, bold name with one muted line under it, then a `.desk-pill` status or a `.desk-soft` button. The selected row is filled with `--st-you-tint`, never outlined.
 - One solid blue button for the main action in a view. Everything else is `.desk-soft`.
 - One near-black panel (`--desk-ink`) for money. Orange means a problem, or the stage picture. Green means done.
-- Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on a band’s picture. Its values are Timeantal’s, and the two bars also bend what is behind them (`components/GlassLens.tsx`): only while the page is still, because an iPhone scrolls ahead of scripts. Pictures belong to bands: use `BandPicture` only where one band or booking is shown. It is a gradient made from the booking’s id (`lib/band-gradient.ts`). Everywhere else `.today-stage` is a plain card.
+- Glass (`.desk-glass`) only on what floats: the top bar, the phone tab bar, and labels on a band’s picture. The labels use `--glass-tint-picture`; the two bars use the `--bar-*` glass, which blurs and never bends what is behind it. Pictures belong to bands: use `BandPicture` only where one band or booking is shown. It is a gradient made from the booking’s id (`lib/band-gradient.ts`). Everywhere else `.today-stage` is a plain card.
 - Page tabs and filters are a white pill with the chosen one in ink, like the top bar.
 
 Rules of thumb

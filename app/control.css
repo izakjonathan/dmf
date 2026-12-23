@@ -567,7 +567,9 @@ html[data-scheme="dark"] {
   --sb-detail: #86a2ff; --sb-detail-text: #0a1030; --sb-poster: #86a2ff; --sb-poster-text: #0a1030;
   --sb-overlay: #04060e; --sb-shadow: #000000;
   /* Glass and the stage picture, shared by the sign-in page and every page inside */
-  --glass-tint: rgb(16 20 32 / 0.16); --glass-tint-picture: rgb(16 20 32 / 0.56); --glass-halo: rgb(12 15 24 / 0.95);
+  --glass-tint-picture: rgb(16 20 32 / 0.56);
+  --bar-tint: rgb(30 34 48 / 0.62); --bar-pick: rgb(255 255 255 / 0.13);
+  --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.5), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.28), 0 10px 30px rgb(0 0 0 / 0.34);
   color-scheme: dark;
   background: var(--sb-canvas);
 }
@@ -580,7 +582,9 @@ html[data-scheme="light"] {
   --sb-success: #0d5a30; --sb-success-panel: #d5f0df; --sb-success-line: #93cfaa; --sb-warning: #8a2f0b;
   --sb-detail: #1c36d8; --sb-detail-text: #ffffff; --sb-poster: #1c36d8; --sb-poster-text: #ffffff;
   --sb-overlay: #0c1232; --sb-shadow: #10141e;
-  --glass-tint: rgb(248 252 245 / 0.16); --glass-tint-picture: rgb(246 251 242 / 0.56); --glass-halo: rgb(245 252 240 / 0.95);
+  --glass-tint-picture: rgb(246 251 242 / 0.56);
+  --bar-tint: rgb(255 255 255 / 0.66); --bar-pick: rgb(16 19 27 / 0.08);
+  --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
   color-scheme: light;
   background: var(--sb-canvas);
 }
@@ -1088,6 +1092,12 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & :is(.calm-nav, .control-tabbar)[data-ready] > :is(.calm-nav-pill, .calm-tab-pill) {
       transition: transform 160ms var(--calm-ease), opacity 120ms ease-out;
     }
+    /* The dock's capsule glides to the next page and lands with a slight spring. The icon answers the finger. */
+    & .control-tabbar[data-ready] > .calm-tab-pill {
+      transition: transform 480ms cubic-bezier(0.3, 1.25, 0.45, 1), width 480ms cubic-bezier(0.3, 1.25, 0.45, 1), opacity 160ms ease-out;
+    }
+    & .control-tabbar > button { transition: color 200ms ease; } & .control-tabbar > button > svg { transition: scale 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+    & .control-tabbar > button:active > svg { scale: 0.88; }
     & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-close):not(:disabled) {
       transition: transform 100ms var(--calm-ease);
     }
@@ -1393,9 +1403,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & :is(.calm-head, .control-desk-pagehead) h1 { font-size: clamp(2.4rem, 8vw, 4rem); }
     & .programme-date b { font-size: clamp(3rem, 9vw, 5rem); }
     & .programme-date { gap: 8px; }
-    & .control-tabbar > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar > button[aria-current="page"] { color: var(--calm-bg); background: var(--calm-text); }
-    & .control-tabbar .calm-tab-pill { background: var(--calm-text); }
-    & .control-tabbar[data-pill="on"] > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar[data-pill="on"] > button[aria-current="page"] { background: transparent; }
   }
   @media (max-width: 480px) {
     & .programme-date > span { font-size: .78rem; }
@@ -1431,7 +1438,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 }
 .shell.workspace-shell.control-desk.calm-desk {
   /* Shared parts */
-  /* Timeantal's clear liquid glass. The two bars also have its lens, see components/GlassLens.tsx. */
+  /* Timeantal's clear liquid glass. The two bars that float over the page use the denser --bar-* glass. */
   & .desk-glass, & .calm-bar { background: var(--calm-surface); border: 1px solid transparent; box-shadow: 0 5px 15px rgb(37 54 39 / 0.1), 0 1px 3px rgb(37 54 39 / 0.09); }
   & .desk-glass { position: relative; }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1443,17 +1450,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
         background: conic-gradient(from 25deg, transparent 0deg, rgb(255 255 255 / 0.82) 61deg, transparent 112deg, transparent 170deg, rgb(238 252 242 / 0.48) 222deg, transparent 275deg);
         -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0); }
     }
-    & .calm-bar { background: var(--glass-tint); -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%); }
+    & .calm-bar { background: var(--bar-tint); border: 0; box-shadow: var(--bar-edge); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
   }
-  & .glass-lens, & .glass-lens > span, & .glass-sample > span { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-  & .glass-lens { inset: -1px; z-index: -1; overflow: hidden; } & .glass-lens > svg { position: absolute; }
-  & .glass-native { -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%); }
-  & .glass-sample { visibility: hidden; background: var(--calm-bg); transition: opacity 200ms ease; } & .glass-lens[data-on] > .glass-sample { visibility: visible; } & .glass-lens[data-moving] > .glass-sample { visibility: hidden; opacity: 0; transition: none; }
-  /* Timeantal's denser tint, which it uses over dark things: here a list with dark dates is always scrolling by. */
-  & .glass-tint { background: var(--glass-tint-picture); }
-  & .glass-rim { background: 0 0 / 100% 100% no-repeat; box-shadow: inset 0 0 0 0.45px rgb(38 59 43 / 0.16), inset 0 1px 1px rgb(255 255 255 / 0.32); }
-  & :is(.calm-bar, .control-tabbar):has(> .glass-lens[data-on]) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 6px 17px rgb(37 54 39 / 0.085), 0 1px 3px rgb(37 54 39 / 0.055);
-    text-shadow: 0 0 5px var(--glass-halo), 0 0 12px var(--glass-halo); & [aria-current="page"], & .calm-primary, & .nav-badge { text-shadow: none; } }
   & .desk-card { background: var(--calm-surface); color: var(--calm-text); border: 0; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
   & .desk-soft {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field);
@@ -2187,12 +2185,18 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .stage-actions { width: 100%; }
     & .control-desk-pagehead { padding-top: 20px; }
     & .stage-actions > * { flex: 1 1 auto; }
+    /* The dock: one glass capsule like the iPhone's own, with the chosen page in a softer capsule and in the accent colour. */
     html & .control-tabbar {
-      inset: auto 12px calc(12px + env(safe-area-inset-bottom)); width: auto; padding: 6px; border-radius: var(--radius-xl);
-      background: var(--glass-tint); border: 1px solid transparent; -webkit-backdrop-filter: blur(4px) saturate(145%); backdrop-filter: blur(4px) saturate(145%);
+      inset: auto max(16px, (100% - 440px) / 2) max(16px, env(safe-area-inset-bottom) - 10px); width: auto; padding: 4px; gap: 0; border: 0; border-radius: var(--radius-pill);
+      background: var(--bar-tint); box-shadow: var(--bar-edge); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
     }
-    & .control-tabbar > button { min-height: 52px; border-radius: var(--radius-lg); color: var(--calm-text); }
-    & .control-tabbar .calm-tab-pill { border-radius: var(--radius-lg); }
+    & .control-tabbar > button { min-height: 56px; gap: 3px; border-radius: var(--radius-pill); color: var(--calm-text); font: 600 var(--text-xs)/1 var(--sans); letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
+    & .control-tabbar > button svg { width: 24px; height: 24px; stroke-width: 1.9; }
+    & .control-tabbar > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar > button[aria-current="page"] { color: var(--calm-accent); background: var(--bar-pick); }
+    & .control-tabbar > button[aria-current="page"] svg { stroke-width: 2.3; fill: color-mix(in srgb, currentColor 22%, transparent); }
+    & .control-tabbar[data-pill="on"] > button[aria-current="page"], html[data-scheme="light"] & .control-tabbar[data-pill="on"] > button[aria-current="page"] { background: transparent; }
+    & .control-tabbar .calm-tab-pill { border-radius: var(--radius-pill); background: var(--bar-pick); }
+    & .control-tabbar .nav-badge { top: 3px; left: calc(50% + 5px); }
   }
   @media (max-width: 820px) {
     & .calm-flow { grid-template-columns: minmax(0, 1fr); grid-template-rows: 148px minmax(0, 1fr); gap: 12px; padding: 12px; }
@@ -2265,7 +2269,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .today-needs li > :last-child { grid-column: 2; justify-self: start; }
   }
   @media (prefers-reduced-transparency: reduce) {
-    & .desk-glass, & .calm-bar, html & .control-tabbar { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } & .glass-lens, & .desk-glass::before { display: none; }
+    & .desk-glass, & .calm-bar, html & .control-tabbar { background: var(--calm-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } & .desk-glass::before { display: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
     & .desk-soft { transition: transform 100ms var(--calm-ease); } & .desk-soft:active { transform: scale(0.98); }

@@ -47,14 +47,3 @@ test("New booking fills the window exactly, and tapping a field never zooms the 
   const edges = () => dialog.evaluate((element) => { const { top, bottom } = element.getBoundingClientRect(); return [Math.round(top), Math.round(bottom) - window.innerHeight]; });
   await expect.poll(edges).toEqual([0, 0]);
 });
-
-test("the glass shows what is really behind it", async ({ page }) => {
-  await page.setViewportSize(phoneSize);
-  await page.goto("/");
-  const title = page.getByRole("heading", { level: 1 });
-  await expect(title).toHaveText("Tonight");
-  await page.evaluate(() => window.scrollTo(0, 40));
-  const top = (selector: string) => page.locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().top));
-  await expect(page.locator(".calm-bar .glass-lens[data-on]:not([data-moving])")).toBeAttached();
-  await expect.poll(async () => await top(".calm-bar .glass-sample h1") - await top("main h1")).toBe(0);
-});
