@@ -112,7 +112,7 @@ export default function BookingCalendar({
     <section ref={root} className="desk-calendar calm-calendar" aria-label="Calendar">
       {notice && <p className="banner calendar-notice" role="status">{notice}</p>}
       {focusBooking && !targetDay && <p role="status">That act isn’t available in the calendar.</p>}
-      {desktop ? <CalmRunningOrder days={days} today={date} targetDay={targetDay} key={focusBooking} onBack={onBack}
+      {desktop ? <CalmRunningOrder days={days} today={date} revision={snapshot.workspace.revision} targetDay={targetDay} key={focusBooking} onBack={onBack}
         onConfirm={(booking, button) => {
           openingButton.current = button;
           setNotice("");

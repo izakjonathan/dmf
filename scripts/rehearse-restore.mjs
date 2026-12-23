@@ -56,6 +56,7 @@ globalThis.fetch = async (input, options) => {
 // A workspace whose payout details live in their own table, as in production.
 const original = seedWorkspace();
 original.revision = 41;
+original.barSales = { [original.bookings[0].date]: { amount: 1845050, source: "manual", by: "Sample Manager", at: "2026-12-23T03:00:00.000Z" } };
 const payouts = original.musicians.map(person => {
   person.sensitiveRef = randomUUID();
   const details = Object.fromEntries(payoutKeys.map(key => [key, String(person[key] ?? "")]));

@@ -1614,13 +1614,45 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .night-row[aria-pressed="true"] { background: var(--st-you-tint); }
   & .night-row:is(:hover, [aria-pressed="true"]) .row-date:not([data-today]) { background: var(--calm-surface); }
   & .run-tonight { display: grid; gap: 16px; padding: 12px; }
-  & .run-tonight > header { min-height: 260px; border-radius: var(--radius-lg); }
+  & .run-tonight > header { border-radius: var(--radius-lg); }
   & .run-tonight .stage-panel { border-radius: var(--radius-md); }
   & .run-count { display: flex; align-items: center; gap: 16px; padding: 0 12px; }
   & .run-count ol { flex: 1; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
   & .run-count li { flex: 1; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
   & .run-count li[data-done] { background: var(--st-done); }
   & .run-count p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  /* What a night brought in: in the running order, and per month in Reports */
+  & .night-result { display: grid; gap: 16px; padding: 20px 24px 24px; border-radius: var(--radius-lg); background: var(--desk-ink); color: var(--desk-on-ink); white-space: normal; container-type: inline-size;
+    & .night-sum { display: grid; gap: 4px; }
+    & h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font: 700 var(--text-base)/1.3 var(--sans); color: inherit; }
+    & .night-total { margin: 0; font: 700 clamp(2.25rem, 9cqi, 3rem)/1.05 var(--sans); letter-spacing: -0.045em; color: inherit; }
+    & .desk-pill { color: var(--calm-text); }
+    & p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: color-mix(in srgb, var(--desk-on-ink) 72%, transparent); }
+    & dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+    & dl > div { display: grid; align-content: start; gap: 2px; padding: 12px 16px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--desk-on-ink) 9%, transparent); }
+    & dt { font: 400 var(--text-md)/1.4 var(--sans); color: color-mix(in srgb, var(--desk-on-ink) 72%, transparent); }
+    & dd { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: color-mix(in srgb, var(--desk-on-ink) 72%, transparent); }
+    & dd b { display: block; font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.02em; color: var(--desk-on-ink); }
+    & form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; border-radius: var(--radius-md); background: var(--calm-surface); color: var(--calm-text); }
+    & form label { flex: 1 1 160px; display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+    & form input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--calm-r-field); background: var(--calm-raised, var(--paper)); color: var(--calm-text); font: 500 var(--text-base)/1.4 var(--sans); }
+    & form p { flex: 1 1 100%; color: var(--calm-muted); } & form .night-problem { color: var(--calm-text); font-weight: 700; }
+    & form button { min-height: 48px; }
+    @container (max-width: 520px) { & dl { grid-template-columns: minmax(0, 1fr); } & form > button { flex: 1 1 100%; } }
+  }
+  & .nights-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: var(--calm-stack); padding: 12px; }
+  & .nights-report > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 12px 0; }
+  & .nights-report h2 { margin: 0; font: 700 1.25rem/1.4 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); } & .nights-report h2 span { font-weight: 400; color: var(--calm-muted); }
+  & .nights-report > p { margin: 0; padding: 0 12px 12px; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
+  & .nights-report table { width: 100%; border-collapse: collapse; }
+  & .nights-report :is(th, td) { padding: 12px; border: 0; background: transparent; text-align: end; vertical-align: middle; font: 400 var(--text-base)/1.3 var(--sans); color: var(--calm-text); }
+  & .nights-report thead th { padding-block: 4px; font-size: var(--text-md); color: var(--calm-muted); letter-spacing: 0; text-transform: none; }
+  & .nights-report :is(th, td):first-child { text-align: start; } & .nights-report :is(tbody, tfoot) td:last-child, & .nights-report tfoot :is(th, td) { font-weight: 700; } & .nights-report tfoot th { letter-spacing: 0; text-transform: none; }
+  & .nights-report td small { display: block; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .nights-report .night-open { display: grid; justify-content: start; justify-items: start; align-content: center; gap: 2px; width: 100%; white-space: normal; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: start; font: 700 var(--text-base)/1.3 var(--sans); cursor: pointer; }
+  & .nights-report .night-open small { font-weight: 400; } & .nights-report tr:has([aria-expanded="true"]) > td { background: var(--st-you-tint); }
+  & .nights-report tr:has([aria-expanded="true"]) > td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); } & .nights-report tr:has([aria-expanded="true"]) > td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+  & .nights-report .night-detail > td { padding: 8px 0 16px; text-align: start; }
   & .run-acts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   & .run-act { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; min-height: 64px; padding: 16px; border-radius: var(--radius-lg); background: var(--calm-raised); }
   & .run-act[data-played] { background: var(--st-done-tint); }
@@ -2180,6 +2212,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .act-time b { font-size: 1.5rem; }
     & .run-act > :is(.desk-pill, dl), & .run-act > .desk-pill:not(:has(+ button)) { grid-column: 2; justify-self: start; }
     & .run-act > button, & .run-tonight > header > button { grid-column: 1 / -1; width: 100%; min-height: 48px; }
+    & .nights-report :is(table, tbody, tfoot) { display: block; } & .nights-report thead { display: none; }
+    & .nights-report tr:not(.night-detail) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 0; border-radius: var(--radius-md); }
+    & .nights-report tr:not(.night-detail) > :is(th, td) { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 6px 12px; text-align: start; background: none; }
+    & .nights-report tr:not(.night-detail) > :first-child { grid-column: 1 / -1; } & .nights-report tr:not(.night-detail) > [data-label]::before { content: attr(data-label); font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+    & .nights-report tr:has([aria-expanded="true"]) { background: var(--st-you-tint); } & .nights-report .night-detail, & .nights-report .night-detail > td { display: block; }
     & .row-signed { grid-column: 3; grid-row: 1; }
     & .row-steps { grid-column: 3; grid-row: 1; } & .row-steps small { display: none; }
   }

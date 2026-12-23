@@ -24,6 +24,7 @@ All reports come from what the booking and payment flow records. Nothing is impo
 
 - **SKAT (eIndkomst).** Tax reporting suggests a treatment per payment from the musician's details: B-income on the CPR, sole trader for the accountant, company invoice, or living abroad for the accountant. The SE number in Venue settings is the payer. Today shows open months and their deadlines: the 10th of the next month, the 17th for December, moved off weekends. The eIndkomst file is the only export that contains CPR numbers.
 - **Accountant.** Tax reporting → Payment records → **Accountant ledger** downloads a CSV for a year or month: one row per payment record by voucher number, voided ones included, with tax treatment, SKAT status and bank reference. Headers are in Danish to match the accountant's workbook.
+- **Result per night (own use only).** On a night in the running order and in Reports → Nights: ticket income, bar sales and musician fees, before drinks, staff and other costs. Bar sales are never part of the reports to authorities or the accountant.
 - **Københavns Kommune (honorarium support).** Reports → Copenhagen: the grant case, a review per concert (clips used and who received them, ticket price, entrance income, honoraria), the half-year and final-settlement workbooks, and a printable concert programme in Danish. Clip genders come from the musicians' own answers.
 
 ## Architecture
