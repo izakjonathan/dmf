@@ -99,6 +99,32 @@ export function resultsOfMonth(state: Workspace, month: string, today: string) {
 }
 export type MonthResult = ReturnType<typeof resultsOfMonth>;
 
+/**
+ * Every night from a date up to yesterday, oldest first, with each act by itself, for the dashboard. Bar sales and the
+ * result are left out unless asked for, because a phone must not get them.
+ */
+export function nightsSince(state: Workspace, from: string, today: string, withBar: boolean) {
+  const days = [...new Set((state.bookings ?? []).filter((booking) => booking.date >= from && booking.date < today && active(booking))
+    .map((booking) => booking.date))].sort();
+  return days.map((day) => {
+    const bookings = actsOn(state, day);
+    const night = nightResult(state, day, bookings, today);
+    return {
+      date: day, tickets: night.tickets.amount, fees: night.fees.amount, missing: night.missing.length,
+      ...(withBar && { bar: night.bar?.amount ?? null, result: night.result! }),
+      acts: bookings.map((booking) => {
+        const { tickets, fees, missing } = nightResult(state, day, [booking], today);
+        return {
+          id: booking.id, act: booking.act, genre: booking.performance?.genre?.trim() ?? "", tickets: tickets.amount, fees: fees.amount,
+          /** Left out when nobody has entered it, and for free entry, where no tickets are sold. */
+          ...(tickets.entered && !tickets.freeEntry && { sold: tickets.sold }), missing: missing.length,
+        };
+      }),
+    };
+  });
+}
+export type DashboardNight = ReturnType<typeof nightsSince>[number];
+
 export const barSalesInput = z.object({
   date,
   /** In øre, without VAT. Null removes the amount, which is not the same as 0. */

@@ -1,0 +1,89 @@
+import type { WorkspacePage } from "./workspace-location.ts";
+
+/**
+ * The step-by-step guides. A step opens a page, lights up one thing on it and says what it is for. `target` lists what
+ * to look for, best first. When none of it is on the page yet, such as a booking in an empty workspace, the text is
+ * shown by itself, so every text must also make sense alone. Keep a guide to seven steps or fewer.
+ */
+export type GuideStep = { page?: WorkspacePage | "Running order"; target?: string; title: string; text: string };
+export type Guide = {
+  id: string;
+  title: string;
+  about: string;
+  steps: GuideStep[];
+  /** The last button does the thing itself, instead of only closing. */
+  finish?: { label: string; action: "new" };
+};
+
+const nav = (name: string) => `.calm-nav > button[data-page="${name}"], .control-tabbar > button[data-page="${name}"]`;
+
+export function guides(wide: boolean): Guide[] {
+  const first = wide ? "Today" : "Tonight";
+  return [
+    {
+      id: "around", title: "Find your way around", about: "What each page is for",
+      steps: [
+        { page: "Overview", target: ".today-stage", title: first, text: wide ? "Start here. Tonight’s show is on the left, with its acts beside it." : "Start here on the night. It shows who plays now and who plays next." },
+        ...(wide ? [{ page: "Overview" as const, target: ".today-needs", title: "Needs you", text: "Bookings that are waiting for the venue. The button on each one does the next step." }] : []),
+        { target: nav("Bookings"), title: "Bookings", text: "Every booking, from the first request to payment." },
+        { target: nav("Calendar"), title: "Calendar", text: "The whole month at a glance, with who plays when." },
+        { target: nav("Payments"), title: "Payments", text: "Fees that are ready to pay, what has been paid, and reports." },
+        { target: ".calm-nav > button[popovertarget], .control-tabbar > button[popovertarget]", title: "More", text: `Contracts, musicians and venue details${wide ? "" : ", and the dashboard"}. These guides are here too.` },
+        { target: ".calm-bar-actions > .calm-icon", title: "Search", text: "Find a booking, a musician or a page by name." },
+      ],
+    },
+    {
+      id: "book", title: "Make a booking", about: "From the act’s name to the email to the band",
+      steps: [
+        { target: ".calm-new", title: "New booking", text: "Press this from any page. Stagebook asks one question at a time: act, date, stage times, band contact, fee, notes and who booked it." },
+        { title: "Choose how to save it", text: "“Save and email the band” sends the contact a link where they add the show details and the musicians. “Save as not confirmed” only puts it on the calendar. Nothing is emailed until you press Confirm booking." },
+      ],
+      finish: { label: "Start a booking", action: "new" },
+    },
+    {
+      id: "follow", title: "Follow a booking", about: "See what happens next, and who has to act",
+      steps: [
+        { page: "Bookings", target: ".calm-board .desk-segments", title: "Pick what to see", text: "“Needs you” is the venue’s own list. “Waiting” means the band or a musician has the next step." },
+        { page: "Bookings", target: ".board-row", title: "One row per booking", text: "The row says what happens next. A booking goes through four steps: Request, Contract, Show and Payment." },
+        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top. Below it are the musicians, and who has joined, signed, played and been paid." },
+      ],
+    },
+    {
+      id: "contracts", title: "Send contracts", about: "The venue signs first, then the musicians",
+      steps: [
+        { page: "Contracts", target: ".contract-list, .page-tabs", title: "Contracts to sign", text: "A contract is ready when the band has added the show details and every musician has registered." },
+        { page: "Contracts", target: ".contract-chosen .stage-actions, .contract-chosen", title: "Sign, then send", text: "Read it through and sign for the venue. Then press Send contracts, and each musician gets a link to sign." },
+        { page: "Contracts", target: ".contract-people", title: "Who has signed", text: "A musician who has not signed cannot be paid, so check this before the show." },
+      ],
+    },
+    {
+      id: "night", title: "Confirm who played", about: "What to do on the night",
+      steps: wide ? [
+        { page: "Running order", target: ".run-nights", title: "Choose the night", text: "Find it under Calendar, Running order. On a phone it is the first page, Tonight." },
+        { page: "Running order", target: ".run-tonight, .run-acts", title: "Record attendance", text: "Say who played with each act once they are on stage. Only musicians who played and signed are paid." },
+        { page: "Reports", target: ".nights-report", title: "Bar sales", text: "Afterwards, open the night here and enter the bar sales. Together with tickets and fees they give the result." },
+      ] : [
+        { page: "Overview", target: ".night-acts, .night-stage", title: "Tonight’s acts", text: "Tap an act to open it. The one on stage opens by itself." },
+        { page: "Overview", target: ".night-act[data-open] .night-body, .night-acts, .night-stage", title: "Who played?", text: "Turn off anyone who did not play, then press Confirm. Only musicians who played and signed are paid." },
+        { page: "Overview", target: ".night-tickets, .night-acts, .night-stage", title: "Tickets sold", text: "When an act is confirmed, a field for tickets sold appears under it. Fill it in the same evening." },
+      ],
+    },
+    {
+      id: "pay", title: "Pay the musicians", about: "Pay from the bank, then record it",
+      steps: [
+        { page: "Payments", target: ".pay-panel", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
+        { page: "Payments", target: ".pay-list", title: "Choose the fees you paid", text: "Tick them and press the Record button above. Then enter the date from the bank." },
+        { page: "Payments", target: ".page-tabs", title: "Find it again", text: "Payment history holds every payment. Reports and Tax reporting are beside it." },
+      ],
+    },
+    {
+      id: "dashboard", title: "Read the dashboard", about: "What sells, and which nights are free",
+      steps: [
+        { page: "Dashboard", target: ".insights .desk-segments", title: "Choose a period", text: "All numbers on the page follow it, and are compared with the same number of months before." },
+        { page: "Dashboard", target: ".insights-found", title: "Worth knowing", text: "What stands out, most urgent first. Start with missing numbers, so the rest is right." },
+        { page: "Dashboard", target: ".insights-months, .insights-money", title: "Month by month", text: "Choose what to show, then press a month to see its nights." },
+        { page: "Dashboard", target: ".insights-ahead", title: "Next eight weeks", text: "Press a free day to start a booking on that date. The marked days are weekdays you usually play." },
+      ],
+    },
+  ];
+}
