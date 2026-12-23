@@ -19,7 +19,7 @@ function PictureGlass({ picture, className, children }: Props & { picture: strin
   const backdrop = useMemo(() => createRef<HTMLElement>(), [picture]);
   // Runs before the glass starts, so it finds the picture beside it.
   useLayoutEffect(() => {
-    backdrop.current = place.current?.closest(".today-stage, .tile-picture")?.querySelector<HTMLElement>(":scope > .band-picture") ?? null;
+    backdrop.current = place.current?.closest(".today-stage")?.querySelector<HTMLElement>(":scope > .band-picture") ?? null;
     const glass = place.current?.parentElement, shown = backdrop.current;
     if (!glass || !shown) return;
     let stopped = false, image: HTMLImageElement | null = null;

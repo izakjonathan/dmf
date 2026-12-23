@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { computerSize, expectFits, phoneSize, watch } from "./stagebook";
+import { booking, computerSize, emailedLink, expectFits, fillMusician, fillNewBooking, newShow, phoneSize, today, visitor, watch } from "./stagebook";
 
 const views = ["", "?view=bookings", "?view=calendar", "?view=payments", "?view=contracts", "?view=musicians", "?view=reports", "?view=tax-reporting", "?view=venue", "?view=dashboard"];
 const pages = [...views.map((view) => "/" + view), "/directory", "/register/demo", "/register/demo-contract"];
@@ -85,32 +85,65 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   await expect(title).toHaveText("Bookings");
 });
 
-test("Today opens the chosen act with its facts, and shows what needs the venue as tiles", async ({ page }) => {
+test("Today opens the chosen act with its facts, and lists what else needs the venue", async ({ page, browser }) => {
   await page.setViewportSize(computerSize);
   await page.goto("/");
+  // A booking on another day that is ready for the venue to sign.
+  const show = newShow("Paper Lanterns");
+  const tomorrow = new Date(new Date(today() + "T12:00:00Z").getTime() + 86_400_000).toISOString().slice(0, 10);
+  const dialog = await fillNewBooking(page, show, { date: tomorrow, start: "20:30", end: "21:20" });
+  await dialog.getByRole("button", { name: "Save and email the band" }).click();
+  await expect(dialog).toBeHidden();
+  const { id } = await booking(page, show);
+  const band = await visitor(browser);
+  await band.page.goto(await emailedLink(page, "contactLink", id));
+  await band.page.getByRole("button", { name: "Add show details" }).click();
+  await band.page.getByLabel("Number of sets").fill("1");
+  await band.page.getByLabel("Minutes per set").fill("45");
+  await band.page.getByLabel("Number of musicians").fill("1");
+  await band.page.getByLabel(/I acknowledge/).check();
+  await band.page.getByRole("button", { name: "Save show details" }).click();
+  await expect(band.page.getByText("Show details saved.")).toBeVisible();
+  await band.page.goto(await emailedLink(page, "link", id));
+  const form = band.page.locator("form", { has: band.page.getByRole("heading", { name: "Your musician details" }) });
+  await fillMusician(form, { name: "Anna Example", email: show.contactEmail.replace("contact", "musician") });
+  await form.getByLabel(/I acknowledge/).check();
+  await form.getByRole("button", { name: "Register me for this booking" }).click();
+  await expect.poll(async () => (await booking(page, show)).members.length).toBe(1);
+  await band.close();
+  await page.goto("/");
+
+  const needs = page.getByRole("region", { name: /needs you/i });
+  await expect(needs.getByRole("listitem").first()).toBeVisible();
+  const listed = await needs.innerText();
   const lineup = page.getByRole("region", { name: "Tonight" });
   const acts = lineup.locator("li > button");
   await expect(acts.first()).toBeVisible();
   for (let index = 0; index < await acts.count(); index += 1) {
     await acts.nth(index).click();
     await expect(acts.nth(index)).toHaveAttribute("aria-pressed", "true");
+    expect(await needs.innerText(), "choosing an act does not move the list").toBe(listed);
     // Only the chosen act shows its facts.
     await expect(lineup.locator("dl")).toHaveCount(1);
     await expect(lineup.getByRole("listitem").nth(index).locator("dl")).toContainText(/Musicians.*joined.*Contracts.*signed.*Fees/);
   }
 
-  const needs = page.getByRole("region", { name: /^Needs you/ });
-  const tiles = needs.getByRole("listitem");
-  await expect(tiles.first()).toBeVisible();
+  const rows = needs.getByRole("listitem");
+  // Tonight already asks for its own acts.
+  for (const name of ["Sofie Lund Trio", "After Hours Quartet"]) {
+    await expect(lineup.getByRole("button", { name })).toContainText("Review and sign");
+    await expect(needs.getByRole("button", { name, exact: true })).toHaveCount(0);
+  }
   const count = Number((await needs.getByRole("heading").innerText()).match(/\d+/)![0]);
-  await expect(tiles).toHaveCount(Math.min(count, 3));
+  await expect(rows).toHaveCount(Math.min(count, 3));
   if (count > 3) {
     await needs.getByRole("button", { name: `Show all ${count}` }).click();
-    await expect(tiles).toHaveCount(count);
+    await expect(rows).toHaveCount(count);
   }
-  await expect(tiles.first().locator(".tile-picture > .band-picture")).toBeVisible();
   await expectFits(page);
-  const act = tiles.first().locator(".needs-act");
+  const row = rows.filter({ hasText: show.act });
+  await expect(row.getByRole("link", { name: "Review and sign" })).toBeVisible();
+  const act = row.locator(".needs-act");
   const name = await act.innerText();
   await act.click();
   await expect(page.getByRole("dialog").getByRole("heading", { name }).or(page.locator(".booking-dashboard").getByRole("heading", { name })).first()).toBeVisible();

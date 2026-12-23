@@ -20,6 +20,8 @@ const sorts = [["date", "Date"], ["act", "Act"], ["signed", "Signed"]] as const;
 function memberStatus(booking: View, member: View["members"][number]) {
   if (member.exceptionResolution) return "Exception resolved";
   if (booking.confirmedAt && member.attendance === "absent") return member.signed ? "Signed, artist absent" : "Absent, signing not needed";
+  // The contract itself says what the venue has to do first. For the musician it only means this.
+  if (["Awaiting venue signature", "Ready to send"].includes(member.signatureStatus)) return "Not sent yet";
   return member.signatureStatus;
 }
 
@@ -42,6 +44,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
   const expected = Math.max(people.length, selected?.booking.expectedMembers ?? 0);
 
   if (!selected) return <p className="run-none desk-card">No booking contracts to review.</p>;
+  const chosen = contractProgress(selected.booking);
   return (
     <div className="contract-split">
       <section className="contract-list desk-card" aria-labelledby="contract-list-title">
@@ -75,8 +78,8 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
                 <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
                 <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? monthShort.format(noon(booking.date)) : "No date"}</small>
               </span>
-              <span className="row-what"><strong>{booking.act}</strong><small>{subtitle}</small></span>
-              <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canSign ? "Ready to sign" : canIssue ? "Ready to issue" : booking.contractStatus}</span>
+              <span className="row-what"><strong>{booking.act}</strong></span>
+              <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canIssue ? "Ready to issue" : subtitle}</span>
               <span className="row-signed"><b>{booking.members.length ? `${signed}/${booking.members.length}` : "0"}</b><small>signed</small></span>
             </button></li>;
           })}
@@ -90,15 +93,14 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
           <StageGlass picture={bandPicture(selected.booking)} className="stage-panel">
             <div aria-live="polite">
               <h2 id="contract-chosen-title">{selected.booking.act}</h2>
-              <p>{contractProgress(selected.booking).subtitle}</p>
+              {/* When the venue has to act, the button beside this says so. */}
+              {(chosen.attention || (!selected.canSign && !selected.canIssue)) && <p>{chosen.subtitle}</p>}
             </div>
             <div className="stage-actions">{renderActions(selected)}</div>
           </StageGlass>
         </article>
         <section className="contract-people desk-card" aria-labelledby="contract-people-title">
-          <header><h2 id="contract-people-title">Signatures</h2><p><b>{selected.signed}</b> of {expected} signed</p></header>
-          {expected > 0 && <ol className="contract-meter" aria-hidden="true">{Array.from({ length: Math.min(expected, 24) }, (_, index) =>
-            <li key={index} data-done={index < selected.signed || undefined} />)}</ol>}
+          <header><h2 id="contract-people-title">Signatures</h2></header>
           {people.length > 0 && <ul>{people.map((member) => <li key={member.id}>
             <strong>{member.name}</strong><span className="desk-pill" data-kind={member.signed ? "done" : undefined}>
               <StatusMark kind={member.signed ? "done" : "wait"} />{memberStatus(selected.booking, member)}</span>

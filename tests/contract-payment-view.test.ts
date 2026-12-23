@@ -98,13 +98,15 @@ test("staff sees the outstanding contract blocker and exact availability through
       approvedVersion: 0,
       workflow: { action: "sign", label: "Ready to sign" },
     }).subtitle,
-    /Venue signature/,
+    /^Needs your signature$/,
   );
   assert.match(
     contractProgress({ ...booking, confirmedAt: undefined, workflow: { action: "send", label: "Ready to send contracts" } }).subtitle,
     /ready to send/,
   );
   assert.match(contractProgress(booking).subtitle, /musician signatures/);
+  assert.equal(contractProgress({ ...booking, tentative: true, performance: undefined }).subtitle, "Not confirmed");
+  assert.equal(contractProgress({ ...booking, performance: undefined }).subtitle, "Waiting for the band contact");
   assert.equal(
     readyToReviewContract({
       ...booking,

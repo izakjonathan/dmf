@@ -24,7 +24,7 @@ export function guides(wide: boolean): Guide[] {
       id: "around", title: "Find your way around", about: "What each page is for",
       steps: [
         { page: "Overview", target: ".today-stage", title: first, text: wide ? "Start here. Tonight’s show is on the left, with its acts beside it." : "Start here on the night. It shows who plays now and who plays next." },
-        ...(wide ? [{ page: "Overview" as const, target: ".today-needs", title: "Needs you", text: "Bookings that are waiting for the venue. The button on each one does the next step." }] : []),
+        ...(wide ? [{ page: "Overview" as const, target: ".today-needs", title: "Needs you", text: "Other bookings that are waiting for the venue. The button on each one does the next step. Tonight’s acts are above." }] : []),
         { target: nav("Bookings"), title: "Bookings", text: "Every booking, from the first request to payment." },
         { target: nav("Calendar"), title: "Calendar", text: "The whole month at a glance, with who plays when." },
         { target: nav("Payments"), title: "Payments", text: "Fees that are ready to pay, what has been paid, and reports." },

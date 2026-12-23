@@ -75,6 +75,11 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const confirmed = booked.filter((booking) => booking.confirmedAt).length;
   const featured = tonight.find((booking) => booking.id === picked) ?? tonight.find((booking) => !booking.confirmedAt) ?? tonight[0] ?? upcoming[0];
   const isTonight = featured?.date === day;
+  // The picture and Tonight already ask for these. Leaving out the whole night, not only the act in the picture,
+  // keeps this list still while someone looks through tonight's acts. A played act stays: Tonight only says "Played".
+  const askedAbove = (booking: View) => booking.date === day ? !booking.confirmedAt : booking.id === featured?.id;
+  const others = needs.filter((booking) => !askedAbove(booking));
+  const also = others.length < needs.length;
   const start = featured && showTimes(featured)?.start;
   const mark = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
@@ -139,19 +144,18 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
 
         <section className="today-needs desk-card" aria-labelledby="calm-needs">
           <header>
-            <h2 id="calm-needs">Needs you <span>{needs.length}</span></h2>
-            {needs.length > needsShown && <button type="button" className="desk-soft" aria-expanded={allNeeds} onClick={() => setAllNeeds(!allNeeds)}>
-              {allNeeds ? "Show fewer" : `Show all ${needs.length}`}</button>}
+            <h2 id="calm-needs">{also ? "Also needs you" : "Needs you"} <span>{others.length}</span></h2>
+            {others.length > needsShown && <button type="button" className="desk-soft" aria-expanded={allNeeds} onClick={() => setAllNeeds(!allNeeds)}>
+              {allNeeds ? "Show fewer" : `Show all ${others.length}`}</button>}
           </header>
-          {needs.length ? <ul>
-            {(allNeeds ? needs : needs.slice(0, needsShown)).map((booking) => {
+          {others.length ? <ul>
+            {(allNeeds ? others : others.slice(0, needsShown)).map((booking) => {
               const { kind } = status.get(booking.id)!;
               return <li key={booking.id}>
-                <div className="tile-picture">
-                  <BandPicture booking={booking} />
-                  <StageGlass picture={bandPicture(booking)} className="stage-when">
-                    {booking.date === day ? "Tonight" : isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</StageGlass>
-                </div>
+                <span className="row-date" data-today={booking.date === day || undefined}>
+                  <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
+                  <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
+                </span>
                 <div className="needs-what">
                   <button type="button" className="needs-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>{booking.act}</button>
                   <small>{kind === "problem" && <StatusMark kind="problem" />}{describe(booking)}</small>
@@ -159,7 +163,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
                 {renderAction(booking) ?? <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button>}
               </li>;
             })}
-          </ul> : <p className="today-none">Nothing needs you right now.</p>}
+          </ul> : <p className="today-none">{also ? "Nothing else needs you right now." : "Nothing needs you right now."}</p>}
         </section>
 
         <div className="today-pay" aria-label="Payment overview" role="group">

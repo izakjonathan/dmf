@@ -15,6 +15,7 @@ type Booking = {
   performance?: unknown;
   sourceError?: string;
   cancelled?: boolean;
+  tentative?: boolean;
   retentionArchived?: boolean;
   confirmedAt?: string;
   companyFirst?: boolean;
@@ -77,14 +78,16 @@ export function contractProgress(booking: Booking) {
     (member) => !member.signed && signatureBlockers.has(member.signatureStatus),
   );
   const subtitle =
+    (booking.tentative ? "Not confirmed" : undefined) ||
+    (!booking.sourceError && !booking.performance ? "Waiting for the band contact" : undefined) ||
     bookingBlocker(booking) ||
     (booking.workflow.action === "sign" &&
     (booking.companyFirst || !booking.artistFirst)
-      ? "Venue signature needed"
+      ? "Needs your signature"
       : undefined) ||
     (failed ? "A musician’s signing request needs attention" : undefined) ||
     (booking.workflow.action === "sign"
-      ? "Venue countersignature needed"
+      ? "Needs your signature"
       : undefined) ||
     (booking.workflow.action === "issue"
       ? "Signing requests need to be issued"
