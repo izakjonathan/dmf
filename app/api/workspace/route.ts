@@ -15,9 +15,8 @@ import {
   readState,
   RequestError,
   sameOrigin,
-  sheets,
+  workspaceOperation,
   sendContractEmails,
-  spreadsheet,
   registrationToken,
   withConflictRetry,
   writeState,
@@ -46,12 +45,10 @@ import { bookingView, workspaceView } from "@/lib/workspace-view";
 import { reservedFiling } from "@/lib/payment-reporting";
 export const maxDuration = 60;
 
-// An authenticated visit needs one trip to Apps Script, not metadata followed
+// An authenticated visit needs one trip to the database, not metadata followed
 // by independent reads for the dashboard and the booking desk.
 async function deskResponse(req: Request) {
-  if (!configured() && process.env.STAGEBOOK_STORAGE === "postgres")
-    throw new RequestError("The database workspace configuration is incomplete.", 503);
-  if (!configured()) return json({ mode: "connect" });
+  if (!configured()) throw new RequestError("The workspace configuration is incomplete.", 503);
   try {
     await admin();
   } catch (error) {
@@ -64,7 +61,7 @@ async function deskResponse(req: Request) {
   const previous = tag?.match(/^"stagebook-desk-(\d+)-(\d{4}-\d{2}-\d{2})"$/);
   let state: Workspace | null;
   if (previous?.[2] === day && Number.isSafeInteger(Number(previous[1]))) {
-    const result = await sheets("read", { ifRevision: Number(previous[1]) });
+    const result = await workspaceOperation("read", { ifRevision: Number(previous[1]) });
     if (result.unchanged) return new Response(null, {
       status: 304,
       headers: { "Cache-Control": "private, no-store", ETag: previous[0] },
@@ -79,23 +76,9 @@ async function deskResponse(req: Request) {
   });
 }
 async function contractResponse(id: string) {
-  try {
-    const { contract } = await sheets("contractView", { id });
-    if (!contract) throw new RequestError("Contract not found.", 404);
-    return json({ contract });
-  } catch (error) {
-    // Older Apps Script releases do not recognize this action. Never retry a failed audit.
-    if (!(error instanceof RequestError) || error.code !== "CONTRACT_VIEW_UNSUPPORTED") throw error;
-    const state = await readState();
-    const contract = state.contracts?.find((item) => item.id === id);
-    if (!contract) throw new RequestError("Contract not found.", 404);
-    await sheets("auditView", {
-      viewer: "admin",
-      bookingId: contract.bookingId,
-      musicianId: contract.musicianId,
-    });
-    return json({ contract });
-  }
+  const { contract } = await workspaceOperation("contractView", { id });
+  if (!contract) throw new RequestError("Contract not found.", 404);
+  return json({ contract });
 }
 export async function GET(req: Request) {
   try {
@@ -116,7 +99,7 @@ export async function GET(req: Request) {
     if (musicianId !== null) {
       const profile = state.musicians.find(({ id }) => id === musicianId);
       if (!profile) throw new RequestError("Musician not found.", 404);
-      const masked = (await sheets("sensitiveView", { musicianId })).records[0];
+      const masked = (await workspaceOperation("sensitiveView", { musicianId })).records[0];
       return json({
         profile: publicMusician(profile),
         masked,
@@ -124,7 +107,6 @@ export async function GET(req: Request) {
     }
     return json({
       ...workspaceResponse(state),
-      sheet: spreadsheet(),
     });
   } catch (error) {
     return fail(error);
@@ -197,7 +179,7 @@ async function deliver(
     const message =
       error instanceof RequestError
         ? error.message
-        : "Google did not confirm the send. Check the existing signing request or copy its link.";
+        : "The send could not be confirmed. Check the existing signing request or copy its link.";
     return json({
       ...project(state),
       delivery: { sent: 0, failed: invites.length, message },

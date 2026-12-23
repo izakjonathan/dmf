@@ -1,7 +1,7 @@
 import { databaseMailSummary } from "./workspace-db-mail";
 import { bookingGuestId, bookingOverview, bookingRegistrationExpired, bookingRegistrationClosed, contactBookingId } from "./bookings";
 import { clientWorkspace, type Workspace } from "./model";
-import { bookingToken, demoEnabled, spreadsheet } from "./server";
+import { bookingToken, demoEnabled } from "./server";
 import { publicTestEnabled } from "./demo-store";
 
 export function bookingView(state: Workspace) {
@@ -19,7 +19,6 @@ export function bookingView(state: Workspace) {
         contactLink: available ? "/b/" + bookingToken(contactBookingId(booking)) : undefined,
       };
     }),
-    sheet: spreadsheet(),
   };
 }
 

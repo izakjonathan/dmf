@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const privacyNoticeVersion = "2026-11-23";
+export const privacyNoticeVersion = "2026-12-23";
 export const privacyNotice = {
   purpose:
     "The venue uses your details to arrange the booking, administer the contract and process payments.",
@@ -15,7 +15,7 @@ export const privacyNotice = {
   retention:
     "The standard retention period for musician records is five years after the end of the income year of the last booking. Contact the venue for its current retention period and any legal exceptions.",
   recipients:
-    "The venue may share the details needed for accounting and reporting with its accountant and the relevant public authorities. It uses Google and Vercel to operate Stagebook.",
+    "The venue may share the details needed for accounting and reporting with its accountant and the relevant public authorities. It uses Vercel, Neon and Apple (email) to operate Stagebook.",
   rights:
     "You can contact the venue to request access, rectification, erasure, restriction or portability, where applicable. You can also complain to the Danish Data Protection Agency.",
 } as const;

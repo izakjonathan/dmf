@@ -1,7 +1,7 @@
 import { assertCurrentAgreement, receiptContract } from "@/lib/contract-access";
 import { contractFile, hasContractPdf, inviteDocument, pdfResponse } from "@/lib/contract-document";
 import { limitPublic } from "@/lib/public-limits";
-import { fail, findInvite, readState, RequestError, sheets } from "@/lib/server";
+import { fail, findInvite, readState, RequestError, workspaceOperation } from "@/lib/server";
 
 type Context = { params: Promise<{ token: string }> };
 export const maxDuration = 60;
@@ -15,7 +15,7 @@ export async function GET(req: Request, context: Context) {
     if (new URL(req.url).searchParams.has("receipt")) {
       const contract = receiptContract(state, token);
       if (!hasContractPdf(contract.offer)) throw new RequestError("This contract has no PDF. Open it and print it instead.", 404);
-      await sheets("auditView", { viewer: "musician", bookingId: contract.bookingId, musicianId: contract.musicianId });
+      await workspaceOperation("auditView", { viewer: "musician", bookingId: contract.bookingId, musicianId: contract.musicianId });
       return pdfResponse(await contractFile(contract));
     }
     const invite = findInvite(state, token);

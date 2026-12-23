@@ -209,7 +209,7 @@ export function pendingReason(
     return "Paid";
   if (booking.cancelled) return "Cancelled";
   if (booking.tentative) return "Booking not confirmed";
-  if (booking.sourceError) return "Booking sheet needs attention";
+  if (booking.sourceError) return "Booking needs attention";
   if (member.exceptionResolution) return "Exception resolved";
   if (booking.confirmedAt && member.attendance === "absent")
     return "Artist absent";
@@ -727,7 +727,7 @@ export function isCurrentBookingMail(mail: BookingMail, booking: Booking) {
 export function bookingContractStatus(state: Workspace, booking: Booking) {
   if (booking.cancelled) return "Cancelled";
   if (booking.tentative) return "Not confirmed";
-  if (booking.sourceError) return "Booking sheet needs attention";
+  if (booking.sourceError) return "Booking needs attention";
   if (booking.companyFirst) {
     if (booking.approvedVersion !== booking.version)
       return booking.performance && booking.members.length === booking.expectedMembers && booking.fee

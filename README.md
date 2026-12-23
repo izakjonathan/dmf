@@ -48,7 +48,7 @@ Code layout: routes in `app/`, UI in `components/`, domain logic in `lib/` (`mod
 ```sh
 npm ci
 STAGEBOOK_DEMO=1 npm run dev      # in-memory test workspace with synthetic data
-npm run verify                    # workflow check, all tests, production build
+npm run verify                    # all tests, production build
 npm run test:browser              # one whole booking in a real browser (after a build)
 ```
 
@@ -59,7 +59,3 @@ The test workspace resets on restart and simulates email. Run `npm run verify` b
 Registration forms require acknowledging the privacy notice; the version and time are stored. CPR and bank details are shown masked; revealing them is audited. Retention runs through `/api/workspace-retention` and stays off until `STAGEBOOK_RETENTION_ENABLED=1`; confirm the period (5 years assumed) with the accountant first.
 
 The original Danish DMF contract is [public/legal/DMF_Standardkontrakt.pdf](public/legal/DMF_Standardkontrakt.pdf). The sentence saying the Danish original prevails is awaiting review by DMF or a lawyer.
-
-## Legacy Google Sheets build
-
-Stagebook started on Google Sheets with an Apps Script backend. That build lives on the `main` branch. `public/Code.gs` is kept only because tests use it to check that the booking stage logic still matches; it is not served in production. See [docs/legacy-google-sheets.md](docs/legacy-google-sheets.md).

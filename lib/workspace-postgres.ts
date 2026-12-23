@@ -2,7 +2,7 @@ import { queueBookingInvitation, type Booking } from "./bookings.ts";
 import { nextPaymentDay } from "./booking-changes.ts";
 import { today, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
-import { dispatchDatabaseMail, queueDatabaseInvitations, workspaceMailConfigured } from "./workspace-db-mail.ts";
+import { dispatchDatabaseMail, queueDatabaseInvitations } from "./workspace-db-mail.ts";
 
 type CreateBooking = {
   requestId: string; date: string; act: string; contactName: string; contactEmail: string;
@@ -19,7 +19,6 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
     booking?: CreateBooking; sold?: number; bookingId?: string; memberId?: string; musicianId?: string;
     mode?: string; viewer?: string; links?: { id: string; url: string }[];
   };
-  if (action === "health") return { quota: workspaceMailConfigured() ? 1 : null, version: "postgres" };
   if (action === "bookingMail") return dispatchDatabaseMail(data.bookingId);
   if (action === "emailContracts") return queueDatabaseInvitations(data.links ?? []);
   if (action === "metadata") return db.metadata();
@@ -36,12 +35,6 @@ export async function postgresWorkspaceOperation(action: string, input: object, 
   }
 
   const { state } = await db.current();
-  if (action === "syncBookings") return { state };
-  if (action === "sheetBookingReview") {
-    if (!state.bookings?.some(booking => booking.id === data.id))
-      throw new WorkspaceDatabaseError("Booking not found.", 404);
-    return { state };
-  }
   if (action === "contractView") {
     const contract = state.contracts?.find(item => item.id === data.id);
     if (contract) await db.audit("contract_read", "admin", contract.bookingId, [contract.musicianId]);

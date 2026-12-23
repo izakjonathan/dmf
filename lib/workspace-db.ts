@@ -5,7 +5,7 @@ import { workspaceDatabase } from "./workspace-db-http.ts";
 import { workspaceAuditChanges } from "./workspace-db-audit.ts";
 import {
   openRecord, payoutContext, payoutKeys, sealRecord, stateContext, workspaceEncryptionKeys,
-  type PayoutDetails, type PayoutRow, type SealedValue,
+  type PayoutDetails, type PayoutRow,
 } from "./workspace-db-codec.ts";
 
 export class WorkspaceDatabaseError extends Error {

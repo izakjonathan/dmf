@@ -7,8 +7,7 @@ export const publicTestEnabled = () => process.env.STAGEBOOK_STORAGE !== "postgr
 export function demoEnabled() {
   if (process.env.STAGEBOOK_STORAGE === "postgres") return false;
   return publicTestEnabled() || (process.env.STAGEBOOK_DEMO === "1" && process.env.VERCEL_ENV !== "production" &&
-    !process.env.GOOGLE_SCRIPT_URL && !process.env.GOOGLE_SCRIPT_SECRET &&
-    !process.env.GOOGLE_SPREADSHEET_ID && !process.env.BLOB_READ_WRITE_TOKEN);
+    !process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 const runtime = globalThis as typeof globalThis & {
@@ -46,7 +45,7 @@ type NewBooking = {
   start: string; end: string; venueNotes?: string;
 };
 
-export function demoSheets(
+export function demoOperation(
   action: string,
   data: object,
   bookingUrl: (id: string) => string,
@@ -61,7 +60,6 @@ export function demoSheets(
   switch (action) {
     case "metadata": return { initialized: true };
     case "read": return input.ifRevision === state.revision ? { unchanged: true } : result();
-    case "sheetBookingReview": return result();
     case "write":
       if (!input.state || input.expected !== state.revision) return { error: "CONFLICT" };
       store.state = structuredClone(input.state);
@@ -94,7 +92,6 @@ export function demoSheets(
       state.revision++;
       return result();
     }
-    case "syncBookings":
     case "bookingMail":
       for (const mail of state.bookingMail ?? []) {
         if (mail.status !== "pending") continue;
@@ -121,7 +118,6 @@ export function demoSheets(
       }
       return result();
     case "sensitiveView": return { records: [] };
-    case "health": return { quota: null, scheduled: false, onEdit: false, version: "test" };
     case "auditView": return {};
     case "contractView": return { contract: structuredClone(state.contracts?.find((contract) => contract.id === input.id) ?? null) };
     default: throw Error("Unsupported test workspace operation.");

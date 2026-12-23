@@ -8,7 +8,7 @@ The migration separates an immutable, encrypted source archive from the operatio
 
 Apply the numbered migrations in `db/workspace/` as a schema administrator in an isolated database. Create non-owner login roles for the archive import, operational seed, and runtime. Map each login to the approved venue in its scope table. Grant `stagebook_migration_import` to the archive importer, `stagebook_workspace_seed` to a login named `stagebook_workspace_seed_<scope>`, and `stagebook_workspace_access` to a login named `stagebook_workspace_runtime_<scope>`. Keep the archive and seed logins outside Vercel.
 
-Set the operational encryption keys `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_KEY` to distinct random 32-byte hex values and retain them in the venue's protected backup. Configure the runtime with `STAGEBOOK_WORKSPACE_DATABASE_URL`. Keep the current `AUTH_SECRET`. Set a distinct random `STAGEBOOK_BOOKING_SIGNING_SECRET` in Vercel for new links. Keep the existing `GOOGLE_SCRIPT_SECRET` during the transition so older booking and receipt links can reach their normal expiry. Existing individual signing requests retain their original stored token hash. Reissue those requests in Stagebook when needed. Existing login hashes, booking UUIDs, verification records, and signed links come from the snapshot. The restricted runtime stores short-lived sign-in attempt counters in the database table installed by `005_login_throttle.sql` and the mail worker clears expired counters.
+Set the operational encryption keys `STAGEBOOK_WORKSPACE_KEY` and `STAGEBOOK_PAYOUT_KEY` to distinct random 32-byte hex values and retain them in the venue's protected backup. Configure the runtime with `STAGEBOOK_WORKSPACE_DATABASE_URL`. Keep the current `AUTH_SECRET`. Set a distinct random `STAGEBOOK_BOOKING_SIGNING_SECRET` in Vercel for new links. Existing individual signing requests retain their original stored token hash. Reissue those requests in Stagebook when needed. Existing login hashes, booking UUIDs, verification records, and signed links come from the snapshot. The restricted runtime stores short-lived sign-in attempt counters in the database table installed by `005_login_throttle.sql` and the mail worker clears expired counters.
 
 For iCloud, set `STAGEBOOK_MAIL_PROVIDER=icloud`, set `STAGEBOOK_MAIL_FROM` to the iCloud mailbox address, and store its Apple app-specific password in the Vercel secret `STAGEBOOK_ICLOUD_APP_PASSWORD`. SMTP uses Apple's port 587 with required STARTTLS. Alternatively, set `STAGEBOOK_MAIL_PROVIDER=resend`, `STAGEBOOK_MAIL_API_KEY`, and `STAGEBOOK_MAIL_FROM` for a verified Resend sender. Use `STAGEBOOK_MAIL_TEST_RECIPIENTS` to explicitly allow the staging inboxes. Vercel schedules `/api/workspace-mail` daily at 07:10 UTC. Set the Sensitive production `CRON_SECRET` so Vercel can authenticate the outbox and reminder worker. The authenticated request `/api/workspace-mail?check=1` checks iCloud SMTP authentication without sending email. Test the sender, the DMF attachment, delivery to actual staging inboxes, and worker cadence before switching production. Production uses the Vercel Queues `stagebook-mail` topic to continue delivery after interactive writes. The queue contains a signed wake-up message. Recipients, message text, and private links stay in the encrypted PostgreSQL outbox. The daily sweep covers reminders and missed wake-ups. Stagebook retries explicit temporary provider rejections with increasing delays. An unconfirmed send requires staff review and is never automatically resent. Control Overview shows queued messages, scheduled retries, and sends that need review. Use **Send queued email** to process eligible pending messages. An authenticated GET to `/api/workspace-mail?check=queue` checks production queue acceptance and records a callback diagnostic without reading the outbox or sending email. Verification is capped across the venue and sent messages keep their metadata with an empty body.
 
@@ -22,17 +22,11 @@ Prepare one JSON object with the following fields from a consistent point in tim
 
 Apply [the migration SQL](../db/workspace/001_migration_baselines.sql) on an isolated PostgreSQL database. The database administrator grants `stagebook_migration_import` to a dedicated non-owner login whose name starts with `stagebook_workspace_import_`, then inserts its single venue mapping into `stagebook_migration.import_scope`. Keep that login and the migration keys outside Vercel's app runtime. Use independent 32-byte keys encoded as hex.
 
-With `STAGEBOOK_IMPORT_DATABASE_URL`, `STAGEBOOK_MIGRATION_KEY`, and `STAGEBOOK_PAYOUT_MIGRATION_KEY` supplied through protected configuration, run:
-
-```sh
-node scripts/import-workspace-baseline.mjs APPROVED_VENUE_ID /path/to/protected-source.json
-```
-
-A retry compares the existing immutable baseline to the same input. A different snapshot requires a separate rehearsal database. The importer never prints the source, database response, identifiers, or key material.
+The original source was imported once. The import scripts for the old workbook have been removed; they remain in the git history.
 
 ### Seed the operational workspace
 
-After creating the archive, use the same validated snapshot with `STAGEBOOK_SEED_DATABASE_URL` and the operational encryption keys.
+Use the validated snapshot with `STAGEBOOK_SEED_DATABASE_URL` and the operational encryption keys.
 
 ```sh
 node scripts/seed-workspace-postgres.mjs APPROVED_VENUE_ID /path/to/protected-source.json
@@ -44,18 +38,15 @@ The seeder inserts the state and payout rows atomically. It compares all decrypt
 
 1. Reconcile any unresolved source rows, archive the reporting workbook and original templates, and check that all payout references resolve. Rehearse exports for the venue's actual filing templates in staging. Reconcile counts, dates, fees, payment totals, and legacy signing links in a protected environment.
 2. Rehearse retention on a disposable copy using the venue’s current retention interval. Map a separate `stagebook_workspace_retention_<scope>` login to the venue and grant `stagebook_workspace_retention`. Configure its connection in `STAGEBOOK_RETENTION_DATABASE_URL`, with a separate `STAGEBOOK_RETENTION_SECRET`. An authenticated GET to `/api/workspace-retention` returns only dry-run counts. An authenticated POST applies the plan only with `STAGEBOOK_RETENTION_ENABLED=1`. The usual app database role cannot delete payout records. Agree on protected archive and backup retention separately.
-3. At the agreed cutover, pause booking writes in the app and workbook, disable the old mail and edit automations, and reconcile any uncertain mail. The workbook owner can run [the snapshot helper](../scripts/export-workspace-cutover.gs) from the current bound Apps Script project. Set its archive IDs to include the active reporting workbook and other original templates. Keep the owner-only file in an approved protected transfer location.
-4. Import the final source into the isolated production database schema and compare state, payout, and archive to that snapshot. Keep the protected source and prior deployment available for recovery.
-5. Switch Vercel to the prepared environment and verify the shared login, calendar, outstanding artist links, receipts, and payment reports. Start the new worker after confirming the old mail automation is disabled. A rollback after PostgreSQL accepts new writes requires reconciling those transactions before reopening the Sheet.
+3. Keep the protected source and prior deployment available for recovery. A rollback after PostgreSQL accepts new writes requires reconciling those transactions first.
 
 ## Reporting workbook parity
 
 Control → Reports → Historical reports downloads six CSVs from the migrated reporting ledger. The archive is encrypted with the payout key and scoped to the venue. Staff sign in with the normal Stagebook account. The export audit records only the report type, year, venue and time. The reporting ledger preserves the imported review and filing fields. New payments have a separate classification and eIndkomst filing workflow in Control → Tax reporting. The historical CSVs preserve the original workbook rows.
 
-Use [the reporting migration](../db/workspace/004_reporting_archive.sql) to install the tables. With Python and openpyxl available, extract the reporting ledger from the protected snapshot. Validate the six formats before using the restricted seed login and operational encryption keys to import. A retry verifies the same data. The seed login can insert an archive and the runtime can read it. Neither can overwrite the import.
+Use [the reporting migration](../db/workspace/004_reporting_archive.sql) to install the tables. Validate the six formats before using the restricted seed login and operational encryption keys to import. A retry verifies the same data. The seed login can insert an archive and the runtime can read it. Neither can overwrite the import.
 
 ```sh
-python3 scripts/prepare-workspace-reporting.py /protected/snapshot.json /protected/reporting-ledger.json
 node scripts/import-workspace-reporting.mjs /protected/reporting-ledger.json --check
 node scripts/import-workspace-reporting.mjs /protected/reporting-ledger.json
 ```
@@ -111,10 +102,9 @@ Run `node scripts/rehearse-report-exports.mjs /path/to/new/demo-directory` to ge
 ## Hardening notes (migration 006 and related changes)
 
 - **Apply `db/workspace/006_public_throttle.sql`** before deploying. It adds the per-venue `public_throttle` table that rate-limits the public registration and booking-link routes (fixed window, keyed by an HMAC of the client address). Booking-code verification is limited strictly: it answers 503 if the client address is unknown.
-- **`STAGEBOOK_BOOKING_SIGNING_SECRET` is required** in PostgreSQL mode. Without it the app reports itself as unconfigured instead of falling back to `GOOGLE_SCRIPT_SECRET`. Old links signed with the legacy secret still open.
+- **`STAGEBOOK_BOOKING_SIGNING_SECRET` is required** in PostgreSQL mode. Without it the app reports itself as unconfigured instead of sending links it cannot verify.
 - **Key rotation.** Records carry a short key id (`kid`). To rotate: set the new key as `STAGEBOOK_WORKSPACE_KEY` (or `STAGEBOOK_PAYOUT_KEY`) and move the old one to `*_KEY_PREVIOUS`. Records open with either key and are re-sealed with the new key on their next write. Remove the previous key only after every venue has written once and the retention job has run. Independent workspace and payout keys are enforced.
 - **Write conflicts.** Mutating routes retry up to four times with jitter when two staff members save at once (`WORKSPACE_CONFLICT`), within a 25 s budget, before showing the conflict to the user.
-- **Legacy Google script.** `/Code.gs` answers 404 in PostgreSQL mode, and the Google path is refused in production unless `STAGEBOOK_ALLOW_GOOGLE=1`. The file is still shipped because tests and tooling reference it; delete it together with those references once Google mode is retired.
 - **Mail.** A send whose outcome is unknown is never retried automatically (it could double-send). The staff Retry action reuses the same Resend idempotency key, so it is safe. iCloud SMTP has daily limits; prefer a verified Resend domain for volume.
 - **Retention.** The retention window removes live records; Neon point-in-time history keeps older copies for its own window. Check that window against the five-year policy with the accountant.
 - **Security headers.** `vercel.json` sets a CSP (self only, no framing, no `unsafe-eval`), HSTS, Permissions-Policy and COOP. Check the app in a browser after deploying; the CSP allows inline scripts and styles because Next.js needs them.

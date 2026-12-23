@@ -59,7 +59,7 @@ export default function BookingReview({
       setReview(undefined);
       try {
         const response = await fetch(
-          "/api/sheet-approval?id=" + encodeURIComponent(id),
+          "/api/booking-approval?id=" + encodeURIComponent(id),
           { signal },
         );
         const result = await response.json();
@@ -90,7 +90,7 @@ export default function BookingReview({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/sheet-approval", {
+      const response = await fetch("/api/booking-approval", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

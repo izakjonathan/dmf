@@ -95,7 +95,7 @@ test("mail copy distinguishes a queue, a send, a known blocker and an uncertain 
   );
   assert.equal(
     bookingMailStatus({ kind: "invitation", status: "sent" }).label,
-    "Sent by Google",
+    "Sent",
   );
   assert.match(
     bookingMailStatus({
@@ -205,7 +205,7 @@ test("workbench does not push external wait, completed or cancelled work into ve
   assert.match(items.contact.title, /band contact/);
   assert.match(items.signed.title, /musician signatures/);
   assert.match(items.show.title, /show day/);
-  assert.match(items.blocked.detail, /hasn’t authorized/);
+  assert.match(items.blocked.detail, /refused the sender/);
   assert.equal(items.blocked.group, "blockers");
   for (const key of ["queued", "contact", "signed", "show"]) {
     assert.equal(items[key].group, "waiting");
@@ -221,13 +221,13 @@ test("booking handoff reports the newest invitation for the current contact only
   const latest = bookingInvitationProgress([sent, queued, stale]);
   assert.equal(latest.label, "Queued");
   assert.equal(latest.action, "refresh");
-  assert.match(latest.detail, /about six minutes/);
+  assert.match(latest.detail, /Refresh to check/);
   const delivered = bookingInvitationProgress([
     queued,
     sent,
     { kind: "contract", status: "failed" },
   ]);
-  assert.equal(delivered.label, "Sent by Google");
+  assert.equal(delivered.label, "Sent");
   assert.equal(delivered.action, "copy");
   assert.match(delivered.detail, /Inbox delivery isn’t confirmed/);
 });
@@ -242,10 +242,10 @@ test("booking handoff gives a safe recovery action instead of blindly resending"
     { ...invitation, status: "failed", error: "MAIL_ADDRESS" },
   ]);
   assert.equal(rejected.action, null);
-  assert.match(rejected.detail, /Correct .* email in the Bookings sheet/);
+  assert.match(rejected.detail, /Correct .* email under Change or cancel/);
   const blocked = bookingInvitationProgress([
     { ...invitation, status: "pending", error: "MAIL_PERMISSION" },
   ]);
   assert.equal(blocked.action, "copy");
-  assert.match(blocked.detail, /workbook owner/);
+  assert.match(blocked.detail, /Check the mail settings/);
 });

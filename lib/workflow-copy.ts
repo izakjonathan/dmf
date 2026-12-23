@@ -142,16 +142,16 @@ const mailKinds: Record<BookingMail["kind"], string> = {
 
 const mailErrors: Record<string, string> = {
   MAIL_PERMISSION:
-    "Google hasn’t authorized Stagebook to send email. Ask the workbook owner to check email permissions.",
+    "The mail provider refused the sender. Check the mail settings.",
   MAIL_QUOTA:
-    "Google’s daily sending limit was reached. Try again after the limit resets.",
-  MAIL_ADDRESS: "Google rejected the address. Check it before retrying.",
+    "The daily sending limit was reached. Try again tomorrow.",
+  MAIL_ADDRESS: "The address was rejected. Check it before retrying.",
   MAIL_ATTACHMENT:
     "Stagebook couldn’t attach the DMF PDF. Check the published template before retrying.",
   MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
-    "Google didn’t confirm the send. Check with the recipient before resending.",
+    "Check with the recipient before resending.",
   MAIL_STATUS_UNAVAILABLE:
     "Stagebook couldn’t verify the email status. Check with the recipient before resending.",
 };
@@ -163,15 +163,13 @@ export function mailIssueText(reason?: string): string | undefined {
 
 export function bookingMailStatus(
   mail: Pick<BookingMail, "kind" | "status" | "error">,
-  database = false,
 ) {
   const title = mailKinds[mail.kind];
-  const providerNeutral = database || mail.kind === "amendment" || mail.kind === "cancellation";
   const uncertain = mail.status === "uncertain";
   const label = uncertain
     ? "Send unconfirmed"
     : mail.status === "sent"
-      ? (providerNeutral ? "Sent" : "Sent by Google")
+      ? "Sent"
       : mail.status === "superseded"
         ? "No longer current"
         : mail.status === "failed"
@@ -180,7 +178,7 @@ export function bookingMailStatus(
             ? "Waiting to send"
             : "Queued";
   const detail = uncertain
-    ? (providerNeutral ? "Check with the recipient before resending." : mailErrors.MAIL_UNCERTAIN)
+    ? mailErrors.MAIL_UNCERTAIN
     : mailIssueText(mail.error);
   return { title, label, detail };
 }
@@ -189,7 +187,6 @@ type InvitationMail = Pick<BookingMail, "kind" | "status" | "error">;
 
 export function bookingInvitationProgress<T extends InvitationMail>(
   mail: readonly T[],
-  database = false,
 ) {
   // Overviews contain the mail log in creation order and mark old versions
   // and former contacts as superseded. Only report the newest current send.
@@ -203,15 +200,14 @@ export function bookingInvitationProgress<T extends InvitationMail>(
         "If the band contact still needs access, share their private link with them only.",
       action: "copy" as const,
     };
-  const { label, detail } = bookingMailStatus(current, database);
+  const { label, detail } = bookingMailStatus(current);
   switch (current.status) {
     case "pending":
       return {
         label,
         detail:
           detail ||
-          (database ? "Delivery is in progress. Refresh to check the status." :
-            "Usually sent within about six minutes. Refresh to check before trying again."),
+          "Delivery is in progress. Refresh to check the status.",
         action: current.error ? ("copy" as const) : ("refresh" as const),
       };
     case "sent":
@@ -226,7 +222,7 @@ export function bookingInvitationProgress<T extends InvitationMail>(
         label,
         detail:
           current.error === "MAIL_ADDRESS"
-            ? "Google rejected the address. Correct the band contact’s email in the Bookings sheet."
+            ? "The address was rejected. Correct the band contact’s email under Change or cancel."
             : detail || "The email wasn’t sent. Check the recipient address.",
         action: current.error === "MAIL_ADDRESS" ? null : ("copy" as const),
       };
@@ -287,7 +283,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
     const group: WorkbenchGroup =
       // A pencilled booking is a possibility, not a to-do: it sits with the waiting items.
       key === "details" ? "blockers" : key === "none" || key === "book" ? "waiting" : "venue";
-    const invitation = bookingInvitationProgress(booking.mail || [], true);
+    const invitation = bookingInvitationProgress(booking.mail || []);
     const invitationsPending =
       label === "Booked" &&
       !reason &&

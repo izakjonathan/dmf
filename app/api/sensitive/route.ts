@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { admin, fail, json, sameOrigin, sheets } from "@/lib/server";
+import { admin, fail, json, sameOrigin, workspaceOperation } from "@/lib/server";
 
 export const maxDuration = 60;
 
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     sameOrigin(req);
     await admin();
     const fields = target.parse(await req.json());
-    const result = await sheets("sensitiveView", { ...fields, mode: "reveal" });
+    const result = await workspaceOperation("sensitiveView", { ...fields, mode: "reveal" });
     return json({ details: result.records[0] });
   } catch (error) {
     return fail(error);

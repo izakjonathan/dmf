@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import type { WorkspaceView } from "@/lib/workspace-view";
 
 export const deskUrl = "/api/workspace?desk=1";
-type Gate = "connect" | "setup" | "login";
+type Gate = "setup" | "login";
 type DeskResponse = ({ mode: "app" } & WorkspaceView) | { mode: Gate };
 type Snapshot = WorkspaceView & { checkedAt: number };
 const refreshAfterMs = 30_000;
@@ -23,10 +23,10 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
     pending.current = null;
     etag.current = tag;
     // Keep only the redacted projection, not mutation messages or copied links.
-    const { workspace, bookings, sheet, demo, publicTest } = view;
+    const { workspace, bookings, demo, publicTest } = view;
     const database = view.database ?? latest.current?.database;
     const mailQueue = view.mailQueue ?? latest.current?.mailQueue;
-    latest.current = { workspace, bookings, sheet, demo, publicTest, database, mailQueue, checkedAt: Date.now() };
+    latest.current = { workspace, bookings, demo, publicTest, database, mailQueue, checkedAt: Date.now() };
     setSnapshot(latest.current);
   }, []);
 
@@ -61,7 +61,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
           const result = await response.json() as DeskResponse & { error?: string; code?: string };
           if (version !== generation.current) return;
           if (!response.ok) {
-            // Read only: a temporarily locked Sheet should not strand the user at the gate.
+            // Read only: a briefly busy workspace should not strand the user at the gate.
             // Booking saves, mail sends and all other mutations are never retried here.
             if (attempt === 0 && response.status === 409 && result.code === "WORKSPACE_BUSY") {
               await new Promise<void>((resolve) => setTimeout(resolve, busyRetryDelayMs));
@@ -71,7 +71,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
             throw Error(result.error || "Could not open Stagebook. Try again.");
           }
           if (result.mode === "app") accept(result, response.headers.get("ETag"));
-          else if (result.mode === "connect" || result.mode === "login" || result.mode === "setup") {
+          else if (result.mode === "login" || result.mode === "setup") {
             clear();
             onGate(result.mode);
           } else throw Error("Could not open Stagebook. Try again.");

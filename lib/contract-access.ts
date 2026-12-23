@@ -12,7 +12,7 @@ export function receiptContract(state: Workspace, token: string) {
         (item.bookingId || (item.paymentId && item.offer.conditionsVersion)) &&
         item.offer.organizerSignedAt &&
         Date.parse(item.offer.organizerSignedAt) + 365 * 86400000 > Date.now() &&
-        bookingTokenMatches("receipt:" + item.id, token, item.linkKeyVersion),
+        bookingTokenMatches("receipt:" + item.id, token),
     );
   if (!contract) throw new RequestError("This receipt link has expired. Ask the venue for a copy.", 404);
   return contract;

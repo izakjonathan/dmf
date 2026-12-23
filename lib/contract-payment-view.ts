@@ -49,7 +49,7 @@ export function readyToReviewContract(booking: Booking) {
 }
 
 function bookingBlocker(booking: Booking): string | undefined {
-  if (booking.sourceError) return "Booking sheet needs attention";
+  if (booking.sourceError) return "Booking needs attention";
   if (!booking.performance)
     return "Waiting for the band contact to confirm the schedule";
   if (booking.members.length < booking.expectedMembers)

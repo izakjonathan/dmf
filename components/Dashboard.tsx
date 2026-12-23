@@ -31,33 +31,24 @@ import { fields, request, Field, Payments, PaymentForm, MusicianEditor, VenueFor
 import { Reports } from "./ControlReports";
 
 const emailChecks: Record<string, string> = {
-  "database-configured": "The database email sender is configured. Check a booking’s delivery status to confirm sending.",
-  "database-unavailable": "The database email sender has not been configured.",
-  quota: "No email quota remains today. The queue will retry.",
-  connected:
-    "The deployed script reached Google MailApp. You can retry a signing email.",
-  permission:
-    "The deployed script needs email permission. Run authorizeContractEmail as the web app owner.",
-  "adapter-rejected-mail":
-    "The deployed script rejected the email check. Compare the deployment ID below with the web app you updated.",
+  configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
+  missing: "The email sender is not set up.",
   test: "Email delivery is simulated in this test workspace.",
-  unavailable:
-    "The email check could not reach Google MailApp. Check Apps Script executions.",
 };
 
 const deliveryMessages: Record<string, string> = {
   MAIL_PERMISSION:
-    "Google denied email permission. Run authorizeContractEmail as the web app owner, then retry.",
+    "The mail provider refused the sender. Check the mail settings, then retry.",
   MAIL_QUOTA:
-    "The Google account has reached its daily email limit. Copy the signing link to share it now.",
+    "The daily email limit is reached. Copy the signing link to share it now.",
   MAIL_ADDRESS:
-    "Google rejected the recipient address. Copy the signing link and verify the recipient before sharing.",
+    "The recipient’s address was rejected. Check the address before you share the signing link.",
   MAIL_ATTACHMENT:
     "The DMF template could not be attached. Check that the current Vercel build is live, then retry.",
   MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
-    "Google didn’t confirm whether this email was sent. Copy the signing link to share it manually.",
+    "It isn’t certain that this email was sent. Copy the signing link to share it yourself.",
 };
 
 type Modal =
@@ -138,9 +129,9 @@ export default function Dashboard({ control = false }: {
   const [runningOrder, setRunningOrder] = useState(false);
   const [contractView, setContractView] = useState<ContractView>("review");
   const [mode, setMode] = useState<
-    "loading" | "offline" | "connect" | "setup" | "login"
+    "loading" | "offline" | "setup" | "login"
   >("loading");
-  const [sheetUpdating, setSheetUpdating] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,21 +161,14 @@ export default function Dashboard({ control = false }: {
       window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
   }, [page, showDeletedMusicians, musicianSort, musicianDir]);
   const [signingUrl, setSigningUrl] = useState("");
-  const [emailCheck, setEmailCheck] = useState<{
-    mail: string;
-    deployment?: string;
-    version?: string;
-    scheduled?: boolean;
-    onEdit?: boolean;
-    quota?: number | null;
-  }>();
+  const [emailCheck, setEmailCheck] = useState<{ mail: string }>();
   const [emailChecking, setEmailChecking] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const calmNav = useRef<HTMLElement>(null);
   const calmTabs = useRef<HTMLElement>(null);
   const [pageDirection, setPageDirection] = useState<"forward" | "back">();
   const navigation = useRef<HTMLDivElement>(null);
-  const enterGate = useCallback((gate: "connect" | "setup" | "login") => {
+  const enterGate = useCallback((gate: "setup" | "login") => {
     clearBookingDraft();
     setModal(null);
     setSigningUrl("");
@@ -203,17 +187,17 @@ export default function Dashboard({ control = false }: {
       .catch(() => setRefreshError("Could not refresh Stagebook. Showing the last loaded data."));
   }, [refresh]);
 
-  async function updateGoogleSheet() {
-    setSheetUpdating(true);
+  async function updateWorkspace() {
+    setUpdating(true);
     setError("");
     try {
       await refresh(true);
       setRefreshError("");
-      setNotice(snapshot?.database ? "Stagebook refreshed." : "Refreshed from Google Sheets.");
+      setNotice("Stagebook refreshed.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setSheetUpdating(false);
+      setUpdating(false);
     }
   }
 
@@ -379,10 +363,10 @@ export default function Dashboard({ control = false }: {
               (sent ? `${sent} signing email(s) sent. ` : "") +
               (message ||
                 detail ||
-                "Google did not confirm the email. Copy the signing link to share it manually."),
+                "The email could not be confirmed. Copy the signing link to share it yourself."),
           );
         } else setNotice(`${sent} signing email(s) sent.`);
-      } else setNotice(snapshot?.database ? "Saved to Stagebook." : "Saved to Google Sheets.");
+      } else setNotice("Saved to Stagebook.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -500,47 +484,6 @@ export default function Dashboard({ control = false }: {
             <div className="workspace-loading" role="status" aria-live="polite"><div className="desk-skeleton" aria-hidden="true"><i /><i /><i /><i /></div><span>Opening workspace…</span></div>
           ) : mode === "offline" ? (
             <button type="button" onClick={() => void start()}>Try again</button>
-          ) : mode === "connect" ? (
-            <section className="panel guide">
-              <h2>Connect your Google Sheet</h2>
-              <ol>
-                <li>
-                  Create a private Google Sheet. Open{" "}
-                  <strong>Extensions → Apps Script</strong> and paste the{" "}
-                  <a href="/Code.gs" download>
-                    integration code
-                  </a>
-                  .
-                </li>
-                <li>
-                  In Apps Script, add <strong>Google Sheets API</strong> under
-                  Services. Run <strong>initialize</strong> and authorize the
-                  script. In{" "}
-                  <strong>Project Settings → Script properties</strong>, copy
-                  the value of <code>API_SECRET</code>.
-                </li>
-                <li>
-                  Deploy a web app that runs as you and accepts requests from{" "}
-                  <strong>Anyone</strong>. The script checks the signature on
-                  every request.
-                </li>
-                <li>
-                  Set <code>GOOGLE_SCRIPT_URL</code> to the web app’s{" "}
-                  <code>/exec</code> URL and <code>GOOGLE_SCRIPT_SECRET</code>{" "}
-                  to its secret in the{" "}
-                  <a
-                    href="https://vercel.com/izakh-s-projects/dmf/settings/environment-variables"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Vercel project
-                  </a>
-                  . Add <code>GOOGLE_SPREADSHEET_ID</code> for the workbook
-                  link. Redeploy.
-                </li>
-              </ol>
-              <button onClick={() => void start()}>Check connection</button>
-            </section>
           ) : (
             <form className="panel auth" onSubmit={signIn}>
               {mode === "setup" && <h2>Create your administrator login</h2>}
@@ -799,8 +742,8 @@ export default function Dashboard({ control = false }: {
           {refreshError && (
             <div className="workspace-refresh-note" role="status">
               {refreshError}
-              <button type="button" className="action-quiet" onClick={() => void updateGoogleSheet()} disabled={sheetUpdating}>
-                {sheetUpdating ? "Refreshing…" : "Try again"}
+              <button type="button" className="action-quiet" onClick={() => void updateWorkspace()} disabled={updating}>
+                {updating ? "Refreshing…" : "Try again"}
               </button>
             </div>
           )}
@@ -988,7 +931,7 @@ export default function Dashboard({ control = false }: {
                     {data.invites.filter((invite) => invite.paymentId || invite.bookingId).map((invite) => {
                       const active = !invite.revoked && !invite.signedAt && invite.expiresAt.slice(0, 10) >= today();
                       const status = invite.signedAt ? "Signed" : invite.revoked ? "Revoked" : !active ? "Expired"
-                        : invite.emailSentAt ? (snapshot.database ? "Email sent" : "Sent by Google") : "Email unconfirmed";
+                        : invite.emailSentAt ? "Email sent" : "Email unconfirmed";
                       return <ContractCard key={invite.id} title={invite.performerEmail || "Signing request"}
                         date={invite.performanceDate} status={status} attention={active && !invite.emailSentAt}>
                         {active && <details className="contract-card-options quiet-disclosure">
@@ -1017,33 +960,16 @@ export default function Dashboard({ control = false }: {
                 </button>
                 {emailCheck && (
                   <p role="status" className="fine">
-                    {emailChecks[emailCheck.mail] || emailChecks.unavailable}
-                    {emailCheck.version && (
-                      <>
-                        {" "}
-                        Adapter {emailCheck.version}. Scheduled sync{" "}
-                        {emailCheck.scheduled ? "on" : "off"}. Sheet-edit trigger{" "}
-                        {emailCheck.onEdit ? "on" : "off"}.
-                        {emailCheck.quota != null &&
-                          ` Remaining email recipients today: ${emailCheck.quota}.`}
-                      </>
-                    )}
-                    {emailCheck.deployment && (
-                      <>
-                        {" "}
-                        Deployment ID ends in <code>{emailCheck.deployment}</code>
-                        .
-                      </>
-                    )}
+                    {emailChecks[emailCheck.mail]}
                   </p>
                 )}
 
                 <button
                   className="action-quiet"
-                  disabled={sheetUpdating}
-                  onClick={() => void updateGoogleSheet()}
+                  disabled={updating}
+                  onClick={() => void updateWorkspace()}
                 >
-                  {sheetUpdating ? "Refreshing…" : snapshot.database ? "Refresh Stagebook" : "Refresh from Google Sheet"}
+                  {updating ? "Refreshing…" : "Refresh Stagebook"}
                 </button>
               </details>
 

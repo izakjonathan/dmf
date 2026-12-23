@@ -18,4 +18,4 @@ This exporter covers only the specific workflow for **ordinary AM-liable B-incom
 
 Voided, duplicate and explicitly tagged test or refund records are excluded. The official batch ID identifies the saved production attempt. Keep the downloaded file and authority receipt in protected storage. Stagebook records the receipt details entered by staff. TastSelv remains the source of submission and acceptance.
 
-Legacy workspaces using the Google Sheet adapter still use the local file form. CPR entered in that form stays in the browser until written to the downloaded file.
+The test workspace uses the local file form. CPR entered in that form stays in the browser until written to the downloaded file.

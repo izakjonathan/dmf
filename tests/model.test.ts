@@ -1,8 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
-import { runInNewContext } from "node:vm";
 import {
   clientWorkspace,
   paymentContractSchema,
@@ -62,23 +59,6 @@ test("workspace responses omit sensitive account and authentication values", () 
   assert.equal("account" in safe.musicians[0], false);
   assert.equal("iban" in safe.musicians[0], false);
 });
-test("Apps Script produces matching totals and retains account numbers as strings", () => {
-  const context = { state: demoWorkspace(), result: null as any };
-  context.state.musicians[0].account = "0000000000";
-  const script = readFileSync(
-    new URL("../public/Code.gs", import.meta.url),
-    "utf8",
-  );
-  runInNewContext(script + "\nresult = rowsFor(state);", context);
-  assert.equal(context.result.Musicians[1][10], "0000000000");
-  assert.equal(context.result.Payments[1][8], 3150);
-  const weekly = context.result.Summary.find(
-    (row: unknown[]) => row[0] === "Week",
-  );
-  assert.equal(weekly[1], isoWeek("2026-11-06"));
-  assert.equal(weekly[2], 12600);
-});
-
 test("a band payment records the full amount for each member and rejects stale or repeated submissions", () => {
   const state = demoWorkspace();
   const [first, second, third] = state.musicians;
@@ -217,271 +197,6 @@ test("payment contract fields require explicit organizer and musician acceptance
   );
 });
 
-test("the Apps Script sends once per contract and respects the remaining daily email quota", () => {
-  const state = demoWorkspace();
-  const [payment, second] = state.payments;
-  const mail: object[] = [];
-  const properties = new Map<string, string>();
-  const props = {
-    getProperty: (key: string) => properties.get(key),
-    setProperty: (key: string, value: string) => properties.set(key, value),
-    deleteProperty: (key: string) => properties.delete(key),
-  };
-  const makeInvite = (id: string, paymentId: string, recipient: string) => ({
-    id,
-    paymentId,
-    offer: {
-      performerEmail: recipient,
-      returnBy: "2026-12-01",
-      performanceDate: "2026-11-30",
-      organizer: state.venue,
-    },
-  });
-  const first = makeInvite("first", payment.id, "artist@example.com");
-  const next = makeInvite("next", second.id, "next@example.com");
-  const result = runInNewContext(
-    readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
-      `
-      writeWorkbook = () => {};
-      const initial = emailContracts({}, state, links, props);
-      const retry = emailContracts({}, state, links, props);
-      [initial.delivery, retry.delivery];
-    `,
-    {
-      state: { ...state, invites: [first, next] },
-      props,
-      links: [first, next].map(({ id }) => ({
-        id,
-        url: "https://dmf-eta.vercel.app/register/" + "a".repeat(64),
-      })),
-      Utilities: { formatDate: () => "2026-11-11" },
-      MailApp: {
-        getRemainingDailyQuota: () => Math.max(0, 1 - mail.length),
-        sendEmail: (message: object) => mail.push(message),
-      },
-    },
-  );
-  assert.equal(mail.length, 1);
-  assert.equal(result[0].sent, 1);
-  assert.equal(result[0].failed, 1);
-  assert.equal(result[1].sent, 1);
-  assert.equal(result[1].failed, 1);
-  assert.equal(properties.size, 0);
-});
-
-test("contract email reports known rejections and allows retry without clearing uncertain sends", () => {
-  const state = demoWorkspace();
-  const payment = state.payments[0];
-  const properties = new Map<string, string>();
-  const props = {
-    getProperty: (key: string) => properties.get(key),
-    setProperty: (key: string, value: string) => properties.set(key, value),
-    deleteProperty: (key: string) => properties.delete(key),
-  };
-  const warnings: string[] = [];
-  let failure = "You do not have permission to call MailApp.sendEmail";
-  let attempts = 0;
-  const invite = {
-    id: "first",
-    paymentId: payment.id,
-    offer: {
-      performerEmail: "artist@example.com",
-      returnBy: "2026-12-01",
-      performanceDate: "2026-11-30",
-      organizer: state.venue,
-    },
-  };
-  const context = {
-    state: { ...state, invites: [invite] },
-    props,
-    links: [
-      {
-        id: invite.id,
-        url: "https://dmf-eta.vercel.app/register/" + "a".repeat(64),
-      },
-    ],
-    Utilities: { formatDate: () => "2026-11-11" },
-    console: { warn: (message: string) => warnings.push(message) },
-    MailApp: {
-      getRemainingDailyQuota: () => 1,
-      sendEmail: () => {
-        attempts++;
-        if (failure) throw Error(failure);
-      },
-    },
-  };
-  runInNewContext(
-    readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
-      "\nwriteWorkbook = () => {};",
-    context,
-  );
-  assert.equal(
-    runInNewContext(
-      "emailContracts({}, state, links, props).delivery.issues[0]",
-      context,
-    ),
-    "MAIL_PERMISSION",
-  );
-  assert.equal(properties.size, 0);
-  failure = "Unexpected transport failure";
-  assert.equal(
-    runInNewContext(
-      "emailContracts({}, state, links, props).delivery.issues[0]",
-      context,
-    ),
-    "MAIL_UNCERTAIN",
-  );
-  assert.equal(properties.size, 1);
-  failure = "";
-  assert.equal(
-    runInNewContext(
-      "emailContracts({}, state, links, props).delivery.issues[0]",
-      context,
-    ),
-    "MAIL_UNCERTAIN",
-  );
-  assert.equal(attempts, 2);
-  assert.ok(warnings.some((message) => message.includes("MAIL_PERMISSION")));
-});
-
-test("Sheets sync writes numeric dates, times and DKK while keeping custom formats", () => {
-  const state = demoWorkspace();
-  state.payments[0].recordedAt = "2026-11-11T23:30:45.000Z";
-  let captured: unknown[] = [];
-  const requests = runInNewContext(
-    readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
-      `
-      writeWorkbook(book, state);
-      output;
-    `,
-    {
-      state,
-      book: {
-        getSheets: () => [],
-        getId: () => "book",
-        getSpreadsheetTimeZone: () => "Europe/Copenhagen",
-        getSheetByName: (name: string) => ({
-          getSheetId: () =>
-            [
-              "Venue",
-              "Musicians",
-              "Payments",
-              "Summary",
-              "Contracts",
-              "_Stagebook",
-            ].indexOf(name) + 1,
-          getMaxRows: () => 1000,
-          getLastRow: () => 0,
-        }),
-      },
-      Utilities: {
-        Charset: { UTF_8: "UTF-8" },
-        base64Encode: (value: string) => Buffer.from(value).toString("base64"),
-        formatDate: (_instant: Date, timeZone: string) => {
-          assert.equal(timeZone, "Europe/Copenhagen");
-          return "2026-11-12T00:30:45.000";
-        },
-      },
-      Sheets: {
-        Spreadsheets: {
-          get: (_id: string, options: { ranges: string[] }) => {
-            assert.ok(options.ranges.includes("Payments!F2:F5"));
-            return {
-              sheets: [
-                {
-                  properties: { title: "Payments" },
-                  data: [
-                    {
-                      startRow: 1,
-                      startColumn: 5,
-                      rowData: [
-                        {
-                          values: [
-                            {
-                              userEnteredFormat: {
-                                numberFormat: {
-                                  type: "DATE",
-                                  pattern: "yyyy/mm/dd",
-                                },
-                              },
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-                },
-              ],
-            };
-          },
-          batchUpdate: (value: { requests: unknown[] }) => {
-            captured = value.requests;
-          },
-        },
-      },
-      get output() {
-        return captured;
-      },
-    },
-  );
-  function dateSerial(iso: string) {
-    return Date.parse(iso) / 86400000 + 25569;
-  }
-  const values = requests.find(
-    (request: any) => request.updateCells?.range.sheetId === 3,
-  ).updateCells.rows[1].values;
-  assert.equal(
-    values[5].userEnteredValue.numberValue,
-    dateSerial("2026-11-06T00:00:00Z"),
-  );
-  assert.equal(values[7].userEnteredValue.numberValue, 3150);
-  assert.equal(
-    values[13].userEnteredValue.numberValue,
-    dateSerial("2026-11-12T00:30:45Z"),
-  );
-  const numberFormats = requests
-    .filter(
-      (request: any) =>
-        request.repeatCell?.fields === "userEnteredFormat.numberFormat",
-    )
-    .map((request: any) => request.repeatCell);
-  assert.ok(
-    numberFormats.some(
-      (request: any) =>
-        request.range.sheetId === 3 &&
-        request.range.startColumnIndex === 5 &&
-        request.range.startRowIndex === 2 &&
-        request.cell.userEnteredFormat.numberFormat.pattern === "dd-mm-yyyy",
-    ),
-  );
-  assert.ok(
-    !numberFormats.some(
-      (request: any) =>
-        request.range.sheetId === 3 &&
-        request.range.startColumnIndex === 5 &&
-        request.range.startRowIndex === 1,
-    ),
-  );
-  assert.ok(
-    numberFormats.some(
-      (request: any) =>
-        request.range.sheetId === 3 &&
-        request.range.startColumnIndex === 7 &&
-        request.cell.userEnteredFormat.numberFormat.type === "CURRENCY",
-    ),
-  );
-  const conversion = runInNewContext(
-    readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
-      '\n[sheetValue("21:30",TIME_FORMAT),sheetValue("First working day after performance",DATE_FORMAT),sheetValue("0000")]',
-  );
-  assert.equal(conversion[0].numberValue, 1290 / 1440);
-  assert.equal(
-    conversion[1].stringValue,
-    "First working day after performance",
-  );
-  assert.equal(conversion[2].stringValue, "0000");
-});
-
 test("artist performance details require valid times and sets", async () => {
   const { artistPerformanceSchema } = await import("../lib/model.ts");
   const details = {
@@ -528,35 +243,6 @@ test("band payments are bank transfers for every member, and other payment types
     paidOn: "2026-11-19", performedOn: "2026-11-19", amount: 315000, kind: "Payment",
     paymentType: "Mobilepay", reference: "", notes: "",
   }), /bank transfer only/);
-});
-
-test("Sheets exports artist performance details and payment method in appended columns", () => {
-  const state = demoWorkspace();
-  state.musicians[0].performance = {
-    start: "21:00",
-    end: "00:00",
-    sets: 2,
-    minutesPerSet: 45,
-    requests: "Vocal microphone",
-  };
-  state.payments[0].paymentType = "Cash";
-  const tables = runInNewContext(
-    readFileSync(new URL("../public/Code.gs", import.meta.url), "utf8") +
-      "\nrowsFor(state)",
-    { state },
-  );
-  assert.equal(
-    tables.Musicians[1][tables.Musicians[0].indexOf("Starts")],
-    "21:00",
-  );
-  assert.equal(
-    tables.Musicians[1][tables.Musicians[0].indexOf("Requests")],
-    "Vocal microphone",
-  );
-  assert.equal(
-    tables.Payments[1][tables.Payments[0].indexOf("Payment type")],
-    "Cash",
-  );
 });
 
 test("deleting and restoring a musician preserves history and hides banking data in both lists", async () => {
@@ -675,59 +361,8 @@ test("technical schedule validates same-day get-in and conditional soundcheck ti
   assert.equal(saved.genre, "Folk");
 });
 
-test("original Danish contract attachment checks the exact PDF digest and refuses a changed file", () => {
-  const script = readFileSync(
-    new URL("../public/Code.gs", import.meta.url),
-    "utf8",
-  );
-  const content = readFileSync(
-    new URL("../public/legal/DMF_Standardkontrakt.pdf", import.meta.url),
-  );
-  let requested = "";
-  const attachment = {
-    getBytes: () => content,
-    setContentType: (type: string) => {
-      assert.equal(type, "application/pdf");
-      return attachment;
-    },
-    setName: (name: string) => {
-      assert.equal(name, "DMF_Standardkontrakt.pdf");
-      return attachment;
-    },
-  };
-  const fetch = (url: string) => {
-    requested = url;
-    return { getResponseCode: () => 200, getBlob: () => attachment };
-  };
-  const context = {
-    UrlFetchApp: { fetch },
-    Utilities: {
-      DigestAlgorithm: { SHA_256: "SHA_256" },
-      computeDigest: () =>
-        Array.from(createHash("sha256").update(content).digest()),
-    },
-  };
-  assert.equal(
-    runInNewContext(script + "\noriginalDmfAttachment()", context),
-    attachment,
-  );
-  assert.match(requested, /\/legal\/DMF_Standardkontrakt\.pdf$/);
-  assert.throws(
-    () =>
-      runInNewContext(script + "\noriginalDmfAttachment()", {
-        ...context,
-        Utilities: { ...context.Utilities, computeDigest: () => [0] },
-      }),
-    /could not be verified/,
-  );
-});
-
-test("booking tariff warning is non-blocking and matches Apps Script on all rate boundaries", async () => {
+test("booking tariff warning follows every rate boundary", async () => {
   const { tariffWarning } = await import("../lib/model.ts");
-  const script = readFileSync(
-    new URL("../public/Code.gs", import.meta.url),
-    "utf8",
-  );
   for (const [date, fee, expected] of [
     ["2026-03-31", 300000, ""],
     [
@@ -744,9 +379,5 @@ test("booking tariff warning is non-blocking and matches Apps Script on all rate
     ["2027-04-01", 320000, ""],
   ] as const) {
     assert.equal(tariffWarning(date, fee), expected);
-    assert.equal(
-      runInNewContext(script + "\ntariffWarning(date,fee)", { date, fee }),
-      expected,
-    );
   }
 });

@@ -10,7 +10,7 @@ import {
   readState,
   RequestError,
   sameOrigin,
-  sheets,
+  workspaceOperation,
   withConflictRetry,
   writeState,
 } from "@/lib/server";
@@ -52,7 +52,7 @@ export async function GET(_req: Request, context: Context) {
     const token = (await context.params).token;
     if (new URL(_req.url).searchParams.has("receipt")) {
       const contract = receiptContract(state, token);
-      await sheets("auditView", {
+      await workspaceOperation("auditView", {
         viewer: "musician",
         bookingId: contract.bookingId,
         musicianId: contract.musicianId,
@@ -78,7 +78,7 @@ export async function GET(_req: Request, context: Context) {
             ?.performance
         : undefined,
       masked: profile
-        ? (await sheets("sensitiveView", { musicianId: profile.id })).records[0]
+        ? (await workspaceOperation("sensitiveView", { musicianId: profile.id })).records[0]
         : undefined,
       profile: profile
         ? {
@@ -156,13 +156,7 @@ async function handlePost(req: Request, context: Context) {
           contract,
           bookingReceiptUrl(contract.id),
         );
-      const booking = state.bookings?.find(
-        (item) => item.id === invite.bookingId,
-      );
-      await writeState(
-        state,
-        booking?.artistFirst ? { sheetBookingId: booking.id } : undefined,
-      );
+      await writeState(state);
       if (receiptSource && (!invite.bookingId || process.env.STAGEBOOK_STORAGE === "postgres")) {
         try {
           await dispatchBookingMail(receiptSource);

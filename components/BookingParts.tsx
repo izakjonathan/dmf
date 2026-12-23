@@ -194,12 +194,11 @@ export function BookingChecklist({ booking }: { booking: View }) {
 }
 
 export function BookingEmailCopy({
-  mail, database,
+  mail,
 }: {
   mail: Pick<BookingMail, "kind" | "status" | "error" | "to">;
-  database?: boolean;
 }) {
-  const { title, label, detail } = bookingMailStatus(mail, database);
+  const { title, label, detail } = bookingMailStatus(mail);
   return (
     <span className="booking-email-copy">
       <strong>

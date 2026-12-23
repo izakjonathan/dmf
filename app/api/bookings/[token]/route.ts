@@ -24,7 +24,7 @@ import {
   readState,
   RequestError,
   sameOrigin,
-  sheets,
+  workspaceOperation,
   token,
   withConflictRetry,
   writeState,
@@ -44,8 +44,8 @@ function findBooking(state: Workspace, raw: string) {
     throw new RequestError("Invalid booking link.", 404);
   const booking = state.bookings?.find(
     (b) =>
-      bookingTokenMatches(bookingGuestId(b), raw, b.linkKeyVersion) ||
-      bookingTokenMatches(contactBookingId(b), raw, b.linkKeyVersion),
+      bookingTokenMatches(bookingGuestId(b), raw) ||
+      bookingTokenMatches(contactBookingId(b), raw),
   );
   if (
     !booking ||
@@ -124,7 +124,7 @@ function publicDetails(state: Workspace, booking: Booking) {
   };
 }
 function contactDetails(booking: Booking, raw: string, verifiedEmail?: string, state?: Workspace) {
-  const isContact = bookingTokenMatches(contactBookingId(booking), raw, booking.linkKeyVersion) ||
+  const isContact = bookingTokenMatches(contactBookingId(booking), raw) ||
     Boolean(verifiedEmail && verifiedEmail === booking.contactEmail);
   if (!isContact) return { isContact };
   const price = bookingTicketPrice(booking);
@@ -167,7 +167,7 @@ export async function GET(req: Request, context: Context) {
         (m) => !m.deletedAt && m.email.toLowerCase() === proof.email,
       );
     const masked = profile
-      ? (await sheets("sensitiveView", { musicianId: profile.id })).records[0]
+      ? (await workspaceOperation("sensitiveView", { musicianId: profile.id })).records[0]
       : undefined;
     return json({
       ...publicDetails(state, booking),
@@ -490,10 +490,7 @@ async function handlePost(req: Request, context: Context) {
         body: "The musicians have completed the booking details. Review the lineup, schedule and fees, then approve and sign in Stagebook.\n\n" + appOrigin(),
       });
     }
-    await writeState(
-      state,
-      booking.artistFirst ? { sheetBookingId: booking.id } : undefined,
-    );
+    await writeState(state);
     try {
       await dispatchBookingMail(booking.id);
     } catch {

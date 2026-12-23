@@ -14,4 +14,4 @@
 3. **Prove parity:** rehearse on synthetic data and then an authorized restricted copy. Reconcile source IDs, per-month actual paid amounts, and pending or uncertain mail. Preserve signed PDFs and original timestamps; replay neither old sends nor payment recording. Check that existing links resolve under their existing expiry and ownership rules. Test export/restore and a rollback drill.
 4. **Cutover:** pick a write-free window and approved rollback point. Take a final reconciled snapshot, switch the single writer, and keep the old workbook read-only during a defined rollback window. No indefinite dual writes. Keep the separate Blågårds municipal reporting workbook out of scope until the official reporting outputs and reconciliation are proven.
 
-This release does not provision infrastructure, migrate records, change Apps Script, publish shows to a public venue site, or add staff access.
+This release does not provision infrastructure, migrate records, publish shows to a public venue site, or add staff access.

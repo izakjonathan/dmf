@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as privacy from "../lib/privacy.ts";
@@ -14,7 +14,7 @@ import * as paymentReporting from "../lib/payment-reporting.ts";
 import * as bookingChanges from "../lib/booking-changes.ts";
 import * as bookingModel from "../lib/bookings.ts";
 import { bookingInvitationProgress } from "../lib/workflow-copy.ts";
-import { syntheticBookingGoogle } from "./synthetic-booking-google.ts";
+import { demoOperation } from "../lib/demo-store.ts";
 
 test("booking API completes registration, signatures, attendance and payment without exposing another musician's bank details", async () => {
   let state = model.demoWorkspace();
@@ -25,11 +25,9 @@ test("booking API completes registration, signatures, attendance and payment wit
   const bookingId = crypto.randomUUID();
   const bookingToken = "a".repeat(64);
   let administrator = true;
-  const secret = "synthetic-test-secret";
-  let google: ReturnType<typeof syntheticBookingGoogle> | undefined;
-  let sheetReady = true;
-  let legacyAdapter = false;
-  let syncs = 0;
+  // From here on, emails go to this in-memory outbox instead of being marked as sent.
+  let outbox: { to: string; body: string }[] | undefined;
+  const store = { get state() { return state; }, set state(next) { state = next; } };
   let connected = true;
   let workspaceReads = 0;
   let metadataReads = 0;
@@ -56,14 +54,8 @@ test("booking API completes registration, signatures, attendance and payment wit
       super(message);
       this.status = status;
     }
-    code?: string;
   }
-  const signedBookingToken = (id: string) =>
-    createHmac("sha256", secret)
-      .update("stagebook-booking:" + id)
-      .digest("hex");
-  const receiptTokenFor = (id: string) =>
-    google ? signedBookingToken("receipt:" + id) : hash("receipt:" + id);
+  const receiptTokenFor = (id: string) => hash("receipt:" + id);
   const server = {
     withConflictRetry,
     configured: () => connected,
@@ -79,12 +71,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     sameOrigin: (req: Request) => {
       assert.equal(req.headers.get("origin"), "https://example.com");
     },
-    bookingToken: (id: string) =>
-      google
-        ? signedBookingToken(id)
-        : id === bookingId
-          ? bookingToken
-          : hash(id),
+    bookingToken: (id: string) => id === bookingId ? bookingToken : hash(id),
     bookingTokenMatches: (id: string, raw: string) => server.bookingToken(id) === raw,
     bookingContractToken: (id: string) => hash("sign:" + id),
     bookingSigningCredentials: (id: string) => ({
@@ -103,28 +90,9 @@ test("booking API completes registration, signatures, attendance and payment wit
       workspaceReads++;
       return structuredClone(state);
     },
-    sheets: async (
-      action: string,
-      options?: {
-        id?: string;
-        ifRevision?: number;
-        booking?: Parameters<NonNullable<typeof google>["create"]>[1];
-      },
-    ) => {
-      if (google && action === "createBooking") {
-        assert.ok(options?.booking);
-        google.create(state, options.booking);
-        return { state: structuredClone(state) };
-      }
-      if (legacyAdapter && action === "sheetBookingReview")
-        throw new RequestError(
-          "Update the existing Apps Script deployment before signing from Sheets.",
-          503,
-        );
-      if (action === "syncBookings" && legacyAdapter) {
-        syncs++;
-        return { state: structuredClone(state) };
-      }
+    workspaceOperation: async (action: string, options?: { id?: string; ifRevision?: number }) => {
+      if (action === "createBooking")
+        return demoOperation(action, options!, (id) => "https://dmf-eta.vercel.app/b/" + server.bookingToken(id), store);
       if (action === "read") {
         return options?.ifRevision === state.revision
           ? { unchanged: true }
@@ -132,11 +100,6 @@ test("booking API completes registration, signatures, attendance and payment wit
       }
       if (action === "contractView") {
         if (contractAuditFailure) throw new RequestError("Audit could not be saved", 503);
-        if (legacyAdapter) {
-          const error = new RequestError("Unsupported", 503);
-          error.code = "CONTRACT_VIEW_UNSUPPORTED";
-          throw error;
-        }
         const contract = state.contracts?.find((item) => item.id === options?.id);
         if (contract) auditViews++;
         return { contract: structuredClone(contract ?? null) };
@@ -152,26 +115,20 @@ test("booking API completes registration, signatures, attendance and payment wit
           records: entry ? [{ account: "••••" + entry.account.slice(-4) }] : [],
         };
       }
-      assert.equal(action, "sheetBookingReview");
-      assert.equal(options?.id, bookingId);
-      if (!sheetReady || (google && !google.rowMatches(state, bookingId)))
-        throw new RequestError("Booking source changed", 409);
-      return { state: structuredClone(state) };
+      throw Error("Unexpected operation: " + action);
     },
-    writeState: async (
-      next: typeof state,
-      options?: { sheetBookingId: string },
-    ) => {
-      if (options?.sheetBookingId)
-        assert.equal(options.sheetBookingId, bookingId);
+    writeState: async (next: typeof state) => {
       assert.equal(next.revision, state.revision);
       state = structuredClone({ ...next, revision: next.revision + 1 });
       return structuredClone(state);
     },
     dispatchBookingMail: async () => {
-      if (google) {
-        const result = google.dispatch(state);
-        return { ...result, state: structuredClone(result.state) };
+      if (outbox) {
+        const queued = new Set((state.bookingMail || []).filter((mail) => mail.status === "pending").map((mail) => mail.id));
+        const result = demoOperation("bookingMail", {}, () => "", store);
+        outbox.push(...state.bookingMail!.filter((mail) => mail.status === "sent" && queued.has(mail.id))
+          .map(({ to, body }) => ({ to, body })));
+        return result as { state: typeof state; delivery: { sent: number; failed: number } };
       }
       for (const mail of state.bookingMail || [])
         if (mail.status === "pending") {
@@ -187,7 +144,6 @@ test("booking API completes registration, signatures, attendance and payment wit
     json: (body: unknown, status = 200, headers?: Record<string, string>) => Response.json(body, { status, headers }),
     fail: (error: any) =>
       Response.json({ error: error.message }, { status: error.status || 400 }),
-    spreadsheet: () => "https://docs.google.com/spreadsheets/d/example/edit",
     paymentSigningPath: (invite: any) =>
       "/register/" + hash("sign:" + invite.id),
     findInvite: (current: typeof state, raw: string) => {
@@ -212,7 +168,6 @@ test("booking API completes registration, signatures, attendance and payment wit
     runInNewContext(code, {
       exports,
       require: (name: string) => {
-        if (name === "node:crypto") return { createHmac };
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
         if (name === "@/lib/privacy") return privacy;
@@ -233,7 +188,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         throw Error(name);
       },
       crypto,
-      process: { env: { GOOGLE_SCRIPT_SECRET: secret } },
+      process: { env: {} },
       Buffer,
       URL,
       Response,
@@ -250,7 +205,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     headers: tag ? { "If-None-Match": tag } : undefined,
   }));
   connected = false;
-  assert.deepEqual(await (await desk()).json(), { mode: "connect" });
+  assert.equal((await desk()).status, 503);
   assert.equal(workspaceReads + metadataReads, 0);
   connected = true;
   administrator = false;
@@ -284,23 +239,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.notEqual(changed.headers.get("etag"), tag);
   assert.equal((await changed.json()).workspace.revision, state.revision);
   delete state.auth;
-  const sheetApproval = route("../app/api/sheet-approval/route.ts");
-  const sheetPost = (action: string, extra = {}, valid = true) => {
-    const body = JSON.stringify({
-      action,
-      id: bookingId,
-      timestamp: Date.now(),
-      ...extra,
-    });
-    const signature = createHmac("sha256", secret)
-      .update("stagebook-sheet-approval:" + body)
-      .digest("hex");
-    return new Request("https://example.com/api/sheet-approval", {
-      method: "POST",
-      body,
-      headers: { "x-stagebook-signature": valid ? signature : "invalid" },
-    });
-  };
+  const approval = route("../app/api/booking-approval/route.ts");
   const signing = route("../app/api/register/[token]/route.ts");
   const context = { params: Promise.resolve({ token: bookingToken }) };
   const post = (body: unknown, url = "https://example.com/api/bookings") =>
@@ -312,6 +251,23 @@ test("booking API completes registration, signatures, attendance and payment wit
       },
       body: JSON.stringify(body),
     });
+  const approve = (action: "review" | "sign", extra = {}) =>
+    post({ action, id: bookingId, timestamp: Date.now(), ...extra }, "https://example.com/api/booking-approval");
+  const recordAttendance = () => owner.POST(post({
+    action: "attendance", id: bookingId,
+    data: { by: "Night Employee", note: "", members: state.bookings![0].members.map(({ id }) => ({ id, status: "played" })) },
+  }));
+  const pay = (memberIds: string[]) => owner.POST(post({
+    action: "paid", data: { members: memberIds.map((memberId) => ({ bookingId, memberId })), by: "Venue Owner", paidOn: model.today() },
+  }));
+  // Nobody who played can be paid before both signatures are in.
+  const assertNotPayable = async () => {
+    const before = state.payments.length;
+    for (const member of state.bookings![0].members.filter((entry) => entry.attendance !== "absent"))
+      assert.equal((await pay([member.id])).status, 400);
+    assert.equal(state.payments.length, before);
+  };
+  const overview = () => bookingModel.bookingOverview(state)[0];
   const relativeDay = (days: number) => {
     const day = new Date(model.today() + "T12:00:00Z");
     day.setUTCDate(day.getUTCDate() + days);
@@ -625,14 +581,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   }));
   assert.equal(attended.status, 200);
   assert.equal(state.bookings![0].confirmedBy, "Night Employee");
-  assert.equal(
-    (await sheetApproval.POST(sheetPost("review", {}, false))).status,
-    403,
-  );
-  sheetReady = false;
-  assert.equal((await sheetApproval.POST(sheetPost("review"))).status, 409);
-  sheetReady = true;
-  const reviewResponse = await sheetApproval.POST(sheetPost("review"));
+  assert.equal((await approval.POST(approve("review", { timestamp: Date.now() - 121_000 }))).status, 403);
+  const reviewResponse = await approval.POST(approve("review"));
   assert.equal(reviewResponse.status, 200);
   const reviewed = await reviewResponse.json();
   assert.equal(reviewed.members.length, 2);
@@ -644,40 +594,28 @@ test("booking API completes registration, signatures, attendance and payment wit
   };
   state.bookings![0].fee++;
   assert.equal(
-    (await sheetApproval.POST(sheetPost("sign", signingRequest))).status,
+    (await approval.POST(approve("sign", signingRequest))).status,
     409,
   );
   state.bookings![0].fee--;
-  const reviewUrl = "https://example.com/api/sheet-approval?id=" + bookingId;
+  const reviewUrl = "https://example.com/api/booking-approval?id=" + bookingId;
   administrator = false;
-  assert.equal((await sheetApproval.GET(new Request(reviewUrl))).status, 401);
-  const webSign = () =>
-    post(
-      {
-        ...signingRequest,
-        action: "sign",
-        id: bookingId,
-        timestamp: Date.now(),
-      },
-      "https://example.com/api/sheet-approval",
-    );
-  assert.equal((await sheetApproval.POST(webSign())).status, 401);
+  assert.equal((await approval.GET(new Request(reviewUrl))).status, 401);
+  const webSign = () => approval.POST(approve("sign", signingRequest));
+  assert.equal((await webSign()).status, 401);
   administrator = true;
-  assert.equal((await sheetApproval.GET(new Request(reviewUrl))).status, 200);
-  legacyAdapter = true;
+  assert.equal((await approval.GET(new Request(reviewUrl))).status, 200);
   state.bookings![0].dueOn = "2099-02-10";
-  assert.equal((await sheetApproval.POST(webSign())).status, 409);
+  assert.equal((await webSign()).status, 409);
   assert.equal(state.invites.length, 0);
   state.bookings![0].dueOn = model.today();
-  const approved = await sheetApproval.POST(webSign());
-  assert.equal(syncs, 2);
-  legacyAdapter = false;
+  const approved = await webSign();
   assert.equal(approved.status, 200);
   assert.match((await approved.json()).message, /2 of 2/);
   assert.equal(state.bookings![0].confirmedBy, "Night Employee");
   const count = state.invites.length;
   assert.equal(
-    (await sheetApproval.POST(sheetPost("sign", signingRequest))).status,
+    (await approval.POST(approve("sign", signingRequest))).status,
     200,
   );
   assert.equal(state.invites.length, count);
@@ -771,10 +709,9 @@ test("booking API completes registration, signatures, attendance and payment wit
     400,
   );
 
-  // Exercise the current artist-first workflow with a real Apps Script mail and
-  // sheet projection running against in-memory services, never Google or Vercel.
+  // Exercise the current workflow again from the first invitation, with its emails.
   state = structuredClone(beforeDirectRegistration);
-  google = syntheticBookingGoogle(secret);
+  outbox = [];
   state.bookings = [];
   const newBooking = () =>
     owner.POST(
@@ -819,26 +756,21 @@ test("booking API completes registration, signatures, attendance and payment wit
     bookingInvitationProgress(bookingModel.bookingOverview(state)[0].mail).action,
     "refresh",
   );
-  assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
-  assert.equal(google.emails.length, 0);
-  state.bookingMail!.find((mail) => mail.kind === "invitation")!.createdAt =
-    new Date(Date.now() - 61_000).toISOString();
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 1);
   assert.equal(
     bookingInvitationProgress(bookingModel.bookingOverview(state)[0].mail).label,
-    "Sent by Google",
+    "Sent",
   );
-  const [deliveredInvitation] = google.emails;
+  const [deliveredInvitation] = outbox;
   assert.equal(deliveredInvitation.to, contact.email);
   const links = Array.from(
     deliveredInvitation.body.matchAll(/\/b\/([a-f0-9]{64})/g),
-    (match) => match[1],
+    (match: RegExpMatchArray) => match[1],
   );
   assert.deepEqual(links, [
-    signedBookingToken(bookingModel.contactBookingId(booking)),
-    signedBookingToken(bookingId),
+    server.bookingToken(bookingModel.contactBookingId(booking)),
+    bookingToken,
   ]);
-  assert.equal(deliveredInvitation.attachments, undefined);
   const contactContext = { params: Promise.resolve({ token: links[0] }) };
   const sharedContext = { params: Promise.resolve({ token: links[1] }) };
 
@@ -928,17 +860,14 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(state.invites.length, 0);
   assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
   const unsignedCompanyBooking = structuredClone(state);
-  const reviewEarlyAttendance = await (await sheetApproval.POST(sheetPost("attendanceReview"))).json();
-  assert.equal((await sheetApproval.POST(sheetPost("attendance", {
-    review: reviewEarlyAttendance.review, signer: "Night Employee", accepted: true,
-  }))).status, 200);
+  assert.equal((await recordAttendance()).status, 200);
   assert.equal(state.bookingMail!.filter((mail) => mail.kind === "contract").length, 0);
-  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
+  await assertNotPayable();
   state = unsignedCompanyBooking;
-  const companyReview = await (await sheetApproval.POST(sheetPost("review"))).json();
+  const companyReview = await (await approval.POST(approve("review"))).json();
   assert.equal(companyReview.companyFirst, true);
   assert.equal(companyReview.countersign, false);
-  assert.equal((await sheetApproval.POST(sheetPost("sign", {
+  assert.equal((await approval.POST(approve("sign", {
     review: companyReview.review, signer: "Venue Owner", accepted: true,
   }))).status, 200);
   assert.equal(state.invites.length, 2);
@@ -969,7 +898,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   const companyRequests = state.bookingMail!.filter((mail) => mail.kind === "contract");
   assert.equal(companyRequests.length, 2);
   assert.equal(bookingModel.bookingOverview(state)[0].members[0].status, "Awaiting signature");
-  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
+  await assertNotPayable();
   assert.equal((await server.dispatchBookingMail()).delivery.sent, 0);
   // Once attendance is recorded, a musician who did not play can no longer sign.
   assert.equal((await signing.GET(new Request("https://example.com/register/held"), held[1])).status, 409);
@@ -1012,7 +941,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   // The unmarked, pre-change booking must still use musician-first signing.
   state = existingArtistFirstState;
   delete state.bookings![0].companyFirst;
-  google.emails.splice(1);
+  outbox.splice(1);
   for (const [index, person] of [contact, musician].entries()) {
     const registered = await artist.POST(
       post({
@@ -1033,24 +962,15 @@ test("booking API completes registration, signatures, attendance and payment wit
       state.bookings![0].members[index].privacyAcknowledgement?.acknowledgedAt,
     );
   }
-  assert.equal((await sheetApproval.POST(sheetPost("review"))).status, 409);
+  assert.equal((await approval.POST(approve("review"))).status, 409);
   const unsignedWorkspace = await (await owner.GET(new Request("https://example.com/api/bookings"))).json();
   assert.equal(unsignedWorkspace.bookings[0].workflow.action, "confirm");
   assert.equal(unsignedWorkspace.bookings[0].workflow.reason, "Musician signatures pending (0/2)");
-  const unsignedProjection = google.project(state);
-  assert.match(String(unsignedProjection.workflow), /Ready to confirm.*Musician signatures pending/);
-  assert.deepEqual(JSON.parse(JSON.stringify(unsignedProjection.action)), {
-    text: "Confirm performance",
-    url: "https://dmf-eta.vercel.app/?booking=" + bookingId + "#confirm-performance",
-  });
-  assert.equal(unsignedProjection.allMusiciansPaid, false);
-  const reviewUnsignedAttendance = await (await sheetApproval.POST(sheetPost("attendanceReview"))).json();
+  assert.match(overview().workflow.label, /Ready to confirm/);
   const beforeUnsignedAttendance = structuredClone(state);
-  assert.equal((await sheetApproval.POST(sheetPost("attendance", {
-    review: reviewUnsignedAttendance.review, signer: "Night Employee", accepted: true,
-  }))).status, 200);
-  assert.equal((await sheetApproval.POST(sheetPost("paymentsReview"))).status, 409);
-  assert.match(String(google.project(state).workflow), /Waiting for signatures/);
+  assert.equal((await recordAttendance()).status, 200);
+  await assertNotPayable();
+  assert.match(overview().workflow.label, /Waiting for signatures/);
   state = beforeUnsignedAttendance;
   const receiptTokens = new Map<string, string>();
   const pdfRoute = route("../app/api/register/[token]/pdf/route.ts");
@@ -1062,13 +982,8 @@ test("booking API completes registration, signatures, attendance and payment wit
     assert.equal(invite.offer!.getIn, undefined);
     assert.equal(invite.offer!.soundcheckRequired, undefined);
     const email = invite.offer!.performerEmail;
-    const message: { to: string; body: string; attachments?: unknown[] } | undefined =
-      google.emails.find(
-        (mail) =>
-          mail.to === email && mail.body.includes(hash("sign:" + invite.id)),
-      );
+    const message = outbox.find((mail) => mail.to === email && mail.body.includes(hash("sign:" + invite.id)));
     assert.ok(message);
-    assert.equal(message.attachments?.length ?? 0, 0);
     assert.equal(
       state.bookingMail!.find((mail) => mail.id === "contract:" + invite.id)
         ?.status,
@@ -1106,22 +1021,9 @@ test("booking API completes registration, signatures, attendance and payment wit
     (await getReceipt(receiptTokens.get(contact.email)!)).status,
     404,
   );
-  assert.equal(
-    (await sheetApproval.POST(sheetPost("paymentsReview"))).status,
-    409,
-  );
+  await assertNotPayable();
   const beforeChecklist = structuredClone(state);
-  const attendance = await (
-    await sheetApproval.POST(sheetPost("attendanceReview"))
-  ).json();
-  const confirmation = await sheetApproval.POST(
-    sheetPost("attendance", {
-      review: attendance.review,
-      signer: "Night Employee",
-      accepted: true,
-    }),
-  );
-  assert.equal(confirmation.status, 200);
+  assert.equal((await recordAttendance()).status, 200);
   assert.ok(
     state.bookings![0].members.every(
       (member) => member.attendance === "played",
@@ -1145,11 +1047,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   );
   assert.equal(checklist.status, 200);
   assert.equal(state.bookings![0].members[1].attendance, "absent");
-  assert.equal(
-    (await sheetApproval.POST(sheetPost("paymentsReview"))).status,
-    409,
-  );
-  const review = await (await sheetApproval.POST(sheetPost("review"))).json();
+  await assertNotPayable();
+  const review = await (await approval.POST(approve("review"))).json();
   assert.equal(review.countersign, true);
   assert.deepEqual(
     review.members.map((member: { id: string }) => member.id),
@@ -1157,8 +1056,8 @@ test("booking API completes registration, signatures, attendance and payment wit
   );
   assert.equal(
     (
-      await sheetApproval.POST(
-        sheetPost("sign", {
+      await approval.POST(
+        approve("sign", {
           review: review.review,
           signer: "Venue Owner",
           accepted: true,
@@ -1184,11 +1083,6 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(workspaceReads, readsBeforeContract);
   assert.equal(auditViews, auditsBeforeContract + 1);
   contractAuditFailure = false;
-  legacyAdapter = true;
-  assert.equal((await contractRequest()).status, 200);
-  assert.equal(workspaceReads, readsBeforeContract + 1);
-  assert.equal(auditViews, auditsBeforeContract + 2);
-  legacyAdapter = false;
   assert.equal(
     contracts.find(
       (contract) => contract.offer.performerEmail === contact.email,
@@ -1201,12 +1095,11 @@ test("booking API completes registration, signatures, attendance and payment wit
     )?.offer.organizerSignedAt,
     undefined,
   );
-  const receiptMail = google.emails.filter((mail) =>
+  const receiptMail = outbox.filter((mail) =>
     mail.body.includes("?receipt=1"),
   );
   assert.equal(receiptMail.length, 1);
   assert.equal(receiptMail[0].to, contact.email);
-  assert.equal(receiptMail[0].attachments?.length ?? 0, 0);
   const deliveredReceiptToken = receiptMail[0].body.match(
     /register\/([a-f0-9]{64})/,
   )![1];
@@ -1226,39 +1119,16 @@ test("booking API completes registration, signatures, attendance and payment wit
     404,
   );
 
-  assert.deepEqual(google.project(state), {
-    allMusiciansPaid: false,
-    workflow: "Ready to pay",
-    action: {
-      text: "Record payment",
-      url: "https://dmf-eta.vercel.app/?bookingPayments=" + bookingId,
-    },
-  });
-  const queue = await (
-    await sheetApproval.POST(sheetPost("paymentsReview"))
-  ).json();
-  assert.deepEqual(
-    queue.ready.map((member: { id: string }) => member.id),
-    [played.id],
-  );
-  const record = () =>
-    sheetApproval.POST(
-      sheetPost("recordPayment", {
-        review: queue.review,
-        signer: "Venue Owner",
-        accepted: true,
-        paidOn: model.today(),
-        selection: "1",
-      }),
-    );
-  assert.equal((await record()).status, 200);
-  assert.equal((await record()).status, 409);
+  assert.equal(overview().workflow.label, "Ready to pay");
+  assert.equal(overview().workflow.action, "pay");
+  assert.deepEqual(overview().members.map((member) => member.status), ["Ready to pay", "Artist absent"]);
+  assert.equal((await pay([absent.id])).status, 400);
+  assert.equal((await pay([played.id])).status, 200);
+  assert.equal((await pay([played.id])).status, 400);
   assert.equal(state.payments.length, historyCount + 1);
   assert.ok(state.bookings![0].members[0].paymentId);
   assert.equal(state.bookings![0].members[1].paymentId, undefined);
-  const afterPayment = google.project(state);
-  assert.equal(afterPayment.allMusiciansPaid, false);
-  assert.match(String(afterPayment.workflow), /^Needs attention/);
+  assert.match(overview().workflow.label, /^Needs attention/);
   const resolved = await owner.POST(
     post({
       action: "resolveException",
@@ -1272,11 +1142,8 @@ test("booking API completes registration, signatures, attendance and payment wit
     }),
   );
   assert.equal(resolved.status, 200);
-  assert.deepEqual(google.project(state), {
-    allMusiciansPaid: false,
-    workflow: "Complete",
-    action: undefined,
-  });
+  assert.equal(overview().workflow.label, "Complete");
+  assert.equal(overview().workflow.action, "none");
   assert.equal(state.payments.length, historyCount + 1);
   const old = state.bookings![0];
   old.date = "2020-01-01";

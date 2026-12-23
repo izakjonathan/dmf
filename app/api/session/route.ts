@@ -7,7 +7,6 @@ import {
   demoEnabled,
   equals,
   fail,
-  hash,
   json,
   metadata,
   openSession,
@@ -77,29 +76,11 @@ export async function POST(req: Request) {
       };
       await writeState(state);
     } else {
-      const attempts = (state.attempts || []).filter(
-        (item) => item.at > Date.now() - 15 * 60000,
-      );
-      const key = hash(
-        req.headers.get("x-vercel-forwarded-for")?.split(",")[0] || "default",
-      );
-      if (
-        !database && (attempts.filter((item) => item.key === key).length >= 8 ||
-        attempts.length >= 100)
-      )
-        throw new RequestError(
-          "Too many attempts. Try again in 15 minutes.",
-          429,
-        );
       if (
         !state.auth ||
         !verifyPassword(data.password, state.auth.passwordHash) ||
         data.email.toLowerCase() !== state.auth.email
       ) {
-        if (!database) {
-          state.attempts = [...attempts, { key, at: Date.now() }];
-          await writeState(state);
-        }
         throw new RequestError("Email or password is incorrect.", 401);
       }
     }

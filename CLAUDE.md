@@ -14,14 +14,13 @@ Venue bookings, musician contracts and payment records. Two sites in one Vercel 
 - This repository is public. Never commit IDs, keys, real personal data, backup details or known weaknesses.
 
 ## Branches and deploys
-- Production branch: `stagebook-control-production` (auto-deploys on push). `main` is the old Google Sheets build; do not touch it.
+- Production branch: `stagebook-control-production` (auto-deploys on push). `main` is an old, retired build; do not touch it.
 - For risky work use a feature branch and test its Preview deployment. A Preview must never point at the production database: give it a Neon branch first.
 - Neon project `Baros` is a separate project. Never touch it.
 
 ## Before every push
-Run `npm run verify` (workflow check, all tests, production build), then `npm run test:browser` (one whole booking in a real browser, on made-up data). Both must pass.
+Run `npm run verify` (all tests, production build), then `npm run test:browser` (one whole booking in a real browser, on made-up data). Both must pass.
 - In Zod 4 a `z.unknown()` field must be `.optional()` when the caller may leave it out, and ids use `z.guid()`.
-- `public/Code.gs` mirrors the stage logic in `lib/booking-stage.ts` and `lib/workflow-copy.ts`. After changing them run `npm run sync:booking-workflow`.
 - `next dev` and `next build` may generate `AGENTS.md`; do not commit changes to its managed block.
 
 ## Next.js 16 and build safety

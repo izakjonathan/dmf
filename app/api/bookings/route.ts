@@ -13,7 +13,7 @@ import {
   paymentSigningPath,
   readState,
   sameOrigin,
-  sheets,
+  workspaceOperation,
   withConflictRetry,
   writeState,
 } from "@/lib/server";
@@ -28,7 +28,6 @@ import {
   contactBookingId,
   reissueBookingContract,
   reopenBooking,
-  bookingStage,
   bookingSigningEligible,
   releaseCompanyContracts,
   sendBookingContracts,
@@ -61,7 +60,7 @@ export async function GET(req: Request) {
       const booking = state.bookings?.find((b) => b.id === bookingId);
       if (!booking) throw Error("Booking not found.");
       const { records } = booking.members.length
-        ? await sheets("sensitiveView", { bookingId })
+        ? await workspaceOperation("sensitiveView", { bookingId })
         : { records: [] };
       return json({
         accounts: booking.members.map((member) => {
@@ -93,7 +92,6 @@ export async function GET(req: Request) {
 }
 const actionSchema = z.object({
   action: z.enum([
-    "sync",
     "createBooking",
     "confirmTentative",
     "sendContracts",
@@ -165,7 +163,7 @@ async function handlePost(req: Request) {
           path: ["end"],
         })
         .parse(input.data);
-      const result = await sheets("createBooking", { booking: data });
+      const result = await workspaceOperation("createBooking", { booking: data });
       if (data.tentative)
         return json({ ...project(result.state), bookingDate: data.date, message: "Saved as not confirmed. Nothing was sent to the band." });
       if (process.env.STAGEBOOK_STORAGE === "postgres") {
@@ -185,15 +183,11 @@ async function handlePost(req: Request) {
         .object({ sold: z.number().int().min(0).max(1000000) })
         .parse(input.data);
       if (!input.id) throw new RequestError("Choose a booking.");
-      const result = await sheets("ticketSales", { id: input.id, sold });
+      const result = await workspaceOperation("ticketSales", { id: input.id, sold });
       return json({
         ...project(result.state),
         message: "Ticket sales saved.",
       });
-    }
-    if (input.action === "sync") {
-      const result = await sheets("syncBookings");
-      return json({ ...project(result.state), delivery: result.delivery });
     }
     const state = await readState();
     if (input.action === "link" || input.action === "contactLink") {
@@ -273,17 +267,8 @@ async function handlePost(req: Request) {
         throw new RequestError(
           "This booking uses the existing venue-first approval.",
         );
-      const checked = await sheets("sheetBookingReview", { id: booking.id });
-      const current = activeBooking(checked.state, booking.id);
-      issueBookingContracts(
-        checked.state,
-        current,
-        current,
-        bookingSigningCredentials,
-      );
-      const saved = await writeState(checked.state, {
-        sheetBookingId: booking.id,
-      });
+      issueBookingContracts(state, booking, booking, bookingSigningCredentials);
+      const saved = await writeState(state);
       try {
         const result = await dispatchBookingMail();
         return json({ ...project(result.state), delivery: result.delivery });
@@ -495,10 +480,7 @@ async function handlePost(req: Request) {
         );
       resetFailedMail(mail);
     }
-    const saved = await writeState(
-      state,
-      rowChecks.size ? { sheetBookingIds: [...rowChecks] } : undefined,
-    );
+    const saved = await writeState(state);
     if (bookingNoticeQueued || ["approve", "retry", "reissue", "confirmTentative", "sendContracts"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {

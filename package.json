@@ -8,11 +8,8 @@
     "dev": "next dev",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "sync:booking-workflow": "node scripts/sync-booking-workflow.mjs",
-    "check:workflow": "node scripts/sync-booking-workflow.mjs --check",
-    "check:release": "node scripts/check-stagebook-release.mjs",
     "test:booking-lifecycle": "node --experimental-strip-types --test tests/booking-routes.test.ts",
-    "verify": "npm run check:workflow && npm test && npm run build",
+    "verify": "npm test && npm run build",
     "test:browser": "node tests/browser/journey.mjs"
   },
   "engines": {

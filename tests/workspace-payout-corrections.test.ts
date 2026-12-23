@@ -5,11 +5,10 @@ import { demoWorkspace, mergeMusicians, type Payment } from "../lib/model.ts";
 import { operationalDatabase } from "../lib/workspace-db.ts";
 import { openRecord, sealRecord, stateContext, type PayoutRow } from "../lib/workspace-db-codec.ts";
 
-test("the legacy verification key is optional and cannot validate a new-only link", () => {
+test("a booking link opens only with the key and purpose it was made for", () => {
   const id = "fictional-link";
   const old = bookingLinkToken("previous key", "booking", id);
   const current = bookingLinkToken("current key", "booking", id);
-  assert.equal(acceptsBookingLink(id, old, "current key", "previous key"), true);
   assert.equal(acceptsBookingLink(id, old, "current key"), false);
   assert.equal(acceptsBookingLink(id, current, "current key"), true);
   assert.equal(acceptsBookingLink(id, current, "previous key"), false);
