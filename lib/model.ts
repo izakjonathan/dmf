@@ -323,7 +323,8 @@ export type Workspace = {
   bookingMail?: BookingMail[];
   bookingVerifications?: BookingVerification[];
   nightAccess?: Record<string, { id: string; name: string; until: string }>;
-  auth?: { email: string; passwordHash: string };
+  /** `sessions` changes when every signed-in device has to sign in again. */
+  auth?: { email: string; passwordHash: string; sessions?: string };
   attempts?: { key: string; at: number }[];
 };
 export const empty = (): Workspace => ({

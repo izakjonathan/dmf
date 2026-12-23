@@ -1,3 +1,4 @@
+import { backupConfigured, backupWorkspace } from "@/lib/workspace-backup";
 import { cleanExpiredLoginAttempts } from "@/lib/workspace-login-throttle";
 import { cleanExpiredPublicRequests } from "@/lib/workspace-public-throttle";
 import { dispatchDatabaseMail, queueDatabaseReminders } from "@/lib/workspace-db-mail";
@@ -12,6 +13,24 @@ function schedulerAuthorized(req: Request) {
   const secret = process.env.CRON_SECRET;
   return process.env.STAGEBOOK_STORAGE === "postgres" && Boolean(secret) &&
     equals(req.headers.get("authorization") ?? "", "Bearer " + secret);
+}
+
+/** The daily copy. A failure is reported by email, because nobody would otherwise notice until a copy is needed. */
+async function dailyBackup() {
+  if (process.env.VERCEL_ENV !== "production" || !backupConfigured()) return "off";
+  try {
+    await backupWorkspace();
+    return "saved";
+  } catch (error) {
+    console.error("Stagebook backup failed:", error instanceof Error ? error.message : "unknown error");
+    const sender = icloudMailConfig();
+    if (sender) await sendIcloudMail({
+      to: sender.address,
+      subject: "Stagebook could not save today’s backup",
+      text: "The daily backup of Stagebook failed. Your bookings are not affected, but today has no new copy.\n\nStagebook tries again tomorrow morning. If you get this email two days in a row, the backup needs to be looked at.",
+    }).catch(() => undefined);
+    return "failed";
+  }
 }
 
 export async function GET(req: Request) {
@@ -30,6 +49,7 @@ export async function GET(req: Request) {
     const check = await verifyIcloudMail();
     return json(check, check.authenticated ? 200 : 503);
   }
+  const backup = await dailyBackup();
   try {
     await queueDatabaseReminders({
       booking: id => appOrigin() + "/b/" + bookingToken(id),
@@ -39,7 +59,7 @@ export async function GET(req: Request) {
     continueDatabaseMail(result);
     await cleanExpiredLoginAttempts().catch(() => undefined);
     await cleanExpiredPublicRequests().catch(() => undefined);
-    return json({ ...result.delivery, morePending: result.morePending });
+    return json({ ...result.delivery, backup, morePending: result.morePending });
   } catch (error) {
     continueDatabaseMail({ morePending: true, resumeAfterSeconds: 30 });
     return fail(error);

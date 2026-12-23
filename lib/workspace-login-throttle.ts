@@ -12,7 +12,7 @@ export function clientAddress(headers: Headers) {
   return process.env.VERCEL ? candidates.find(value => value && isIP(value)) : "local";
 }
 
-export async function allowDatabaseLogin(headers: Headers, action: "login" | "setup") {
+export async function allowDatabaseLogin(headers: Headers, action: "login" | "setup" | "account") {
   const client = clientAddress(headers);
   if (!client || !process.env.AUTH_SECRET) return null;
   const key = createHmac("sha256", process.env.AUTH_SECRET).update(JSON.stringify(["stagebook-login", action, client])).digest("hex");

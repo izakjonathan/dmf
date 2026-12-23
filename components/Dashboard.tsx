@@ -1,4 +1,5 @@
 "use client";
+import { AccountSecurity } from "./AccountSecurity";
 import { CalmMusicians } from "./CalmMusicians";
 import { StageArt } from "./StageArt";
 import { SchemeSwitch } from "./SchemeSwitch";
@@ -67,7 +68,8 @@ type Modal =
       profile: Omit<Musician, "cpr" | "account" | "registration">;
       masked?: SensitiveDetails;
     }
-  | { kind: "void"; payment: Payment };
+  | { kind: "void"; payment: Payment }
+  | { kind: "account" };
 const pageIcons = {
   Calendar: "calendar",
   Bookings: "overview",
@@ -620,6 +622,16 @@ export default function Dashboard({ control = false }: {
     data.payments
       .filter((p) => p.paidOn.startsWith(prefix))
       .reduce((sum, p) => sum + net(p), 0);
+  const account = (
+    <button type="button" className="workspace-nav-button" onClick={() => {
+      document.getElementById("control-more")?.hidePopover();
+      if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
+      setError("");
+      setModal({ kind: "account" });
+    }}>
+      <WorkspaceIcon name="settings" /><span>Password and backup</span>
+    </button>
+  );
   const signOut = (
     <button
       className="workspace-nav-button"
@@ -735,6 +747,7 @@ export default function Dashboard({ control = false }: {
               <a href="/control?directory=1">Artist directory</a>
             </nav>
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
+            {account}
             {!snapshot.demo && signOut}
           </section>
       <nav className="control-tabbar" aria-label="Main" ref={calmTabs}>
@@ -764,6 +777,7 @@ export default function Dashboard({ control = false }: {
           {control ? <a className="workspace-nav-button" href="/control?directory=1"><WorkspaceIcon name="people" /><span>Artist directory</span></a> : <>
             <a className="workspace-nav-button" href="/control"><WorkspaceIcon name="arrow" /><span>Control center</span></a>
           </>}
+          {account}
           {!snapshot.demo && signOut}
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
@@ -1098,7 +1112,7 @@ export default function Dashboard({ control = false }: {
           <div className="dialog-inner">
             {modal.kind !== "contract" && <header className="workspace-dialog-heading">
               <h2 id="workspace-dialog-title" tabIndex={-1}>
-                {modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment"
+                {modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup"
                   : modal.profile.deletedAt ? "Deleted musician" : "Edit musician"}
               </h2>
             </header>}
@@ -1119,6 +1133,7 @@ export default function Dashboard({ control = false }: {
             {modal.kind === "contract" && (
               <ContractReceipt contract={modal.contract} inDialog pdfHref={`/api/contracts/${modal.contract.id}/pdf`} />
             )}
+            {modal.kind === "account" && <AccountSecurity />}
             {modal.kind === "payment" && (
               <PaymentForm
                 workspace={data}

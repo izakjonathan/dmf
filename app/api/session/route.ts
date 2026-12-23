@@ -103,7 +103,7 @@ export async function POST(req: Request) {
         throw new RequestError("Email or password is incorrect.", 401);
       }
     }
-    await openSession();
+    await openSession(state);
     return json({ ok: true });
   } catch (error) {
     return fail(error);

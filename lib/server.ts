@@ -279,6 +279,18 @@ export async function writeState(
   return (saved.state as Workspace | undefined) ?? next;
 }
 const cookieName = "stagebook_session";
+/** What a session was issued for. It changes with the password and when other devices are signed out. */
+const sessionVersion = (auth: Workspace["auth"]) =>
+  hash("session:" + (auth?.passwordHash ?? "") + ":" + (auth?.sessions ?? "")).slice(0, 32);
+// Reading the stored version for every request would cost a second database trip, so it is kept briefly.
+// A session that does not match is always checked against the stored version. An ended one can last this long.
+let knownVersion: { value: string; at: number } | undefined;
+async function sessionCurrent(version: string) {
+  if (knownVersion?.value === version && Date.now() - knownVersion.at < 30_000) return true;
+  const value = sessionVersion((await readState()).auth);
+  knownVersion = { value, at: Date.now() };
+  return value === version;
+}
 export async function admin() {
   if (demoEnabled()) return;
   const session = (await cookies()).get(cookieName)?.value;
@@ -286,12 +298,15 @@ export async function admin() {
   const [body, signature] = session?.split(".") ?? [];
   if (!secret || !body || !signature || !equals(signature, sign(body, secret)))
     throw new RequestError("Sign in to access your venue.", 401);
-  const expires = Number(body.split(":")[0]);
-  if (!Number.isSafeInteger(expires) || expires < Date.now())
+  const [until, , version] = body.split(":");
+  const expires = Number(until);
+  if (!Number.isSafeInteger(expires) || expires < Date.now() || !version || !(await sessionCurrent(version)))
     throw new RequestError("Sign in again.", 401);
 }
-export async function openSession() {
-  const body = String(Date.now() + 8 * 3600000) + ":" + token();
+export async function openSession(state: Workspace) {
+  const version = sessionVersion(state.auth);
+  knownVersion = { value: version, at: Date.now() };
+  const body = String(Date.now() + 8 * 3600000) + ":" + token() + ":" + version;
   (await cookies()).set(
     cookieName,
     body + "." + sign(body, process.env.AUTH_SECRET!),
