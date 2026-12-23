@@ -11,6 +11,7 @@ import { dashboardTiles } from "./BookingDashboard";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
+import { SearchField } from "./WorkspaceChrome";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -117,11 +118,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
             {label}<span>{counts[id]}</span>
           </button>)}
         </div>
-        <label className="board-find">
-          <span className="sr-only">Find a booking</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-          <input type="search" value={query} placeholder="Act or contact" onChange={(event) => setQuery(event.target.value)} />
-        </label>
+        <SearchField label="Find a booking" placeholder="Act or contact" value={query} onChange={setQuery} />
       </div>
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
       <div className="board-split" data-panel={selected ? "on" : undefined}>

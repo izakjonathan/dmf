@@ -4,6 +4,9 @@
   display: block; min-height: 100svh; padding: 0;
   & .guest-page { display: grid; align-content: start; gap: 16px; box-sizing: border-box; width: min(1120px, 100%); min-height: 0; margin: 0 auto; padding: 16px 16px calc(48px + env(safe-area-inset-bottom)); }
   & .guest-single { width: min(720px, 100%); }
+  /* A page with only a message (not found, link expired): in the middle of the screen, button under the words. */
+  & .guest-single:has(> .guest-stage:only-child) { align-content: center; min-height: 100svh; width: min(560px, 100%); }
+  & .guest-single > .guest-stage:only-child .stage-panel { flex-direction: column; align-items: flex-start; gap: 24px; padding: 0; } & .guest-single > .guest-stage:only-child .stage-panel > * { flex: none; }
   & .guest-stage { min-height: 360px; gap: 72px; }
   & .guest-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
   & .guest-brand { padding: 10px 18px 12px; border-radius: var(--radius-pill); color: var(--calm-text); font: 750 1.25rem/1 var(--sans); letter-spacing: -0.02em; } & .guest-brand span { color: var(--calm-accent); }
