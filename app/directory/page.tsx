@@ -28,7 +28,7 @@ export default async function DirectoryPage() {
   }
   if (activeVenue) return <ControlDirectory activeVenue={activeVenue} />;
 
-  return <DirectoryFrame title="Artist directory" intro="Musicians and bands saved for this venue.">
+  return <DirectoryFrame title="Artist directory">
     <article className="today-stage directory-none">
       <div className="stage-panel desk-glass">
         <div>

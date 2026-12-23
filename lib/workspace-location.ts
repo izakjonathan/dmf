@@ -8,6 +8,7 @@ export const workspaceSlugs = {
   Reports: "reports",
   "Tax reporting": "tax-reporting",
   Venue: "venue",
+  Dashboard: "dashboard",
 } as const;
 
 export type WorkspacePage = keyof typeof workspaceSlugs;

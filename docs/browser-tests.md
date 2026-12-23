@@ -6,6 +6,7 @@ The tests in `e2e/` use Stagebook in a real browser, on sample data in memory. T
 | --- | --- |
 | `e2e/booking.spec.ts` | One booking from request to payment, with two musicians of whom one does not play. An unconfirmed booking emails nobody. Attendance stays closed until the show starts. New booking explains a missing answer, an unclear fee and a past date. |
 | `e2e/pages.spec.ts` | Every main page opens in light and dark, without errors and without anything sticking out sideways. A broken link says what to do. |
+| `e2e/dashboard.spec.ts` | The dashboard follows what is chosen, a phone never asks for bar sales, every guide runs to the end, and the sign-in page fits. |
 | `e2e/stagebook.ts` | Shared helpers. |
 
 Each test runs at computer size in Chromium and at iPhone size in WebKit, the engine behind Safari.

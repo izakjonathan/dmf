@@ -1,4 +1,4 @@
-export type CommandGroup = "Actions" | "Pages" | "Bookings" | "Musicians";
+export type CommandGroup = "Actions" | "Pages" | "Bookings" | "Musicians" | "Show me how";
 export type CommandItem = {
   id: string;
   group: CommandGroup;
@@ -8,7 +8,7 @@ export type CommandItem = {
 };
 
 const fold = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const groupOrder: CommandGroup[] = ["Actions", "Pages", "Bookings", "Musicians"];
+const groupOrder: CommandGroup[] = ["Actions", "Pages", "Bookings", "Musicians", "Show me how"];
 
 function score(item: CommandItem, tokens: string[]) {
   const label = fold(item.label);

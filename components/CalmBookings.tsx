@@ -252,6 +252,10 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
 type Answers = Record<"act" | "date" | "start" | "end" | "contactName" | "contactEmail" | "contactPhone" | "fee" | "ticketPrice" | "venueNotes" | "booker", string>;
 const blank: Answers = { act: "", date: "", start: "", end: "", contactName: "", contactEmail: "", contactPhone: "", fee: "3150", ticketPrice: "", venueNotes: "", booker: "" };
 const draftKey = "stagebook-calm-booking-draft";
+/** Puts a date in the next New booking, and keeps anything already typed there. */
+export function startBookingOn(date: string) {
+  try { sessionStorage.setItem(draftKey, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(draftKey) || "{}"), date })); } catch { /* storage unavailable */ }
+}
 const kr = (value: string) => ((parseKroner(value) ?? 0) / 100).toLocaleString("da-DK") + " kr.";
 const largestAmount = 100_000_000; // øre, the most the booking accepts
 

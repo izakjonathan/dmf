@@ -26,6 +26,10 @@ The reference design is **Today** (`CalmToday`, last block of `control.css`). Bu
 - One booking (`BookingDashboard`): the band’s picture with name and time, then one card that says what happens next (`.dash-next`, orange only for a problem), the four steps on one line (`.dash-steps`), musicians, and the rest as a list that opens in place (`.dash-more`); what is rarely needed is in the “…” menu. Say each thing once.
 - Page tabs and filters are a white pill with the chosen one in ink, like the top bar.
 
+- Dashboard (`.insights-*`): charts in one colour, the chosen bar in full blue and the others pale, with the number written on it. Compare one thing at a time through `.insights-pick`, never two scales in one chart. Bars grow once and then move to their new value.
+- Sign-in (`.gate-picture`, `.gate-card`) is the only page with a picture that is not a band's.
+- Guides (`.guide-*`): the page is dimmed except for one thing, with a card beside it.
+
 Rules of thumb
 - Use `var(--text-*)` and `var(--radius-*)`; do not add new one-off sizes or radii.
 - Colours come from the theme variables (`--accent`, `--paper`, `--muted`, `--cd-*`); avoid new hex values.

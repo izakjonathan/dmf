@@ -15,7 +15,7 @@ const address = "/api/night-results";
 const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? "" : "s"}`;
 
 /** Loads one night or one month, and again when something was saved elsewhere. */
-function useResults<T>(query: string, revision: number) {
+export function useResults<T>(query: string, revision: number) {
   const [loaded, setLoaded] = useState<{ query: string; value: T }>();
   const [error, setError] = useState("");
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -119,8 +119,8 @@ function BarSalesForm({ date, bar, onCancel, onSaved }: {
 }
 
 /** Every night of a month that has been, newest first, with what it brought in. */
-export function NightsReport({ revision }: { revision: number }) {
-  const [month, setMonth] = useState(() => today().slice(0, 7));
+export function NightsReport({ revision, initialMonth }: { revision: number; initialMonth?: string }) {
+  const [month, setMonth] = useState(() => initialMonth || today().slice(0, 7));
   const [open, setOpen] = useState("");
   const { value, error, load } = useResults<MonthResult>("?month=" + month, revision);
   const step = (by: number) => {
