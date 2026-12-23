@@ -9,7 +9,11 @@ export const metadata: Metadata = {
   description:
     "Venue bookings, musician registration, contracts and payment records.",
 };
-export const viewport: Viewport = { colorScheme: "dark", viewportFit: "cover" };
+export const viewport: Viewport = {
+  colorScheme: "dark", viewportFit: "cover",
+  // The owner's choice: the page keeps its size when a field is tapped. iPhones still allow pinching to zoom.
+  maximumScale: 1,
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

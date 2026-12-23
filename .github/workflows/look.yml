@@ -1,0 +1,20 @@
+name: Look in Safari's engine
+on: { push: { branches: [phone-polish-look] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps webkit
+      - run: |
+          STAGEBOOK_DEMO=1 VERCEL_ENV=preview STAGEBOOK_STORAGE= npx next start -p 3111 & sleep 6
+          node scripts/seed-demo-bookings.mjs http://localhost:3111
+          ENGINE=webkit OUT=look node look.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: look, path: look }

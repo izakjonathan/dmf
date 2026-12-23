@@ -5,7 +5,7 @@ import { money } from "@/lib/model";
 
 const motionPreference = "(prefers-reduced-motion: reduce)";
 
-/** Count toward the total with a bounded number of text updates and a stable width. */
+/** Counts from 0 to the total when it appears, and from the old total to the new one when it changes. */
 function CalmCount({ value, format }: { value: number; format: (value: number) => string }) {
   const output = useRef<HTMLSpanElement>(null);
   const shown = useRef(0);
@@ -14,34 +14,23 @@ function CalmCount({ value, format }: { value: number; format: (value: number) =
   useLayoutEffect(() => {
     const element = output.current;
     if (!element) return;
-    const preference = window.matchMedia(motionPreference);
     const start = shown.current;
     const write = (amount: number) => {
       shown.current = amount;
       element.textContent = format(amount);
     };
-    if (start === value || preference.matches) {
+    if (start === value || window.matchMedia(motionPreference).matches) {
       write(value);
       return;
     }
-
     write(start);
-    const began = performance.now();
-    const steps = 8;
-    let lastStep = 0;
-    let frame = 0;
+    // The clock starts at the first painted frame, so a busy page never skips the beginning.
+    let began = 0, frame = 0;
     const tick = (now: number) => {
-      const step = Math.min(steps, Math.floor((now - began) * steps / 360));
-      if (preference.matches) {
-        write(value);
-        return;
-      }
-      if (step > lastStep) {
-        lastStep = step;
-        const progress = 1 - (1 - step / steps) ** 3;
-        write(Math.round(start + (value - start) * progress));
-      }
-      if (step < steps) frame = requestAnimationFrame(tick);
+      began ||= now;
+      const progress = Math.min(1, (now - began) / 800);
+      write(progress === 1 ? value : Math.round(start + (value - start) * (1 - (1 - progress) ** 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
