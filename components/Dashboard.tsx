@@ -28,6 +28,7 @@ import { ContractReceipt } from "./Contract";
 
 import { fields, request, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
 import { Reports } from "./ControlReports";
+import { NightsReport } from "./NightResult";
 
 const emailChecks: Record<string, string> = {
   configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
@@ -879,6 +880,7 @@ export default function Dashboard({ control = false }: {
             </section>
           )}
           {page === "Reports" && <>
+            {control && <NightsReport revision={data.revision} />}
             <Reports workspace={data} onTaxReporting={() => go("Tax reporting")} />
             {snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
             {snapshot.database && <WorkbookReports />}

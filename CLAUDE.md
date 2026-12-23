@@ -67,6 +67,7 @@ Avoid generic AI aesthetics; make creative, distinctive choices within the rules
 - Flow: Request, Contract, Show, Payment. A booking may start as not confirmed (shown on the calendar, nothing emailed) until the venue presses Confirm booking. Venue signs first, then presses Send contracts; musicians can sign before the show. Attendance is confirmed on the night, and only musicians who played and signed are paid. Payments are made outside the app, by bank transfer only, and recorded in it.
 - New contracts use the venue's own terms in `lib/contract-conditions.ts`. The signing page, the venue's signing dialog and the PDF (`lib/contract-pdf.ts`) all print that text. Never edit the text of a version that has been signed: add a new version. Contracts signed on the DMF terms keep them.
 - Booking complete and payment complete are separate states.
+- Result per night: tickets + bar sales - musician fees, all excl. VAT, for every act on a date. One calculation in `lib/night-result.ts`. Bar sales go in through `saveBarSales` and out only through `/api/night-results`, never with the workspace, the phone site or a report to SKAT, the accountant or Copenhagen. An empty amount is not 0. Call it "Result", never profit.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

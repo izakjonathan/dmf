@@ -5,6 +5,7 @@ import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays 
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
+import { NightResultCard } from "./NightResult";
 import { useWorkspaceHref } from "./WorkspaceSurface";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
@@ -22,8 +23,10 @@ const plural = (count: number, word: string) => count + " " + word + (count === 
  * The running order in the new layout: the nights on the left, and the chosen night with its acts beside them.
  * Confirming a performance or a whole night hands back to the calendar, which owns the confirmation dialogs.
  */
-export default function CalmRunningOrder({ days, today, targetDay, onBack, onConfirm, onConfirmDate }: {
+export default function CalmRunningOrder({ days, today, revision, targetDay, onBack, onConfirm, onConfirmDate }: {
   days: Day[];
+  /** Changes with every save, so the result of the night follows attendance and ticket sales. */
+  revision: number;
   today: string;
   targetDay?: Day;
   onBack?: () => void;
@@ -80,15 +83,16 @@ export default function CalmRunningOrder({ days, today, targetDay, onBack, onCon
           </ul>
         </section>
 
-        {selected && <Night day={selected} today={today} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
+        {selected && <Night day={selected} today={today} revision={revision} href={href} plan={plan} onConfirm={onConfirm} onConfirmDate={onConfirmDate} />}
       </div> : <p className="run-none desk-card">No shows in this range.</p>}
     </section>
   );
 }
 
-function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
+function Night({ day, today, revision, href, plan, onConfirm, onConfirmDate }: {
   day: Day;
   today: string;
+  revision: number;
   href: (target: string) => string;
   plan: { available: boolean; acts: CalendarBooking[] } | undefined;
   onConfirm: (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -122,6 +126,8 @@ function Night({ day, today, href, plan, onConfirm, onConfirmDate }: {
         <ol aria-hidden="true">{counted.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>
         <p>{recorded === counted.length ? "Every act confirmed" : `${recorded} of ${plural(counted.length, "act")} confirmed`}</p>
       </div>}
+
+      {day.date && counted.length > 0 && <NightResultCard key={day.date} date={day.date} revision={revision} />}
 
       <ol className="run-acts">
         {day.acts.map((booking) => {

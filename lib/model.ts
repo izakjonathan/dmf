@@ -1,3 +1,4 @@
+import type { BarSales } from "./night-result.ts";
 import type { CopenhagenCase } from "./copenhagen-settlement.ts";
 import type { PaymentReporting } from "./payment-reporting.ts";
 import { copenhagenDateTime, isIsoDate, isoDatePattern } from "./civil-date.ts";
@@ -322,6 +323,8 @@ export type Workspace = {
   bookingMail?: BookingMail[];
   bookingVerifications?: BookingVerification[];
   nightAccess?: Record<string, { id: string; name: string; until: string }>;
+  /** One amount per date, without VAT. Never send it with the workspace: see app/api/night-results. */
+  barSales?: Record<string, BarSales>;
   /** `sessions` changes when every signed-in device has to sign in again. */
   auth?: { email: string; passwordHash: string; sessions?: string };
   attempts?: { key: string; at: number }[];

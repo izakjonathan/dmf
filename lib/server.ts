@@ -205,6 +205,10 @@ export async function admin() {
   if (!Number.isSafeInteger(expires) || expires < Date.now() || !version || !(await sessionCurrent(version)))
     throw new RequestError("Sign in again.", 401);
 }
+/** Bar sales and the result of a night. Everyone shares one login today, so this is the same check; a manager role goes here. */
+export async function manager() {
+  await admin();
+}
 export async function openSession(state: Workspace) {
   const version = sessionVersion(state.auth);
   knownVersion = { value: version, at: Date.now() };
