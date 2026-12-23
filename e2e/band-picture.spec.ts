@@ -16,7 +16,7 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   const band = await visitor(browser);
   const trouble = watch(band.page);
   await band.page.goto(await emailedLink(page, "contactLink", id));
-  const hero = band.page.locator(".band-picture");
+  const hero = band.page.locator(".today-stage > .band-picture");
   await expect(hero).not.toHaveAttribute("data-photo");
   await expect(band.page.getByRole("heading", { name: "Your picture" })).toHaveCount(0);
   await band.page.getByRole("button", { name: "Add show details" }).click();
@@ -38,11 +38,16 @@ test("a band replaces its gradient with its own picture, and the venue can take 
 
   await page.goto("/?booking=" + id);
   const desk = page.getByRole("main").locator(".booking-dashboard").filter({ hasText: show.act });
-  await expect(desk.locator(".band-picture")).toHaveAttribute("data-photo", "true");
+  await expect(desk.locator(".today-stage > .band-picture")).toHaveAttribute("data-photo", "true");
+  // The glass panel shows its own copy of the same picture, also after the picture changes.
+  const copy = desk.locator(".stage-panel[data-refracting] .band-picture");
+  await expect(copy).toHaveAttribute("data-photo", "true");
+  await desk.getByLabel("More booking actions").click();
   await desk.getByRole("button", { name: "Band picture" }).click();
   page.once("dialog", (question) => void question.accept());
   await desk.getByRole("button", { name: "Remove" }).click();
-  await expect(desk.locator(".band-picture")).not.toHaveAttribute("data-photo");
+  await expect(desk.locator(".today-stage > .band-picture")).not.toHaveAttribute("data-photo");
+  await expect(copy).not.toHaveAttribute("data-photo");
   await band.page.reload();
   await expect(hero).not.toHaveAttribute("data-photo");
   expect(trouble).toEqual([]);

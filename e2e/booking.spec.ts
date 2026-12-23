@@ -202,4 +202,15 @@ test("a booking says each thing once and opens the rest in place", async ({ page
   await expect(details.getByRole("link", { name: show.contactEmail })).toBeVisible();
   await details.getByRole("button", { name: /^Emails/ }).click();
   await expect(contact).toHaveAttribute("aria-expanded", "false");
+
+  await details.getByRole("button", { name: /^Notes Load in from 18:30/ }).click();
+  await details.getByRole("button", { name: "Edit note to the band" }).click();
+  await details.getByLabel(/^Notes for the band/).fill("Load in from 17:00");
+  await details.getByRole("button", { name: "Save notes" }).click();
+  await expect(details.getByRole("button", { name: /^Notes Load in from 17:00/ })).toBeVisible();
+
+  // What is rarely needed is in the menu, and opens as a row at the end.
+  await details.getByLabel("More booking actions").click();
+  await details.getByRole("button", { name: "Band picture" }).click();
+  await expect(details.getByRole("button", { name: "Band picture", expanded: true })).toBeVisible();
 });
