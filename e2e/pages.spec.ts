@@ -143,6 +143,7 @@ test("Today opens the chosen act with its facts, and lists what else needs the v
   await expectFits(page);
   const row = rows.filter({ hasText: show.act });
   await expect(row.getByRole("link", { name: "Review and sign" })).toBeVisible();
+  await expect(row.locator(".tile-picture > .band-picture")).toBeVisible();
   const act = row.locator(".needs-act");
   const name = await act.innerText();
   await act.click();

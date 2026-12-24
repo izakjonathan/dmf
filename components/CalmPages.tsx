@@ -152,10 +152,11 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
             {(allNeeds ? others : others.slice(0, needsShown)).map((booking) => {
               const { kind } = status.get(booking.id)!;
               return <li key={booking.id}>
-                <span className="row-date" data-today={booking.date === day || undefined}>
-                  <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
-                  <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
-                </span>
+                <div className="tile-picture">
+                  <BandPicture booking={booking} />
+                  <StageGlass picture={bandPicture(booking)} className="stage-when">
+                    {booking.date === day ? "Tonight" : isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</StageGlass>
+                </div>
                 <div className="needs-what">
                   <button type="button" className="needs-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>{booking.act}</button>
                   <small>{kind === "problem" && <StatusMark kind="problem" />}{describe(booking)}</small>
