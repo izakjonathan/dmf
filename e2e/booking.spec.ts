@@ -214,3 +214,42 @@ test("a booking says each thing once and opens the rest in place", async ({ page
   await details.getByRole("button", { name: "Band picture" }).click();
   await expect(details.getByRole("button", { name: "Band picture", expanded: true })).toBeVisible();
 });
+
+test("the contract list counts signatures against the whole lineup", async ({ page, browser }) => {
+  const show = newShow("Half Registered");
+  await page.goto("/");
+  const dialog = await fillNewBooking(page, show);
+  await dialog.getByRole("button", { name: "Save and email the band" }).click();
+  await expect(dialog).toBeHidden();
+  const { id } = await booking(page, show);
+  const row = page.locator(".contract-list .board-row", { hasText: show.act });
+  await page.goto("/?view=contracts");
+  await expect(row.locator(".row-signed b"), "the band has not said how many are playing").toHaveText("0");
+
+  const band = await visitor(browser);
+  await band.page.goto(await emailedLink(page, "contactLink", id));
+  await band.page.getByRole("button", { name: "Add show details" }).click();
+  await band.page.getByLabel("Number of sets").fill("1");
+  await band.page.getByLabel("Minutes per set").fill("45");
+  await band.page.getByLabel("Number of musicians").fill("4");
+  await band.page.getByLabel(/I acknowledge/).check();
+  await band.page.getByRole("button", { name: "Save show details" }).click();
+  await expect(band.page.getByText("Show details saved.")).toBeVisible();
+  const link = await emailedLink(page, "link", id);
+  for (const name of ["Anna Example", "Bo Example"]) {
+    await band.page.goto(link);
+    const form = band.page.locator("form", { has: band.page.getByRole("heading", { name: "Your musician details" }) });
+    await fillMusician(form, { name, email: show.contactEmail.replace("contact", name.slice(0, 2).toLowerCase()) });
+    await form.getByLabel(/I acknowledge/).check();
+    await form.getByRole("button", { name: "Register me for this booking" }).click();
+    await expect(band.page.getByRole("heading", { name: "You are registered" })).toBeVisible();
+    await band.page.context().clearCookies();
+    await band.page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  }
+  await band.close();
+
+  await page.reload();
+  await expect(row.locator(".row-signed b")).toHaveText("0/4");
+  await row.click();
+  await expect(page.getByText("2 musicians have not registered yet.")).toBeVisible();
+});
