@@ -1,6 +1,6 @@
 "use client";
 import { deviceName } from "@/lib/device-name";
-import { readyToReviewContract } from "@/lib/contract-payment-view";
+import { readyToReviewContract, signaturesNeeded } from "@/lib/contract-payment-view";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { signingDeadline } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
@@ -232,7 +232,7 @@ export default function Bookings({
   const sortedContracts = sortRows(contractRows, contractSort, contractDir, {
     date: (r) => r.booking.date,
     act: (r) => r.booking.act,
-    signed: (r) => r.booking.members.length ? r.signed / r.booking.members.length : -1,
+    signed: (r) => signaturesNeeded(r.booking) ? r.signed / signaturesNeeded(r.booking) : -1,
   });
   const issuable = contractRows.filter((r) => r.canIssue);
   function sortContracts(key: string) {

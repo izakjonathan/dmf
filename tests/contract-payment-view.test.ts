@@ -6,6 +6,7 @@ import {
   paymentProgress,
   paymentSplit,
   readyToReviewContract,
+  signaturesNeeded,
 } from "../lib/contract-payment-view.ts";
 
 const member = {
@@ -147,4 +148,14 @@ test("payment cards show readiness only from backend statuses and group mixed bl
     ).subtitle,
     /reconciliation/,
   );
+});
+
+test("musicians who have not registered count as missing signatures until the show is recorded", () => {
+  const waiting = { ...show, confirmedAt: undefined, expectedMembers: 4 };
+  assert.equal(signaturesNeeded(waiting), 4);
+  assert.equal(signaturesNeeded({ ...waiting, members: [] }), 4);
+  assert.equal(signaturesNeeded({ ...waiting, expectedMembers: 0 }), 2);
+  assert.equal(signaturesNeeded({ ...waiting, confirmedAt: "today" }), 2);
+  // Before the band sends its details, the expected number is only a placeholder.
+  assert.equal(signaturesNeeded({ ...waiting, members: [], performance: undefined }), 0);
 });

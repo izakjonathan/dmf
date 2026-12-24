@@ -36,6 +36,15 @@ export function excludedFromPayment(member: Pick<Member, "status">) {
   return excluded.has(member.status);
 }
 
+/**
+ * How many signatures the contract needs. Before the show that is the whole lineup the band agreed to, so a musician who
+ * has not registered yet counts as missing. Until the band sends its details, and once the show is recorded, only the
+ * musicians on the booking count.
+ */
+export function signaturesNeeded(booking: Pick<Booking, "confirmedAt" | "expectedMembers" | "performance"> & { members: readonly unknown[] }) {
+  return booking.confirmedAt || !booking.performance ? booking.members.length : Math.max(booking.members.length, booking.expectedMembers);
+}
+
 export function readyToReviewContract(booking: Booking) {
   if (booking.cancelled || booking.retentionArchived) return false;
   if (booking.approvedVersion !== booking.version) return true;
