@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { contractProgress } from "@/lib/contract-payment-view";
+import { contractProgress, signaturesNeeded } from "@/lib/contract-payment-view";
 import { today } from "@/lib/model";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import type { View } from "./BookingParts";
@@ -65,6 +65,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
         }}>
           {rows.map(({ booking, canIssue, canSign, signed }) => {
             const { subtitle, attention } = contractProgress(booking);
+            const needed = signaturesNeeded(booking);
             const kind = attention ? "problem" : canSign || canIssue ? "you" : status.get(booking.id)!.kind;
             return <li key={booking.id}><button type="button" className="board-row" aria-pressed={booking.id === selected.booking.id}
               aria-controls="contract-chosen" onClick={(event) => {
@@ -80,7 +81,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
               </span>
               <span className="row-what"><strong>{booking.act}</strong></span>
               <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canIssue ? "Ready to issue" : subtitle}</span>
-              <span className="row-signed"><b>{booking.members.length ? `${signed}/${booking.members.length}` : "0"}</b><small>signed</small></span>
+              <span className="row-signed"><b>{needed ? `${signed}/${needed}` : "0"}</b><small>signed</small></span>
             </button></li>;
           })}
         </ul>

@@ -1,5 +1,6 @@
 "use client";
 
+import { signaturesNeeded } from "@/lib/contract-payment-view";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type ReactNode } from "react";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
@@ -133,7 +134,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
                 </button>
                 {chosen && <dl className="lineup-facts">
                   <div><dt>Musicians</dt><dd>{ofTotal(booking.members.length, booking.expectedMembers)} joined</dd></div>
-                  <div><dt>Contracts</dt><dd>{ofTotal(signed, booking.members.length || booking.expectedMembers)} signed</dd></div>
+                  <div><dt>Contracts</dt><dd>{ofTotal(signed, signaturesNeeded(booking))} signed</dd></div>
                   <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (state(3) === "done" ? " paid" : "") : "No fee yet"}</dd></div>
                 </dl>}
               </li>;

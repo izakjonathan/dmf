@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { signaturesNeeded } from "@/lib/contract-payment-view";
 import { money } from "@/lib/model";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
@@ -96,7 +97,7 @@ export function BookingDashboard({
   const paidCount = booking.members.filter((member) => member.status === "Paid").length;
   const steps = [
     { name: "Request", value: booking.tentative ? "Not confirmed" : of(booking.members.length, booking.expectedMembers, "joined") },
-    { name: "Contract", value: of(signed, people, "signed") },
+    { name: "Contract", value: of(signed, signaturesNeeded(booking), "signed") },
     { name: "Show", value: booking.confirmedAt ? "Recorded" : booking.date === today ? "Tonight" : isDay(booking.date) ? shortDay.format(day(booking.date)) : "No date" },
     { name: "Payment", value: booking.fee > 0 ? of(paidCount, people, "paid") : "No fee yet" },
   ];
