@@ -31,6 +31,29 @@ test("a phone opens on Tonight, a computer on Today, and turning a phone keeps i
   await expect(first).toHaveText("Today");
 });
 
+test("the top bar fits with a number on every page that can have one", async ({ page }) => {
+  // Copies of a booking that waits for the venue, some of them ready to pay, so the numbers get two digits.
+  await page.route("**/api/workspace**", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const sample = data.bookings?.find((entry: { act: string }) => entry.act === "Sofie Lund Trio");
+    if (sample) for (let index = 0; index < 24; index += 1) data.bookings.push({ ...sample, id: crypto.randomUUID(), act: `Copy ${index}`,
+      ...(index % 2 && { workflow: { label: "Ready to pay", action: "pay" } }) });
+    await route.fulfill({ response, json: data });
+  });
+  await page.setViewportSize(computerSize);
+  await page.goto("/");
+  const bar = page.getByRole("banner");
+  await expect(bar.getByRole("button", { name: /^Payments \d\d/ })).toBeVisible();
+  // A phone on its side, and both sides of each width where the bar changes.
+  for (const width of [821, 844, 932, 961, 1024, 1101, 1260, 1261, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectFits(page);
+    const [outer, last] = [(await bar.boundingBox())!, (await bar.getByRole("button", { name: "New booking" }).boundingBox())!];
+    expect(last.x + last.width, `New booking stays inside the bar at ${width}`).toBeLessThanOrEqual(outer.x + outer.width);
+  }
+});
+
 test("a broken link says what to do", async ({ page }) => {
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("We can’t find this page");

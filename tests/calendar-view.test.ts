@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, nextStartToday, nightOrder, performanceStarted, type CalendarBooking } from "../lib/calendar-view.ts";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, nextStartToday, lastNight, nightOrder, performanceStarted, type CalendarBooking } from "../lib/calendar-view.ts";
 import { deriveBookingStage } from "../lib/booking-stage.ts";
 
 const day = "2026-12-07";
@@ -119,4 +119,18 @@ test("attendance opens at the start time, and a start after midnight belongs to 
   assert.equal(nextStartToday([late, evening], now), "");
   assert.equal(nextStartToday([late], { date: "2026-12-08", time: "00:10" }), "00:30");
   assert.deepEqual([late, act("No time"), evening].sort((a, b) => nightOrder(a).localeCompare(nightOrder(b))).map(({ act }) => act), ["Evening", "Late", "No time"]);
+});
+
+test("last night stays in front until 6 while an act is left to confirm, and for whoever has it open", () => {
+  const night = (...acts: Partial<CalendarBooking>[]) => [{ date: "2026-12-23", acts: acts as CalendarBooking[] }, { date: "2026-12-24", acts: [act("Today")] }];
+  const open = night({ confirmedAt: "2026-12-23T22:00:00Z" }, {}), done = night({ confirmedAt: "2026-12-23T22:00:00Z" });
+  const late = { date: "2026-12-24", time: "00:12" };
+  assert.equal(lastNight(open, late)?.date, "2026-12-23");
+  assert.equal(lastNight(open, { ...late, time: "05:59" })?.date, "2026-12-23");
+  assert.equal(lastNight(open, { ...late, time: "06:00" }, "2026-12-23"), undefined);
+  // Confirming the last act does not take the night away, but a new visit starts with today.
+  assert.equal(lastNight(done, late, "2026-12-23")?.date, "2026-12-23");
+  assert.equal(lastNight(done, late), undefined);
+  assert.equal(lastNight(done, late, "2026-12-22"), undefined);
+  assert.equal(lastNight(night({ cancelled: true }, { tentative: true }), late, "2026-12-23"), undefined);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, nightOrder, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, lastNight, nightOrder, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
@@ -45,18 +45,18 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
 }) {
   const now: VenueClock = { date: today, time };
-  // A night runs past midnight: until 6 in the morning, last night stays in front while something is left to confirm.
-  const yesterday = new Date(at(today).getTime() - 86400000).toISOString().slice(0, 10);
-  const lastNight = time < "06:00" ? days.find((day) => day.date === yesterday &&
-    day.acts.some((act) => !act.cancelled && !act.tentative && !act.confirmedAt)) : undefined;
-  const night = lastNight ?? days.find((day) => day.date === today);
+  const [kept, setKept] = useState<string>();
+  const late = lastNight(days, now, kept);
+  const lateDate = late?.date;
+  useEffect(() => { if (lateDate) setKept(lateDate); }, [lateDate]);
+  const night = late ?? days.find((day) => day.date === today);
   const nightDate = night?.date ?? today;
   // Only booked acts are on tonight's running order; a pencilled act is named below it.
   const acts = (night?.acts ?? []).filter((act) => !act.tentative).sort((a, b) => nightOrder(a).localeCompare(nightOrder(b)));
   const pencilled = (night?.acts ?? []).filter((act) => act.tentative && !act.cancelled);
   const active = acts.filter((act) => !act.cancelled);
   const confirmed = active.filter((act) => act.confirmedAt).length;
-  const spot = lastNight ? null : calendarSpotlight(active, time);
+  const spot = late ? null : calendarSpotlight(active, time);
   const live = spot?.label === "Scheduled now" ? active.find((act) => act.id === spot.id) : undefined;
   const upcoming = days.filter((day) => day.date > nightDate);
   const past = days.filter((day) => day.date && day.date < nightDate).sort((a, b) => b.date.localeCompare(a.date));
@@ -75,7 +75,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   return (
     <div className="calm-page calm-tonight">
       <header className="calm-head">
-        <h1>{lastNight ? "Last night" : "Tonight"}</h1>
+        <h1>{late ? "Last night" : "Tonight"}</h1>
         <time className="programme-date" dateTime={nightDate} aria-label={longDay.format(at(nightDate))}>
           <b>{Number(nightDate.slice(8))}</b><span>{fmt({ month: "long" }).format(at(nightDate))}<small>{weekday.format(at(nightDate))}</small></span>
         </time>
