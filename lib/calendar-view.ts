@@ -33,6 +33,21 @@ export function nextStartToday(bookings: readonly Timed[], now: VenueClock) {
     .map(({ time }) => time).sort()[0] ?? "";
 }
 
+/**
+ * A night runs past midnight: until 6 in the morning, last night stays in front while something is left to confirm.
+ * `kept` is the night already on screen. It stays there when its last act is confirmed, so that a mistake can be
+ * corrected and the tickets entered where the act was.
+ */
+export function lastNight<D extends { date: string; acts: readonly Pick<CalendarCard, "cancelled" | "tentative" | "confirmedAt">[] }>(
+  days: readonly D[], now: VenueClock, kept?: string) {
+  if (now.time >= "06:00") return undefined;
+  const before = new Date(now.date + "T12:00:00Z");
+  before.setUTCDate(before.getUTCDate() - 1);
+  const date = before.toISOString().slice(0, 10);
+  return days.find((day) => day.date === date &&
+    day.acts.some((act) => !act.cancelled && !act.tentative && (day.date === kept || !act.confirmedAt)));
+}
+
 /** Sorts the acts of one night. An act after midnight starts "earlier" on the clock but plays last. */
 export function nightOrder(booking: Parameters<typeof showTimes>[0]) {
   const start = showTimes(booking)?.start;
