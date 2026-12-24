@@ -46,7 +46,7 @@ test("the top bar fits with a number on every page that can have one", async ({ 
   const bar = page.getByRole("banner");
   await expect(bar.getByRole("button", { name: /^Payments \d\d/ })).toBeVisible();
   // A phone on its side, and both sides of each width where the bar changes.
-  for (const width of [821, 844, 932, 961, 1024, 1101, 1240, 1241, 1440]) {
+  for (const width of [821, 844, 932, 961, 1024, 1101, 1260, 1261, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expectFits(page);
     const [outer, last] = [(await bar.boundingBox())!, (await bar.getByRole("button", { name: "New booking" }).boundingBox())!];

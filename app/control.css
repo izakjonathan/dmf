@@ -2214,12 +2214,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .run-nights ul { display: flex; overflow-x: auto; scrollbar-width: none; }
     & .run-nights li { flex: 0 0 auto; } & .night-row { padding-right: 20px; }
   }
-  /* Here the menu has no room to spare, so its numbers sit on the corner of the button, as on the phone's tab bar, and take no width. */
-  @media (min-width: 821px) and (max-width: 1240px) {
+  /* Here the menu has no room to spare, so its numbers sit on the corner of the button, as on the phone's tab bar, and take no width.
+     Some computers draw the letters up to 5% wider, so leave at least 30px to spare. */
+  @media (min-width: 821px) and (max-width: 1260px) {
+    & .calm-bar { gap: 12px; } & .calm-nav > button { padding-inline: 13px; }
     & .calm-nav .nav-badge { position: absolute; top: -4px; right: -2px; margin: 0; }
   }
   /* A phone on its side shows the whole menu: less air between the pages, so the last button stays on the screen. */
-  @media (min-width: 821px) and (max-width: 940px) {
+  @media (min-width: 821px) and (max-width: 1000px) {
     & .calm-bar { gap: 8px; padding-left: 18px; } & .calm-nav > button { padding-inline: 10px; }
   }
   @media (max-width: 820px) {
