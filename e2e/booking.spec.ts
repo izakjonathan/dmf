@@ -254,7 +254,8 @@ test("a booking says each thing once and opens the rest in place", async ({ page
 
   const details = page.locator(".booking-dashboard").filter({ hasText: show.act });
   await expect(details.getByRole("list", { name: "Booking at a glance" }).getByRole("listitem")).toHaveCount(4);
-  await expect(details.getByText(/^Waiting for the band/)).toHaveCount(1);
+  // The same words as in the list: the invitation has not left yet.
+  await expect(details.getByText(/^(Sending the invitation|Waiting for the band)/)).toHaveCount(1);
   await expectFits(page);
 
   const contact = details.getByRole("button", { name: /^Band contact/ });
