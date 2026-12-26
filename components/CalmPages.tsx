@@ -10,6 +10,7 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
+import { monthCells } from "@/lib/month";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
 import type { View } from "./BookingParts";
@@ -226,15 +227,8 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   }
   const base = noon(day.slice(0, 7) + "-01");
   base.setUTCMonth(base.getUTCMonth() + offset);
-  const year = base.getUTCFullYear();
-  const monthIndex = base.getUTCMonth();
-  const first = new Date(Date.UTC(year, monthIndex, 1, 12));
-  const lead = (first.getUTCDay() + 6) % 7;
-  const days = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-  const cells = Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, index) => {
-    const date = new Date(Date.UTC(year, monthIndex, index - lead + 1, 12));
-    return { iso: date.toISOString().slice(0, 10), inMonth: date.getUTCMonth() === monthIndex, n: date.getUTCDate() };
-  });
+  const first = base;
+  const cells = monthCells(base.toISOString().slice(0, 7));
   const visible = bookings.filter((booking) => !booking.retentionArchived);
   const status = calmStatus(visible);
   const byDay = new Map<string, View[]>();

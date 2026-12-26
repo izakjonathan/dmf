@@ -7,6 +7,8 @@ import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./Bookin
 import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
 import { BandPictureEditor } from "./BandPictureEditor";
+import { bandPicture } from "@/lib/band-gradient";
+import { SignUpCode } from "./SignUpCode";
 import { CalmBookingBoard, CalmDialog, CalmNewBooking, useBookingPanel } from "./CalmBookings";
 import { CalmContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
@@ -366,10 +368,10 @@ export default function Bookings({
         content: renderTicketSales(booking) });
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
-    if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, content: <BandPictureEditor photo={booking.photo}
+    if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, content: <BandPictureEditor picture={bandPicture(booking)}
       note={booking.photo ? "Uploaded by the band or the venue. Shown on this booking, on the band’s page and in emails." : "The band can add its own picture on its page, or you can add one here. Until then the booking shows its gradient."}
-      onSave={async (image) => {
-        const result = await request({ action: "picture", id: booking.id, data: { image } });
+      onSave={async (change) => {
+        const result = await request({ action: "picture", id: booking.id, data: change });
         if (result.workspace && result.bookings) accept(result);
       }} /> });
     if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel", hidden: true,
@@ -534,6 +536,7 @@ export default function Bookings({
                 <li><span><strong>Musician sign-up link</strong><small>Anyone in the band can join with it</small></span>
                   <button type="button" className="secondary" disabled={busy} onClick={() => void act("link", booking.id)}>Copy</button></li>
               </ul>
+              {booking.link && <SignUpCode path={booking.link} />}
             </section>}
     </>;
   }
@@ -916,7 +919,7 @@ export default function Bookings({
         {renderBookingDashboard(open)}
       </CalmDialog>}
       {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); }}>
-        <CalmNewBooking busy={busy} error={error} onSave={async (answers, tentative, id) => {
+        <CalmNewBooking bookings={bookings} busy={busy} error={error} onSave={async (answers, tentative, id) => {
           bookingRequest.current ||= id;
           const saved = await act("createBooking", undefined, {
             act: answers.act, date: answers.date, start: answers.start, end: answers.end,
