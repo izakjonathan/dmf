@@ -6,7 +6,7 @@ import { BandPhotoError, deleteBandPhotos, readBandPhoto, setBandPhoto } from ".
 process.env.STAGEBOOK_DEMO = "1";
 const picture = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: "#806040" } });
 const base64 = async (image: ReturnType<typeof sharp>) => (await image.toBuffer()).toString("base64");
-const booking = (): { id: string; photo?: string } => ({ id: crypto.randomUUID() });
+const booking = (): { id: string; photo?: string; photoFocus?: { x: number; y: number } } => ({ id: crypto.randomUUID() });
 const saved = async (name: string) => Buffer.from(await new Response(await readBandPhoto(name)).arrayBuffer());
 
 test("an upload is turned upright, made smaller and loses its hidden details", async () => {
@@ -49,4 +49,26 @@ test("anything that is not a usable picture is refused and changes nothing", asy
   delete process.env.STAGEBOOK_DEMO;
   await assert.rejects(setBandPhoto(booking(), { image: await base64(picture(600, 400).png()) }), /can’t be saved here/);
   process.env.STAGEBOOK_DEMO = "1";
+});
+
+test("the chosen point moves the cut-out for emails, and a new picture starts without one", async () => {
+  // Red on top, blue below, in a tall picture
+  const tall = picture(600, 900).composite([
+    { input: { create: { width: 600, height: 450, channels: 3, background: "#ff0000" } }, top: 0, left: 0 },
+    { input: { create: { width: 600, height: 450, channels: 3, background: "#0000ff" } }, top: 450, left: 0 },
+  ]).png();
+  const band = booking();
+  await assert.rejects(setBandPhoto(band, { focus: { x: 50, y: 0 } }), BandPhotoError);
+  await setBandPhoto(band, { image: await base64(tall) });
+  const name = band.photo!;
+  const colour = async () => (await sharp(await saved(name + "-wide")).stats()).dominant;
+  assert.equal(await setBandPhoto(band, { focus: { x: 50, y: 0 } }), undefined);
+  assert.ok((await colour()).r > 200);
+  await setBandPhoto(band, { focus: { x: 50, y: 100 } });
+  assert.ok((await colour()).b > 200);
+  const { width, height } = await sharp(await saved(name + "-wide")).metadata();
+  assert.deepEqual([width, height, band.photo, band.photoFocus], [1200, 420, name, { x: 50, y: 100 }]);
+  for (const focus of [{ x: 101, y: 0 }, { x: 1.5, y: 0 }, { x: "1", y: 0 }, null]) await assert.rejects(setBandPhoto(band, { focus }));
+  await setBandPhoto(band, { image: await base64(picture(600, 400).png()) });
+  assert.equal(Object.hasOwn(band, "photoFocus"), false);
 });

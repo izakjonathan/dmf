@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import test from "node:test";
-import { bandGradient, bandGradientPixels, bandSeed } from "../lib/band-gradient.ts";
+import { bandGradient, bandGradientPixels, bandPicture, bandSeed, photoPosition, readBandPicture } from "../lib/band-gradient.ts";
 import { bandGradientPng } from "../lib/band-gradient-png.ts";
 
 const ids = Array.from({ length: 200 }, () => crypto.randomUUID());
@@ -55,4 +55,17 @@ test("the picture for emails is a valid PNG of the same gradient", () => {
   const rows = inflateSync(png.subarray(start, start + png.readUInt32BE(start - 8)));
   assert.equal(rows.length, (60 * 3 + 1) * 21);
   assert.deepEqual([...rows.subarray(1, 181)], [...bandGradientPixels("0123abcd", size).pixels.subarray(0, 180)]);
+});
+
+test("a picture carries the point to keep in view, and a gradient has none", () => {
+  const photo = "ab".repeat(16), id = "00000000-0000-4000-8000-000000000001";
+  assert.deepEqual(readBandPicture(bandPicture({ id })), {});
+  assert.deepEqual(readBandPicture(bandPicture({ id, photo })), { photo, focus: undefined });
+  assert.deepEqual(readBandPicture(bandPicture({ id, photo, photoFocus: { x: 0, y: 100 } })), { photo, focus: { x: 0, y: 100 } });
+});
+
+test("the picture moves towards the chosen point and never past its edge", () => {
+  assert.deepEqual(photoPosition({ x: 50, y: 50 }), { x: 50, y: 50 });
+  assert.deepEqual(photoPosition({ x: 40, y: 20 }), { x: 36, y: 8 });
+  assert.deepEqual(photoPosition({ x: 0, y: 100 }), { x: 0, y: 100 });
 });
