@@ -166,7 +166,9 @@ export function mailHtml(state: Workspace, mail: BookingMail, { origin, attached
   const { venue } = state;
   const { action, share, facts, notes } = letter;
   const band = mail.bookingId ? state.bookings?.find((booking) => booking.id === mail.bookingId) ?? { id: mail.bookingId } : undefined;
-  const picture = band ? `${origin}/api/band-picture/${bandPicture(band)}${"photo" in band && band.photo ? "-wide" : ""}` : "";
+  // The point is in the address too, so a mail program that kept an older cut-out fetches the new one.
+  const photo = band && "photo" in band && band.photo ? band.photo + "-wide" + (band.photoFocus ? `?${band.photoFocus.x}-${band.photoFocus.y}` : "") : "";
+  const picture = band ? `${origin}/api/band-picture/${photo || bandPicture(band)}` : "";
   const paragraph = (text: string, size = 17, tone: "text" | "muted" = "text") =>
     `<p class="${tone}" style="margin:12px 0 0;${font}font-size:${size}px;line-height:${size + 9}px;color:${light[tone]};">${text}</p>`;
   const sender = [venue.name, venue.address, venue.email].filter(Boolean).map(escape).join("<br>");

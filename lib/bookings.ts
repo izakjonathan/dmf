@@ -76,6 +76,8 @@ export type Booking = {
   promotion?: { bio: string; photoUrl: string; website: string };
   /** The uploaded picture, see lib/band-photo.ts. Without it the booking shows its gradient. */
   photo?: string;
+  /** The part of the picture that must stay in view, in percent from the left and the top. */
+  photoFocus?: { x: number; y: number };
   expectedMembers: number;
   /** Start and end entered by the venue when the booking is created. */
   slot?: { start: string; end: string };
