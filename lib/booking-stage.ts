@@ -4,6 +4,8 @@ type StageFacts = {
   tentative?: boolean;
   /** The venue pressed "Send contracts" (or, for older bookings, contracts were released). */
   contractsSent?: boolean;
+  /** Contracts the venue chose to send later. */
+  contractsHeld?: number;
   sourceError?: string;
   mailIssue?: string;
   invited: boolean;
@@ -101,6 +103,13 @@ export function deriveBookingStage(f: StageFacts) {
       attendanceMailIssue: f.mailIssue,
     } as const;
   }
+  // Some contracts were left for later. Recording attendance comes first: it sends them to everyone who played.
+  if (f.companyFirst && f.contractsHeld && !f.confirmed)
+    return {
+      label: "Ready to send contracts",
+      action: "send",
+      reason: f.contractsHeld === 1 ? "One contract is not sent yet." : `${f.contractsHeld} contracts are not sent yet.`,
+    } as const;
   if (!f.issued)
     return {
       label: "Needs attention",

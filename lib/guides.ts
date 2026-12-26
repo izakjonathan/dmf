@@ -52,7 +52,7 @@ export function guides(wide: boolean): Guide[] {
       id: "contracts", title: "Send contracts", about: "The venue signs first, then the musicians",
       steps: [
         { page: "Contracts", target: ".contract-list, .page-tabs", title: "Contracts to sign", text: "A contract is ready when the band has added the show details and every musician has registered." },
-        { page: "Contracts", target: ".contract-chosen .stage-actions, .contract-chosen", title: "Sign, then send", text: "Read it through and sign for the venue. Then press Send contracts, and each musician gets a link to sign." },
+        { page: "Contracts", target: ".contract-chosen", title: "Sign, then send", text: "Read it through and sign for the venue. Then tick who gets a contract and send. Each of them gets a link to sign." },
         { page: "Contracts", target: ".contract-people", title: "Who has signed", text: "A musician who has not signed cannot be paid, so check this before the show." },
       ],
     },
@@ -60,11 +60,11 @@ export function guides(wide: boolean): Guide[] {
       id: "night", title: "Confirm who played", about: "What to do on the night",
       steps: wide ? [
         { page: "Running order", target: ".run-nights", title: "Choose the night", text: "Find it under Calendar, Running order. On a phone it is the first page, Tonight." },
-        { page: "Running order", target: ".run-tonight, .run-acts", title: "Record attendance", text: "Say who played with each act once they are on stage. Only musicians who played and signed are paid." },
+        { page: "Running order", target: ".run-tonight, .run-acts", title: "Record attendance", text: "Once an act is on stage, open it and take the tick off anyone who did not play. Only musicians who played and signed are paid." },
         { page: "Reports", target: ".nights-report", title: "Bar sales", text: "Afterwards, open the night here and enter the bar sales. Together with tickets and fees they give the result." },
       ] : [
         { page: "Overview", target: ".night-acts, .night-stage", title: "Tonight’s acts", text: "Tap an act to open it. The one on stage opens by itself." },
-        { page: "Overview", target: ".night-act[data-open] .night-body, .night-acts, .night-stage", title: "Who played?", text: "Turn off anyone who did not play, then press Confirm. Only musicians who played and signed are paid." },
+        { page: "Overview", target: ".night-act[data-open] .night-body, .night-acts, .night-stage", title: "Who played?", text: "Take the tick off anyone who did not play, then press Confirm. Only musicians who played and signed are paid." },
         { page: "Overview", target: ".night-tickets, .night-acts, .night-stage", title: "Tickets sold", text: "When an act is confirmed, a field for tickets sold appears under it. Fill it in the same evening." },
       ],
     },
