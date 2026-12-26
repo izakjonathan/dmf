@@ -41,3 +41,5 @@ Rules of thumb
 - Every page and the Artist directory are now on this design. `.side-stage` is the picture with a total beside a list, `.people-list` a list of people, `.desk-form` with `.desk-fields` a plain form in a card.
 - Tonight (`.calm-tonight`, `.night-*`) is the mobile Stagebook's first screen: rows at least 56px, one act open at a time, and the confirm button at full width above the tab bar.
 - New booking shows a month under the date (`NightPicker`, `.night-picker`) with the same marks as “Next eight weeks”. The picture editor (`.picture-focus`, `.picture-previews`) sets the point that stays in view; `photoPosition()` turns it into a place for pages, glass and emails alike. The sign-up code (`.sign-up-code`) is always black on white, because a camera needs it.
+- On Today and Payments, the black card is always “Ready to pay”. Totals of what is already paid are white.
+- A status has one name on every page: “Needs your signature” is the state, “Review and sign” is the button. An empty page uses `.empty-card`: a heading and one line on what will appear there.
