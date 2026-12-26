@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { rankCommands, type CommandItem } from "@/lib/command-search";
 import { WorkspaceIcon } from "./WorkspaceChrome";
+import { openDialog } from "./openDialog";
 
 export default function CommandPalette({ open, items, onRun, onClose }: {
   open: boolean;
@@ -22,7 +23,7 @@ export default function CommandPalette({ open, items, onRun, onClose }: {
     if (!open || !element) return;
     setQuery("");
     setActive(0);
-    element.showModal();
+    openDialog(element);
     input.current?.focus();
     return () => { if (element.open) element.close(); };
   }, [open]);

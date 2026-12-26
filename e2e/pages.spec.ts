@@ -176,3 +176,29 @@ test("Today opens the chosen act with its facts, and lists what else needs the v
   await lineup.getByRole("button", { name: "Running order" }).click();
   await expect(page.locator(".calm-run")).toBeVisible();
 });
+
+test("the page behind an open window does not scroll", async ({ page }) => {
+  await page.goto("/?view=bookings");
+  const open = page.getByRole("button", { name: "New booking" }).first();
+  const rootOverflow = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
+  // A swipe is stopped before it reaches the page, except on something in the window that can scroll itself.
+  const stopped = (tall: boolean) => page.locator("dialog:modal").evaluate((dialog, tall) => {
+    const box = dialog.appendChild(document.createElement("div"));
+    box.style.cssText = "position: absolute; width: 40px; height: 40px; overflow: auto";
+    box.appendChild(document.createElement("p")).style.height = tall ? "400px" : "0";
+    if (tall !== box.scrollHeight > 300) throw new Error("The box in this test has the wrong height.");
+    const passed = box.dispatchEvent(new Event("touchmove", { bubbles: true, cancelable: true }));
+    box.remove();
+    return !passed;
+  }, tall);
+  const before = await rootOverflow();
+  expect(before).not.toBe("hidden");
+  await open.click();
+  await expect(page.getByRole("dialog", { name: "New booking" })).toBeVisible();
+  expect(await rootOverflow()).toBe("hidden");
+  expect(await stopped(false)).toBe(true);
+  expect(await stopped(true)).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  expect(await rootOverflow()).toBe(before);
+});
