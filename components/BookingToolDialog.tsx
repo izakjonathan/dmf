@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { WorkspaceIcon } from "./WorkspaceChrome";
-import { openDialog } from "./openDialog";
+import { leaveDialog, openDialog } from "./openDialog";
 
 export const bookingToolLabels = {
   details: "Booking details",
@@ -34,10 +34,10 @@ export function BookingToolDialog({ tool, act, busy, onClose, children }: {
     <dialog ref={dialog} className="dialog show-dialog booking-tool-dialog" aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
-        if (!busy) onClose(false);
+        if (!busy) leaveDialog(dialog.current, () => onClose(false));
       }}>
       <div className="dialog-inner">
-        <button type="button" className="action-icon close" aria-label="Close pop-up" disabled={busy} onClick={(event) => onClose(event.detail > 0)}>
+        <button type="button" className="action-icon close" aria-label="Close pop-up" disabled={busy} onClick={(event) => { const pointer = event.detail > 0; leaveDialog(dialog.current, () => onClose(pointer)); }}>
           <WorkspaceIcon name="close" />
         </button>
         <header className="show-dialog-heading">

@@ -190,6 +190,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
   const close = useRef(onClose);
   const exit = useRef<Animation | null>(null);
   const dismiss = useRef(onClose);
+  const pull = useRef<{ from: number; at: number; far: number }>(undefined);
   close.current = onClose;
   dismiss.current = () => {
     const dialog = ref.current;
@@ -208,7 +209,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     const phone = window.matchMedia("(max-width: 820px)").matches;
     const animation = dialog.animate(
       [from, phone ? { opacity: 1, translate: "0 100%" } : { opacity: 0, translate: "0 12px" }],
-      { duration: phone ? 280 : 180, easing: phone ? "cubic-bezier(0.32, 0.72, 0, 1)" : "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
+      { duration: phone ? 280 : 180, easing: style.getPropertyValue(phone ? "--calm-sheet" : "--calm-glide").trim() || "ease-out", fill: "forwards" },
     );
     exit.current = animation;
     animation.onfinish = () => close.current();
@@ -238,6 +239,27 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss.current(); }}>
       <div className="calm-dialog-body">
+        {/* Only the grip can be pulled, so a swipe on the booking still scrolls it. The X does the same for everyone else. */}
+        {!bare && <div className="calm-sheet-grip" aria-hidden="true"
+          onPointerDown={(event) => {
+            if (!event.isPrimary || busy || exit.current || ref.current?.getAnimations().length) return;
+            pull.current = { from: event.clientY, at: event.timeStamp, far: 0 };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!pull.current || !ref.current) return;
+            pull.current.far = Math.max(0, event.clientY - pull.current.from);
+            ref.current.style.translate = `0 ${pull.current.far}px`;
+          }}
+          onLostPointerCapture={(event) => {
+            const dialog = ref.current, pulled = pull.current;
+            pull.current = undefined;
+            if (!dialog || !pulled?.far) return;
+            const quick = pulled.far > 24 && pulled.far / Math.max(1, event.timeStamp - pulled.at) > 0.11;
+            if (quick || pulled.far > dialog.offsetHeight * 0.35) { dismiss.current(); return; }
+            dialog.style.translate = "";
+            if (!matchMedia("(prefers-reduced-motion: reduce)").matches) dialog.animate([{ translate: `0 ${pulled.far}px` }, { translate: "0 0" }], { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+          }} />}
         <button type="button" className={onPicture ? "calm-close glass" : "calm-close"} aria-label="Close" disabled={busy} onClick={() => dismiss.current()}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>

@@ -97,7 +97,7 @@ function Period({ all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<P
         {found.length ? <ul>{found.slice(0, 4).map((finding) => <li key={finding.id} data-kind={finding.id === "missing" ? "problem" : undefined}>
           <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
           {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
-            : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: "smooth", block: "center" })}>See dates</button>
+            : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
             : finding.id === "pencil" && finding.booking ? <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button> : null}
         </li>)}</ul> : <p className="today-none">Nothing stands out yet. It takes a few shows with tickets entered.</p>}
         <dl className="insights-facts">
