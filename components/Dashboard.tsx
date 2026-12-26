@@ -645,7 +645,7 @@ export default function Dashboard() {
     window.history.pushState(null, "", workspacePath("Bookings"));
     setFocusBooking("");
   }
-  // Tonight's page is where attendance is confirmed on a phone, so it carries that number there.
+  // Tonight's page is where attendance is recorded on a phone, so it carries that number there.
   const { Calendar: tonightCount, ...otherCounts } = navCounts(snapshot.bookings, today());
   const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, [wide ? "Calendar" : "Overview"]: tonightCount };
   // On a phone a link to a show's attendance opens it on Tonight.

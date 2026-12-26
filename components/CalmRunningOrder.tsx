@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
-import { bookingDestination } from "@/lib/workflow-copy";
+import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
 import { NightResultCard } from "./NightResult";
 
@@ -76,7 +76,7 @@ export default function CalmRunningOrder({ days, today, time, revision, targetDa
                   <small>{day.activeCount ? [plural(day.activeCount, "act"), day.start && "from " + day.start].filter(Boolean).join(", ")
                     : day.acts.some((act) => act.tentative) ? "Not confirmed" : "Cancelled"}</small>
                 </span>
-                {done && <span className="desk-pill" data-kind="done"><StatusMark kind="done" />Confirmed</span>}
+                {done && <span className="desk-pill" data-kind="done"><StatusMark kind="done" />Played</span>}
               </button></li>;
             })}
           </ul>
@@ -123,7 +123,7 @@ function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
 
       {showMeter && <div className="run-count" data-done={recorded === counted.length || undefined}>
         <ol aria-hidden="true">{counted.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>
-        <p>{recorded === counted.length ? "Every act confirmed" : `${recorded} of ${plural(counted.length, "act")} confirmed`}</p>
+        <p>{recorded === counted.length ? "Every act has played" : `${recorded} of ${plural(counted.length, "act")} played`}</p>
       </div>}
 
       {day.date && counted.length > 0 && <NightResultCard key={day.date} date={day.date} revision={revision} />}
@@ -142,7 +142,7 @@ function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
             schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
           ].filter((note) => note !== null);
           const [kind, status] = booking.cancelled ? ["done", "Cancelled"] as const : booking.tentative ? ["pencil", "Not confirmed"] as const
-            : booking.confirmedAt ? ["done", "Played"] as const : [reason ? "wait" : "you", booking.workflow.label] as const;
+            : booking.confirmedAt ? ["done", "Played"] as const : [reason ? "wait" : "you", workflowLabel(booking.workflow)] as const;
           return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-cancelled={booking.cancelled || undefined}
             data-played={(booking.confirmedAt && !booking.cancelled) || undefined}>
             <div className="act-time"><b>{times?.start || "TBC"}</b>{times?.end && times.end !== times.start && <small>to {times.end}</small>}</div>
@@ -153,7 +153,7 @@ function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
             <span className="desk-pill" data-kind={booking.cancelled ? undefined : kind}>{!booking.cancelled && <StatusMark kind={kind} />}{status}</span>
             {!reason && <button type="button" className={booking.id === lead ? "calm-primary" : "desk-soft"}
               onClick={(event) => onConfirm(booking, event.currentTarget)}>
-              {booking.confirmedAt ? "Update attendance" : "Confirm performance"}
+              {booking.confirmedAt ? "Update attendance" : "Record who played"}
             </button>}
             {notes.length > 0 && <dl>{notes.map(([label, note]) => <div key={label}><dt>{label}</dt><dd>{note}</dd></div>)}</dl>}
           </li>;
