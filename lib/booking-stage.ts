@@ -81,7 +81,7 @@ export function deriveBookingStage(f: StageFacts) {
       reason: "Enter the agreed fee.",
     } as const;
   if (f.legacyApproval)
-    return { label: "Ready to sign", action: "sign" } as const;
+    return { label: "Needs your signature", action: "sign" } as const;
   // Venue signs first, then sends the contracts with one button.
   if (f.companyFirst && !f.contractsSent)
     return {
@@ -134,7 +134,7 @@ export function deriveBookingStage(f: StageFacts) {
       reason: "Attendance can be recorded once the show starts.",
     } as const;
   if (!f.venueSigned && f.signatureTarget > 0)
-    return { label: "Ready to sign", action: "sign" } as const;
+    return { label: "Needs your signature", action: "sign" } as const;
   if (f.paymentStates.includes("Ready to pay"))
     return { label: "Ready to pay", action: "pay" } as const;
   if (f.mailIssue)

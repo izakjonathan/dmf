@@ -939,7 +939,7 @@ export default function Dashboard() {
                       </ContractCard>
                     ))}
                   </ul>
-                ) : <p className="compact-empty">No contracts signed yet.</p>}
+                ) : <div className="desk-card empty-card"><h2>No contracts signed yet</h2><p>When a musician signs, the contract is kept here.</p></div>}
               </section>}
 
               {contractView === "signing" && <section aria-label="Signing requests">
@@ -965,7 +965,7 @@ export default function Dashboard() {
                       </ContractCard>;
                     })}
                   </ul>
-                ) : <p className="compact-empty">No signing requests yet.</p>}
+                ) : <div className="desk-card empty-card"><h2>No signing requests yet</h2><p>When you send contracts, you can follow each one here.</p></div>}
               <details className="workspace-utilities contract-sync-tools quiet-disclosure">
                 <summary>Delivery and sync tools</summary>
                 <button

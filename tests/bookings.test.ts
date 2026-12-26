@@ -229,7 +229,7 @@ test("a payment says what the booking is really waiting for", () => {
   const { state, booking } = fixture();
   booking.companyFirst = booking.artistFirst = true;
   const status = () => pendingReason(state, booking, booking.members[0]);
-  assert.equal(status(), "Venue signature needed");
+  assert.equal(status(), "Needs your signature");
   booking.expectedMembers = 3;
   assert.equal(status(), "Waiting for registrations");
   booking.performance = undefined;
@@ -242,7 +242,7 @@ test("a revised or invalid booking holds payments even with a previous signature
   booking.version++;
   assert.equal(
     pendingReason(state, booking, booking.members[0]),
-    "Venue signature needed",
+    "Needs your signature",
   );
   booking.sourceError = "Invalid input";
   assert.equal(

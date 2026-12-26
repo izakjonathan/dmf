@@ -41,6 +41,11 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
 }) {
   const day = today();
   const status = calmStatus(rows.map((row) => row.booking));
+  // While the band contact has not answered, the booking says the same here as on every other page.
+  const said = (booking: View) => {
+    const shared = status.get(booking.id)!;
+    return !booking.performance && shared.kind === "wait" ? shared.text : contractProgress(booking).subtitle;
+  };
   const selected = rows.find((row) => row.booking.id === selectedId) ?? rows[0];
   const send = selected && renderSend(selected.booking);
   // Whoever can be ticked in the list is not repeated here.
@@ -69,15 +74,15 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
           event.preventDefault(); next.focus(); next.click();
         }}>
           {rows.map(({ booking, canIssue, canSign, signed }) => {
-            const { subtitle, attention } = contractProgress(booking);
+            const { attention } = contractProgress(booking);
             const { needed } = signatureCount(booking);
             const kind = attention ? "problem" : canSign || canIssue ? "you" : status.get(booking.id)!.kind;
             return <li key={booking.id}><button type="button" className="board-row" aria-pressed={booking.id === selected.booking.id}
               aria-controls="contract-chosen" onClick={(event) => {
                 onSelect(booking.id);
-                // On narrow screens the chosen contract sits above the list, so a tap brings it into view.
+                // On narrow screens the chosen contract sits below the list, so a tap brings it into view.
                 const chosen = document.getElementById("contract-chosen");
-                if (event.detail && chosen && chosen.getBoundingClientRect().bottom < event.currentTarget.getBoundingClientRect().top)
+                if (event.detail && chosen && chosen.getBoundingClientRect().top >= event.currentTarget.getBoundingClientRect().bottom)
                   chosen.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
               }}>
               <span className="row-date" data-today={booking.date === day || undefined}>
@@ -85,7 +90,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
                 <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? monthShort.format(noon(booking.date)) : "No date"}</small>
               </span>
               <span className="row-what"><strong>{booking.act}</strong></span>
-              <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canIssue ? "Ready to issue" : subtitle}</span>
+              <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canIssue ? "Ready to issue" : said(booking)}</span>
               <span className="row-signed"><b>{needed ? `${signed}/${needed}` : "0"}</b><small>signed</small></span>
             </button></li>;
           })}
@@ -100,7 +105,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
             <div aria-live="polite">
               <h2 id="contract-chosen-title">{selected.booking.act}</h2>
               {/* When the venue has to act, the button beside this says so. */}
-              {(chosen.attention || (!selected.canSign && !selected.canIssue)) && <p>{chosen.subtitle}</p>}
+              {(chosen.attention || (!selected.canSign && !selected.canIssue)) && <p>{said(selected.booking)}</p>}
             </div>
             <div className="stage-actions">{renderActions(selected)}</div>
           </StageGlass>

@@ -47,7 +47,7 @@ test("venue next step distinguishes a band contact, musicians, and staff", () =>
 });
 
 test("venue guidance preserves the signing order and distinguishes paying from recording", () => {
-  const sign = { label: "Ready to sign", action: "sign" };
+  const sign = { label: "Needs your signature", action: "sign" };
   assert.match(
     venueNextStep({ ...booking, workflow: sign })?.title || "",
     /countersign/,

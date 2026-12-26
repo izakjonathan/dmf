@@ -154,7 +154,7 @@ test("Today opens the chosen act with its facts, and lists what else needs the v
   const rows = needs.getByRole("listitem");
   // Tonight already asks for its own acts.
   for (const name of ["Sofie Lund Trio", "After Hours Quartet"]) {
-    await expect(lineup.getByRole("button", { name })).toContainText("Review and sign");
+    await expect(lineup.getByRole("button", { name })).toContainText("Needs your signature");
     await expect(needs.getByRole("button", { name, exact: true })).toHaveCount(0);
   }
   const count = Number((await needs.getByRole("heading").innerText()).match(/\d+/)![0]);

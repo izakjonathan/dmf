@@ -13,6 +13,7 @@ type VenueBooking = {
   slot?: unknown;
   contactName?: string;
   confirmedAt?: string;
+  mail?: ReadonlyArray<Pick<BookingMail, "kind" | "status" | "error">>;
 };
 
 const count = (value: number, word: string) => `${value} ${word}${value === 1 ? "" : "s"}`;
@@ -92,6 +93,9 @@ export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarC
       ? { title: start ? `Tonight, starts ${start}` : "Tonight", detail: "Once the show starts, you can record who played." }
       : { title: "Ready for the show", detail: "Nothing to do now. On the night, record who played." };
   }
+  const invitation = bookingInvitationProgress(booking.mail || []);
+  if (!booking.performance && invitation.action === "refresh")
+    return { title: "Sending the invitation", detail: invitation.detail };
   if (!booking.performance)
     return {
       title: "Waiting for the band contact",
@@ -298,7 +302,7 @@ export function workbenchGroups<T extends WorkbenchBooking>(
   bookings: readonly T[],
 ) {
   const visible = bookings.flatMap((booking) => {
-    const { action, label, reason } = booking.workflow;
+    const { action, label } = booking.workflow;
     if (label === "Cancelled" || (label === "Complete" && action === "none")) return [];
     const key = Object.hasOwn(bookingActionLabels, action)
       ? (action as BookingAction)
@@ -307,26 +311,14 @@ export function workbenchGroups<T extends WorkbenchBooking>(
     const group: WorkbenchGroup =
       // A pencilled booking is a possibility, not a to-do: it sits with the waiting items.
       key === "details" ? "blockers" : key === "none" || key === "book" ? "waiting" : "venue";
-    const invitation = bookingInvitationProgress(booking.mail || []);
-    const invitationsPending =
-      label === "Booked" &&
-      !reason &&
-      !booking.performance &&
-      invitation.action === "refresh";
-    const waiting = invitationsPending
-      ? {
-          title: "Sending the invitation",
-          detail: invitation.detail,
-        }
-      : hint;
     return [
       {
         booking,
         group,
         title:
-          (group === "waiting" ? waiting?.title : hint?.title) ||
+          hint?.title ||
           "Check booking progress",
-        detail: (group === "waiting" ? waiting?.detail : hint?.detail) || "",
+        detail: hint?.detail || "",
         href: bookingDestination(booking.id, key),
         cta: key === "none" ? null : bookingActionLabels[key],
       },
