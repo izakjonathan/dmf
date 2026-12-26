@@ -36,7 +36,7 @@ import { NightsReport } from "./NightResult";
 import Insights from "./Insights";
 import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
-import { openDialog } from "./openDialog";
+import { leaveDialog, openDialog } from "./openDialog";
 import { guides } from "@/lib/guides";
 
 const emailChecks: Record<string, string> = {
@@ -468,11 +468,11 @@ export default function Dashboard() {
     }
   }
   function closeModal() {
-    if (!busy) {
+    if (!busy) leaveDialog(dialog.current, () => {
       setError("");
       dialog.current?.close();
       setModal(null);
-    }
+    });
   }
   async function signIn(event: FormEvent<HTMLFormElement>) {
     const data = fields(event);

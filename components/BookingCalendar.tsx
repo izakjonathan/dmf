@@ -8,7 +8,7 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
-import { openDialog } from "./openDialog";
+import { leaveDialog, openDialog } from "./openDialog";
 
 export default function BookingCalendar({
   snapshot,
@@ -279,10 +279,10 @@ function CalendarDialog({ title, act, busy, error, onClose, children }: {
   useEffect(() => { heading.current?.focus(); }, [title]);
   return (
     <dialog ref={dialog} className="dialog calendar-dialog show-dialog" aria-labelledby="calendar-confirm-title"
-      onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
+      onCancel={(event) => { event.preventDefault(); if (!busy) leaveDialog(dialog.current, onClose); }}>
       <div className="dialog-inner">
         <button type="button" className="action-icon close" aria-label="Close confirmation"
-          disabled={busy} onClick={onClose}><WorkspaceIcon name="close" /></button>
+          disabled={busy} onClick={() => leaveDialog(dialog.current, onClose)}><WorkspaceIcon name="close" /></button>
         <header className="calendar-dialog-heading show-dialog-heading">
           <h2 ref={heading} tabIndex={-1} autoFocus id="calendar-confirm-title">{title}</h2>
           <p className="calendar-dialog-act">{act}</p>

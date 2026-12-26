@@ -220,3 +220,49 @@ test("a confirmation is shown clear of the dock and then leaves, and search open
   await expect(page.getByRole("dialog", { name: "Workspace search" })).toHaveCSS("animation-name", "none");
   expect(problems).toEqual([]);
 });
+
+test("a sheet on a phone is pulled down by its grip, and goes back when it is let go early", async ({ page, isMobile }) => {
+  const problems = watch(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
+  await page.getByRole("button", { name: "Show me how" }).locator("visible=true").click();
+  const sheet = page.getByRole("dialog", { name: "Show me how" }), grip = page.locator(".calm-sheet-grip");
+  await expect(sheet).toBeVisible();
+  if (!isMobile) return expect(grip).toBeHidden();
+  const top = async () => Math.round((await sheet.boundingBox())!.y);
+  const settled = () => sheet.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)).then(() => undefined));
+  await settled();
+  const rest = await top(), box = (await grip.boundingBox())!, x = box.x + box.width / 2, y = box.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 20, { steps: 4 });
+  expect(await top()).toBe(rest + 20);
+  await page.mouse.up();
+  await expect.poll(top).toBe(rest);
+  await settled();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + Math.round((await sheet.boundingBox())!.height * 0.5), { steps: 6 });
+  await page.mouse.up();
+  await expect(sheet).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("an older window leaves once and opens again", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "More", exact: true }).first(), box = page.getByRole("dialog", { name: "Password and backup" });
+  const open = async () => {
+    await more.click();
+    await page.getByRole("button", { name: "Password and backup" }).locator("visible=true").click();
+    await expect(box).toBeVisible();
+  };
+  await open();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await open();
+  await box.getByRole("button", { name: "Close" }).click();
+  await expect(box).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
