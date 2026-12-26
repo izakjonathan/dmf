@@ -11,7 +11,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormE
 import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
 import Bookings, { clearBookingDraft } from "./Bookings";
-import { startBookingOn } from "./CalmBookings";
+import { CalmDialog, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
@@ -36,8 +36,7 @@ import { NightsReport } from "./NightResult";
 import Insights from "./Insights";
 import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
-import { leaveDialog, openDialog } from "./openDialog";
-import { guides } from "@/lib/guides";
+import { fullTour, guides } from "@/lib/guides";
 
 const emailChecks: Record<string, string> = {
   configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
@@ -190,7 +189,6 @@ export default function Dashboard() {
   const [signingUrl, setSigningUrl] = useState("");
   const [emailCheck, setEmailCheck] = useState<{ mail: string }>();
   const [emailChecking, setEmailChecking] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const calmNav = useRef<HTMLElement>(null);
   const calmTabs = useRef<HTMLElement>(null);
   const [pageDirection, setPageDirection] = useState<"forward" | "back">();
@@ -318,12 +316,6 @@ export default function Dashboard() {
     return () => clearTimeout(timeout);
   }, [notice]);
   useEffect(() => {
-    if (modal && dialog.current && !dialog.current.open) {
-      openDialog(dialog.current);
-      dialog.current.querySelector<HTMLElement>("#workspace-dialog-title")?.focus({ preventScroll: true });
-    }
-  }, [modal]);
-  useEffect(() => {
     if (!signedIn) return;
     const searchShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
@@ -376,7 +368,6 @@ export default function Dashboard() {
     try {
       const result = await request(deskUrl, { action, data: values });
       accept(result);
-      dialog.current?.close();
       setModal(null);
       if (result.delivery) {
         const { sent, failed, issues, message } = result.delivery;
@@ -468,11 +459,9 @@ export default function Dashboard() {
     }
   }
   function closeModal() {
-    if (!busy) leaveDialog(dialog.current, () => {
-      setError("");
-      dialog.current?.close();
-      setModal(null);
-    });
+    if (busy) return;
+    setError("");
+    setModal(null);
   }
   async function signIn(event: FormEvent<HTMLFormElement>) {
     const data = fields(event);
@@ -666,7 +655,7 @@ export default function Dashboard() {
   }
   const paletteItems: CommandItem[] = paletteOpen ? [
     { id: "action:new-booking", group: "Actions", label: "New booking", hint: "Create a booking" },
-    ...guides(wide).map(({ id, title }): CommandItem => ({ id: "guide:" + id, group: "Show me how", label: title, keywords: "help guide how to" })),
+    ...[fullTour(wide), ...guides(wide)].map(({ id, title }): CommandItem => ({ id: "guide:" + id, group: "Show me how", label: title, keywords: "help guide how to" })),
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
       ({ id: "page:" + name, group: "Pages", label: pageName(name), hint: pageHints[name] })),
     { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
@@ -1045,34 +1034,10 @@ export default function Dashboard() {
       </main>
       <Toast message={notice} />
       {modal && (
-        <dialog
-          ref={dialog}
-          className="dialog workspace-task-dialog"
-          aria-labelledby="workspace-dialog-title"
-          onCancel={(event) => {
-            event.preventDefault();
-            closeModal();
-          }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeModal();
-          }}
-        >
-          <div className="dialog-inner">
-            {modal.kind !== "contract" && <header className="workspace-dialog-heading">
-              <h2 id="workspace-dialog-title" tabIndex={-1}>
-                {modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup"
-                  : modal.profile.deletedAt ? "Deleted musician" : "Edit musician"}
-              </h2>
-            </header>}
-            <button
-              type="button"
-              className="close action-icon"
-              aria-label="Close"
-              disabled={busy}
-              onClick={closeModal}
-            >
-              <WorkspaceIcon name="close" />
-            </button>
+        <CalmDialog title={modal.kind !== "contract"} narrow={modal.kind !== "contract"} busy={busy} onClose={closeModal}
+          label={modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup"
+            : modal.kind === "contract" ? "Signed contract" : modal.profile.deletedAt ? "Deleted musician" : "Edit musician"}>
+          <div className="workspace-task">
             {error && (
               <p className="error" role="alert">
                 {error}
@@ -1193,7 +1158,7 @@ export default function Dashboard() {
               </form>
             )}
           </div>
-        </dialog>
+        </CalmDialog>
       )}
     </div>
   );

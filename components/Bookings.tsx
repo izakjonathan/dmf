@@ -112,11 +112,10 @@ export default function Bookings({
     setNotice("");
     setBookingTool({ id, tool });
   }
-  function closeBookingTool(pointer: boolean) {
+  function closeBookingTool() {
     const trigger = toolReturn.current ?? document.getElementById("booking-details");
     const id = bookingTool?.id;
     const tool = bookingTool?.tool;
-    if (trigger && pointer) trigger.dataset.pointerReturn = "true";
     toolReturn.current = null;
     setBookingTool(null);
     setError("");
@@ -125,7 +124,6 @@ export default function Bookings({
       const current = trigger?.isConnected && trigger.getClientRects().length ? trigger
         : document.getElementById(`booking-act-toggle-${id}`);
       if (current) {
-        if (pointer) current.dataset.pointerReturn = "true";
         current.focus({ preventScroll: true });
       } else if (tool && id) {
         focusDesk("[data-booking-heading], .booking-strip input");
