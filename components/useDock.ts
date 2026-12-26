@@ -2,6 +2,9 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 
+/** The dock keeps its place, speed and lift here, so a page change in the middle of a tap does not restart the spring. */
+const motions = new WeakMap<HTMLElement, { x: number; speed: number; lift: number; lifting: number }>();
+
 /**
  * The phone's dock moves like the tab bar of iOS 27. The capsule springs to the next page, lifts while a finger holds it,
  * follows a finger that slides along the dock, and opens the page it is let go on.
@@ -14,11 +17,12 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
     const more = document.getElementById("control-more");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const buttons = [...bar.querySelectorAll<HTMLButtonElement>(":scope > button")];
-    let x = Number(bar.dataset.x ?? NaN), speed = 0, lift = 0, lifting = 0, target = 0, width = 0;
+    let { x, speed, lift, lifting } = motions.get(bar) ?? { x: NaN, speed: 0, lift: 0, lifting: 0 };
+    let target = 0, width = 0;
     let frame = 0, last = 0, held = false, start: number | undefined, dragging = false, draggedAt = -Infinity;
 
-    const nearest = () => buttons.reduce((best, button) =>
-      Math.abs(button.offsetLeft - x) < Math.abs(best.offsetLeft - x) ? button : best);
+    const nearest = (at = x) => buttons.reduce((best, button) =>
+      Math.abs(button.offsetLeft - at) < Math.abs(best.offsetLeft - at) ? button : best);
     const paint = () => {
       const stretch = calm.matches ? 0 : Math.min(0.2, Math.abs(speed) / 9000);
       pill.style.transform = `translate(${x}px, ${buttons[0].offsetTop}px) scale(${1 + lift * 0.12 + stretch}, ${1 + lift * 0.14 - stretch * 0.4})`;
@@ -26,7 +30,6 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
       bar.style.setProperty("--grow", held && !calm.matches ? "1.02" : "1");
       const under = nearest();
       for (const button of buttons) button.toggleAttribute("data-under", button === under);
-      bar.dataset.x = String(x);
     };
     const tick = (now: number) => {
       frame = 0;
@@ -81,8 +84,8 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
       if (dragging) {
         dragging = false;
         draggedAt = event.timeStamp;
-        x = target;
-        const choice = nearest();
+        // The finger decides the page; the capsule carries on from where it is.
+        const choice = nearest(target);
         if (event.type === "pointerup" && choice.getAttribute("aria-current") !== "page") { target = choice.offsetLeft; choice.click(); } else rest();
       } else if (event.type !== "pointerup") rest();
       // A tap: the click that follows changes the page. When it does not, the capsule goes back.
@@ -100,6 +103,7 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
     bar.addEventListener("click", click, true);
     more?.addEventListener("toggle", toggled);
     return () => {
+      motions.set(bar, { x, speed, lift, lifting });
       cancelAnimationFrame(frame);
       cancelAnimationFrame(watch);
       resized.disconnect();

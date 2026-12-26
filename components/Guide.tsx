@@ -90,10 +90,13 @@ function Tour({ guide, onGo, onClose, onDone }: { guide: Guide; onGo: Go; onClos
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0, scrolled: HTMLElement | undefined;
+    let frame = 0, last = 0, scrolled: HTMLElement | undefined;
     const spot = light.current!, box = card.current!;
     // Follows the page while it slides in, scrolls or is turned, instead of measuring once.
-    const follow = () => {
+    const follow = (time: number) => {
+      // A fifth of the way per 60 Hz frame, and the same speed on a 120 Hz screen.
+      const pull = 1 - 0.8 ** (Math.min(64, last ? time - last : 1000 / 60) / (1000 / 60));
+      last = time;
       const { innerWidth: width, innerHeight: height } = window;
       const target = find(step.target);
       if (target && target !== scrolled) {
@@ -122,7 +125,7 @@ function Tour({ guide, onGo, onClose, onDone }: { guide: Guide; onGo: Go; onClos
       }
       want.push(Math.min(Math.max(edge, left), width - cardWidth - edge), Math.min(Math.max(edge, top), height - cardHeight - edge));
       const now = place.current;
-      const next = want.map((value, part) => still || !now ? value : Math.abs(value - now[part]) < 0.5 ? value : now[part] + (value - now[part]) * 0.2);
+      const next = want.map((value, part) => still || !now ? value : Math.abs(value - now[part]) < 0.5 ? value : now[part] + (value - now[part]) * pull);
       if (!now || next.some((value, part) => value !== now[part])) {
         const [x, y, w, h, cardX, cardY] = next;
         Object.assign(spot.style, { transform: `translate(${x}px, ${y}px)`, width: `${w}px`, height: `${h}px` });
