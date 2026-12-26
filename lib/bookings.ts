@@ -226,7 +226,7 @@ export function pendingReason(
       // The venue can only sign once the band has filled in its part.
       if (!booking.performance) return "Waiting for the band’s details";
       if (booking.members.length < booking.expectedMembers) return "Waiting for registrations";
-      return "Venue signature needed";
+      return "Needs your signature";
     }
     if (!booking.confirmedAt) return "Performance confirmation needed";
     if (member.attendance !== "played") return "Performance issue";
@@ -234,7 +234,7 @@ export function pendingReason(
   if (booking.artistFirst && booking.contractsVersion !== booking.version)
     return "Registration or contract details needed";
   if (!booking.artistFirst && booking.approvedVersion !== booking.version)
-    return "Venue signature needed";
+    return "Needs your signature";
   const contract = state.contracts?.find(
     (item) =>
       item.id === member.contractId && item.bookingVersion === booking.version,
@@ -243,7 +243,7 @@ export function pendingReason(
   if (!booking.confirmedAt) return "Performance confirmation needed";
   if (!member.attendance) return "Attendance not recorded";
   if (member.attendance !== "played") return "Performance issue";
-  if (!contract.offer.organizerSignedAt) return "Venue signature needed";
+  if (!contract.offer.organizerSignedAt) return "Needs your signature";
   if (
     hasOtherPaymentPath(
       state,
