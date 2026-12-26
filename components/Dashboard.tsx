@@ -17,6 +17,7 @@ import { CalmMonth } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { useDock } from "./useDock";
+import Toast from "./Toast";
 import { useWide } from "./useWide";
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
@@ -1042,11 +1043,7 @@ export default function Dashboard() {
         </section>
         </Fragment>
       </main>
-      {notice && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
+      <Toast message={notice} />
       {modal && (
         <dialog
           ref={dialog}

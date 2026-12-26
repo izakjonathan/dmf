@@ -45,14 +45,16 @@ export default function Insights({ bookings, revision, wide, onOpen, onFill, onN
   const { value, error, load } = useResults<{ nights: DashboardNight[] }>(`?from=${from}&bar=${wide ? "yes" : "no"}`, revision);
   const all = value?.nights;
   const ahead = useMemo(() => bookings.filter((booking) => booking.date >= day && !booking.cancelled && !booking.retentionArchived), [bookings, day]);
+  // The bars grow once. After the first change of period they only move to their new value.
+  const [settled, setSettled] = useState(false);
   const weeks = useMemo(() => weeksAhead(ahead, all ?? [], day), [ahead, all, day]);
 
   return (
-    <section className="calm-page insights" aria-labelledby="insights-title">
+    <section className="calm-page insights" aria-labelledby="insights-title" data-settled={settled || undefined}>
       <header className="calm-head">
         <h1 id="insights-title">Dashboard</h1>
         <div className="desk-segments" role="group" aria-label="Period">
-          {periods.map((months) => <button key={months} type="button" aria-pressed={period === months} onClick={() => setPeriod(months)}>{months} months</button>)}
+          {periods.map((months) => <button key={months} type="button" aria-pressed={period === months} onClick={() => { setSettled(true); setPeriod(months); }}>{months} months</button>)}
         </div>
       </header>
       {error && !all ? <p className="run-none desk-card" role="alert">{error} <button type="button" className="desk-soft" onClick={() => void load()}>Try again</button></p>

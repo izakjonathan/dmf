@@ -208,7 +208,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     const phone = window.matchMedia("(max-width: 820px)").matches;
     const animation = dialog.animate(
       [from, phone ? { opacity: 1, translate: "0 100%" } : { opacity: 0, translate: "0 12px" }],
-      { duration: phone ? 280 : 180, easing: phone ? "cubic-bezier(0.4, 0, 0.8, 0.4)" : "ease-in", fill: "forwards" },
+      { duration: phone ? 280 : 180, easing: phone ? "cubic-bezier(0.32, 0.72, 0, 1)" : "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
     );
     exit.current = animation;
     animation.onfinish = () => close.current();
