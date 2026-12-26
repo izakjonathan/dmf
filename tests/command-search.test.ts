@@ -6,7 +6,7 @@ const items: CommandItem[] = [
   { id: "new", group: "Actions", label: "New booking" },
   { id: "page-bookings", group: "Pages", label: "Bookings" },
   { id: "page-payments", group: "Pages", label: "Payments" },
-  { id: "b1", group: "Bookings", label: "Sofie Lund Trio", hint: "13 Dec · Ready to sign" },
+  { id: "b1", group: "Bookings", label: "Sofie Lund Trio", hint: "13 Dec · Needs your signature" },
   { id: "b2", group: "Bookings", label: "After Hours Quartet", hint: "14 Dec · Paid" },
   { id: "m1", group: "Musicians", label: "Émil Berg", hint: "Double bass" },
 ];

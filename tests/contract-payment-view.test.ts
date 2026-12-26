@@ -97,7 +97,7 @@ test("staff sees the outstanding contract blocker and exact availability through
     contractProgress({
       ...booking,
       approvedVersion: 0,
-      workflow: { action: "sign", label: "Ready to sign" },
+      workflow: { action: "sign", label: "Needs your signature" },
     }).subtitle,
     /^Needs your signature$/,
   );
