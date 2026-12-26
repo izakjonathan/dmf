@@ -334,7 +334,8 @@ async function handlePost(req: Request) {
     }
     if (input.action === "sendContracts") {
       if (!input.id) throw new RequestError("Choose a booking.");
-      sendBookingContracts(state, input.id, "Venue", bookingSigningCredentials);
+      const { memberIds } = z.object({ memberIds: z.array(z.guid()).min(1).max(100).optional() }).parse(input.data ?? {});
+      sendBookingContracts(state, input.id, "Venue", bookingSigningCredentials, memberIds);
     }
     if (input.action === "correctBooking") {
       if (!input.id) throw new RequestError("Choose a booking.");

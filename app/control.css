@@ -2153,11 +2153,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .night-body:not([hidden]) { display: grid; gap: 12px; padding: 0 16px 16px; }
   & .night-body > .desk-soft { width: 100%; min-height: 52px; }
   & .night-body form { display: grid; gap: 12px; margin: 0; }
-  & .night-body fieldset { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
-  & .night-body legend { padding: 0 0 8px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  & .night-body .night-who { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; margin: 0; padding: 0 16px; border-radius: var(--calm-r-tile); background: var(--calm-raised); font: 700 var(--text-lg)/1.3 var(--sans); color: var(--calm-text); overflow-wrap: anywhere; cursor: pointer; }
-  & .night-body .night-who:has(:checked) { background: var(--st-you-tint); }
-  & .night-who input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--calm-accent); }
   & .night-body .calm-primary { width: 100%; min-height: 60px; border-radius: var(--calm-r-field); font: 700 var(--text-lg)/1.2 var(--sans); }
   & .night-body .night-field { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .night-note { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); } & .calm-tonight > .night-note { padding: 0 16px; }
@@ -2207,6 +2202,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .content .report-page .report-tools, & .report-page .report-tools .filters { flex-wrap: wrap; } & .report-page .report-tools .filters label { flex: 1 1 140px; min-width: 0; }
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
     & :is(.month-split, .contract-split, .sign-split, .venue-split) { grid-template-columns: minmax(0, 1fr); }
+    & .sign-split > .sign-done { min-height: 240px; }
     & .venue-split .today-stage { position: relative; top: auto; }
     & .sign-form { position: static; }
     & .contract-chosen { position: static; order: -1; }
@@ -2530,6 +2526,25 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   @media (prefers-reduced-motion: reduce) { & .insights :is(.insights-line, .insights-plot i, .insights-plot b, .insights-weekdays i) { transition: none; } }
 
   & .command-palette .command-input { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--radius-pill); }
+
+  /* Names with a tick box: who played, and who gets a contract */
+  & .tick-form { display: grid; gap: 12px; width: 100%; margin: 0; }
+  & fieldset.tick-list { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+  & .tick-list legend { padding: 0 0 8px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .tick-list .tick-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; margin: 0; padding: 0 16px; border-radius: var(--calm-r-tile); background: var(--calm-raised); font: 700 var(--text-lg)/1.3 var(--sans); color: var(--calm-text); overflow-wrap: anywhere; cursor: pointer; }
+  & .tick-list .tick-row:has(:checked) { background: var(--st-you-tint); }
+  & .tick-list .tick-row:has(:disabled) { cursor: default; }
+  & .tick-list .tick-row input { flex: none; width: 28px; height: 28px; margin: 0; }
+  & .dash-next .tick-list .tick-row { background: var(--calm-surface); }
+  & .tick-why { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 12px; }
+  & .tick-why button { min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text); font: 600 var(--text-md)/1.2 var(--sans); cursor: pointer; }
+  & .tick-why button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-surface); }
+  & .tick-note { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .tick-form .calm-primary { width: 100%; min-height: 56px; border-radius: var(--calm-r-field); font: 700 var(--text-lg)/1.2 var(--sans); }
+  & .contract-people .tick-form { padding: 0 12px; }
+  & .sign-send { padding: 20px 24px; }
+  /* The heading above already asks the question. */
+  & :is(.dash-next, .contract-people) .tick-list legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
   /* Tick boxes: drawn here, so they look the same in every browser and in both colour schemes */
   & input[type="checkbox"]:is([type]) { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; box-sizing: border-box; min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border: 1.5px solid color-mix(in srgb, var(--calm-text) 55%, transparent); border-radius: 6px; background: var(--calm-surface); cursor: pointer; }

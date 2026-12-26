@@ -168,10 +168,8 @@ function ConfirmationDialog({ booking, now, employee, onSave, onClose }: {
   const [by, setBy] = useState(employee);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const { canConfirmAsAgreed, reason } = calendarAttendance(booking, now);
-  const showEditor = editing || !canConfirmAsAgreed;
-  const dialogTitle = booking.confirmedAt ? "Update attendance" : showEditor ? "Record attendance" : "Confirm performance";
+  const { reason } = calendarAttendance(booking, now);
+  const dialogTitle = booking.confirmedAt ? "Update attendance" : "Record attendance";
   const members = booking.members.map((member) => ({
     ...member,
     attendanceLocked: calendarMemberAttendanceLocked(member),
@@ -200,33 +198,19 @@ function ConfirmationDialog({ booking, now, employee, onSave, onClose }: {
       setBusy(false);
     }
   }
-  function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canConfirmAsAgreed || showEditor) return;
-    void submit({ by, note: "", members: members.map(({ id }) => ({ id, status: "played" })) });
-  }
   return (
     <CalendarDialog title={dialogTitle} act={booking.act} busy={busy} error={error} onClose={onClose}>
         {reason ? <p>{reason}</p> : <>
-          <form onSubmit={confirm} className="calendar-confirm-form" id="calendar-employee-form">
+          <div className="calendar-confirm-form">
             <label>
               Employee name
               <input name="by" autoComplete="name" minLength={2} maxLength={300} required
                 disabled={busy} value={by} onChange={(event) => { setBy(event.target.value); setError(""); }} />
             </label>
-          </form>
-          {showEditor ? <div className="calendar-exceptions">
-            <AttendanceEditor booking={{ ...booking, members }} busy={busy} by={by} inline
-              onSave={(data) => { void submit(data); }} />
-            {canConfirmAsAgreed && <button type="button" className="action-quiet" disabled={busy} onClick={() => {
-              setError("");
-              setEditing(false);
-            }}>Confirm as planned instead</button>}
-          </div> : <div className="calendar-dialog-actions">
-            <button type="submit" form="calendar-employee-form" className="action-primary" disabled={busy}
-              >{busy ? "Saving…" : "Confirm performance"}</button>
-            <button type="button" className="action-quiet" disabled={busy} onClick={() => setEditing(true)}>Record a change</button>
-          </div>}
+          </div>
+          <div className="calendar-exceptions">
+            <AttendanceEditor booking={{ ...booking, members }} busy={busy} by={by} onSave={(data) => { void submit(data); }} />
+          </div>
         </>}
     </CalendarDialog>
   );

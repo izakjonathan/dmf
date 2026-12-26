@@ -26,7 +26,7 @@ export function venueNextStep(booking: VenueBooking) {
   if (action === "send")
     return {
       title: "Venue: send the contracts",
-      detail: "You have signed. Send each musician their contract to sign.",
+      detail: "You have signed. Tick who gets a contract, then send.",
     };
   if (action === "issue")
     return {
@@ -37,7 +37,7 @@ export function venueNextStep(booking: VenueBooking) {
     return {
       title: "Venue or staff: confirm attendance",
       detail:
-        "Confirm only if everyone played. If the lineup changed, record who played and what changed.",
+        "Take the tick off anyone who did not play, then confirm.",
     };
   if (action === "sign")
     return booking.companyFirst

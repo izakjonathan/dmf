@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   approveBooking, bookingOverview, bookingSigningEligible, bookingStage, confirmBooking,
-  confirmTentativeBooking, pendingReason, sendBookingContracts, type Booking,
+  confirmTentativeBooking, pendingReason, releaseCompanyContracts, sendBookingContracts, type Booking,
 } from "../lib/bookings.ts";
 import { changeBooking } from "../lib/booking-changes.ts";
 import { demoWorkspace, today } from "../lib/model.ts";
@@ -10,6 +10,7 @@ import { startClock } from "./show-clock.ts";
 startClock();
 
 const signing = (id: string) => ({ hash: id, url: "https://example.com/" + id });
+const day = (days: number) => new Date(Date.parse(today() + "T12:00:00Z") + days * 864e5).toISOString().slice(0, 10);
 const url = (id: string) => "https://example.com/b/" + id;
 
 function fixture(extra: Partial<Booking> = {}) {
@@ -72,6 +73,44 @@ test("after the venue signs, contracts go out only when the venue presses Send c
   assert.ok(booking.members.every((member) => bookingSigningEligible(booking, member.id)));
   assert.throws(() => sendBookingContracts(state, booking.id, "Venue", signing), /already sent/);
   assert.notEqual(bookingStage(state, booking).action, "send");
+});
+
+test("the venue picks who gets a contract now, and the rest get theirs later or when they have played", () => {
+  const { state, booking } = fixture();
+  const [first, second] = booking.members;
+  const contracts = () => state.bookingMail!.filter((mail) => mail.kind === "contract").length;
+  approveBooking(state, booking.id, { signer: "Venue Owner", accepted: true, fee: 315000, dueOn: today() }, signing);
+  assert.throws(() => sendBookingContracts(state, booking.id, "Venue", signing, [crypto.randomUUID()]), /lineup changed/);
+  assert.equal(contracts(), 0);
+
+  sendBookingContracts(state, booking.id, "Venue", signing, [first.id]);
+  assert.equal(contracts(), 1);
+  assert.equal(bookingSigningEligible(booking, first.id), true);
+  assert.equal(bookingSigningEligible(booking, second.id), false);
+  assert.equal(bookingOverview(state)[0].members[1].signatureStatus, "Ready to send");
+  assert.throws(() => sendBookingContracts(state, booking.id, "Venue", signing, [first.id]), /already sent/);
+
+  const later = structuredClone(state);
+  sendBookingContracts(later, booking.id, "Venue", signing, [second.id]);
+  assert.equal(later.bookingMail!.filter((mail) => mail.kind === "contract").length, 2);
+  assert.throws(() => sendBookingContracts(later, booking.id, "Venue", signing), /already sent/);
+
+  // Nobody pressed Send again: recording that both played sends the last contract.
+  confirmBooking(state, booking.id, { by: "Staff", note: "", members: booking.members.map(({ id }) => ({ id, status: "played" })) });
+  releaseCompanyContracts(state, booking, signing);
+  assert.equal(contracts(), 2);
+  assert.equal(bookingSigningEligible(booking, second.id), true);
+});
+
+test("contracts left for later stay on the venue's list until the show, when attendance comes first", () => {
+  const { state, booking } = fixture({ date: day(3), dueOn: day(3) });
+  approveBooking(state, booking.id, { signer: "Venue Owner", accepted: true, fee: 315000, dueOn: day(3) }, signing);
+  sendBookingContracts(state, booking.id, "Venue", signing, [booking.members[0].id]);
+  const stage = bookingStage(state, booking);
+  assert.equal(stage.action, "send");
+  assert.equal("reason" in stage && stage.reason, "One contract is not sent yet.");
+  booking.date = today();
+  assert.equal(bookingStage(state, booking).action, "confirm");
 });
 
 test("a musician who signed before the show can still be recorded as absent and is not paid", () => {

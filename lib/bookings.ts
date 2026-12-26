@@ -69,6 +69,8 @@ export type Booking = {
   contractsSentVersion?: number;
   contractsSentAt?: string;
   contractsSentBy?: string;
+  /** Musicians the venue left out when it sent the contracts. They get theirs later, or when attendance shows they played. */
+  contractsHeld?: string[];
   retentionArchived?: boolean;
   contractsVersion?: number;
   promotion?: { bio: string; photoUrl: string; website: string };
@@ -404,6 +406,12 @@ function queueContractRequest(state: Workspace, booking: Booking, invite: Invite
   });
 }
 
+/** The contracts of this version went out, but this musician's was left for later. */
+function contractHeld(booking: Booking, memberId: string | undefined) {
+  return !booking.confirmedAt && booking.contractsSentVersion === booking.version &&
+    booking.contractsHeld?.includes(memberId ?? "") === true;
+}
+
 export function bookingSigningEligible(booking: Booking, memberId: string | undefined) {
   // Venue signs, then sends the contracts; musicians can sign before the show.
   // Older bookings were released when attendance was confirmed, so that still counts as sent.
@@ -411,6 +419,7 @@ export function bookingSigningEligible(booking: Booking, memberId: string | unde
   return !booking.companyFirst || (
     booking.approvedVersion === booking.version &&
     (booking.contractsSentVersion === booking.version || Boolean(booking.confirmedAt)) &&
+    !contractHeld(booking, memberId) &&
     booking.members.some((member) => member.id === memberId && !member.exceptionResolution &&
       (!booking.confirmedAt || member.attendance === "played"))
   );
@@ -431,24 +440,31 @@ export function releaseCompanyContracts(
   }
 }
 
-/** The venue has signed: email each musician their contract. */
+/** The venue has signed: email the picked musicians their contract, or everyone still waiting for one. */
 export function sendBookingContracts(
   state: Workspace,
   id: string,
   by: string,
   signing: (id: string) => { hash: string; url: string },
+  memberIds?: string[],
 ) {
   const booking = activeBooking(state, id);
   if (booking.tentative) throw Error("Confirm the booking before sending contracts.");
   if (booking.sourceError) throw Error(booking.sourceError);
   if (!booking.companyFirst) throw Error("This booking sends contracts when they are issued.");
   if (booking.approvedVersion !== booking.version) throw Error("Sign the contract as the venue before sending it to the band.");
-  if (booking.contractsSentVersion === booking.version) throw Error("The contracts for this version were already sent.");
-  const current = booking.members.filter((member) => state.invites.some((invite) =>
+  const again = booking.contractsSentVersion === booking.version;
+  if (again && !booking.members.some((member) => contractHeld(booking, member.id)))
+    throw Error("The contracts for this version were already sent.");
+  const current = booking.members.filter((member) => (!again || contractHeld(booking, member.id)) && state.invites.some((invite) =>
     invite.id === member.contractId && invite.bookingVersion === booking.version && !invite.revoked && !invite.signedAt &&
     invite.offer && invite.offer.returnBy >= today()));
   if (!current.length) throw Error("No contract is waiting to be sent. Check the signing deadline, or reissue the contracts.");
+  if (memberIds && (!memberIds.length || memberIds.some((memberId) => !current.some((member) => member.id === memberId))))
+    throw Error("The lineup changed, or a contract was already sent. Refresh, then pick who gets a contract.");
+  const held = memberIds ? current.filter((member) => !memberIds.includes(member.id)).map((member) => member.id) : [];
   Object.assign(booking, { contractsSentVersion: booking.version, contractsSentAt: new Date().toISOString(), contractsSentBy: by });
+  if (held.length) booking.contractsHeld = held; else delete booking.contractsHeld;
   releaseCompanyContracts(state, booking, signing);
   return booking;
 }
@@ -839,7 +855,7 @@ export function bookingOverview(state: Workspace) {
           : booking.companyFirst && !bookingSigningEligible(booking, member.id)
             ? booking.approvedVersion !== booking.version
               ? "Awaiting venue signature"
-              : booking.contractsSentVersion !== booking.version && !booking.confirmedAt
+              : (booking.contractsSentVersion !== booking.version && !booking.confirmedAt) || contractHeld(booking, member.id)
                 ? "Ready to send"
                 : "Signing request not released"
             : !invite
@@ -1008,6 +1024,7 @@ export function bookingStage(state: Workspace, booking: Booking) {
     contractsSent:
       booking.contractsSentVersion === booking.version ||
       mail.some((m) => m.kind === "contract"),
+    contractsHeld: booking.members.filter((member) => contractHeld(booking, member.id)).length,
     sourceError: booking.sourceError,
     mailIssue:
       issue?.error ||

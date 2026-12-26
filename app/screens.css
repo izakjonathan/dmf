@@ -460,11 +460,8 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .calendar-confirm-form > label { display: grid; gap: 6px; }
 .calendar-confirm-form input { width: 100%; }
 .calendar-dialog-actions { display: grid; gap: 8px; justify-items: center; margin-block-start: 20px; }
-.calendar-dialog-actions > .action-primary, .calendar-exceptions form > .action-primary { width: 100%; }
+.calendar-dialog-actions > .action-primary { width: 100%; }
 .calendar-exceptions { margin-block-start: 16px; }
-.calendar-dialog .calendar-attendance-editor { border: 0; margin: 0; padding: 0; }
-.calendar-attendance-editor form { display: grid; gap: 10px; }
-.calendar-exceptions > .action-quiet { display: flex; margin: 4px auto 0; }
 
 @media screen {
   .calendar-confirm-acts { margin-block: 0 16px; padding-inline-start: 20px; overflow-wrap: anywhere; }

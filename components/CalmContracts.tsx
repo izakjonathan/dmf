@@ -26,7 +26,7 @@ function memberStatus(booking: View, member: View["members"][number]) {
 }
 
 /** Contracts to review: the list, and the chosen contract with its next step and who has signed. */
-export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSelect, issueAll, renderActions }: {
+export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSelect, issueAll, renderActions, renderSend }: {
   rows: readonly ContractRow[];
   selectedId: string;
   sort: string;
@@ -36,12 +36,17 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
   /** The button that issues every waiting request at once, when there is more than one. */
   issueAll?: ReactNode;
   renderActions: (row: ContractRow) => ReactNode;
+  /** The list of who gets a contract, while some still have to be sent. */
+  renderSend: (booking: View) => ReactNode;
 }) {
   const day = today();
   const status = calmStatus(rows.map((row) => row.booking));
   const selected = rows.find((row) => row.booking.id === selectedId) ?? rows[0];
-  const people = selected?.booking.members ?? [];
-  const expected = Math.max(people.length, selected?.booking.expectedMembers ?? 0);
+  const send = selected && renderSend(selected.booking);
+  // Whoever can be ticked in the list is not repeated here.
+  const people = (selected?.booking.members ?? []).filter((member) => !send || member.signatureStatus !== "Ready to send");
+  const joined = selected?.booking.members.length ?? 0;
+  const expected = Math.max(joined, selected?.booking.expectedMembers ?? 0);
 
   if (!selected) return <p className="run-none desk-card">No booking contracts to review.</p>;
   const chosen = contractProgress(selected.booking);
@@ -101,12 +106,13 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
           </StageGlass>
         </article>
         <section className="contract-people desk-card" aria-labelledby="contract-people-title">
-          <header><h2 id="contract-people-title">Signatures</h2></header>
+          <header><h2 id="contract-people-title">{send ? "Contracts to send" : "Signatures"}</h2></header>
+          {send}
           {people.length > 0 && <ul>{people.map((member) => <li key={member.id}>
             <strong>{member.name}</strong><span className="desk-pill" data-kind={member.signed ? "done" : undefined}>
               <StatusMark kind={member.signed ? "done" : "wait"} />{memberStatus(selected.booking, member)}</span>
           </li>)}</ul>}
-          {people.length < expected && <p className="today-none">{expected - people.length} {expected - people.length === 1 ? "musician has" : "musicians have"} not registered yet.</p>}
+          {joined < expected && <p className="today-none">{expected - joined} {expected - joined === 1 ? "musician has" : "musicians have"} not registered yet.</p>}
         </section>
       </div>
     </div>

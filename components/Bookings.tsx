@@ -18,6 +18,7 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import { attendanceReview, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
+import { SendContracts } from "./SendContracts";
 import { BookingChecklist, BookingEmailCopy, PaymentInstructions, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
 
 export default function Bookings({
@@ -179,7 +180,7 @@ export default function Bookings({
                   issueContracts:
                     "Contracts queued. Check email status for delivery.",
                   confirmTentative: "Booking confirmed. The band contact is emailed their link.",
-                  sendContracts: "Contracts sent to the musicians. Check email status for delivery.",
+                  sendContracts: "Contracts sent. Check email status for delivery.",
                   approve:
                     "Venue signature saved. Check email status for each signing request.",
                   resendInvitation:
@@ -245,12 +246,21 @@ export default function Bookings({
     }
   }
 
+  /** Pick who gets a contract, and send. */
+  function sendList(booking: View) {
+    const people = booking.members.filter((member) => member.signatureStatus === "Ready to send");
+    return <SendContracts key={booking.id + ":" + people.map((member) => member.id).join()} people={people} busy={busy}
+      onSend={(memberIds) => void act("sendContracts", booking.id, { memberIds })} />;
+  }
+
   function nextAction(booking: View, focused = false) {
     const { action } = booking.workflow;
-    if (action === "book" || action === "send")
+    if (action === "send") return focused ? sendList(booking)
+      : <a className="button action-primary" href={bookingDestination(booking.id)}>{bookingActionLabels.send}</a>;
+    if (action === "book")
       return (
         <button type="button" className="action-primary" disabled={busy}
-          onClick={() => void act(action === "book" ? "confirmTentative" : "sendContracts", booking.id)}>
+          onClick={() => void act("confirmTentative", booking.id)}>
           {bookingActionLabels[action]}
         </button>
       );
@@ -874,13 +884,14 @@ export default function Bookings({
             <p>{issuable.length} bookings are ready for signing requests.</p>
             <button type="button" className="desk-soft" disabled={busy} onClick={() => void issueAll()}>Issue all {issuable.length}</button>
           </div>}
+          renderSend={(booking) => booking.workflow.action === "send" ? sendList(booking) : null}
           renderActions={({ booking, canSign, canIssue }) => <>
             {snapshot.database && !booking.retentionArchived && <button type="button" className="desk-soft" aria-haspopup="dialog"
               onClick={(event) => openBookingTool(booking.id, "changes", event.currentTarget)}>Change history</button>}
             {canSign && <a className="button action-primary" href={bookingDestination(booking.id, "sign")}>{bookingActionLabels.sign}</a>}
             {canIssue && <button type="button" className={canSign ? "desk-soft" : "action-primary"} disabled={busy}
               onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
-            {!canSign && !canIssue && <a className="button action-primary" href={bookingDestination(booking.id)}>Open booking</a>}
+            {!canSign && !canIssue && <a className={booking.workflow.action === "send" ? "desk-soft" : "button action-primary"} href={bookingDestination(booking.id)}>Open booking</a>}
           </>} />
         {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
       </section>
@@ -905,7 +916,10 @@ export default function Bookings({
       {!open && !beside && !newBookingOpen && messages}
       {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
         onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
-        renderAction={(booking) => { const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
+        renderAction={(booking) => {
+          if (booking.workflow.action === "send")
+            return <button type="button" className="action-primary" onClick={() => openCalm(booking.id)}>{bookingActionLabels.send}</button>;
+          const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
         describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />
         : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
