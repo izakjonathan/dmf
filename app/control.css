@@ -796,6 +796,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & .calm-dialog:not([data-bare]) { width: 100vw; max-height: calc(100% - 40px); margin: auto 0 0; border-radius: var(--calm-r-card) var(--calm-r-card) 0 0; }
     & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 20px 16px 32px; }
     & .calm-dialog .calm-close { top: 16px; right: 16px; }
+    & .calm-sheet-grip { position: absolute; top: 0; left: calc(50% - 60px); z-index: 1; display: grid; place-items: start center; width: 120px; height: 44px; padding-top: 8px; box-sizing: border-box; touch-action: none; }
+    & .calm-sheet-grip::before { content: ""; width: 36px; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 35%, transparent); }
     & .calm-fields[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
     & .calm-flow-top { padding-top: 76px; }
     & .calm-summary > div { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1097,15 +1099,14 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 @media (prefers-reduced-motion: no-preference) {
   .shell.workspace-shell.control-desk.calm-desk {
-    --calm-ease: cubic-bezier(0.2, 0.7, 0.3, 1); --calm-glide: cubic-bezier(0.22, 1, 0.36, 1);
 
     & .calm-nav[data-ready] > .calm-nav-pill {
       transition: transform 160ms var(--calm-ease), opacity 120ms ease-out;
     }
-    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-close):not(:disabled) {
+    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-close, .action-primary, .action-secondary, .action-quiet:not(.honorarium-months *), .action-danger, .action-danger-quiet, .secondary):not(:disabled) {
       transition: transform 100ms var(--calm-ease);
     }
-    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-close):active:not(:disabled) {
+    & :is(.calm-primary, .calm-secondary, .calm-icon, .calm-close, .action-primary, .action-secondary, .action-quiet:not(.honorarium-months *), .action-danger, .action-danger-quiet, .secondary):active:not(:disabled) {
       transform: scale(0.98);
     }
 
@@ -1124,15 +1125,17 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & dialog[open] { --calm-enter-y: 24px; animation: calm-enter 340ms var(--calm-glide) backwards; }
     /* Search opens from the keyboard many times a day, so it is simply there. */
     & .command-palette[open] { animation: none; }
-    & .calm-dialog[data-bare][open] { --calm-enter-y: 0px; animation-duration: 240ms; }
-    & .calm-dialog[data-bare] .calm-flow > * { --calm-enter-y: 28px; animation: calm-enter 480ms var(--calm-glide) backwards; }
-    & .calm-dialog[data-bare] .flow-card { animation-delay: 70ms; }
+    & .calm-dialog[data-bare][open] { --calm-enter-y: 0px; animation-duration: 200ms; }
+    & .calm-dialog[data-bare] .calm-flow > * { --calm-enter-y: 12px; animation: calm-enter 240ms var(--calm-glide) backwards; }
+    & .calm-dialog[data-bare] .flow-card { animation-delay: 40ms; }
     & .calm-flow-stage { overflow-x: hidden; }
-    & .calm-question[data-calm-step-motion] { --calm-enter-x: 28px; animation: calm-enter 340ms var(--calm-glide) backwards; }
-    & .calm-question[data-calm-step-motion="back"] { --calm-enter-x: -28px; }
+    & .calm-question[data-calm-step-motion] { --calm-enter-x: 12px; animation: calm-enter 200ms var(--calm-glide) backwards; }
+    & .calm-question[data-calm-step-motion="back"] { --calm-enter-x: -12px; }
     & :is(.calm-more, .control-more):popover-open { --calm-enter-y: 12px; animation: calm-enter 260ms var(--calm-glide) backwards; }
     /* On a computer More hangs under its button, so it comes down from it. */
     @media (min-width: 821px) { & .calm-more:popover-open { --calm-enter-y: -8px; animation-duration: 200ms; } }
+
+    & .dash-menu[open] > ul { --calm-enter-y: -8px; animation: calm-enter 200ms var(--calm-glide) backwards; }
 
     /* A confirmation rises from the bottom edge and leaves the same way, a little faster. */
     & .toast { translate: 0 100%; transition: translate 200ms ease, opacity 200ms ease, visibility 0s linear 200ms; }
@@ -1144,13 +1147,15 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
       @starting-style { opacity: 0; translate: 0 -8px; }
     }
     & .night-chevron { transition: transform 200ms var(--calm-glide); }
+    & details:not(.dash-menu)::details-content { opacity: 0; translate: 0 -8px; transition: opacity 200ms var(--calm-glide), translate 200ms var(--calm-glide); }
+    & details:not(.dash-menu)[open]::details-content { opacity: 1; translate: none; }
 
     &::after { transition: opacity 280ms ease, visibility 0s linear 280ms; }
     html[data-calm-dialog] &::after { transition: opacity 280ms ease; }
     & > :is(.calm-bar, .control-tabbar, .main) { transition: filter 280ms ease; }
 
     @media (max-width: 820px) {
-      & .calm-dialog[open], & .calm-dialog[data-bare][open] { animation: calm-sheet 460ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+      & .calm-dialog[open], & .calm-dialog[data-bare][open] { animation: calm-sheet 460ms var(--calm-sheet) backwards; }
       & .calm-dialog[data-bare] .calm-flow > * { animation: none; }
     }
   }
@@ -1961,6 +1966,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-more { display: grid; margin: 0; padding: 4px; list-style: none; border-radius: var(--radius-lg); background: var(--calm-raised); }
   & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
   & .dash-row:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); }
+  /* A wide row answers a press with colour: shrinking it would look like the page moves. */
+  & :is(.dash-row, .night-head, .night-list summary):active { background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
   & .dash-row > span:first-child { margin-inline-end: auto; }
   & .dash-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; }
   & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -2402,7 +2409,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .error { background: var(--sb-error-panel); }
   @media (max-width: 560px) { & > .gate-card { padding: 28px 24px; } }
   @media (prefers-reduced-motion: no-preference) {
-    & > .gate-card { animation: gate-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    & > .gate-card { animation: gate-rise 400ms var(--calm-glide) backwards; }
     & .panel.auth button { transition: transform 100ms ease; } & .panel.auth button:active { transform: scale(0.98); }
   }
 }
@@ -2443,7 +2450,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights-money dl > div { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 400 var(--text-base)/1.3 var(--sans); }
   & .insights-money :is(dt, dd) { color: var(--desk-on-ink); font: inherit; } & .insights-money dd { font-weight: 700; }
   & .insights-money dl i { grid-column: 1 / -1; height: 8px; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.16); }
-  & .insights-money dl i::before { content: ""; display: block; width: var(--part); height: 100%; border-radius: inherit; background: var(--desk-on-ink); transform-origin: left; }
+  & .insights-money dl i::before { content: ""; display: block; height: 100%; clip-path: inset(0 calc(100% - var(--part)) 0 0 round var(--radius-pill)); background: var(--desk-on-ink); transform-origin: left; }
   & .insights-small { margin: 0; font: 400 var(--text-sm)/1.45 var(--sans); color: var(--desk-on-ink-soft); } & .insights-small b { color: var(--desk-on-ink); }
 
   /* Worth knowing */
@@ -2461,16 +2468,16 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
   & .insights-chart { display: grid; grid-template-rows: auto 1fr; gap: 12px; }
   & .insights-plot { position: relative; min-height: 272px; margin: 28px 12px 32px 48px; }
-  & .insights-line { position: absolute; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 9%, transparent); transition: bottom 420ms var(--calm-glide); }
+  & .insights-line { position: absolute; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 9%, transparent); transition: bottom 300ms var(--calm-glide); }
   & .insights-line[data-zero] { background: color-mix(in srgb, var(--calm-text) 32%, transparent); }
   & .insights-line small { position: absolute; right: calc(100% + 8px); top: -0.6em; font: 400 var(--text-xs)/1.2 var(--sans); color: var(--calm-muted); font-variant-numeric: tabular-nums; }
   & .insights-plot ol { position: absolute; inset: 0; display: flex; }
   & .insights-plot li { flex: 1; min-width: 0; }
   & .insights-plot button { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--calm-text); cursor: pointer; }
-  & .insights-plot button > i { position: absolute; left: 50%; bottom: var(--low); width: min(44px, 100% - 4px); height: var(--size); transform-origin: bottom; translate: -50%; border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: color-mix(in srgb, var(--calm-accent) 42%, var(--calm-surface)); transition: height 420ms var(--calm-glide), bottom 420ms var(--calm-glide), background 160ms ease; }
-  & .insights-plot button > i[data-below] { transform-origin: top; border-radius: 0 0 var(--radius-xs) var(--radius-xs); }
+  & .insights-plot button > i { position: absolute; left: 50%; inset-block: 0; width: min(44px, 100% - 4px); clip-path: inset(calc(100% - var(--high)) 0 var(--low) round var(--radius-xs) var(--radius-xs) 0 0); transform-origin: 50% calc(100% - var(--low)); translate: -50%; background: color-mix(in srgb, var(--calm-accent) 42%, var(--calm-surface)); transition: clip-path 300ms var(--calm-glide), background 160ms ease; }
+  & .insights-plot button > i[data-below] { transform-origin: 50% calc(100% - var(--high)); clip-path: inset(calc(100% - var(--high)) 0 var(--low) round 0 0 var(--radius-xs) var(--radius-xs)); }
   & .insights-plot button:is(:hover, [aria-pressed="true"]) > i { background: var(--calm-accent); }
-  & .insights-plot button > b { position: absolute; left: 50%; bottom: calc(var(--high) + 6px); translate: -50%; padding: 2px 6px; border-radius: var(--radius-xs); background: var(--calm-surface); white-space: nowrap; font: 700 var(--text-md)/1.2 var(--sans); opacity: 0; pointer-events: none; transition: opacity 160ms ease, bottom 420ms var(--calm-glide); }
+  & .insights-plot button > b { position: absolute; left: 50%; bottom: calc(var(--high) + 6px); translate: -50%; padding: 2px 6px; border-radius: var(--radius-xs); background: var(--calm-surface); white-space: nowrap; font: 700 var(--text-md)/1.2 var(--sans); opacity: 0; pointer-events: none; transition: opacity 160ms ease, bottom 300ms var(--calm-glide); }
   & .insights-plot button[aria-pressed="true"] > b, & .insights-plot button:is(:hover, :focus-visible) > b { opacity: 1; z-index: 1; }
   & .insights-plot ol:has(button:is(:hover, :focus-visible)) button:not(:hover, :focus-visible) > b { opacity: 0; }
   & .insights-plot li:first-child:not(:last-child) button > b { left: 0; translate: 0; } & .insights-plot li:last-child:not(:first-child) button > b { left: auto; right: 0; translate: 0; }
@@ -2481,7 +2488,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights-nights > .desk-soft { justify-self: start; margin: 8px 12px; }
   & .insights-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 8px 12px 8px 8px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); text-align: start; cursor: pointer; }
   & .insights-row:has(> svg) { grid-template-columns: 52px minmax(0, 1fr) auto auto; } & .guide-list .insights-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  & .insights-row:hover { background: var(--calm-raised); } & .insights-row:hover .row-date { background: var(--calm-surface); }
+  & .insights-row:hover { background: var(--calm-raised); } & .insights-row:active { background: color-mix(in srgb, var(--calm-text) 9%, transparent); } & .insights-row:hover .row-date { background: var(--calm-surface); }
   & .insights-row > svg { color: var(--calm-muted); }
   & .insights-value { text-align: end; font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; } & .insights-value small { display: block; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
 
@@ -2489,7 +2496,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights-bars { position: relative; height: calc(var(--rows) * 56px); }
   & .insights-bars li { position: absolute; inset-inline: 0; top: 0; box-sizing: border-box; height: 56px; transform: translateY(calc(var(--rank) * 56px)); display: grid; grid-template-columns: minmax(96px, 0.8fr) minmax(0, 2fr) 104px; align-items: center; gap: 12px; padding: 0 12px; }
   & .insights-bars strong { display: block; font: 700 var(--text-base)/1.25 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } & .insights-bars small { font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); }
-  & .insights-bars i { width: max(2px, var(--part)); height: 16px; transform-origin: left; border-radius: 0 var(--radius-xs) var(--radius-xs) 0; background: var(--calm-accent); }
+  & .insights-bars i { height: 16px; clip-path: inset(0 calc(100% - max(2px, var(--part))) 0 0 round 0 var(--radius-xs) var(--radius-xs) 0); transform-origin: left; background: var(--calm-accent); }
   & .insights-bars b { font: 700 var(--text-base)/1.25 var(--sans); text-align: end; white-space: nowrap; }
 
   /* Weekdays */
@@ -2497,7 +2504,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights-weekdays ol { display: flex; gap: 4px; min-height: 240px; padding: 0 8px; }
   & .insights-weekdays li { flex: 1; min-width: 0; display: grid; grid-template-rows: 1fr auto; gap: 8px; text-align: center; }
   & .insights-weekdays li > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; border-bottom: 1px solid color-mix(in srgb, var(--calm-text) 32%, transparent); }
-  & .insights-weekdays li > div > i { width: min(36px, 100%); flex: 0 0 auto; height: calc(var(--part) * 0.86); transform-origin: bottom; border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: color-mix(in srgb, var(--calm-accent) 42%, var(--calm-surface)); transition: height 420ms var(--calm-glide), background 160ms ease; }
+  & .insights-weekdays li > div > i { width: min(36px, 100%); flex: 0 0 auto; height: calc(var(--part) * 0.86); transform-origin: bottom; border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: color-mix(in srgb, var(--calm-accent) 42%, var(--calm-surface)); transition: height 300ms var(--calm-glide), background 160ms ease; }
   & .insights-weekdays li[data-best] > div > i { background: var(--calm-accent); }
   & .insights-weekdays b { font: 700 var(--text-md)/1.2 var(--sans); }
   & .insights-weekdays li > span { font: 700 var(--text-md)/1.3 var(--sans); } & .insights-weekdays abbr { text-decoration: none; } & .insights-weekdays small { display: block; font: 400 var(--text-xs)/1.35 var(--sans); color: var(--calm-muted); }
@@ -2583,8 +2590,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .insights-grid > :nth-child(2) { animation-delay: 60ms; } & .insights-grid > :nth-child(n + 3) { animation-delay: 120ms; }
     & .insights:not([data-settled]) :is(.insights-plot button, .insights-weekdays li > div) > i { animation: insights-rise 420ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
     & .insights:not([data-settled]) :is(.insights-money dl i::before, .insights-bars i) { animation: insights-stretch 420ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
-    & .insights-money dl i::before { transition: width 520ms var(--calm-glide); }
-    & .insights-bars li { transition: transform 460ms var(--calm-glide); } & .insights-bars i { transition: width 460ms var(--calm-glide); }
+    & .insights-money dl i::before { transition: clip-path 300ms var(--calm-glide); }
+    & .insights-bars li { transition: transform 300ms var(--calm-glide); } & .insights-bars i { transition: clip-path 300ms var(--calm-glide); }
     & .insights-nights ul, & .guide-words { animation: insights-in 260ms var(--calm-glide) backwards; }
     & .insights-weeks button { animation: insights-pop 240ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
     & .insights-wait { animation: insights-wait 1.2s ease-in-out infinite alternate; }
@@ -2614,9 +2621,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
   /* Tick boxes: drawn here, so they look the same in every browser and in both colour schemes */
   & input[type="checkbox"]:is([type]) { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; box-sizing: border-box; min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border: 1.5px solid color-mix(in srgb, var(--calm-text) 55%, transparent); border-radius: 6px; background: var(--calm-surface); cursor: pointer; }
-  & input[type="checkbox"]:is([type])::before { content: ""; width: 12px; height: 12px; background: var(--calm-on-accent); clip-path: polygon(14% 47%, 4% 58%, 38% 90%, 97% 21%, 86% 11%, 37% 68%); transform: scale(0); transition: transform 160ms var(--calm-glide, ease-out); }
+  & input[type="checkbox"]:is([type])::before { content: ""; width: 12px; height: 12px; background: var(--calm-on-accent); clip-path: polygon(14% 47%, 4% 58%, 38% 90%, 97% 21%, 86% 11%, 37% 68%); transform: scale(0.9); opacity: 0; transition: transform 160ms var(--calm-glide, ease-out), opacity 160ms var(--calm-glide, ease-out); }
   & input[type="checkbox"]:is([type]):checked { border-color: var(--calm-accent); background: var(--calm-accent); }
-  & input[type="checkbox"]:is([type]):checked::before { transform: none; }
+  & input[type="checkbox"]:is([type]):checked::before { transform: none; opacity: 1; }
   & input[type="checkbox"]:is([type]):focus-visible { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
   & input[type="checkbox"]:is([type]):disabled { opacity: 0.5; cursor: default; }
   @media (prefers-reduced-motion: reduce) { & input[type="checkbox"]:is([type])::before { transition: none; } }
