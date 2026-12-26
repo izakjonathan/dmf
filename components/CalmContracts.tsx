@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { contractProgress, signaturesNeeded } from "@/lib/contract-payment-view";
+import { contractProgress, signatureCount } from "@/lib/contract-payment-view";
 import { today } from "@/lib/model";
 import { calmStatus, StatusMark } from "./CalmBookings";
 import type { View } from "./BookingParts";
@@ -70,7 +70,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
         }}>
           {rows.map(({ booking, canIssue, canSign, signed }) => {
             const { subtitle, attention } = contractProgress(booking);
-            const needed = signaturesNeeded(booking);
+            const { needed } = signatureCount(booking);
             const kind = attention ? "problem" : canSign || canIssue ? "you" : status.get(booking.id)!.kind;
             return <li key={booking.id}><button type="button" className="board-row" aria-pressed={booking.id === selected.booking.id}
               aria-controls="contract-chosen" onClick={(event) => {

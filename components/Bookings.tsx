@@ -1,6 +1,6 @@
 "use client";
 import { deviceName } from "@/lib/device-name";
-import { readyToReviewContract, signaturesNeeded } from "@/lib/contract-payment-view";
+import { readyToReviewContract, signatureCount } from "@/lib/contract-payment-view";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { signingDeadline } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
@@ -12,7 +12,7 @@ import { CalmContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { parseKroner } from "@/lib/amount";
 import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
-import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
+import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep, workflowLabel } from "@/lib/workflow-copy";
 import { hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -61,7 +61,7 @@ export default function Bookings({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool; exceptionId?: string } | null>(null);
+  const [bookingTool, setBookingTool] = useState<{ id: string; tool: BookingTool } | null>(null);
   const toolReturn = useRef<HTMLElement | null>(null);
   const desk = useRef<HTMLElement>(null);
   const [contractSort, setContractSort] = useState("date");
@@ -104,11 +104,11 @@ export default function Bookings({
   }
   useEffect(() => { setEmployee(deviceName()); }, []);
 
-  function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement, exceptionId?: string) {
+  function openBookingTool(id: string, tool: BookingTool, trigger: HTMLElement) {
     toolReturn.current = trigger;
     setError("");
     setNotice("");
-    setBookingTool({ id, tool, exceptionId });
+    setBookingTool({ id, tool });
   }
   function closeBookingTool(pointer: boolean) {
     const trigger = toolReturn.current ?? document.getElementById("booking-details");
@@ -187,7 +187,7 @@ export default function Bookings({
                     "Current invitation queued for the next email run.",
                   reissue:
                     "New signing link created. Check email status for delivery.",
-                  resolveException: "Performance exception closed.",
+                  resolveException: "Saved. No fee is waiting for this musician.",
                   paid: "Processed payments recorded.",
                   retry:
                     "Email retry completed. Check email status for delivery.",
@@ -228,12 +228,12 @@ export default function Bookings({
       booking.performance && booking.members.length === booking.expectedMembers && booking.fee > 0 &&
       booking.contractsVersion !== booking.version);
     const canSign = !booking.sourceError && booking.workflow.action === "sign";
-    return { booking, canIssue, canSign, signed: booking.members.filter((member) => member.signed).length };
+    return { booking, canIssue, canSign, signed: signatureCount(booking).signed };
   }) : [];
   const sortedContracts = sortRows(contractRows, contractSort, contractDir, {
     date: (r) => r.booking.date,
     act: (r) => r.booking.act,
-    signed: (r) => signaturesNeeded(r.booking) ? r.signed / signaturesNeeded(r.booking) : -1,
+    signed: (r) => signatureCount(r.booking).needed ? r.signed / signatureCount(r.booking).needed : -1,
   });
   const issuable = contractRows.filter((r) => r.canIssue);
   function sortContracts(key: string) {
@@ -300,18 +300,18 @@ export default function Bookings({
       );
     const hint = venueNextStep(booking);
     const text = reviewAttendance
-      ? attendance.lineup ? "Attendance was recorded with an incomplete lineup." : "Review the reported attendance before closing this booking."
+      ? attendance.lineup ? "Not everyone who played has registered." : "Open the booking to say whether a fee is due."
       : action === "details" ? mailIssueText(reason) ?? hint?.detail ?? null
       : action === "none" && hint && hint.title !== label ? `${hint.title}. ${hint.detail}`
       : hint?.detail ?? null;
     const tool: BookingTool | undefined = reviewAttendance || action === "details" ? (emailIssue ? "email" : "details") : undefined;
     const primary = tool ? (
       <button type="button" className="action-primary" aria-haspopup="dialog"
-        onClick={(event) => openBookingTool(booking.id, tool, event.currentTarget, attendance?.firstExceptionId)}>
+        onClick={(event) => openBookingTool(booking.id, tool, event.currentTarget)}>
         {reviewAttendance ? "Review attendance" : emailIssue ? "Check email status" : bookingActionLabels.details}
       </button>
     ) : nextAction(booking, focused);
-    return { text, primary, tool, exceptionId: reviewAttendance ? attendance?.firstExceptionId : undefined };
+    return { text, primary, tool };
   }
 
   /** The booking as a small dashboard (control center): next step, the four steps, musicians, notes and the rest. */
@@ -329,10 +329,18 @@ export default function Bookings({
     const waiting = !reviewing && !booking.cancelled && booking.workflow.action === "none" ? venueNextStep(booking) : null;
     const canCorrectAttendance = !calendarAttendance(booking, calendarClock()).reason && booking.workflow.action !== "confirm";
     const correctAttendance = <a className="button action-primary" href={bookingDestination(booking.id, "confirm")}>Correct attendance</a>;
-    const attention = booking.sourceError || attendance || hasTasks || tariff ? <>
+    const unsigned = renderUnsigned(booking);
+    const mustFix = booking.members.some((member) => canResolveMember(booking, member) || signingTask(booking, member) === "reissue");
+    // While the band has something to add, the link to send them again is right here.
+    const joining = canShare && booking.workflow.action === "none" && (!booking.performance || booking.members.length < booking.expectedMembers);
+    const sendAgain = joining && <button type="button" className="desk-soft" disabled={busy}
+      onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
+      {booking.performance ? "Copy sign-up link" : "Copy the band contact’s link"}</button>;
+    const attention = booking.sourceError || attendance || hasTasks || tariff || unsigned ? <>
       {booking.sourceError && <p className="error">{booking.sourceError}</p>}
       {renderAttendanceReport(booking, reviewing)}
-      {renderTaskList(booking, next.exceptionId)}
+      {renderTaskList(booking)}
+      {unsigned}
       {tariff && <p className="fine">{tariff}</p>}
     </> : undefined;
     const musicians = new Map(snapshot.workspace.musicians.map((musician) => [musician.id, musician]));
@@ -346,7 +354,7 @@ export default function Bookings({
     const panels: DashboardPanel[] = [
       { id: "links", label: canShare ? "Band contact and links" : "Band contact", value: booking.contactName || undefined, content: <>{contact}{canShare && renderBandLinks(booking)}</> },
       { id: "email", label: "Emails", value: booking.mail.length ? String(booking.mail.length) : "None",
-        attention: booking.mail.some(needsEmailAttention), content: renderBookingTool(booking, "email", undefined, true) },
+        attention: booking.mail.some(needsEmailAttention), content: renderBookingTool(booking, "email", true) },
     ];
     if (signedMembers.length && onViewContract) panels.push({ id: "contracts", label: "Signed contracts", value: String(signedMembers.length), content: <ul className="booking-links">
       {signedMembers.map((member) => <li key={member.id}><span><strong>{member.name}</strong></span>
@@ -365,12 +373,12 @@ export default function Bookings({
         if (result.workspace && result.bookings) accept(result);
       }} /> });
     if (canChange) panels.push({ id: "changes", label: booking.cancelled ? "Change history" : "Change or cancel", hidden: true,
-      content: renderBookingTool(booking, "changes", undefined, true) });
+      content: renderBookingTool(booking, "changes", true) });
     const menu: DashboardMenuItem[] = [];
     if (canChange) menu.push({ label: booking.cancelled ? "Change history" : "Change or cancel", panel: "changes" });
     if (live) menu.push({ label: "Band picture", panel: "picture" });
     if (canCorrect) {
-      panels.push({ id: "correction", label: bookingToolLabels.correction, hidden: true, content: renderBookingTool(booking, "correction", undefined, true) });
+      panels.push({ id: "correction", label: bookingToolLabels.correction, hidden: true, content: renderBookingTool(booking, "correction", true) });
       menu.push({ label: bookingToolLabels.correction, panel: "correction" });
     }
     if (booking.performance && live && booking.contractsVersion !== booking.version && booking.approvedVersion !== booking.version) {
@@ -383,10 +391,9 @@ export default function Bookings({
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
-      next={{ label: reviewing ? attendance?.title : booking.workflow.action === "pay" ? "Ready to pay" : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
-        primary: next.tool !== "details" ? next.primary : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null }}
-      attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || hasTasks)}
-      share={canShare && booking.performance && <button type="button" className="link" disabled={busy} onClick={() => void act("link", booking.id)}>Copy sign-up link</button>}
+      next={{ label: reviewing ? attendance?.title : booking.workflow.action === "pay" ? "Ready to pay" : booking.workflow.action === "confirm" ? "Who played?" : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
+        primary: sendAgain || (next.tool !== "details" ? next.primary : reviewing && booking.workflow.action === "pay" ? nextAction(booking, true) : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null) }}
+      attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || mustFix)}
       cprMissing={(member) => { const musician = musicians.get(member.musicianId); return Boolean(musician && needsCpr(musician) && !hasCpr(musician)); }}
       canEditNotes={live}
       notesEditor={<form className="booking-form" onSubmit={(event) => {
@@ -409,7 +416,7 @@ export default function Bookings({
               : booking.confirmedBy && <p>Recorded by {booking.confirmedBy}.</p>}
             {attendance.lineup && <p>A note does not register or pay anyone.</p>}
             {attendance.resolved && <details className="quiet-disclosure">
-              <summary>Resolved attendance exceptions</summary>
+              <summary>Who did not play</summary>
               <ul className="booking-attendance-resolved">
                 {booking.members.filter((member) => member.exceptionResolution).map((member) => <li key={member.id}>
                   <strong>{member.name}</strong> · {member.exceptionResolution!.reason}
@@ -420,7 +427,37 @@ export default function Bookings({
     </>;
   }
 
-  function renderTaskList(booking: View, exceptionId?: string) {
+  /** Someone did not play as agreed. Staff already wrote why, so the venue only answers whether a fee is still due. */
+  function renderNoShow(booking: View, member: View["members"][number]) {
+    const absent = member.attendance === "absent";
+    return <form className="booking-form" onSubmit={(event) => {
+      const fields = values(event);
+      const note = String(fields.reason ?? "").trim() || booking.attendanceNote?.trim();
+      void act("resolveException", booking.id, { memberId: member.id, by: fields.by, accepted: true,
+        reason: absent ? ["Did not play, no fee", note].filter(Boolean).join(": ").slice(0, 1000) : note });
+    }}>
+      <p>{absent ? "Did not play. Is it right that no fee is due?" : "There was a problem with the performance. What did you agree about the fee?"}</p>
+      {!absent && <label>What you agreed
+        <input name="reason" required minLength={5} maxLength={1000} /></label>}
+      <label>Your name
+        <input name="by" required minLength={2} maxLength={300} defaultValue={employee} /></label>
+      <button className="desk-soft" disabled={busy}>{absent ? "Yes, no fee is due" : "The fee is settled"}</button>
+    </form>;
+  }
+
+  /** Everyone the venue is waiting for a signature from, with a link to send them again. */
+  function renderUnsigned(booking: View) {
+    if (booking.workflow.label !== "Waiting for signatures") return null;
+    const people = booking.members.filter((member) => !member.signed && member.contractId && member.signatureStatus !== "Ready to send" &&
+      !member.exceptionResolution && member.attendance !== "absent" && !signingTask(booking, member));
+    return people.length > 0 && <ul className="dash-chase">
+      {people.map((member) => <li key={member.id}><strong>{member.name}</strong>
+        <button type="button" className="link" disabled={busy} aria-label={`Copy signing link for ${member.name}`}
+          onClick={() => void act("signingLink", booking.id, { memberId: member.id })}>Copy signing link</button></li>)}
+    </ul>;
+  }
+
+  function renderTaskList(booking: View) {
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     return <>
           {tasks.length > 0 && <ul className="booking-member-list booking-task-list">
@@ -429,60 +466,7 @@ export default function Bookings({
               {signingTask(booking, member) === "reissue" && <p className="fine">
                 {member.signatureStatus === "Expired" ? "Signing link expired" : "Signing link revoked"}
               </p>}
-              {canResolveMember(booking, member) && (
-                <details className="booking-form quiet-disclosure" open={exceptionId === member.id || undefined}>
-                  <summary>
-                    Resolve performance exception
-                  </summary>
-                  <form
-                    onSubmit={(event) => {
-                      const fields = values(event);
-                      void act(
-                        "resolveException",
-                        booking.id,
-                        {
-                          memberId: member.id,
-                          by: fields.by,
-                          reason: fields.reason,
-                          accepted:
-                            fields.accepted === "on",
-                        },
-                      );
-                    }}
-                  >
-                    <label>
-                      Resolution
-                      <input
-                        name="reason"
-                        required
-                        minLength={5}
-                        maxLength={1000}
-                      />
-                    </label>
-                    <label>
-                      Your name
-                      <input
-                        name="by"
-                        required
-                        minLength={2}
-                        defaultValue={employee}
-                      />
-                    </label>
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        name="accepted"
-                        required
-                      />
-                      Any fee has been dealt with
-                      separately or no fee is due.
-                    </label>
-                    <button disabled={busy}>
-                      Close exception
-                    </button>
-                  </form>
-                </details>
-              )}
+              {canResolveMember(booking, member) && renderNoShow(booking, member)}
               {signingTask(booking, member) === "reissue" && (
                 <form
                   onSubmit={(e) => {
@@ -513,6 +497,7 @@ export default function Bookings({
                   </button>
                 </form>
               )}
+              {signingTask(booking, member) === "copy" && <p className="fine">Has not signed, so this fee cannot be paid yet.</p>}
               {signingTask(booking, member) === "copy" && (
                 <button
                   className="link"
@@ -648,7 +633,7 @@ export default function Bookings({
     </>;
   }
 
-  function renderBookingTool(booking: View, tool: BookingTool, exceptionId?: string, inline = false) {
+  function renderBookingTool(booking: View, tool: BookingTool, inline = false) {
     const canCorrect = !booking.cancelled && !booking.members.some((member) => member.paymentId);
     const tasks = booking.members.filter((member) => canResolveMember(booking, member) || signingTask(booking, member));
     const action = nextAction(booking);
@@ -685,7 +670,7 @@ export default function Bookings({
             onClick={() => void act(booking.performance ? "link" : "contactLink", booking.id)}>
             {booking.performance ? "Copy musician registration link" : "Copy private band contact link"}
           </button>}
-          {renderTaskList(booking, exceptionId)}
+          {renderTaskList(booking)}
           {inline && renderBandLinks(booking)}
           {(!inline || (!booking.cancelled && !booking.retentionArchived)) && <MoreTools className={inline ? "control-booking-section" : "booking-tool-secondary quiet-disclosure"}>
             {inline ? <h3>Booking tools</h3> : <summary>More booking tools</summary>}
@@ -893,7 +878,7 @@ export default function Bookings({
               onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
             {!canSign && !canIssue && <a className={booking.workflow.action === "send" ? "desk-soft" : "button action-primary"} href={bookingDestination(booking.id)}>Open booking</a>}
           </>} />
-        {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool, activeBookingTool.exceptionId)}
+        {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool)}
       </section>
     );
   }
@@ -920,7 +905,7 @@ export default function Bookings({
           if (booking.workflow.action === "send")
             return <button type="button" className="action-primary" onClick={() => openCalm(booking.id)}>{bookingActionLabels.send}</button>;
           const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
-        describe={(booking) => bookingNext(booking, true).text || booking.workflow.label} />
+        describe={(booking) => bookingNext(booking, true).text || workflowLabel(booking.workflow)} />
         : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
       {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onPicture onClose={() => {

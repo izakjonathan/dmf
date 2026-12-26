@@ -30,7 +30,7 @@ export function attendanceReview(booking: AttendanceBooking) {
     ? `${registered} of ${expected} ${expected === 1 ? "musician" : "musicians"} registered` : null;
   return {
     note, lineup, firstExceptionId: firstException?.id, resolved,
-    title: lineup ?? (firstException ? "Attendance exception" : "Attendance report"),
+    title: lineup ?? (firstException ? firstException.attendance === "absent" ? "A musician did not play" : "A problem with the performance" : "Note from the night"),
     needsAttention: Boolean((needsLineupReview || firstException) && !booking.cancelled && !booking.retentionArchived),
   };
 }

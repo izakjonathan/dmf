@@ -1,5 +1,6 @@
 import { isIsoDate } from "./civil-date.ts";
 import { controlCenter } from "./control-center.ts";
+import { calendarClock, performanceStarted, type VenueClock } from "./calendar-view.ts";
 
 export const queueAreas = ["Intake", "Show day", "Contracts", "Finance"] as const;
 export type QueueArea = (typeof queueAreas)[number];
@@ -25,14 +26,14 @@ export function queueUrgency(item: QueueItem, day: string) {
 export type NavBadge = { count: number; tone: "normal" | "late" };
 export type NavCounts = Partial<Record<"Bookings" | "Calendar" | "Contracts" | "Payments", NavBadge>>;
 
-/** Counts shown next to the sidebar items. Calendar counts tonight’s acts that still need confirming. Only non-zero counts are returned. */
-export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: string): NavCounts {
+/** Counts shown next to the sidebar items. Calendar counts tonight’s acts that have started and where nobody has said who played yet. Only non-zero counts are returned. */
+export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: string, now: VenueClock = calendarClock()): NavCounts {
   const { nextActions, today } = controlCenter(bookings, day);
   const late = (items: QueueItem[]) => items.some((item) => queueUrgency(item, day) === 0);
   const inArea = (area: QueueArea) => nextActions.filter((item) => queueArea(item) === area);
   const entries: [keyof NavCounts, QueueItem[] | number][] = [
     ["Bookings", nextActions],
-    ["Calendar", today.filter((booking) => !booking.confirmedAt).length],
+    ["Calendar", today.filter((booking) => !booking.confirmedAt && performanceStarted(booking, now)).length],
     ["Contracts", inArea("Contracts")],
     ["Payments", inArea("Finance")],
   ];

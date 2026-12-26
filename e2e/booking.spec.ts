@@ -46,6 +46,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
       await form.getByLabel(/I acknowledge/).check();
       await form.getByRole("button", { name: "Register me for this booking" }).click();
       await expect(phone.page.getByRole("heading", { name: "You are registered" }).or(phone.page.getByText(/Registration is closed|Need help/)).first()).toBeVisible();
+      if (person === anna) await expect(phone.page.getByText("Nothing for you to do right now."), "it is the other musician’s turn").toBeVisible();
       await expect(phone.page.getByText("0000000000"), "bank details stay off the shared page").toHaveCount(0);
       await expectFits(phone.page);
       expect(trouble).toEqual([]);
@@ -63,12 +64,12 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     // One contract first, then the one that was left out.
     await page.getByRole("group", { name: "Who gets a contract?" }).getByLabel(bo.name).uncheck();
     await page.getByRole("button", { name: "Send 1 contract" }).click();
-    await expect(page.getByRole("heading", { name: "Signed and sent" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Now waiting for 1 signature" })).toBeVisible();
     await expect(page.getByText(`Not sent yet: ${bo.name}.`)).toBeVisible();
-    await expect(page.getByText("Check the terms, then sign for the venue.")).toHaveCount(0);
+    await expect(page.getByText(/Check the terms, then sign for the venue/)).toHaveCount(0);
     await expectFits(page);
     await page.getByRole("button", { name: "Send 1 contract" }).click();
-    await expect(page.getByText("The contract is on its way.", { exact: true })).toBeVisible();
+    await expect(page.getByText("The contract is on its way. You can follow the signatures on the booking.", { exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: "Who gets a contract?" })).toHaveCount(0);
   });
   const { members } = await booking(page, show);
@@ -141,6 +142,19 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(card).toHaveCount(0);
     await page.getByRole("button", { name: "Payment history" }).click();
     await expect(page.getByText(anna.name).first()).toBeVisible();
+  });
+
+  await test.step("the booking finishes once the venue says no fee is due for the absent musician", async () => {
+    await page.goto("/?booking=" + id);
+    const details = page.locator(".booking-dashboard").filter({ hasText: show.act });
+    await expect(details.getByRole("heading", { name: "A musician did not play" })).toBeVisible();
+    await details.getByLabel("Your name").fill("Sample Booker");
+    await details.getByRole("button", { name: "Yes, no fee is due" }).click();
+    await expect(details.getByRole("heading", { name: "Complete" })).toBeVisible();
+    const steps = details.getByRole("list", { name: "Booking at a glance" });
+    await expect(steps.locator("li[data-state=done]")).toHaveCount(4);
+    await expect(steps).toContainText("1 of 1 paid");
+    await expectFits(page);
   });
 
   expect(problems).toEqual([]);

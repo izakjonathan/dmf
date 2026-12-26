@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, lastNight, nightOrder, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
 import { dateAttendancePlan } from "@/lib/bookings";
-import { bookingDestination } from "@/lib/workflow-copy";
+import { bookingActionLabels, bookingDestination, contractGap, workflowLabel } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
@@ -84,11 +84,11 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
 
       <article className="today-stage night-stage" aria-labelledby="night-front">
         <BandPicture booking={front} />
-        <StageGlass picture={front && bandPicture(front)} className="stage-when">{!front ? "No show tonight" : confirmed === active.length ? "All confirmed" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</StageGlass>
+        <StageGlass picture={front && bandPicture(front)} className="stage-when">{!front ? "No show tonight" : confirmed === active.length ? "All played" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</StageGlass>
         <StageGlass picture={front && bandPicture(front)} className="stage-panel">
           <div>
             <h2 id="night-front">{front ? front.act : comingNight ? longDay.format(at(comingNight.date)) : "Nothing booked"}</h2>
-            <p>{front ? `${confirmed} of ${plural(active.length, "act")} confirmed` : comingNight ? `Next night, ${plural(comingNight.activeCount, "act")}${comingNight.start ? ` from ${comingNight.start}` : ""}` : "New shows appear here."}</p>
+            <p>{front ? `${confirmed} of ${plural(active.length, "act")} played` : comingNight ? `Next night, ${plural(comingNight.activeCount, "act")}${comingNight.start ? ` from ${comingNight.start}` : ""}` : "New shows appear here."}</p>
             {active.length > 1 && <ol className="night-meter" aria-hidden="true">{active.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>}
           </div>
         </StageGlass>
@@ -138,6 +138,8 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
   const meta = [schedule ? `${schedule.sets} × ${schedule.minutesPerSet} min` : "", plural(booking.expectedMembers, "musician")].filter(Boolean).join(", ");
   const quick = !booking.confirmedAt && !booking.cancelled && canConfirmAsAgreed && members.length > 0;
   const bodyId = "night-body-" + booking.id;
+  // An open contract is said here too, so that a tick never means more than it should.
+  const gap = contractGap(booking);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,8 +165,8 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
       <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
         <button type="button" className="night-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
-          <span className="row-what"><strong>{booking.act}</strong><small>{booking.cancelled ? "Cancelled" : booking.confirmedAt ? "Played" : meta}</small></span>
-          {booking.confirmedAt && !booking.cancelled ? <Tick />
+          <span className="row-what"><strong>{booking.act}</strong><small>{booking.cancelled ? "Cancelled" : booking.confirmedAt ? gap ? `Played, ${gap.text.toLowerCase()}` : "Played" : meta}</small></span>
+          {booking.confirmedAt && !booking.cancelled ? gap ? <StatusMark kind="problem" /> : <Tick />
             : live ? <span className="desk-pill" data-kind="you"><StatusMark kind="you" />Now</span> : null}
           <Chevron />
         </button>
@@ -191,6 +193,11 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
           {!reason && !booking.cancelled && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>
             {booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
         </>}
+        {gap && <div className="night-gap">
+          <p className="night-note">{gap.text}. {gap.venue ? "Nobody can be paid until this is done." : "Whoever has not signed cannot be paid yet."}</p>
+          <a className="desk-soft" href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
+            {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
+        </div>}
         <Facts booking={booking} />
       </div>
     </li>
@@ -268,13 +275,13 @@ function Nights({ title, days, now, short, focusId, onOpen, onConfirmDate }: {
           <ul>{day.acts.map((booking) => {
             const times = showTimes(booking);
             const { reason } = calendarAttendance(booking, now);
-            const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? "Played" : booking.workflow.label;
+            const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? contractGap(booking)?.text ?? "Played" : workflowLabel(booking.workflow);
             return <li id={"calendar-act-" + booking.id} key={booking.id} data-cancelled={booking.cancelled || undefined}>
               <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
               <p>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start), plural(booking.expectedMembers, "musician"), status].filter(Boolean).join(", ")}</p>
               <Facts booking={booking} />
               <div className="night-links">
-                {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Confirm performance"}</button>}
+                {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record who played"}</button>}
                 <a className="desk-soft" href={bookingDestination(booking.id)}>Open booking</a>
               </div>
             </li>;

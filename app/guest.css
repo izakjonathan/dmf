@@ -30,12 +30,15 @@
   & .guest-invite li[data-pending] { padding-right: 16px; background: transparent; box-shadow: inset 0 0 0 1px var(--calm-line); color: var(--calm-muted); }
 
   & .guest-left ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  & .guest-left li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 48px; padding: 6px 12px 6px 8px; border-radius: var(--calm-r-tile); }
+  & .guest-left li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 48px; padding: 6px 12px 6px 8px; border-radius: var(--calm-r-tile); }
   & .guest-left li strong { font: 400 var(--text-base)/1.35 var(--sans); color: var(--calm-text); }
   & .guest-left li p { font-size: var(--text-md); }
-  & .guest-left li[data-state="current"] { background: var(--st-you-tint); } & .guest-left li[data-state="current"] strong { font-weight: 700; }
+  & .guest-left-who { font: 400 var(--text-sm)/1.35 var(--sans); color: var(--calm-muted); }
+  & .guest-left li[data-yours] .guest-left-who { font-weight: 700; color: var(--calm-text); }
+  & .guest-left li[data-state="current"] { background: var(--calm-raised); } & .guest-left li[data-state="current"][data-yours] { background: var(--st-you-tint); } & .guest-left li[data-state="current"] strong { font-weight: 700; }
   & .guest-left-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--calm-raised); color: var(--calm-muted); font: 700 var(--text-md)/1 var(--sans); }
-  & .guest-left li[data-state="current"] .guest-left-mark { background: var(--calm-accent); color: var(--calm-on-accent); }
+  & .guest-left li[data-state="current"] .guest-left-mark { background: var(--calm-surface); color: var(--calm-text); }
+  & .guest-left li[data-state="current"][data-yours] .guest-left-mark { background: var(--calm-accent); color: var(--calm-on-accent); }
   & .guest-left li[data-state="done"] .guest-left-mark { background: var(--st-done-tint); color: var(--st-done); }
   & .guest-promo { white-space: normal; padding-block: 12px; text-align: center; } & .guest-work > .guest-promo { background: var(--calm-surface); box-shadow: var(--desk-shadow); }
 

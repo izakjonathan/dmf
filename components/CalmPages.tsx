@@ -1,9 +1,10 @@
 "use client";
 
-import { signaturesNeeded } from "@/lib/contract-payment-view";
+import { bookingSteps } from "@/lib/booking-steps";
+import { bookingDestination, contractGap } from "@/lib/workflow-copy";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type ReactNode } from "react";
-import { nightOrder, showTimes } from "@/lib/calendar-view";
+import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
@@ -11,7 +12,6 @@ import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
-import { dashboardTiles } from "./BookingDashboard";
 import type { View } from "./BookingParts";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -73,7 +73,7 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const needs = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
   // A pencilled act is listed but not counted, as on the phone's Tonight page.
   const booked = tonight.filter((booking) => !booking.tentative);
-  const confirmed = booked.filter((booking) => booking.confirmedAt).length;
+  const played = booked.filter((booking) => booking.confirmedAt).length;
   const featured = tonight.find((booking) => booking.id === picked) ?? tonight.find((booking) => !booking.confirmedAt) ?? tonight[0] ?? upcoming[0];
   const isTonight = featured?.date === day;
   // The picture and Tonight already ask for these. Leaving out the whole night, not only the act in the picture,
@@ -84,7 +84,10 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const start = featured && showTimes(featured)?.start;
   const mark = (booking: View) => {
     const { kind, text } = status.get(booking.id)!;
-    return booking.confirmedAt ? { kind: "done" as const, text: "Played" } : { kind, text };
+    // A tick would hide that the contract is still open.
+    const gap = booking.confirmedAt && contractGap(booking);
+    return gap ? { kind: gap.venue ? "you" as const : "wait" as const, text: gap.text }
+      : booking.confirmedAt ? { kind: "done" as const, text: "Played" } : { kind, text };
   };
 
   return (
@@ -118,14 +121,14 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
         <section className="today-lineup desk-card" aria-labelledby="calm-tonight">
           <header>
             <h2 id="calm-tonight">Tonight</h2>
-            {booked.length > 0 && <span>{confirmed} of {booked.length} confirmed</span>}
+            {booked.length > 0 && <span>{played} of {booked.length} played</span>}
           </header>
           {tonight.length ? <ul>
             {tonight.map((booking) => {
               const times = showTimes(booking);
               const { kind, text } = mark(booking);
               const chosen = booking.id === featured?.id;
-              const { signed, total, state } = dashboardTiles(booking, day);
+              const { signed, needed, total, states } = bookingSteps(booking);
               return <li key={booking.id} data-chosen={chosen || undefined}>
                 <button type="button" aria-pressed={chosen} onClick={() => setPicked(booking.id)}>
                   <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
@@ -134,8 +137,8 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
                 </button>
                 {chosen && <dl className="lineup-facts">
                   <div><dt>Musicians</dt><dd>{ofTotal(booking.members.length, booking.expectedMembers)} joined</dd></div>
-                  <div><dt>Contracts</dt><dd>{ofTotal(signed, signaturesNeeded(booking))} signed</dd></div>
-                  <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (state(3) === "done" ? " paid" : "") : "No fee yet"}</dd></div>
+                  <div><dt>Contracts</dt><dd>{ofTotal(signed, needed)} signed</dd></div>
+                  <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (states[3] === "done" ? " paid" : "") : "No fee yet"}</dd></div>
                 </dl>}
               </li>;
             })}
@@ -320,7 +323,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         <section className="month-key desk-card" aria-labelledby="month-key-title">
           <h2 id="month-key-title">In {monthOnly.format(first)}</h2>
           <ul>{kinds.map(({ kind, count }) => <li key={kind} data-none={!count || undefined}><StatusMark kind={kind} />
-            <span>{{ you: "Needs you", problem: "Problem", wait: "Waiting on band", pencil: "Not confirmed", done: "Done" }[kind]}</span><b>{count}</b></li>)}</ul>
+            <span>{{ you: "Needs you", problem: "Problem", wait: "Waiting", pencil: "Not confirmed", done: "Done" }[kind]}</span><b>{count}</b></li>)}</ul>
         </section>
       </div>
       </div>
@@ -361,10 +364,15 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
   const selectionChanged = recording && [...recording].some(([key, amount]) => amounts.get(key) !== amount);
   const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
+  const now = calendarClock();
   const reason = (booking: View) => {
     const open = booking.members.filter(waitingForPayment);
     const counts = new Map<string, number>();
-    for (const member of open) counts.set(member.status, (counts.get(member.status) ?? 0) + 1);
+    for (const member of open) {
+      const text = member.status === "Performance confirmation needed"
+        ? performanceStarted(booking, now) ? "Record who played" : "After the show" : member.status;
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
 
@@ -419,13 +427,14 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
           <section className="desk-card" aria-labelledby="calm-pay-waiting">
             <header><h2 id="calm-pay-waiting">Not ready yet <span>{waiting.length}</span></h2></header>
             {waiting.length ? <ul>
-              {waiting.map((booking) => <li key={booking.id} className="pay-waiting">
+              {waiting.map((booking) => <li key={booking.id}><a className="pay-waiting" href={bookingDestination(booking.id)}>
                 <span className="row-date" data-today={booking.date === day || undefined}>
                   <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
                   <small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small>
                 </span>
                 <span className="row-what"><strong>{booking.act}</strong><small>{reason(booking)}</small></span>
-              </li>)}
+                {chevron("right")}
+              </a></li>)}
             </ul> : <p className="today-none">No fees are waiting on anything.</p>}
           </section>
         </div>

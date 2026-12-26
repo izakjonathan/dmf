@@ -53,6 +53,8 @@ export default function BookingReview({
   const [busy, setBusy] = useState(false);
   /** Signed, and the contracts can now go to the musicians. */
   const [sending, setSending] = useState<"ready" | "sent">();
+  /** How many contracts have been sent from this page. */
+  const [waitingFor, setWaitingFor] = useState(0);
   const [people, setPeople] = useState<Review["members"]>([]);
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -134,9 +136,11 @@ export default function BookingReview({
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
       setSending("sent");
+      setWaitingFor((count) => count + memberIds.length);
       const later = people.filter((member) => !memberIds.includes(member.id));
       setPeople(later);
       setMessage((memberIds.length === 1 ? "The contract is on its way." : "The contracts are on their way to the musicians.") +
+        " You can follow the signatures on the booking." +
         (later.length ? ` Not sent yet: ${later.map((member) => member.name).join(", ")}.` : ""));
       onSigned?.();
     } catch (error) {
@@ -150,8 +154,9 @@ export default function BookingReview({
     <section className="calm-page sign-page" aria-labelledby="approval-heading">
       <header className="calm-head">
         <div>
-          <h1 id="approval-heading">{review?.countersign ? "Countersign" : "Review and sign"}</h1>
-          {!message && <p>{review?.countersign ? "The performance is confirmed. Check the terms, then countersign." : "Check the terms, then sign for the venue."}</p>}
+          <h1 id="approval-heading">{sending === "ready" ? "Send the contracts" : sending === "sent" ? "Contracts sent" : message ? "Signed" : review?.countersign ? "Countersign" : "Review and sign"}</h1>
+          {!message && <p>{review?.countersign ? "Who played is recorded. Check the terms, then countersign." : review?.companyFirst ? "Step 1 of 2. Check the terms, then sign for the venue." : "Check the terms, then sign for the venue."}</p>}
+          {sending === "ready" && <p>Step 2 of 2. Choose who gets a contract, then send.</p>}
         </div>
         <a className="desk-soft" href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
       </header>
@@ -162,7 +167,7 @@ export default function BookingReview({
       {!review && (message || !error) && <div className={sending && people.length ? "sign-split" : undefined}><article className="today-stage sign-done">
         <BandPicture picture={picture} />
         <StageGlass picture={picture} className="stage-panel">
-          <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
+          <div role="status"><h2>{sending === "sent" ? waitingFor === 1 ? "Now waiting for 1 signature" : `Now waiting for ${waitingFor} signatures` : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
             <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={"/?booking=" + encodeURIComponent(id)}>Open booking</a>
           </div>}

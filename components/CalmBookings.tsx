@@ -7,7 +7,7 @@ import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
-import { dashboardTiles } from "./BookingDashboard";
+import { bookingSteps, stepNames } from "@/lib/booking-steps";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
@@ -46,7 +46,6 @@ const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeri
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
-const stepNames = ["Request", "Contract", "Show", "Payment"] as const;
 type BoardFilter = "active" | "you" | "wait" | "pencil" | "past" | "all";
 const boardFilters: [BoardFilter, string][] = [
   ["active", "Active"], ["you", "Needs you"], ["wait", "Waiting"],
@@ -132,9 +131,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
                 {group.items.map((booking) => {
                   const { kind, text } = status.get(booking.id)!;
                   const times = showTimes(booking);
-                  const { state } = dashboardTiles(booking, day);
-                  const steps = stepNames.map((_, index) => state(index));
-                  const now = steps.findIndex((step) => step === "current");
+                  const { states: steps, current: now } = bookingSteps(booking);
                   const dated = isDay(booking.date);
                   return <li key={booking.id}>
                     <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}

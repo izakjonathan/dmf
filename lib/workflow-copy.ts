@@ -1,4 +1,6 @@
 import type { BookingMail } from "./bookings.ts";
+import { calendarClock, showTimes, type VenueClock } from "./calendar-view.ts";
+import { signatureCount } from "./contract-payment-view.ts";
 
 type VenueBooking = {
   workflow: { label: string; action: string; reason?: string };
@@ -7,9 +9,29 @@ type VenueBooking = {
   expectedMembers: number;
   artistFirst?: boolean;
   companyFirst?: boolean;
+  date?: string;
+  slot?: unknown;
+  contactName?: string;
+  confirmedAt?: string;
 };
 
-export function venueNextStep(booking: VenueBooking) {
+const count = (value: number, word: string) => `${value} ${word}${value === 1 ? "" : "s"}`;
+
+/** What the venue sees as the state of a booking. "Confirmed" is only said about the booking, never about the show. */
+export const workflowLabel = ({ action, label }: VenueBooking["workflow"]) => (action === "confirm" ? "Who played?" : label);
+
+/** A contract that is still open, said in a few words. `venue` is true when the venue is the one who has to act. */
+export function contractGap(booking: VenueBooking & { cancelled?: boolean; members: Parameters<typeof signatureCount>[0]["members"] }) {
+  if (booking.cancelled) return null;
+  const { action } = booking.workflow;
+  if (action === "sign") return { text: "Contract not signed", venue: true, action: "sign" as const };
+  if (action === "send") return { text: "Contracts not sent", venue: true, action: "send" as const };
+  const { signed, needed } = signatureCount(booking);
+  if (!booking.confirmedAt || signed >= needed) return null;
+  return { text: `${count(needed - signed, "signature")} missing`, venue: false, action: "none" as const };
+}
+
+export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarClock()) {
   const { action, label, reason } = booking.workflow;
   if (label === "Cancelled" || (label === "Complete" && action === "none")) return null;
   if (action === "details")
@@ -53,31 +75,33 @@ export function venueNextStep(booking: VenueBooking) {
         };
   if (action === "pay")
     return {
-      title: "Venue: pay the ready musicians",
-      detail: "Pay them outside Stagebook, then record the payments here.",
+      title: "Ready to pay",
+      detail: "Pay from your bank, outside Stagebook. Then record the payment here.",
     };
+  const unsigned = (booking.members as readonly { signed?: boolean; attendance?: string; exceptionResolution?: unknown }[])
+    .filter((member) => !member.signed && member.attendance !== "absent" && !member.exceptionResolution).length;
   if (label === "Waiting for signatures")
     return {
-      title: "Waiting for musician signatures",
-      detail: "Each musician signs their own contract from their email.",
+      title: unsigned ? `Waiting for ${count(unsigned, "signature")}` : "Waiting for musician signatures",
+      detail: "Each musician has a signing link in their email." +
+        (booking.confirmedAt ? "" : " Stagebook reminds them in the last week before the show."),
     };
-  if (label === "Waiting for registrations")
-    return !booking.performance
-      ? {
-          title: "Waiting for the band contact",
-          detail:
-            "They confirm the schedule and lineup in their private booking link.",
-        }
-      : {
-          title: "Waiting for musician registrations",
-          detail:
-            "Each performer submits their own details using the shared link.",
-        };
-  if (reason) return { title: "Waiting for show day", detail: reason };
-  if (!booking.performance || booking.members.length < booking.expectedMembers)
+  if (label !== "Waiting for registrations" && reason) {
+    const start = showTimes(booking as Parameters<typeof showTimes>[0])?.start;
+    return booking.date === now.date
+      ? { title: start ? `Tonight, starts ${start}` : "Tonight", detail: "Once the show starts, you can record who played." }
+      : { title: "Ready for the show", detail: "Nothing to do now. On the night, record who played." };
+  }
+  if (!booking.performance)
     return {
-      title: booking.performance ? "Waiting for the musicians to register" : "Waiting for the band’s show details",
-      detail: "The band adds them through their link. To send it yourself, copy it under Band links.",
+      title: "Waiting for the band contact",
+      detail: `${booking.contactName || "The band contact"} has a private link by email, and adds the show details and the lineup there.`,
+    };
+  const missing = booking.expectedMembers - booking.members.length;
+  if (missing > 0 || label === "Waiting for registrations")
+    return {
+      title: missing > 0 ? `Waiting for ${count(missing, "musician")} to join` : "Waiting for the musicians to join",
+      detail: `${booking.members.length} of ${booking.expectedMembers} have joined. Everyone adds their own details with the sign-up link.`,
     };
   return null;
 }
@@ -240,7 +264,7 @@ export function bookingInvitationProgress<T extends InvitationMail>(
 export const bookingActionLabels = {
   book: "Confirm booking",
   send: "Send contracts",
-  confirm: "Confirm performance",
+  confirm: "Record who played",
   sign: "Review and sign",
   pay: "Record payment",
   issue: "Issue signing requests",

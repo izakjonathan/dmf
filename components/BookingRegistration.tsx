@@ -167,27 +167,31 @@ function ShowPlan({ booking, venue, isContact, ticketPrice }: Pick<Details, "boo
   );
 }
 
-function WhatsLeft({ booking, isContact }: Pick<Details, "booking" | "isContact">) {
+/** Who has to do a step, as the reader of the page would say it. */
+type Turn = "You" | "Venue" | "Band contact" | "Musicians";
+
+function WhatsLeft({ booking, isContact, registered }: Pick<Details, "booking" | "isContact" | "registered">) {
   const remaining = Math.max(0, booking.expectedMembers - booking.registered);
   const lineupDone = Boolean(booking.performance) && booking.expectedMembers > 0 && remaining === 0;
   const { required, signed, paid, paymentReview } = booking.progress;
   const noPerformers = Boolean(booking.attendanceRecorded) && required === 0;
   const paymentDetail = [
-    required > 0 && `${paid} of ${required} recorded`,
-    paymentReview && "Attendance exception under review",
+    booking.performance && required > 0 && `${paid} of ${required} paid`,
+    paymentReview && "The venue is checking who played",
   ].filter(Boolean).join(" · ");
-  type Step = { label: string; detail?: string; done: boolean };
+  type Step = { label: string; detail?: string; done: boolean; who: Turn };
   const venueSignature: Step = noPerformers && !booking.venueSigned
-    ? { label: "No venue signature needed", done: true }
-    : { label: "Venue signature", done: Boolean(booking.venueSigned) };
-  const attendance: Step = { label: "Performance attendance", done: Boolean(booking.attendanceRecorded) };
+    ? { label: "No venue signature needed", done: true, who: "Venue" }
+    : { label: "Venue signs", done: Boolean(booking.venueSigned), who: "Venue" };
+  const attendance: Step = { label: "The show", done: Boolean(booking.attendanceRecorded), who: "Venue" };
   const musicianSignatures: Step = {
-    label: noPerformers ? "No musician signatures needed" : "Musician signatures",
-    detail: !noPerformers && required > 0 ? `${signed} of ${required} signed` : undefined,
+    label: noPerformers ? "No musician signatures needed" : "Musicians sign",
+    who: isContact || !registered ? "Musicians" : "You",
+    detail: !noPerformers && booking.performance && required > 0 ? `${signed} of ${required} signed` : undefined,
     done: noPerformers || (required > 0 && signed === required),
   };
   const signatureSteps = booking.companyFirst
-    ? [venueSignature, attendance, musicianSignatures]
+    ? [venueSignature, musicianSignatures, attendance]
     : booking.artistFirst
       ? [musicianSignatures, attendance, venueSignature]
       : [venueSignature, musicianSignatures, attendance];
@@ -197,6 +201,7 @@ function WhatsLeft({ booking, isContact }: Pick<Details, "booking" | "isContact"
         : isContact ? "Add your sets and lineup size" : "Your band contact adds the sets and lineup size",
       detail: booking.performance || !isContact ? undefined : "How many musicians are playing and how long your sets are.",
       done: Boolean(booking.performance),
+      who: isContact ? "You" : "Band contact",
     },
     {
       label: booking.performance
@@ -206,23 +211,31 @@ function WhatsLeft({ booking, isContact }: Pick<Details, "booking" | "isContact"
         ? `${remaining} still ${remaining === 1 ? "needs" : "need"} to add their details.`
         : "Musicians can register as soon as they have the link.",
       done: lineupDone,
+      who: isContact || registered ? "Musicians" : "You",
     },
     ...signatureSteps,
     {
-      label: noPerformers && !paymentReview ? "No payments due" : "Payments",
+      label: noPerformers && !paymentReview ? "No payments due" : "Payment",
+      who: "Venue",
       detail: paymentDetail,
       done: Boolean(booking.attendanceRecorded) && !paymentReview && paid === required,
     },
   ];
   const current = steps.findIndex(step => !step.done);
+  // The contact still has a link to pass on while musicians are missing, so only then is there something to do.
+  const turn = steps[current]?.who;
+  const resting = turn && turn !== "You" && !(isContact && turn === "Musicians" && !lineupDone);
   return <section className="desk-card guest-left" aria-labelledby="guest-left-title">
     <h2 id="guest-left-title">{current === -1 ? "All done" : "What’s left"}</h2>
-    <ol>{steps.map((step, index) => <li key={step.label} aria-current={index === current ? "step" : undefined} data-state={step.done ? "done" : index === current ? "current" : "todo"}>
+    {resting && <p className="guest-meta">Nothing for you to do right now.</p>}
+    <ol>{steps.map((step, index) => <li key={step.label} aria-current={index === current ? "step" : undefined} data-state={step.done ? "done" : index === current ? "current" : "todo"}
+      data-yours={step.who === "You" || undefined}>
       <span className="guest-left-mark" aria-hidden="true">{step.done ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg> : index + 1}</span>
       <div>
         <strong>{step.label}{step.done && <span className="sr-only"> (done)</span>}</strong>
         {step.detail && <p className="guest-meta">{step.detail}</p>}
       </div>
+      {!step.done && <span className="guest-left-who">{step.who}</span>}
     </li>)}</ol>
   </section>;
 }
@@ -392,7 +405,7 @@ export default function BookingRegistration({ token }: { token: string }) {
       setMessage(
         result.message ||
           (action === "register"
-            ? "Your details are saved for this booking. Check your email for the signing link once the lineup is complete."
+            ? "Your details are saved."
             : action === "act"
               ? result.booking?.registrationExpired
                 ? "Schedule saved. Registration is now closed."
@@ -702,7 +715,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       </form>
                     </details>
                   )}
-            <WhatsLeft booking={booking} isContact={details.isContact} />
+            <WhatsLeft booking={booking} isContact={details.isContact} registered={details.registered} />
             {details.canAddPicture && <section className="desk-card guest-picture" aria-labelledby="band-picture-title">
               <h2 id="band-picture-title">Your picture</h2>
               <BandPictureEditor photo={booking.picture.length === 32 ? booking.picture : undefined} onSave={savePicture}
