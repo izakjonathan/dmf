@@ -119,7 +119,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(change.getByLabel(bo.name, { exact: true })).not.toBeChecked();
     await expect(change.getByRole("button", { name: "Did not play" })).toHaveAttribute("aria-pressed", "true");
     await expect(change.getByRole("button", { name: "Confirm 1 of 2 played" })).toBeEnabled();
-    await change.getByRole("button", { name: "Close confirmation" }).click();
+    await change.getByRole("button", { name: "Close" }).click();
     await page.setViewportSize(size);
   });
 

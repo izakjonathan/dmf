@@ -90,6 +90,38 @@ test("a new user is offered the tour once, and every guide runs to the end", asy
   expect(problems).toEqual([]);
 });
 
+test("the full tour can be started again after the offer is hidden, and stopped on the way", async ({ page }) => {
+  test.slow();
+  const problems = watch(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(page.getByText("New to Stagebook?")).toHaveCount(0);
+  const tour = page.locator(".guide-tour"), list = page.getByRole("dialog", { name: "Show me how" });
+  const next = tour.getByRole("button", { name: "Next", exact: true });
+  const start = async () => {
+    await page.getByRole("button", { name: "More", exact: true }).first().click();
+    await page.getByRole("button", { name: "Show me how" }).locator("visible=true").click();
+    await list.getByRole("button", { name: "Take the full tour" }).click();
+    await expect(tour).toContainText("Find your way around");
+  };
+  await start();
+  await next.click();
+  await tour.getByRole("button", { name: "Stop" }).click();
+  await expect(tour).toHaveCount(0);
+  await start();
+  const parts = new Set<string>();
+  for (;;) {
+    parts.add((await tour.locator(".guide-words > p").first().textContent())!.replace(/\d+ of \d+$/, ""));
+    if (!await next.count()) break;
+    await next.click();
+  }
+  expect(parts.size).toBe(7);
+  await tour.getByRole("button", { name: "Done" }).click();
+  await expect(list).toContainText("7 of 7 done");
+  await expectFits(page);
+  expect(problems).toEqual([]);
+});
+
 test("the sign-in page is one card with two fields, in light and dark", async ({ page }) => {
   await page.route("**/api/workspace?desk=1", (route) => route.fulfill({ json: { mode: "login" } }));
   for (const colorScheme of ["light", "dark"] as const) {
