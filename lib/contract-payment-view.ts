@@ -45,6 +45,14 @@ export function signaturesNeeded(booking: Pick<Booking, "confirmedAt" | "expecte
   return booking.confirmedAt || !booking.performance ? booking.members.length : Math.max(booking.members.length, booking.expectedMembers);
 }
 
+/** Signatures given and needed. Once the show is recorded, whoever did not play no longer has to sign. */
+export function signatureCount(booking: Pick<Booking, "confirmedAt" | "expectedMembers" | "performance"> & {
+  members: readonly { signed: boolean; attendance?: string; exceptionResolution?: unknown }[] }) {
+  const members = booking.confirmedAt
+    ? booking.members.filter((member) => member.attendance !== "absent" && !member.exceptionResolution) : booking.members;
+  return { signed: members.filter((member) => member.signed).length, needed: signaturesNeeded({ ...booking, members }) };
+}
+
 export function readyToReviewContract(booking: Booking) {
   if (booking.cancelled || booking.retentionArchived) return false;
   if (booking.approvedVersion !== booking.version) return true;
@@ -108,7 +116,7 @@ export function contractProgress(booking: Booking) {
       ? "Waiting for musician signatures"
       : undefined) ||
     (!booking.confirmedAt
-      ? "Waiting for performance confirmation"
+      ? "Ready for the show"
       : undefined) ||
     "Review the contract status";
   return { subtitle, attention: Boolean(booking.sourceError || failed) };

@@ -43,9 +43,9 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "follow", title: "Follow a booking", about: "See what happens next, and who has to act",
       steps: [
-        { page: "Bookings", target: ".calm-board .desk-segments", title: "Pick what to see", text: "“Needs you” is the venue’s own list. “Waiting” means the band or a musician has the next step." },
+        { page: "Bookings", target: ".calm-board .desk-segments", title: "Pick what to see", text: "“Needs you” is the venue’s own list. “Waiting” means the band, a musician or the show itself comes next." },
         { page: "Bookings", target: ".board-row", title: "One row per booking", text: "The row says what happens next. A booking goes through four steps: Request, Contract, Show and Payment." },
-        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top. Below it are the musicians, and who has joined, signed, played and been paid." },
+        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top, with the four steps under it. If someone has not signed or joined, you can copy their link there." },
       ],
     },
     {
@@ -65,7 +65,7 @@ export function guides(wide: boolean): Guide[] {
       ] : [
         { page: "Overview", target: ".night-acts, .night-stage", title: "Tonight’s acts", text: "Tap an act to open it. The one on stage opens by itself." },
         { page: "Overview", target: ".night-act[data-open] .night-body, .night-acts, .night-stage", title: "Who played?", text: "Take the tick off anyone who did not play, then press Confirm. Only musicians who played and signed are paid." },
-        { page: "Overview", target: ".night-tickets, .night-acts, .night-stage", title: "Tickets sold", text: "When an act is confirmed, a field for tickets sold appears under it. Fill it in the same evening." },
+        { page: "Overview", target: ".night-tickets, .night-acts, .night-stage", title: "Tickets sold", text: "When you have confirmed who played, a field for tickets sold appears under it. Fill it in the same evening." },
       ],
     },
     {
