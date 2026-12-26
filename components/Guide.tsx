@@ -45,9 +45,8 @@ export function Guides({ open, wide, onOpen, onClose, onGo, onNew }: {
   }} />;
   if (open !== "list") return null;
   const finished = all.filter((guide) => done.includes(guide.id)).length;
-  return <CalmDialog label="Show me how" onClose={onClose}>
+  return <CalmDialog label="Show me how" title onClose={onClose}>
     <div className="guide-list">
-      <h2>Show me how</h2>
       <div className="guide-progress">
         <span aria-hidden="true"><i style={{ width: `${finished / all.length * 100}%` }} /></span>
         <p>{finished} of {all.length} done</p>

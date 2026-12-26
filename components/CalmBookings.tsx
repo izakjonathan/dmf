@@ -28,7 +28,8 @@ export function calmStatus(bookings: readonly View[]) {
     else if (!item) [kind, text] = ["done", "Complete"];
     else if (booking.tentative) [kind, text] = ["pencil", "Not confirmed"];
     else if (item.group === "blockers") [kind, text] = ["problem", item.title];
-    else if (item.group === "venue") [kind, text] = ["you", item.cta ?? item.title];
+    // "Review and sign" is the button. What the booking is waiting for has one name on every page.
+    else if (item.group === "venue") [kind, text] = ["you", booking.workflow.action === "sign" ? booking.workflow.label : item.cta ?? item.title];
     else [kind, text] = ["wait", item.title];
     return [booking.id, { kind, text }];
   }));
