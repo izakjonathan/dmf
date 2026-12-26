@@ -7,7 +7,8 @@ import { money } from "@/lib/model";
 import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";
-import { BandPictureEditor } from "./BandPictureEditor";
+import { BandPictureEditor, type PictureChange } from "./BandPictureEditor";
+import { SignUpCode } from "./SignUpCode";
 import { GuestStage } from "./GuestStage";
 import { StatusMark } from "./CalmBookings";
 import { ViewportTheme } from "./ViewportTheme";
@@ -327,9 +328,9 @@ export default function BookingRegistration({ token }: { token: string }) {
       setShowManualLink(true);
     }
   }
-  async function savePicture(image: string | null) {
+  async function savePicture(change: PictureChange) {
     const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "picture", verification: verification || undefined, data: { image } }) });
+      body: JSON.stringify({ action: "picture", verification: verification || undefined, data: change }) });
     const result = await response.json().catch(() => ({})) as Partial<Details> & { error?: string };
     if (!response.ok) throw Error(result.error || "The picture could not be saved. Try again.");
     setDetails((current) => ({ ...current!, ...result }));
@@ -573,6 +574,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       onFocus={(event) => event.currentTarget.select()} />
                   </label>
                 )}
+                {!lineupFull && <SignUpCode path={details.sharedPath} />}
                 {copyMessage && <p className="guest-copied" role="status">{copyMessage}</p>}
                 <ul>
                   {(details.members ?? []).map((member, index) => (
@@ -718,7 +720,7 @@ export default function BookingRegistration({ token }: { token: string }) {
             <WhatsLeft booking={booking} isContact={details.isContact} registered={details.registered} />
             {details.canAddPicture && <section className="desk-card guest-picture" aria-labelledby="band-picture-title">
               <h2 id="band-picture-title">Your picture</h2>
-              <BandPictureEditor photo={booking.picture.length === 32 ? booking.picture : undefined} onSave={savePicture}
+              <BandPictureEditor picture={booking.picture} onSave={savePicture}
                 note="Shown to the venue and your musicians, and in emails about this show. The venue can use it to promote the show, so choose one you have the rights to." />
             </section>}
             {canEditAct && booking.performance && !hasPromotion && (

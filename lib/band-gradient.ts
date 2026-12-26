@@ -75,8 +75,25 @@ export function bandSeed(id: string) {
   return (state >>> 0).toString(16).padStart(8, "0");
 }
 
-/** What to show for a booking: the picture that was uploaded, or the seed of its gradient. */
-export const bandPicture = (booking: { id: string; photo?: string }) => booking.photo ?? bandSeed(booking.id);
+export type PhotoFocus = { x: number; y: number };
+/** What to show for a booking: the picture that was uploaded, with the point to keep in view, or the seed of its gradient. */
+export const bandPicture = ({ id, photo, photoFocus: focus }: { id: string; photo?: string; photoFocus?: PhotoFocus }) =>
+  photo ? photo + (focus ? `-${focus.x}-${focus.y}` : "") : bandSeed(id);
+
+/** Takes apart what bandPicture() gives. `photo` is empty for a gradient, and `focus` when nobody chose one. */
+export function readBandPicture(picture: string): { photo?: string; focus?: PhotoFocus } {
+  const [name, x, y] = picture.split("-");
+  return name.length === 32 ? { photo: name, focus: y === undefined ? undefined : { x: Number(x), y: Number(y) } } : {};
+}
+
+/**
+ * Where a picture lies in its frame, in percent as `background-position` counts it. A little further out than the point
+ * itself, which brings a face near an edge towards the middle of a wide frame instead of cutting its top.
+ */
+export function photoPosition({ x, y }: PhotoFocus): PhotoFocus {
+  const out = (part: number) => Math.min(100, Math.max(0, Math.round(50 + (part - 50) * 1.4)));
+  return { x: out(x), y: out(y) };
+}
 
 /** Numbers from 0 to 1 that depend only on the seed (mulberry32). */
 function dice(seed: string) {

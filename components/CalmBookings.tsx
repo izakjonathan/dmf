@@ -10,6 +10,7 @@ import type { View } from "./BookingParts";
 import { bookingSteps, stepNames } from "@/lib/booking-steps";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
+import { NightPicker } from "./NightPicker";
 import { StageGlass } from "./StageGlass";
 import { SearchField } from "./WorkspaceChrome";
 import { openDialog } from "./openDialog";
@@ -270,7 +271,8 @@ const steps: Step[] = [
 ];
 
 /** New booking, one question at a time: type, press Enter, the next question appears. */
-export function CalmNewBooking({ busy, error, onSave }: {
+export function CalmNewBooking({ bookings, busy, error, onSave }: {
+  bookings: View[];
   busy: boolean;
   error: string;
   onSave: (answers: Answers, tentative: boolean, id: string) => Promise<boolean>;
@@ -395,7 +397,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
             <button type="button" className="calm-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and email the band"}</button>
             <button type="button" className="calm-secondary" disabled={busy} onClick={() => void save(true)}>Save as not confirmed</button>
           </div>
-        </div> : <div className="calm-question" key={current.id} data-calm-step-motion={stepDirection}>
+        </div> : <div className="calm-question" key={current.id} data-step={current.id} data-calm-step-motion={stepDirection}>
           <h2><span aria-hidden="true">{step + 1} →</span>{current.question}</h2>
           {current.help && <p className="calm-help">{current.help}</p>}
           <div className="calm-fields" data-count={current.fields.length}>
@@ -414,6 +416,7 @@ export function CalmNewBooking({ busy, error, onSave }: {
             })}
           </div>
           {current.id === "date" && pastDate && <p className="calm-hint" role="status">{pastDate}</p>}
+          {current.id === "date" && <NightPicker value={answers.date} today={today()} bookings={bookings} onPick={(date) => set("date")({ target: { value: date } })} />}
           {current.id === "fee" && feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
           <div className="calm-actions">
             <button type="button" className="calm-primary" onClick={next}>{optionalEmpty ? "Skip" : "OK"}

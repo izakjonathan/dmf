@@ -34,6 +34,13 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   await expect(hero).toHaveAttribute("data-photo", "true");
   const picture = editor.getByRole("img", { name: "The band’s picture" });
   await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1200);
+  // The band chooses what stays in view, and every copy of the picture follows.
+  await editor.getByRole("button", { name: /^Point to keep in view: 50% from the left, 50% from the top/ }).focus();
+  for (let press = 0; press < 3; press++) await band.page.keyboard.press("Shift+ArrowUp");
+  await editor.getByRole("button", { name: "Save position" }).click();
+  await expect(editor.getByText("Position saved.")).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Save position" })).toHaveCount(0);
+  await expect(hero).toHaveCSS("background-position", "50% 8%");
   await expectFits(band.page);
 
   await page.goto("/?booking=" + id);
@@ -42,8 +49,15 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   // The glass panel shows its own copy of the same picture, also after the picture changes.
   const copy = desk.locator(".stage-panel[data-refracting] .band-picture");
   await expect(copy).toHaveAttribute("data-photo", "true");
+  await expect(copy).toHaveCSS("background-position", "50% 8%");
   await desk.getByLabel("More booking actions").click();
   await desk.getByRole("button", { name: "Band picture" }).click();
+  // A tap on the picture moves the point. Undo puts it back.
+  const point = desk.getByRole("button", { name: /^Point to keep in view/ });
+  await desk.getByRole("img", { name: "The band’s picture" }).click({ position: { x: 5, y: 5 } });
+  await expect(point).not.toHaveAccessibleName(/50% from the left, 20% from the top/);
+  await desk.getByRole("button", { name: "Undo" }).click();
+  await expect(point).toHaveAccessibleName(/50% from the left, 20% from the top/);
   page.once("dialog", (question) => void question.accept());
   await desk.getByRole("button", { name: "Remove" }).click();
   await expect(desk.locator(".today-stage > .band-picture")).not.toHaveAttribute("data-photo");

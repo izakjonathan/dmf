@@ -35,7 +35,7 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "book", title: "Make a booking", about: "From the act’s name to the email to the band",
       steps: [
-        { target: ".calm-new", title: "New booking", text: "Press this from any page. Stagebook asks one question at a time: act, date, stage times, band contact, fee, notes and who booked it." },
+        { target: ".calm-new", title: "New booking", text: "Press this from any page. Stagebook asks one question at a time: act, date, stage times, band contact, fee, notes and who booked it. The calendar under the date shows which nights are taken." },
         { title: "Choose how to save it", text: "“Save and email the band” sends the contact a link where they add the show details and the musicians. “Save as not confirmed” only puts it on the calendar. Nothing is emailed until you press Confirm booking." },
       ],
       finish: { label: "Start a booking", action: "new" },
@@ -45,7 +45,7 @@ export function guides(wide: boolean): Guide[] {
       steps: [
         { page: "Bookings", target: ".calm-board .desk-segments", title: "Pick what to see", text: "“Needs you” is the venue’s own list. “Waiting” means the band, a musician or the show itself comes next." },
         { page: "Bookings", target: ".board-row", title: "One row per booking", text: "The row says what happens next. A booking goes through four steps: Request, Contract, Show and Payment." },
-        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top, with the four steps under it. If someone has not signed or joined, you can copy their link there." },
+        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top, with the four steps under it. If someone has not signed or joined, you can copy their link there, or show the band a code to scan." },
       ],
     },
     {

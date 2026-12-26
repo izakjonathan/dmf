@@ -58,10 +58,11 @@ function fitInk(glass: HTMLElement, shown: HTMLElement, image: HTMLImageElement)
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
-  // As `background: center / cover` draws it
+  // As `background: center / cover` draws it, or around the point the band or the venue chose
+  const [x, y] = (shown.style.backgroundPosition.match(/[\d.]+(?=%)/g) ?? [50, 50]).map((part) => Number(part) / 100);
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
   const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
-  ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+  ctx.drawImage(image, (width - w) * x, (height - h) * y, w, h);
   const { data } = ctx.getImageData(0, 0, width, height);
 
   const behind: Rgb[] = [];
