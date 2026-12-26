@@ -14,7 +14,7 @@ test("sidebar counts group venue actions by area and flag overdue payments", () 
     make("sign-a", "sign"), make("sign-b", "sign"),
     make("pay-late", "pay", { dueOn: "2026-12-01", date: "2026-11-20" }),
     make("details", "details", { date: "2026-12-20" }),
-  ]), "2026-12-13");
+  ]), "2026-12-13", { date: "2026-12-13", time: "22:00" });
   assert.deepEqual(counts.Contracts, { count: 2, tone: "normal" });
   assert.deepEqual(counts.Payments, { count: 1, tone: "late" });
   assert.equal(counts.Bookings?.count, 4);
@@ -25,8 +25,9 @@ test("zero counts are omitted and archived or cancelled bookings never count", (
   assert.deepEqual(navCounts(bookings([make("x", "sign", { cancelled: true }), make("y", "sign", { retentionArchived: true })]), "2026-12-13"), {});
 });
 
-test("tonight's count goes down as acts are confirmed", () => {
-  const night = (confirmedAt?: string) => navCounts(bookings([make("first", "pay", { confirmedAt: "2026-12-13T20:00:00Z" }), make("second", "pay", { confirmedAt })]), "2026-12-13").Calendar;
+test("tonight's count is only for acts that have started, and goes down as each is recorded", () => {
+  const night = (confirmedAt?: string, time = "22:00") => navCounts(bookings([make("first", "pay", { confirmedAt: "2026-12-13T20:00:00Z" }), make("second", "pay", { confirmedAt })]), "2026-12-13", { date: "2026-12-13", time }).Calendar;
   assert.equal(night()?.count, 1);
+  assert.equal(night(undefined, "19:59"), undefined);
   assert.equal(night("2026-12-13T21:00:00Z"), undefined);
 });
