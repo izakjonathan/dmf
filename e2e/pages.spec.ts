@@ -202,3 +202,21 @@ test("the page behind an open window does not scroll", async ({ page }) => {
   await expect(page.locator("dialog:modal")).toHaveCount(0);
   expect(await rootOverflow()).toBe(before);
 });
+
+test("a confirmation is shown clear of the dock and then leaves, and search opens at once", async ({ page, isMobile }) => {
+  const problems = watch(page);
+  await page.goto("/?view=contracts");
+  await page.getByRole("button", { name: "Signing" }).click();
+  await page.getByText("Delivery and sync tools").click();
+  await page.getByRole("button", { name: "Refresh Stagebook" }).click();
+  const message = page.getByRole("status").filter({ hasText: "Stagebook refreshed." });
+  await expect(message).toHaveCSS("opacity", "1");
+  if (isMobile) {
+    const [box, dock] = [await message.boundingBox(), await page.getByRole("navigation", { name: "Main" }).last().boundingBox()];
+    expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
+  }
+  await expect(message).toBeHidden({ timeout: 8000 });
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog", { name: "Workspace search" })).toHaveCSS("animation-name", "none");
+  expect(problems).toEqual([]);
+});
