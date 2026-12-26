@@ -30,6 +30,8 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await band.page.getByRole("button", { name: "Save show details" }).click();
     await expect(band.page.getByText("Show details saved.")).toBeVisible();
     await expect(band.page.getByRole("button", { name: "Share the musician link" })).toBeVisible();
+    await band.page.getByText("Show a code to scan").click();
+    await expect(band.page.getByRole("img", { name: "Code for the musician sign-up link" })).toBeInViewport();
     await expectFits(band.page);
     expect(trouble).toEqual([]);
     await band.close();
@@ -173,6 +175,38 @@ test("an unconfirmed booking emails nobody until it is confirmed", async ({ page
   await page.goto("/?booking=" + id);
   await page.getByRole("button", { name: "Confirm booking" }).first().click();
   await expect.poll(emails).toBe(true);
+});
+
+test("New booking shows which nights are taken, and a taken night can still be chosen", async ({ page }) => {
+  const problems = watch(page);
+  const taken = newShow("Paper Harbour");
+  const date = `${Number(today().slice(0, 4)) + 1}-05-14`;
+  await page.goto("/");
+  const first = await fillNewBooking(page, taken, { date, start: "20:30", end: "21:20" });
+  await first.getByRole("button", { name: "Save as not confirmed" }).click();
+  await expect(first).toBeHidden();
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "New booking" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New booking" });
+  await dialog.getByLabel("Act name").fill("Second Act");
+  await dialog.getByRole("button", { name: "OK" }).click();
+  const field = dialog.getByLabel("Show date"), nights = dialog.getByRole("group", { name: "Nights with shows" });
+  await field.fill(date.replace("-14", "-13"));
+  await expect(nights.getByRole("button", { name: /13 May: free/ })).toHaveAttribute("aria-pressed", "true");
+  await nights.getByRole("button", { name: /13 May: free/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  const night = nights.getByRole("button", { name: new RegExp(`14 May: .*${taken.act}, not confirmed`) });
+  await expect(night).toBeFocused();
+  await night.click();
+  await expect(field).toHaveValue(date);
+  await expect(nights.getByRole("status")).toContainText(`${taken.act} 20:30 to 21:20 (not confirmed)`);
+  await expect(dialog.getByRole("button", { name: "OK" })).toBeInViewport({ ratio: 1 });
+  await nights.getByRole("button", { name: "Next month" }).click();
+  await expect(nights.getByText(/^June/)).toBeVisible();
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await expect(dialog.getByRole("heading", { name: "What time are they on stage?" })).toBeVisible();
+  expect(problems).toEqual([]);
 });
 
 test("New booking explains what is wrong", async ({ page }) => {
