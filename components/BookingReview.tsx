@@ -10,6 +10,7 @@ import {
 import { ContractConditions, ContractTerms } from "./Contract";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
+import { SendContracts } from "./SendContracts";
 
 const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -52,6 +53,7 @@ export default function BookingReview({
   const [busy, setBusy] = useState(false);
   /** Signed, and the contracts can now go to the musicians. */
   const [sending, setSending] = useState<"ready" | "sent">();
+  const [people, setPeople] = useState<Review["members"]>([]);
   const load = useCallback(
     async (signal?: AbortSignal) => {
       setBusy(true);
@@ -109,7 +111,7 @@ export default function BookingReview({
         throw Error(result.error);
       }
       setMessage(result.message);
-      if (review.companyFirst && !review.countersign) setSending("ready");
+      if (review.companyFirst && !review.countersign) { setPeople(review.members); setSending("ready"); }
       onSigned?.();
       setReview(undefined);
     } catch (error) {
@@ -119,7 +121,7 @@ export default function BookingReview({
     }
   }
 
-  async function sendContracts() {
+  async function sendContracts(memberIds: string[]) {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -127,12 +129,15 @@ export default function BookingReview({
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sendContracts", id }),
+        body: JSON.stringify({ action: "sendContracts", id, data: { memberIds } }),
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
       setSending("sent");
-      setMessage("The contracts are on their way to the musicians.");
+      const later = people.filter((member) => !memberIds.includes(member.id));
+      setPeople(later);
+      setMessage((memberIds.length === 1 ? "The contract is on its way." : "The contracts are on their way to the musicians.") +
+        (later.length ? ` Not sent yet: ${later.map((member) => member.name).join(", ")}.` : ""));
       onSigned?.();
     } catch (error) {
       setError((error as Error).message);
@@ -154,16 +159,18 @@ export default function BookingReview({
         <p>{error}</p>
         {!review && !message && <button type="button" className="desk-soft" onClick={() => void load()} disabled={busy}>Load latest terms</button>}
       </div>}
-      {!review && (message || !error) && <article className="today-stage sign-done">
+      {!review && (message || !error) && <div className={sending && people.length ? "sign-split" : undefined}><article className="today-stage sign-done">
         <BandPicture picture={picture} />
         <StageGlass picture={picture} className="stage-panel">
           <div role="status"><h2>{sending === "sent" ? "Signed and sent" : message ? "Signed" : "Loading booking…"}</h2>{message && <p>{message}</p>}</div>
           {message && <div className="stage-actions">
             <a className={sending === "ready" ? "desk-soft" : "button action-primary"} href={"/?booking=" + encodeURIComponent(id)}>Open booking</a>
-            {sending === "ready" && <button type="button" className="calm-primary" disabled={busy} onClick={() => void sendContracts()}>{busy ? "Sending…" : "Send contracts"}</button>}
           </div>}
         </StageGlass>
-      </article>}
+      </article>
+      {sending && people.length > 0 && <section className="sign-send desk-card">
+        <SendContracts key={people.map((member) => member.id).join()} people={people} busy={busy} onSend={(memberIds) => void sendContracts(memberIds)} />
+      </section>}</div>}
       {review && <div className="sign-split">
         <div className="sign-terms">
           <article className="today-stage" aria-labelledby="sign-act">
@@ -218,7 +225,7 @@ export default function BookingReview({
             {busy ? "Saving signature…" : review.countersign ? "Countersign and send signed copies"
               : review.companyFirst ? "Sign for the venue" : "Confirm, sign and email musicians"}
           </button>
-          {review.companyFirst && <p>After you sign, press Send contracts. Only musicians who played are paid.</p>}
+          {review.companyFirst && <p>After you sign, tick who gets a contract and send. Only musicians who played are paid.</p>}
         </form>
       </div>}
     </section>
@@ -311,7 +318,7 @@ export default function BookingReview({
               maxLength={300}
             />
           </label>
-          {review.companyFirst && <p>After you sign, press Send contracts. Only musicians who played are paid.</p>}
+          {review.companyFirst && <p>After you sign, tick who gets a contract and send. Only musicians who played are paid.</p>}
           <label className="check">
             <input type="checkbox" name="accepted" required />I confirm these
             terms and sign on behalf of the venue.

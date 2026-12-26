@@ -6,6 +6,7 @@ import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
+import { TickList } from "./TickList";
 import { StatusMark } from "./CalmBookings";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
@@ -170,19 +171,12 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
       </h3>
       <div id={bodyId} className="night-body" hidden={!open}>
         {quick ? <form onSubmit={(event) => void submit(event)}>
-          <fieldset>
-            <legend>Who played?</legend>
-            {members.map((member) => <label key={member.id} className="night-who">
-              <span>{member.name}</span>
-              <input type="checkbox" checked={!absent.has(member.id)} disabled={busy || member.locked}
-                onChange={(event) => {
-                  const marked = new Set(absent);
-                  if (event.target.checked) marked.delete(member.id); else marked.add(member.id);
-                  setAbsent(marked);
-                  setError("");
-                }} />
-            </label>)}
-          </fieldset>
+          <TickList legend="Who played?" people={members} disabled={busy}
+            picked={new Set(members.filter((member) => !absent.has(member.id)).map((member) => member.id))}
+            onChange={(picked) => {
+              setAbsent(new Set(members.filter((member) => !picked.has(member.id)).map((member) => member.id)));
+              setError("");
+            }} />
           {exceptions && <label className="night-field">
             {missing ? `Only ${members.length} of ${booking.expectedMembers} registered. Who else played?` : "What happened?"}
             <textarea rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setError(""); }} />
