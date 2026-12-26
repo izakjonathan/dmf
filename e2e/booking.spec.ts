@@ -60,9 +60,16 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.locator('[name="signer"]').fill("Sample Venue");
     await page.locator('[name="accepted"]').check();
     await page.locator("form", { has: page.locator('[name="signer"]') }).getByRole("button").last().click();
-    await page.getByRole("button", { name: "Send contracts" }).click();
+    // One contract first, then the one that was left out.
+    await page.getByRole("group", { name: "Who gets a contract?" }).getByLabel(bo.name).uncheck();
+    await page.getByRole("button", { name: "Send 1 contract" }).click();
     await expect(page.getByRole("heading", { name: "Signed and sent" })).toBeVisible();
+    await expect(page.getByText(`Not sent yet: ${bo.name}.`)).toBeVisible();
     await expect(page.getByText("Check the terms, then sign for the venue.")).toHaveCount(0);
+    await expectFits(page);
+    await page.getByRole("button", { name: "Send 1 contract" }).click();
+    await expect(page.getByText("The contract is on its way.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Who gets a contract?" })).toHaveCount(0);
   });
   const { members } = await booking(page, show);
 
@@ -103,7 +110,13 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(head).toContainText("Played");
     // Both have signed, and a mistake can still be corrected until the fee is paid.
     await head.click();
-    await expect(act.getByRole("button", { name: "Change attendance" })).toBeVisible();
+    await act.getByRole("button", { name: "Change attendance" }).click();
+    const change = page.getByRole("dialog", { name: "Update attendance" });
+    await expect(change.getByLabel(anna.name, { exact: true })).toBeChecked();
+    await expect(change.getByLabel(bo.name, { exact: true })).not.toBeChecked();
+    await expect(change.getByRole("button", { name: "Did not play" })).toHaveAttribute("aria-pressed", "true");
+    await expect(change.getByRole("button", { name: "Confirm 1 of 2 played" })).toBeEnabled();
+    await change.getByRole("button", { name: "Close confirmation" }).click();
     await page.setViewportSize(size);
   });
 
