@@ -35,6 +35,7 @@ import { NightsReport } from "./NightResult";
 import Insights from "./Insights";
 import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
+import { openDialog } from "./openDialog";
 import { guides } from "@/lib/guides";
 
 const emailChecks: Record<string, string> = {
@@ -317,7 +318,7 @@ export default function Dashboard() {
   }, [notice]);
   useEffect(() => {
     if (modal && dialog.current && !dialog.current.open) {
-      dialog.current.showModal();
+      openDialog(dialog.current);
       dialog.current.querySelector<HTMLElement>("#workspace-dialog-title")?.focus({ preventScroll: true });
     }
   }, [modal]);

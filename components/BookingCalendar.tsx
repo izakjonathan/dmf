@@ -8,6 +8,7 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
+import { openDialog } from "./openDialog";
 
 export default function BookingCalendar({
   snapshot,
@@ -274,7 +275,7 @@ function CalendarDialog({ title, act, busy, error, onClose, children }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => { if (dialog.current) openDialog(dialog.current); }, []);
   useEffect(() => { heading.current?.focus(); }, [title]);
   return (
     <dialog ref={dialog} className="dialog calendar-dialog show-dialog" aria-labelledby="calendar-confirm-title"

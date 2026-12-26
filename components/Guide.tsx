@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { guides, type Guide, type GuideStep } from "@/lib/guides";
 import { CalmDialog, chevron } from "./CalmBookings";
 import { WorkspaceIcon } from "./WorkspaceChrome";
+import { openDialog } from "./openDialog";
 
 const doneKey = "stagebook-guides-done", greetedKey = "stagebook-guide-greeted";
 const read = (key: string): string[] => { try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } };
@@ -78,7 +79,7 @@ function Tour({ guide, onGo, onClose, onDone }: { guide: Guide; onGo: Go; onClos
 
   useLayoutEffect(() => {
     const element = dialog.current!;
-    element.showModal();
+    openDialog(element);
     return () => element.close();
   }, []);
 

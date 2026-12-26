@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { WorkspaceIcon } from "./WorkspaceChrome";
+import { openDialog } from "./openDialog";
 
 export const bookingToolLabels = {
   details: "Booking details",
@@ -25,7 +26,7 @@ export function BookingToolDialog({ tool, act, busy, onClose, children }: {
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (!element.open) element.showModal();
+    if (!element.open) openDialog(element);
     heading.current?.focus({ preventScroll: true });
     return () => { if (element.open) element.close(); };
   }, []);

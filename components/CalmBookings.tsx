@@ -12,6 +12,7 @@ import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
 import { SearchField } from "./WorkspaceChrome";
+import { openDialog } from "./openDialog";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -218,7 +219,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) openDialog(dialog);
     markDialog(dialog, true);
     const cancel = (event: Event) => { event.preventDefault(); dismiss.current(); };
     dialog.addEventListener("cancel", cancel);
