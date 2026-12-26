@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { guides, type Guide, type GuideStep } from "@/lib/guides";
+import { fullTour, guides, type Guide, type GuideStep } from "@/lib/guides";
 import { CalmDialog, chevron } from "./CalmBookings";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import { openDialog } from "./openDialog";
@@ -32,12 +32,15 @@ export function Guides({ open, wide, onOpen, onClose, onGo, onNew }: {
   open: string; wide: boolean; onOpen: (id: string) => void; onClose: () => void; onGo: Go; onNew: () => void;
 }) {
   const [done, setDone] = useState(() => read(doneKey));
-  const all = guides(wide);
-  const running = all.find((guide) => guide.id === open);
-  if (running) return <Tour key={running.id} guide={running} onGo={onGo} onClose={onClose} onDone={() => {
-    const next = [...new Set([...done, running.id])];
+  const all = guides(wide), full = fullTour(wide);
+  const running = open === full.id ? full : all.find((guide) => guide.id === open);
+  const finish = (id: string) => {
+    const next = [...new Set([...done, id])];
     write(doneKey, next);
     setDone(next);
+  };
+  if (running) return <Tour key={running.id} guide={running} onGo={onGo} onClose={onClose} onPart={finish} onDone={() => {
+    finish(running.steps.at(-1)?.part?.id ?? running.id);
     if (running.finish) { onClose(); onNew(); } else onOpen("list");
   }} />;
   if (open !== "list") return null;
@@ -48,6 +51,10 @@ export function Guides({ open, wide, onOpen, onClose, onGo, onNew }: {
       <div className="guide-progress">
         <span aria-hidden="true"><i style={{ width: `${finished / all.length * 100}%` }} /></span>
         <p>{finished} of {all.length} done</p>
+      </div>
+      <div className="guide-full">
+        <button type="button" className="calm-primary" aria-describedby="guide-full-about" onClick={() => onOpen(full.id)}>{full.title}</button>
+        <p id="guide-full-about">{full.about}</p>
       </div>
       <ul>{all.map((guide) => <li key={guide.id}><button type="button" className="insights-row" onClick={() => onOpen(guide.id)}>
         <span className="guide-mark" data-done={done.includes(guide.id) || undefined}>{done.includes(guide.id)
@@ -69,13 +76,21 @@ function find(target?: string) {
 }
 
 /** Dims the page except for one thing, and moves along from step to step. Nothing underneath can be pressed meanwhile. */
-function Tour({ guide, onGo, onClose, onDone }: { guide: Guide; onGo: Go; onClose: () => void; onDone: () => void }) {
+function Tour({ guide, onGo, onClose, onPart, onDone }: { guide: Guide; onGo: Go; onClose: () => void; onPart: (id: string) => void; onDone: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null), light = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [index, setIndex] = useState(0);
   const go = useRef(onGo);
   go.current = onGo;
   const step = guide.steps[index], last = index === guide.steps.length - 1;
+  // One line for each step, or for each part of the full tour, which has too many steps for that.
+  const parts = [...new Set(guide.steps.map((each) => each.part?.id))], full = parts.length > 1;
+  const lines = full ? parts.length : guide.steps.length, reached = full ? parts.indexOf(step.part?.id) : index;
+  function forward() {
+    if (last) return onDone();
+    if (step.part && step.part.id !== guide.steps[index + 1].part?.id) onPart(step.part.id);
+    setIndex(index + 1);
+  }
 
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -142,21 +157,21 @@ function Tour({ guide, onGo, onClose, onDone }: { guide: Guide; onGo: Go; onClos
   return <dialog ref={dialog} className="guide-tour" aria-labelledby="guide-step-title" aria-describedby="guide-step-text"
     onCancel={(event) => { event.preventDefault(); onClose(); }}
     onKeyDown={(event) => {
-      if (event.key === "ArrowRight" && !last) setIndex(index + 1);
+      if (event.key === "ArrowRight" && !last) forward();
       else if (event.key === "ArrowLeft" && index) setIndex(index - 1);
     }}>
     <div ref={light} className="guide-light" aria-hidden="true" />
     <div ref={card} className="guide-card">
       <div key={index} className="guide-words">
-        <p>{guide.title}<span>{index + 1} of {guide.steps.length}</span></p>
+        <p>{step.part?.title ?? guide.title}<span>{index + 1} of {guide.steps.length}</span></p>
         <h2 id="guide-step-title" ref={heading} tabIndex={-1}>{step.title}</h2>
         <p id="guide-step-text">{step.text}</p>
       </div>
-      <ol className="guide-dots" aria-hidden="true">{guide.steps.map((_, dot) => <li key={dot} data-on={dot <= index || undefined} />)}</ol>
+      <ol className="guide-dots" aria-hidden="true">{Array.from({ length: lines }, (_, line) => <li key={line} data-on={line <= reached || undefined} />)}</ol>
       <div className="guide-buttons">
         <button type="button" className="guide-hide" onClick={onClose}>Stop</button>
         {index > 0 && <button type="button" className="desk-soft" onClick={() => setIndex(index - 1)}>Back</button>}
-        <button type="button" className="calm-primary" onClick={() => last ? onDone() : setIndex(index + 1)}>{last ? guide.finish?.label ?? "Done" : "Next"}</button>
+        <button type="button" className="calm-primary" onClick={forward}>{last ? guide.finish?.label ?? "Done" : "Next"}</button>
       </div>
     </div>
   </dialog>;

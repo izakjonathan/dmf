@@ -8,7 +8,7 @@ import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
-import { leaveDialog, openDialog } from "./openDialog";
+import { CalmDialog } from "./CalmBookings";
 
 export default function BookingCalendar({
   snapshot,
@@ -263,7 +263,7 @@ function DateConfirmation({ day, acts, employee, onSave, onClose }: {
         <input type="checkbox" name="asAgreed" required disabled={busy} />
         {acts.length === 1 ? "The act performed as agreed" : "All listed acts performed as agreed"}
       </label>
-      <div className="calendar-dialog-actions">
+      <div className="calendar-actions">
         <button type="submit" className="action-primary" disabled={busy}>{busy ? "Saving…" : "Confirm this date"}</button>
       </div>
     </form>
@@ -273,23 +273,10 @@ function DateConfirmation({ day, acts, employee, onSave, onClose }: {
 function CalendarDialog({ title, act, busy, error, onClose, children }: {
   title: string; act: string; busy: boolean; error: string; onClose: () => void; children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (dialog.current) openDialog(dialog.current); }, []);
-  useEffect(() => { heading.current?.focus(); }, [title]);
-  return (
-    <dialog ref={dialog} className="dialog calendar-dialog show-dialog" aria-labelledby="calendar-confirm-title"
-      onCancel={(event) => { event.preventDefault(); if (!busy) leaveDialog(dialog.current, onClose); }}>
-      <div className="dialog-inner">
-        <button type="button" className="action-icon close" aria-label="Close confirmation"
-          disabled={busy} onClick={() => leaveDialog(dialog.current, onClose)}><WorkspaceIcon name="close" /></button>
-        <header className="calendar-dialog-heading show-dialog-heading">
-          <h2 ref={heading} tabIndex={-1} autoFocus id="calendar-confirm-title">{title}</h2>
-          <p className="calendar-dialog-act">{act}</p>
-        </header>
-        {error && <p className="error" role="alert">{error}</p>}
-        {children}
-      </div>
-    </dialog>
-  );
+  return <CalmDialog title narrow label={title} about={act} busy={busy} onClose={onClose}>
+    <div className="calendar-window">
+      {error && <p className="error" role="alert">{error}</p>}
+      {children}
+    </div>
+  </CalmDialog>;
 }

@@ -379,7 +379,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
 /* One masthead and one tool row; the queue no longer repeats a "To do" title. */
 
-
 /* Keep the editor recoverable even during an unreadable draft. The swatch
    preview and pages behind it still use the real, editable palette. */
 
@@ -442,25 +441,11 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .workspace-shell .calendar-day-title { grid-template-columns: 37px minmax(0, 1fr) auto 12px; }
   .calendar-date-pending { max-width: 7ch; }
 }
-.workspace-shell .calendar-dialog {
-  width: min(460px, calc(100% - 24px));
-  border-radius: var(--radius-md);
-  background: var(--paper);
-}
-.calendar-dialog .dialog-inner { padding: clamp(22px, 6vw, 34px); }
-.calendar-dialog .dialog-inner .close { top: 9px; right: 9px; }
-.calendar-dialog h2 {
-  margin: 0;
-  font: 400 clamp(1.3125rem, 3vw, 1.6875rem)/1.12 var(--display);
-  letter-spacing: -0.015em;
-}
-.calendar-dialog h2:focus { outline: none; }
-.calendar-dialog .calendar-dialog-act { margin: 5px 0 0; color: var(--muted); font-size: var(--text-md); overflow-wrap: anywhere; }
+
 .calendar-confirm-form { margin-block: 24px 0; }
 .calendar-confirm-form > label { display: grid; gap: 6px; }
 .calendar-confirm-form input { width: 100%; }
-.calendar-dialog-actions { display: grid; gap: 8px; justify-items: center; margin-block-start: 20px; }
-.calendar-dialog-actions > .action-primary { width: 100%; }
+
 .calendar-exceptions { margin-block-start: 16px; }
 
 @media screen {
@@ -745,7 +730,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     padding-inline: var(--running-gutter);
   }
   /* Card interiors share one contrast context across staff and private routes. */
-  :where(.dialog, .content > .panel, .payment-booking, .payment-history-tools, .payment-row, .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div, .honorarium-report > section, .sign-in .gate-inner) {
+  :where(.content > .panel, .payment-booking, .payment-history-tools, .payment-row, .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div, .honorarium-report > section, .sign-in .gate-inner) {
     --ink: var(--card-ink);
     --muted: var(--card-muted);
     color: var(--ink);
@@ -764,7 +749,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     background: var(--sb-success-panel, #29351f);
     border-color: var(--sb-success-line, #5b7448);
   }
-  .workspace-shell :is(.dialog, .calendar-dialog) { border-radius: var(--tile-radius); }
+
   :is(.workspace-shell, .gate) :is(.secondary, .action-primary, input[type="submit"]) {
     border-radius: var(--action-radius);
   }
@@ -911,54 +896,11 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   .booking-mail-marker { width: 6px; height: 6px; flex: 0 0 auto; border-radius: var(--radius-pill); background: #efb775; }
 
-  /* Bright dialog masthead, dark form body. Browser modal/focus behavior stays native. */
-  .workspace-shell .dialog.show-dialog {
-    --ink: var(--show-dark-ink); --muted: var(--show-dark-muted);
-    --card-ink: var(--show-dark-ink); --card-muted: var(--show-dark-muted);
-    --paper: var(--show-dark); --background: var(--show-dark);
-    --surface: var(--show-dark-raised); --rule: var(--sb-line, #37353f); --field-edge: var(--sb-field, #827f8b);
-    --accent: var(--sb-accent, #d6fd3e); --signal-ink: var(--sb-action-text, #0c0b10);
-    --signal-hover: var(--sb-action-hover, #e2ff75);
 
-    background: var(--show-dark); color: var(--ink); color-scheme: dark;
-    border: 1px solid var(--rule); border-radius: var(--radius-xl);
-  }
-  .workspace-shell .show-dialog .dialog-inner { --dialog-pad: clamp(17px, 5vw, 27px); padding: var(--dialog-pad); }
-  .workspace-shell .show-dialog .show-dialog-heading {
-    margin: calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad)) 16px;
-    padding: var(--dialog-pad) calc(var(--dialog-pad) + 35px) var(--dialog-pad) var(--dialog-pad);
-    background: var(--show-lime); color: var(--show-ink);
-  }
-  .workspace-shell .show-dialog .show-dialog-heading h2 {
-    color: inherit; font: 400 clamp(1.5625rem, 7vw, 2.375rem)/1.05 var(--show-display);
-    letter-spacing: -0.005em; text-transform: uppercase; overflow-wrap: anywhere;
-  }
-  .workspace-shell .show-dialog .show-dialog-heading p { color: inherit; }
-  .workspace-shell .show-dialog .dialog-inner .close { background: var(--show-ink); color: #fff; top: 10px; right: 10px; }
-  .workspace-shell :is(.show-dialog, .bookings-screen) :is(
+  .workspace-shell .bookings-screen :is(
     input:not([type="checkbox"], [type="radio"], [type="submit"]), textarea, select
   ) { color-scheme: dark; }
-  .workspace-shell .show-dialog :is(input, select, textarea) { font-size: var(--text-base); }
-  .workspace-shell .show-dialog .dialog-inner .close { border-radius: 50%; }
-  .workspace-shell .show-dialog :is(.calendar-dialog-actions, .calendar-exceptions) { margin-block-start: 13px; }
-  .workspace-shell .booking-tool-dialog {
-    --booking-tool-height: min(82dvh, calc(100dvh - env(safe-area-inset-bottom, 0px) - 24px));
-    --booking-edge: var(--rule); --booking-card: var(--show-dark-raised);
-    --accent: var(--sb-accent, #d6fd3e); --accent-tint: var(--sb-selected, #303725);
-    width: min(610px, calc(100% - 24px));
-    max-height: var(--booking-tool-height);
-    overflow: hidden;
-  }
-  .workspace-shell .booking-tool-dialog .dialog-inner {
-    display: flex; flex-direction: column; padding: 0;
-    max-block-size: calc(var(--booking-tool-height) - 2px);
-  }
-  .workspace-shell .booking-tool-dialog .show-dialog-heading { margin: 0; flex: 0 0 auto; }
-  .workspace-shell .booking-tool-dialog .show-dialog-heading h2[tabindex="-1"]:focus { outline: none; }
-  .booking-tool-dialog .show-dialog-heading p {
-    margin: 6px 0 0; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
+
   .booking-tool-content {
     display: grid; gap: 12px; min-width: 0; min-height: 0;
     padding: 14px var(--dialog-pad) var(--dialog-pad);
@@ -995,14 +937,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .booking-tool-content .booking-correction-form { border: 0; padding: 0; }
   .booking-correction-form > p:first-child { margin-block-start: 0; }
   .booking-tool-next { display: grid; gap: 10px; justify-items: start; }
-  .booking-tool-dialog :is(.link, .action-quiet) { color: var(--show-lime); }
-  .workspace-shell .booking-tool-dialog :is(input:not([type="checkbox"]), select, textarea) {
-    background: var(--show-dark); color: var(--show-dark-ink); border-color: var(--field-edge);
-  }
-  .workspace-shell .booking-tool-dialog .banner {
-    background: #29351f; color: #e2f5cd; border-color: #5b7448;
-  }
-  .workspace-shell .show-dialog .error { background: #3d2029; color: #ffced2; }
 }
 
 /* ===== stagebook ===== */
@@ -1023,40 +957,26 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   /* Same five stops, same selected state and hit areas on every workspace screen. */
 
-  .workspace-shell :is(.calendar-dialog, .dialog) {
-    border: 1px solid var(--rule);
-  }
-  .workspace-shell :is(.dialog) { background: var(--paper); }
-  .workspace-shell .dialog { max-height: min(82dvh, calc(100dvh - var(--stage-safe-top) - var(--stage-safe-bottom) - 24px)); }
-  .workspace-shell :is(.dialog) :is(h2,h3)[tabindex="-1"]:focus { outline: none; }
   .workspace-shell :is(button, a, summary):focus-visible { outline-color: var(--ink); }
-  .workspace-shell .workspace-dialog-heading {
-    display: block;
-    margin: calc(-1 * var(--stage-dialog-pad)) calc(-1 * var(--stage-dialog-pad)) 16px;
-    padding: var(--stage-dialog-pad) calc(var(--stage-dialog-pad) + 52px) var(--stage-dialog-pad) var(--stage-dialog-pad);
-  }
-  .workspace-shell .dialog.workspace-task-dialog .dialog-inner {
-    --stage-dialog-pad: clamp(16px, 4vw, 26px);
-    padding: var(--stage-dialog-pad);
-  }
+
   .workspace-shell .workspace-task-dialog .close {
     position: absolute; top: 9px; right: 9px;
     margin: 0; border-radius: 50%;
     background: var(--show-ink); color: #fff;
   }
-  .workspace-shell :is(.workspace-dialog-heading, .contract-review-heading) {
+  .workspace-shell .contract-review-heading {
     border-radius: var(--tile-radius);
     background: var(--running-stock); color: var(--running-print);
     --muted: var(--running-print);
   }
-  .workspace-shell .workspace-dialog-heading { background: var(--show-lime); color: var(--show-ink); border-radius: 0; }
-  .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3, .honorarium-totals dd) {
+
+  .workspace-shell :is(.contract-review-heading h3, .honorarium-totals dd) {
     color: inherit;
     font: 400 clamp(1.5rem, 6vw, 2.6875rem)/1.08 var(--show-display);
     letter-spacing: -0.0075em;
     overflow-wrap: anywhere;
   }
-  .workspace-shell :is(.workspace-dialog-heading h2, .contract-review-heading h3) { text-transform: uppercase; margin: 0; }
+  .workspace-shell .contract-review-heading h3 { text-transform: uppercase; margin: 0; }
   .workspace-shell .payment-groups { border: 0; display: grid; gap: 7px; }
   .workspace-shell .payment-groups:empty { display: none; }
   .workspace-shell .payment-groups .payment-booking-summary {
@@ -1113,9 +1033,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 }
 @media screen {
   .workspace-shell .workspace-task-dialog .contract-id { color: inherit; margin: 4px 0 0; }
-}
-@media screen {
-  .workspace-shell .workspace-dialog-heading h2 { padding: 0; }
 }
 @media screen {
   .report-tools {
@@ -1275,7 +1192,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
 }
 
-
 /* Shared interaction details. Full-card disclosures retain their DayCard header;
    optional tools and notes use this quieter interaction. */
 @media screen {
@@ -1305,19 +1221,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .quiet-disclosure[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .contract-card-options.quiet-disclosure > summary { justify-content: end; }
   .contract-sync-tools.quiet-disclosure > summary { width: 100%; color: var(--card-ink); }
-  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close {
-    top: 10px;
-    right: 10px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--show-ink);
-    color: var(--show-lime);
-  }
-  .workspace-shell :is(.workspace-task-dialog, .show-dialog) .dialog-inner .close:focus-visible {
-    outline-color: var(--show-lime);
-    outline-offset: -4px;
-  }
+
   .workspace-shell :is(.venue-form h2) {
     font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display);
     text-transform: uppercase;
@@ -1383,6 +1287,5 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     .contract-review-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 }
-
 
 /* Musician signing: the terms at a glance, the full contract one tap away, then the typed-name signature */

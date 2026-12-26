@@ -176,11 +176,15 @@ function markDialog(dialog: HTMLDialogElement, open: boolean) {
   else delete document.documentElement.dataset.calmDialog;
 }
 
-export function CalmDialog({ label, onClose, children, wide = false, bare = false, busy = false, onPicture = false }: {
+export function CalmDialog({ label, about, title = false, onClose, children, wide = false, narrow = false, bare = false, busy = false, onPicture = false }: {
   label: string;
+  /** Shows the label as a heading at the top, with a line about it under it. */
+  title?: boolean;
+  about?: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  narrow?: boolean;
   bare?: boolean;
   busy?: boolean;
   /** The close button sits on a band's picture, so it is glass. */
@@ -219,12 +223,20 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
     if (!dialog.open) openDialog(dialog);
+    // Over another window, this one dims it.
+    if (openDialogs.size) dialog.dataset.over = "true";
     markDialog(dialog, true);
+    // The heading is read first, before the close button.
+    dialog.querySelector<HTMLElement>("[data-window-title]")?.focus({ preventScroll: true });
+    // A second Escape makes the browser close the window at once, in the middle of the movement.
+    const closed = () => { if (exit.current?.onfinish) { exit.current.onfinish = null; close.current(); } };
     const cancel = (event: Event) => { event.preventDefault(); dismiss.current(); };
     dialog.addEventListener("cancel", cancel);
+    dialog.addEventListener("close", closed);
     return () => {
       markDialog(dialog, false);
       dialog.removeEventListener("cancel", cancel);
+      dialog.removeEventListener("close", closed);
       if (exit.current) {
         exit.current.onfinish = null;
         exit.current.cancel();
@@ -236,7 +248,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
     };
   }, []);
   return (
-    <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-bare={bare || undefined} aria-label={label}
+    <dialog ref={ref} className="calm-dialog" data-wide={wide || undefined} data-narrow={narrow || undefined} data-bare={bare || undefined} aria-label={label}
       onClick={(event) => { if (event.target === event.currentTarget) dismiss.current(); }}>
       <div className="calm-dialog-body">
         {/* Only the grip can be pulled, so a swipe on the booking still scrolls it. The X does the same for everyone else. */}
@@ -263,6 +275,7 @@ export function CalmDialog({ label, onClose, children, wide = false, bare = fals
         <button type="button" className={onPicture ? "calm-close glass" : "calm-close"} aria-label="Close" disabled={busy} onClick={() => dismiss.current()}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
+        {title && <header className="window-head"><h2 data-window-title tabIndex={-1}>{label}</h2>{about && <p>{about}</p>}</header>}
         {children}
       </div>
     </dialog>

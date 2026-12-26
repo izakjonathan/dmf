@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Booking, BookingMember } from "../lib/bookings.ts";
-import { guides } from "../lib/guides.ts";
+import { fullTour, guides } from "../lib/guides.ts";
 import { addDays, bestActs, byGenre, byMonth, byWeekday, change, findings, genreName, monthsBack, split, totals, weeksAhead } from "../lib/insights.ts";
 import { empty } from "../lib/model.ts";
 import { nightsSince, resultOfNight, saveBarSales } from "../lib/night-result.ts";
@@ -78,4 +78,8 @@ test("a usual show night without a booking is open, and what stands out needs en
 test("every guide is short, and a phone's guides never mention bar sales", () => {
   for (const wide of [true, false]) for (const guide of guides(wide)) assert.ok(guide.steps.length >= 2 && guide.steps.length <= 7, guide.id);
   assert.doesNotMatch(JSON.stringify(guides(false)), /bar sales/i);
+});
+
+test("the full tour holds every step of every guide, in order", () => {
+  for (const wide of [true, false]) assert.deepEqual(fullTour(wide).steps.map((step) => step.title), guides(wide).flatMap((guide) => guide.steps.map((step) => step.title)));
 });

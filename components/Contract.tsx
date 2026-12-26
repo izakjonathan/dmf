@@ -345,8 +345,8 @@ export function ContractReceipt({
   const ownTerms = contract.offer.conditionsVersion === venueConditionsVersion;
   return (
     <article className="contract-receipt">
-      <header className={inDialog ? "workspace-dialog-heading" : undefined}>
-      <h2 id={inDialog ? "workspace-dialog-title" : undefined} tabIndex={inDialog ? -1 : undefined}>
+      <header className={inDialog ? "window-head" : undefined}>
+      <h2 data-window-title={inDialog || undefined} tabIndex={inDialog ? -1 : undefined}>
         {contract.offer.organizerSignedAt
           ? ownTerms ? "Signed contract" : "Signed DMF contract"
           : "Musician signature recorded"}

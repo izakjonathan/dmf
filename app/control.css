@@ -229,7 +229,6 @@
 
 /* Alignment and contrast fixes found while reviewing each page. */
 .shell.workspace-shell.control-desk {
-
 /* Legacy phone rules repaint some cards with a light stock and a dark --muted; keep the desktop palette. */
 & :is(.contract-review-heading) {
   --muted: var(--cd-muted); --ink: var(--cd-ink); color: var(--cd-ink);
@@ -322,7 +321,6 @@ kbd {
 .command-foot { display: flex; gap: 16px; padding: 12px 24px; background: var(--calm-raised); font-size: var(--text-sm); color: var(--calm-muted); }
 @media (pointer: coarse) { .command-foot { display: none; } }
 .shell.workspace-shell.control-desk {
-
 /* Booking record page and dialogs: same calm headings as the rest of the Control Center. */
 & :is(.performance-heading, .show-poster, .booking-act-poster) {
   display: grid; gap: 4px; padding: 0 0 18px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink);
@@ -342,12 +340,7 @@ kbd {
 & :is(.booking-record-workflow, .booking-record-schedule, .booking-record-lineup) h2 { font: 650 1rem/1.25 var(--sans); text-transform: none; }
 
 /* Dialogs opened from the Control Center (edit musician, contract review, payments). */
-& .workspace-dialog-heading {
-  background: transparent; color: var(--ink); border-radius: 0; border-bottom: 1px solid var(--rule); padding: 18px 22px;
-}
-& .workspace-dialog-heading h2 {
-  font: 650 1.125rem/1.3 var(--sans); letter-spacing: -0.005em; text-transform: none; color: var(--ink);
-}
+
 & .booking-record-page .performance-heading {
   --ink: var(--cd-ink); --muted: var(--cd-muted); --running-print: var(--cd-ink); --show-ink: var(--cd-ink); --signal-ink: var(--cd-ink);
 }
@@ -810,7 +803,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* New layout pages: Today, the month calendar and Payments, built from cards rather than tables */
 .shell.workspace-shell.control-desk.calm-desk {
-
   & :is(.calm-page) { display: grid; gap: 28px; width: min(1180px, 100%); margin: 0 auto; }
 
   /* Month */
@@ -1099,7 +1091,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 @media (prefers-reduced-motion: no-preference) {
   .shell.workspace-shell.control-desk.calm-desk {
-
     & .calm-nav[data-ready] > .calm-nav-pill {
       transition: transform 160ms var(--calm-ease), opacity 120ms ease-out;
     }
@@ -1206,22 +1197,14 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-close { background: var(--calm-surface); }
 }
 
-/* Confirming a performance or a night, in the new layout */
-.shell.workspace-shell.control-desk.calm-desk dialog.calendar-dialog {
-  width: min(560px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--calm-r-hero); background: var(--calm-bg); color: var(--calm-text);
-  box-shadow: 0 40px 120px rgb(0 0 0 / 0.45); overflow: auto;
-  &::backdrop { background: var(--calm-scrim); }
-  & .dialog-inner { display: grid; gap: 18px; padding: clamp(24px, 3.4vw, 36px); background: transparent; }
-  & .calendar-dialog-heading { margin: 0; padding: 0 56px 0 0; border: 0; background: none; color: var(--calm-text); }
-  & .calendar-dialog-heading :is(h2, h3) { margin: 0; font: 800 var(--calm-card-title)/1.1 var(--sans); letter-spacing: -0.0125em; color: var(--calm-text); }
-  & .calendar-dialog-act { margin: 6px 0 0; font: 600 var(--text-base) var(--sans); color: var(--calm-text); opacity: 0.7; }
-  & .action-icon.close { position: absolute; top: clamp(20px, 3vw, 28px); right: clamp(20px, 3vw, 28px); width: 44px; height: 44px; border: 0; border-radius: 50%;
-    background: var(--calm-surface); color: var(--calm-text); }
-  & :is(.calendar-confirm-form, .calendar-exceptions) { display: grid; gap: 14px; padding: 20px; border-radius: var(--calm-r-card); background: var(--calm-surface); }
+/* Confirming a performance or a night, in the shared window */
+.shell.workspace-shell.control-desk.calm-desk .calendar-window {
+  display: grid; gap: 18px;
+  & :is(.calendar-confirm-form, .calendar-exceptions) { display: grid; gap: 14px; margin: 0; }
   & label { display: grid; gap: 6px; font: 600 var(--text-sm) var(--sans); color: var(--calm-text); }
   & :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field);
     background: var(--calm-raised); color: var(--calm-text); font: 500 var(--text-base) var(--sans); box-shadow: none; }
-  & .calendar-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  & .calendar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   & .action-primary { min-height: var(--calm-btn); padding: 0 24px; border: 0; border-radius: var(--radius-pill); background: var(--calm-accent); color: var(--calm-on-accent); font: 600 var(--text-base) var(--sans); }
   & .action-quiet { min-height: var(--calm-btn); padding: 0 20px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text); font: 600 var(--text-base) var(--sans); }
 }
@@ -1268,7 +1251,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & .calm-dialog:not([data-bare]) { box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25); }
   }
 }
-
 
 /* Production Control refinement: keep the page geometry.
    Compact type and controls leave the larger gaps for separation, not outlines.
@@ -1757,11 +1739,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .run-act dl { grid-column: 2 / -1; display: grid; gap: 8px; margin: 8px 0 0; }
   & .run-act dt { font: 400 var(--text-sm)/1.4 var(--sans); color: var(--calm-muted); } & .run-act dd { margin: 0; font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
   & .calm-run .calm-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
-  & dialog.calendar-dialog { background: var(--calm-surface); }
-  & dialog.calendar-dialog .action-icon.close { background: var(--calm-raised); }
-  & dialog.calendar-dialog :is(.calendar-confirm-form, .calendar-exceptions) { padding: 0; background: transparent; }
-  & dialog.calendar-dialog .calendar-dialog-heading :is(h2, h3) { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.0125em; }
-  & dialog.calendar-dialog :is(.action-primary, .action-quiet) { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+  & .calendar-window :is(.action-primary, .action-quiet) { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
 
   /* Payments, payment history, reports and tax reporting */
   & .page-tabs { margin: 0 0 16px; }
@@ -1776,7 +1754,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .pay-panel h2 { margin: 0 0 8px; font: 700 clamp(3rem, 5.4vw, 4.75rem)/1 var(--sans); letter-spacing: -0.025em; }
   & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } & .honorarium-totals > div:not(.today-stage) i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
   & .pay-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-  & .pay-actions button { min-height: 52px; border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
+  & .pay-actions button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .pay-actions .calm-primary { flex: 1 1 200px; white-space: normal; }
   & .pay-actions .calm-primary:disabled { opacity: 1; border: 0; background: var(--calm-raised); color: var(--calm-muted); cursor: default; }
   & .pay-month { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0; font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
@@ -1802,7 +1780,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .pay-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   & .pay-fields label { display: grid; gap: 6px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .pay-fields input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-surface); color: var(--calm-text); font: 500 var(--text-base)/1.3 var(--sans); }
-  & .pay-record > .calm-primary { min-height: 52px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .pay-record > .calm-primary { min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
 
   & .payment-history-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
   & .content :is(.payment-history-tools, .report-tools, .honorarium-report, .desk-portal-card) :is(button.secondary, .button.secondary) { min-height: 44px; height: auto; padding: 0 16px; border: 0; border-radius: var(--calm-r-field); background: var(--st-you-tint); color: var(--st-you-text); font: 700 var(--text-md)/1.2 var(--sans); }
@@ -1854,7 +1832,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .content :is(.honorarium-report, .desk-portal-card) h2, & .honorarium-report > details > summary { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
   & .content :is(.honorarium-report, .desk-portal-card) :is(p, .honorarium-fine) { font-weight: 400; }
   & .content :is(.honorarium-report, .desk-portal-card) .action-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
-  & .content .honorarium-report .eindkomst-form .action-primary { min-height: 48px; padding: 0 20px; border-radius: var(--calm-r-field); }
+  & .content .honorarium-report .eindkomst-form .action-primary { min-height: var(--main-button); padding: 0 20px; border-radius: var(--calm-r-field); }
   & .content .honorarium-report .eindkomst-rows { gap: 4px; }
   & .content .honorarium-report .eindkomst-form .eindkomst-rows > li { padding: 0; background: transparent; }
   & .content .honorarium-report .eindkomst-form :is(.eindkomst-select, .eindkomst-confirm) { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 56px; margin: 0; padding: 8px 12px; border-radius: var(--calm-r-tile); font: 400 var(--text-base)/1.4 var(--sans); }
@@ -1980,7 +1958,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-menu :is(a, button) { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 500 var(--text-md)/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; }
   & .dash-menu :is(a, button):hover { background: var(--calm-raised); }
 
-
   & .dash-dot { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
 
   & .dash-card { display: grid; gap: 8px; min-width: 0; padding: 8px 12px 0; }
@@ -2071,7 +2048,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .sign-form input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; min-height: 56px; margin: 0; padding: 0 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 1.25rem/1.3 var(--sans); }
   & .sign-form .sign-accept { grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; font: 500 var(--text-base)/1.4 var(--sans); color: var(--calm-text); cursor: pointer; }
   & .sign-accept input { width: 24px; height: 24px; margin: 0; accent-color: var(--calm-accent); }
-  & .sign-form .calm-primary { width: 100%; min-height: 56px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .sign-form .calm-primary { width: 100%; min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .sign-error { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; } & .sign-error p { margin: 0; }
   & .sign-done { min-height: 420px; }
 
@@ -2097,7 +2074,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & textarea.calm-field { padding-block: 16px; font-weight: 500; font-size: 1.25rem; letter-spacing: 0; }
   & .calm-field::placeholder { font-weight: 400; color: var(--calm-muted); opacity: 1; }
   & .calm-field:focus { border-color: var(--calm-accent); outline: 2px solid var(--calm-accent); outline-offset: -1px; }
-  & .calm-actions :is(.calm-primary, .calm-secondary) { min-height: 52px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .calm-actions :is(.calm-primary, .calm-secondary) { min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .calm-actions .calm-secondary { border: 0; background: var(--st-you-tint); color: var(--st-you-text); }
   & .flow-card .calm-flow-stage { padding-block: 24px; }
   & .calm-back { position: static; align-self: flex-start; flex: none; margin: 0 24px 24px; border: 0; border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-md)/1.2 var(--sans); }
@@ -2125,7 +2102,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .venue-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
   & .venue-split .today-stage { position: sticky; top: 98px; }
   & .venue-cards { display: grid; gap: 32px; margin: 0; }
-  & .venue-cards > .calm-primary { justify-self: start; min-height: 56px; padding: 0 28px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .venue-cards > .calm-primary { justify-self: start; min-height: var(--main-button); padding: 0 28px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .desk-form.desk-card { padding: 24px; }
   & .desk-form h2 { margin: 0 0 16px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); }
   & .desk-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -2150,7 +2127,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .directory-form legend { padding: 0 0 8px; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); }
   & .directory-form fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--text-base); color: var(--calm-text); }
   & .directory-form input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--calm-accent); }
-  & .directory-form > .calm-primary { min-height: 52px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .directory-form > .calm-primary { min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
 
   /* Report panels that need the live database: grant cases, concert reviews, eIndkomst files */
   & .content label.eindkomst-confirm, & .content .copenhagen-clip-members label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; margin: 0; font: 500 var(--text-md)/1.4 var(--sans); color: var(--calm-text); text-align: start; cursor: pointer; }
@@ -2193,7 +2170,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .night-body:not([hidden]) { display: grid; gap: 12px; padding: 0 16px 16px; }
   & .night-body > .desk-soft { width: 100%; min-height: 52px; }
   & .night-body form { display: grid; gap: 12px; margin: 0; }
-  & .night-body .calm-primary { width: 100%; min-height: 60px; border-radius: var(--calm-r-field); font: 700 var(--text-lg)/1.2 var(--sans); }
+  & .night-body .calm-primary { width: 100%; min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .night-body .night-field { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .night-note { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); } & .calm-tonight > .night-note { padding: 0 16px; }
   & .night-body .night-tickets { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; } & .night-tickets .desk-soft { min-height: 52px; } & .night-tickets :is(.night-note, .error) { grid-column: 1 / -1; }
@@ -2210,19 +2187,25 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .night-all { width: calc(100% - 24px); margin: 0 12px 12px; }
   &.pocket-desk .control-more .workspace-nav-button { min-height: 52px; font: 700 var(--text-base)/1.3 var(--sans); }
 
-  /* Older windows (edit musician, add payment, void) in the same look */
-  & .workspace-task-dialog .workspace-dialog-heading h2 { font: 700 1.5rem/1.2 var(--sans); letter-spacing: -0.0125em; }
-  & .workspace-task-dialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; border-radius: var(--calm-r-field); background: var(--calm-raised); }
-  & .workspace-task-dialog fieldset { border: 0; border-radius: var(--radius-lg); background: var(--calm-raised); padding: 16px; }
-  & .workspace-task-dialog fieldset :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background: var(--calm-surface); }
-  & .workspace-task-dialog fieldset > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 700 var(--text-base)/1.4 var(--sans); } & .workspace-task-dialog fieldset > legend + * { clear: both; }
-  & .workspace-task-dialog form > button:not(.link, .action-quiet, .action-danger-quiet, .secondary) { min-height: 48px; padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
+  /* Windows for one task: edit musician, add payment, confirm a date, change history */
+  & .calm-dialog[data-narrow] .booking-change-form > :is(.action-primary, .secondary) { min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .calm-dialog[data-narrow] .booking-change-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; border-radius: var(--calm-r-field); background: var(--calm-raised); }
+  & .calm-dialog[data-narrow] { width: min(560px, 100vw - 32px); } & .calm-dialog[data-over]::backdrop { background: var(--calm-scrim); }
+  @media (max-width: 820px) { & .calm-dialog[data-narrow] { width: 100vw; } }
+  & .window-head { margin: 0 0 20px; padding: 6px 56px 0 0; } & .window-head h2 { margin: 0; font: 700 1.5rem/1.3 var(--sans); letter-spacing: -0.0125em; color: var(--calm-text); overflow-wrap: anywhere; outline: 0; }
+  & .window-head p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); overflow-wrap: anywhere; }
+  @media (min-width: 560px) { & .workspace-task .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media print { & .calm-dialog:not([data-bare]) { position: static; width: 100%; max-height: none; overflow: visible; box-shadow: none; } & :is(.calm-close, .calm-sheet-grip) { display: none; } }
+  & .workspace-task :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 48px; border-radius: var(--calm-r-field); background: var(--calm-raised); }
+  & .workspace-task fieldset { border: 0; border-radius: var(--radius-lg); background: var(--calm-raised); padding: 16px; }
+  & .workspace-task fieldset :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background: var(--calm-surface); }
+  & .workspace-task fieldset > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 700 var(--text-base)/1.4 var(--sans); } & .workspace-task fieldset > legend + * { clear: both; }
+  & .workspace-task form > button:not(.link, .action-quiet, .action-danger-quiet, .secondary) { min-height: var(--main-button); padding: 0 20px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .account-security { display: grid; gap: 16px; } & .account-security > :is(.error, .banner) { margin: 0; } & .account-security form { display: grid; gap: 16px; margin: 0; }
   & .account-security label { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & .account-security input { font-size: 1.0625rem; }
   & .account-security .field-hint { margin: -8px 0 0; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
-  & .workspace-task-dialog .account-security form > button[value="signOutOthers"] { background: var(--st-you-tint); color: var(--st-you-text); box-shadow: none; border: 0; }
+  & .workspace-task .account-security form > button[value="signOutOthers"] { background: var(--st-you-tint); color: var(--st-you-text); box-shadow: none; border: 0; }
   & .account-security > section { padding: 16px 20px; border-radius: var(--radius-lg); background: var(--calm-raised); } & .account-security h3 { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); } & .account-security section p { margin: 4px 0 0; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
-  & .workspace-task-dialog button.action-icon.close { color: var(--calm-text); background: var(--calm-raised); }
 
   @container (min-width: 620px) {
     & .dash-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -2558,6 +2541,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .guide-list ul { list-style: none; margin: 0 -12px -12px; padding: 0; }
   & .guide-progress { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; } & .guide-progress p { margin: 0; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); }
   & .guide-progress > span { flex: 1; height: 8px; border-radius: var(--radius-pill); background: var(--calm-raised); overflow: hidden; } & .guide-progress i { display: block; height: 100%; border-radius: inherit; background: var(--st-done); }
+  & .guide-full { margin-bottom: 12px; } & .guide-full .calm-primary { width: 100%; } & .guide-full p { margin: 8px 0 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .guide-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--calm-r-tile); background: var(--st-you-tint); color: var(--st-you-text); } & .guide-mark[data-done] { background: var(--st-done-tint); color: var(--calm-text); }
   & .guide-mark svg { width: 20px; height: 20px; }
   & dialog.guide-tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; color: var(--calm-text); animation: none; }
@@ -2582,7 +2566,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .insights-pick { margin-left: -4px; } & .insights-pick button { padding: 0 11px; }
     & .insights-plot { margin-left: 40px; } & .insights-plot[data-months="12"] li:nth-child(even) button:not([aria-pressed="true"]) > span { visibility: hidden; }
     & .insights-facts { gap: 12px; } & .insights-facts dd b { font-size: 1.25rem; }
-    & .insights-weeks { padding: 0 4px; } & .insights-weeks > div { grid-template-columns: 32px repeat(7, minmax(0, 1fr)); }
+    /* A day answers to the gap around it too, which makes it 44px wide on a phone. */
+    & .insights-weeks { padding: 0; margin-inline: -2px; } & .insights-weeks > div { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
+    & .insights-weeks button { position: relative; } & .insights-weeks button::after { content: ""; position: absolute; inset: 0 -2px; }
     & .guide-welcome { padding: 16px; }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -2613,7 +2599,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .tick-why button { min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text); font: 600 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .tick-why button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-surface); }
   & .tick-note { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  & .tick-form .calm-primary { width: 100%; min-height: 56px; border-radius: var(--calm-r-field); font: 700 var(--text-lg)/1.2 var(--sans); }
+  & .tick-form .calm-primary { width: 100%; min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .contract-people .tick-form { padding: 0 12px; }
   & .sign-send { padding: 20px 24px; }
   /* The heading above already asks the question. */

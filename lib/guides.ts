@@ -5,7 +5,7 @@ import type { WorkspacePage } from "./workspace-location.ts";
  * to look for, best first. When none of it is on the page yet, such as a booking in an empty workspace, the text is
  * shown by itself, so every text must also make sense alone. Keep a guide to seven steps or fewer.
  */
-export type GuideStep = { page?: WorkspacePage | "Running order"; target?: string; title: string; text: string };
+export type GuideStep = { page?: WorkspacePage | "Running order"; target?: string; title: string; text: string; /** In the full tour: the guide this step comes from. */ part?: { id: string; title: string } };
 export type Guide = {
   id: string;
   title: string;
@@ -86,4 +86,10 @@ export function guides(wide: boolean): Guide[] {
       ],
     },
   ];
+}
+
+/** Every guide after one another, for someone who wants to see the whole system. */
+export function fullTour(wide: boolean): Guide {
+  const parts = guides(wide), steps = parts.flatMap(({ id, title, steps }) => steps.map((step) => ({ ...step, part: { id, title } })));
+  return { id: "full", title: "Take the full tour", about: `All ${parts.length} guides below, ${steps.length} steps. Stop whenever you like.`, steps };
 }

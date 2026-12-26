@@ -248,7 +248,7 @@ test("a sheet on a phone is pulled down by its grip, and goes back when it is le
   expect(problems).toEqual([]);
 });
 
-test("an older window leaves once and opens again", async ({ page }) => {
+test("a window for one task sits like every other, leaves once and opens again", async ({ page, isMobile }) => {
   const problems = watch(page);
   await page.goto("/");
   const more = page.getByRole("button", { name: "More", exact: true }).first(), box = page.getByRole("dialog", { name: "Password and backup" });
@@ -258,6 +258,12 @@ test("an older window leaves once and opens again", async ({ page }) => {
     await expect(box).toBeVisible();
   };
   await open();
+  await expect(box.getByRole("heading", { name: "Password and backup" })).toBeFocused();
+  await expect(page.locator("html")).toHaveAttribute("data-calm-dialog", "open");
+  await box.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)).then(() => undefined));
+  const place = (await box.boundingBox())!, view = page.viewportSize()!;
+  if (isMobile) expect(Math.round(place.y + place.height)).toBe(view.height);
+  else expect(Math.abs(place.y - (view.height - place.y - place.height))).toBeLessThanOrEqual(2);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
