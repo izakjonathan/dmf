@@ -2354,8 +2354,15 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .control-gate-mark { font-size: 1.25rem; }
   & .auth-title { margin: 48px 0 24px; font-size: 2.25rem; }
   & .panel.auth label { color: var(--ink); }
-  & .panel.auth input { border: 0; background: color-mix(in srgb, var(--paper) 82%, transparent); }
-  & .panel.auth input:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+  /* Clear glass with a lit edge. It does not bend: the card under it already does. */
+  & .panel.auth input {
+    --field-edge: inset 0 0 0 1.25px rgb(255 255 255 / 0.72), 0 0 0 0.5px rgb(16 19 27 / 0.16), 0 2px 6px rgb(16 19 27 / 0.08);
+    border: 0; background: linear-gradient(165deg, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.16)); color: var(--ink); box-shadow: var(--field-edge);
+  }
+  html[data-scheme="dark"] & .panel.auth input { --field-edge: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 1px 1px 1px rgb(255 255 255 / 0.34), inset -1px -1px 1px rgb(255 255 255 / 0.18), inset 0 3px 8px rgb(0 0 0 / 0.2); background: linear-gradient(165deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05)); }
+  & .panel.auth input:focus-visible { box-shadow: var(--field-edge), 0 0 0 3px var(--accent); }
+  /* A saved password would otherwise fill the field with the browser's own solid colour. */
+  & .panel.auth input:autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); transition: background-color 99999s step-end; }
   & .panel.auth small, & .panel.auth > h2 { color: var(--ink); }
   & .panel.auth button { margin-top: 8px; border-radius: var(--radius-pill); }
   & .error { background: var(--sb-error-panel); }
