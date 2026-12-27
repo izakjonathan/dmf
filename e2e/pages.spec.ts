@@ -272,3 +272,20 @@ test("a window for one task sits like every other, leaves once and opens again",
   await expect(box).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test("Tax reporting starts with the period, the total and one button", async ({ page }) => {
+  await page.goto("/?view=tax-reporting");
+  const top = page.locator(".tax-top");
+  await expect(top.getByLabel("Payment year")).toBeVisible();
+  await expect(top.getByText("Paid out")).toBeVisible();
+  await expect(top.getByText("Refunds to reconcile")).toBeVisible();
+  await top.getByRole("button", { name: "Prepare upload file" }).click();
+  await expect(top.getByRole("group", { name: "Reporting company" })).toBeVisible();
+  await top.getByRole("button", { name: "Close and clear CPR" }).click();
+  await expect(top.getByRole("group", { name: "Reporting company" })).toHaveCount(0);
+  // The long explanation waits until it is asked for.
+  const rule = page.getByText("Use the actual amount paid, not the DMF reference.");
+  await expect(rule).toBeHidden();
+  await page.getByText("Before reporting", { exact: true }).click();
+  await expect(rule).toBeVisible();
+});
