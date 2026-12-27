@@ -850,7 +850,7 @@ export default function Bookings({
       <section ref={desk} className="calm-bookings">
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="banner" role="status">{notice}</p>}
-        <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} busy={busy}
+        <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} musicians={snapshot.workspace.musicians} busy={busy} onViewContract={onViewContract}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
           dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />

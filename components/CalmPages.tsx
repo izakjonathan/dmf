@@ -24,6 +24,7 @@ const noon = (value: string) => new Date(value + "T12:00:00Z");
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
 const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const shortDay = fmt({ weekday: "short", day: "numeric", month: "short" });
+const fullDay = fmt({ day: "numeric", month: "short", year: "numeric" });
 const monthTitle = fmt({ month: "long", year: "numeric" });
 const monthOnly = fmt({ month: "long" });
 const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
@@ -271,10 +272,12 @@ export function payHeading(bookings: readonly View[]): [string, string] {
 }
 
 /** Payments: who to pay, one button each, and what holds the rest up. The page's title is payHeading. */
-export function CalmPayments({ bookings, payments, busy, onRecord, dialog }: {
+export function CalmPayments({ bookings, payments, musicians, busy, onRecord, onViewContract, dialog }: {
   bookings: readonly View[];
   payments: Snapshot["workspace"]["payments"];
+  musicians: Snapshot["workspace"]["musicians"];
   busy: boolean;
+  onViewContract?: (id: string) => void;
   /** Records the picked fees as paid; resolves true when saved. */
   onRecord: (members: { bookingId: string; memberId: string }[], fields: { paidOn: string; reference: string; by: string }) => Promise<boolean>;
   /** Wraps the record form in the layout's dialog. */
@@ -311,6 +314,16 @@ export function CalmPayments({ bookings, payments, busy, onRecord, dialog }: {
 
   const paid = paidIn(payments, day.slice(0, 7));
   const noDetails = ready.flatMap((booking) => booking.members.filter((member) => { const key = booking.id + ":" + member.id; return recording?.has(key) && missing[booking.id]?.includes(key); }).map((member) => member.name));
+  /** What a fee is for, how to reach the musician, and whether they have been paid here before. */
+  const facts = (booking: View, member: View["members"][number]) => {
+    const times = showTimes(booking), musician = musicians.find(({ id }) => id === member.musicianId);
+    const earlier = payments.filter((payment) => payment.musicianId === member.musicianId && payment.kind === "Payment" && !payment.voidReason).map(({ paidOn }) => paidOn).filter(isDay).sort();
+    return {
+      show: [booking.act, isDay(booking.date) && shortDay.format(noon(booking.date)), times && `${times.start} to ${times.end}`].filter(Boolean).join(", "),
+      email: musician?.email || member.email, phone: musician?.phone,
+      before: earlier.length ? `${earlier.length === 1 ? "Once" : `${earlier.length} times`}, last on ${fullDay.format(noon(earlier.at(-1)!))}` : "No, this is the first time",
+    };
+  };
   const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
 
   return (
@@ -328,6 +341,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, dialog }: {
             const late = isDay(booking.dueOn) && booking.dueOn < day;
             return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
               chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
+              facts={(member) => facts(booking, member)} onViewContract={onViewContract}
               onMissing={(members) => setMissing((value) => ({ ...value, [booking.id]: members.map((member) => booking.id + ":" + member.id) }))}>
               <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
               <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>

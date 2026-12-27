@@ -52,7 +52,7 @@ const deliveryMessages: Record<string, string> = {
   MAIL_ADDRESS:
     "The recipient’s address was rejected. Check the address before you share the signing link.",
   MAIL_ATTACHMENT:
-    "The DMF template could not be attached. Check that the current Vercel build is live, then retry.",
+    "The contract PDF could not be attached. Check that the current Vercel build is live, then retry.",
   MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
@@ -413,6 +413,12 @@ export default function Dashboard() {
     }
   }
   async function viewContract(id: string) {
+    // The finished contract is the PDF. Opened straight from the press, or the browser blocks the new tab.
+    if (snapshot?.workspace.contracts.find((contract) => contract.id === id)?.pdf) {
+      const url = "/api/contracts/" + encodeURIComponent(id) + "/pdf";
+      if (!window.open(url, "_blank")) location.assign(url);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -862,6 +868,7 @@ export default function Dashboard() {
                   {...bookingProps}
                   payments
                   focusBooking={focusBooking}
+                  onViewContract={viewContract} viewingContract={busy}
                 />
               ) : (
                 <section
