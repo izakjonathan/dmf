@@ -66,6 +66,44 @@ test("a broken link says what to do", async ({ page }) => {
   }
 });
 
+test("a musician's details are asked in steps, and going back keeps what was typed", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto("/register/demo");
+  const next = page.getByRole("button", { name: "Continue" }), title = (name: string) => page.getByRole("heading", { name, exact: true });
+  await next.click();
+  await expect(title("About you"), "a missing answer keeps the step open").toBeVisible();
+  await page.getByLabel("Legal name").fill("Anna Example");
+  await page.getByLabel("Email").fill("anna@example.test");
+  await page.getByLabel("Full address").fill("Sample Street 1, 2200 Copenhagen");
+  await next.click();
+  await expect(title("How you are paid")).toBeFocused();
+  await page.getByLabel("CPR number").fill("010190-1234"); // made up
+  await page.getByLabel("Bank registration number").fill("0000");
+  await page.getByLabel("Bank account number").fill("0000000000");
+  await page.goBack();
+  await expect(page.getByLabel("Legal name"), "the browser's back button goes one step back").toHaveValue("Anna Example");
+  await next.click();
+  await expect(page.getByLabel("CPR number")).toHaveValue("010190-1234");
+  await next.click();
+  await page.getByLabel("Start time").fill("20:00");
+  await page.getByLabel("End time").fill("21:00");
+  await page.getByLabel("Number of sets").fill("1");
+  await page.getByLabel("Minutes per set").fill("45");
+  await next.click();
+  await expect(title("Check and send")).toBeVisible();
+  await expect(page.getByText("0000 0000000000")).toBeVisible();
+  await expect(page.getByText("010190-1234"), "the CPR number is not repeated in full").toHaveCount(0);
+  await expectFits(page);
+  await page.getByRole("button", { name: "Change You" }).click();
+  await page.getByLabel("Legal name").fill("Anna Sample");
+  for (let step = 0; step < 3; step += 1) await next.click();
+  await expect(page.getByText("Anna Sample")).toBeVisible();
+  await page.getByLabel(/I acknowledge/).check();
+  await page.getByRole("button", { name: "Send my details" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("links to the old control center still open the right page", async ({ page }) => {
   for (const [old, now] of [["/control", "/"], ["/control?view=payments", "/?view=payments"], ["/control?booking=x#booking-details", "/?booking=x#booking-details"], ["/control?directory=1", "/directory"]]) {
     await page.goto(old);
