@@ -1916,7 +1916,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* One booking, in the panel or in its window */
   & .calm-dialog:not([data-bare]) { background: var(--calm-surface); }
   & .calm-dialog:not([data-bare]) .calm-close { z-index: 2; background: var(--calm-raised); }
-  & .calm-dialog:has(.dash-stage) .calm-close { top: calc(clamp(20px, 3.4vw, 40px) + 12px); right: calc(clamp(20px, 3.4vw, 40px) + 12px); background: var(--glass-tint); color: var(--calm-text); }
+  & .calm-dialog:has(:is(.dash-stage, .contract-chosen)) .calm-close { top: calc(clamp(20px, 3.4vw, 40px) + 12px); right: calc(clamp(20px, 3.4vw, 40px) + 12px); background: var(--glass-tint); color: var(--calm-text); }
   & .booking-dashboard {
     container-type: inline-size; display: grid; gap: 16px; min-width: 0; color: var(--calm-text);
     & :is(h2, h3, p) { margin: 0; color: var(--calm-text); }
@@ -2326,7 +2326,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .calm-summary > div { grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding: 8px 0; }
   }
   /* The close button sits level with the … button: the window's padding plus the picture's */
-  @media (max-width: 820px) { & .calm-dialog:has(.dash-stage) .calm-close { top: 36px; right: 28px; } }
+  @media (max-width: 820px) { & .calm-dialog:has(:is(.dash-stage, .contract-chosen)) .calm-close { top: 36px; right: 28px; } }
   @media (max-width: 700px) {
     & .side-stage { min-height: 240px; gap: 64px; }
     & .directory-out { padding: 0 8px; } & .calm-back-link { padding: 0 16px; white-space: nowrap; }
