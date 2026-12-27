@@ -869,10 +869,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .honorarium-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; border: 0; background: none; box-shadow: none; }
   & .honorarium-filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; border: 0; background: none; box-shadow: none; }
   & .honorarium-filters label { display: grid; gap: 6px; }
-  & .honorarium-report > :is(section, details) { grid-column: 1 / -1; display: grid; gap: 14px; margin: 0; padding: clamp(20px, 3vw, 32px); border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); color: var(--calm-text); box-shadow: none; }
-  & .honorarium-report > details { padding-block: 4px; }
-  & .honorarium-report > details > summary { min-height: 60px; display: flex; align-items: center; font: 700 var(--text-lg) var(--sans); cursor: pointer; }
-  & .honorarium-report > details[open] { padding-bottom: 24px; }
   & .honorarium-report h2 { margin: 0; font: 800 clamp(1.375rem, 2.2vw, 1.75rem)/1.1 var(--sans); letter-spacing: -0.0125em; color: var(--calm-text); }
   & .honorarium-report :is(p, .honorarium-fine) { margin: 0; font: 500 var(--text-base)/1.5 var(--sans); color: var(--calm-text); }
   & .honorarium-report .honorarium-fine { opacity: 0.7; font-size: var(--text-md); }
@@ -896,7 +892,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .honorarium-entries > li span { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); opacity: 1; }
   & .honorarium-entries > li > div:last-child { justify-items: end; text-align: end; }
   & .honorarium-entries > li > div:last-child strong { font: 700 var(--text-base)/1.3 var(--sans); }
-  & .eindkomst-panel { gap: 14px; }
   & .eindkomst-rows > li { padding: 16px 20px; border-radius: var(--calm-r-tile); background: var(--calm-raised); }
   & .eindkomst-form { display: grid; gap: 14px; padding: 20px; border: 0; border-radius: var(--calm-r-tile); background: var(--calm-raised); }
   & .eindkomst-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background-color: var(--calm-surface); }
@@ -961,8 +956,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
   /* Card titles */
   & :is(.desk-portal-card h2, .honorarium-report h2) { font: 800 var(--calm-card-title)/1.1 var(--sans); letter-spacing: -0.0125em; }
-  & :is(.desk-portal-card, .honorarium-report > :is(section, details)) { padding: var(--calm-card-pad); border-radius: var(--calm-r-card); }
-  & .honorarium-report > details { padding-block: 8px; }
+  & .desk-portal-card { padding: var(--calm-card-pad); border-radius: var(--calm-r-card); }
   & .report-tools .filters label, & .honorarium-filters label { font: 600 var(--text-sm)/1.2 var(--sans); color: var(--calm-muted); }
   & :is(.report-tools, .honorarium-filters) select:is(select):is(select) { height: var(--calm-btn-sm); min-height: 0; font: 600 var(--text-md) var(--sans); }
   & :is(.report-tools, .desk-portal-card, .honorarium-report) :is(.button.secondary, button.secondary, .action-primary, button:not([class]):not([type="button"]), .desk-portal-card form > button) {
@@ -1058,7 +1052,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-count > [aria-hidden="true"] { grid-area: 1 / 1; }
   & .calm-count-size { visibility: hidden; }
   /* A figure that starts at the left edge stays there while it counts, instead of keeping room for the last digits. */
-  & :is(.pay-ready > b, .stage-panel h2, .honorarium-totals dd, .report-net p) .calm-count-size { display: none; }
+  & :is(.pay-ready > b, .stage-panel h2, .tax-paid, .report-net p) .calm-count-size { display: none; }
 
   & .toast { opacity: 0; visibility: hidden; }
   & .toast[data-open] { opacity: 1; visibility: visible; }
@@ -1280,7 +1274,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-shape[data-kind="wait"] { border-width: 2px; }
   & .desk-portal-card h2, & .honorarium-report h2 { font-weight: 650; }
   & .calm-question h2 { font: 650 clamp(1.625rem, 3vw, 2.125rem)/1.18 var(--sans); }
-  & .honorarium-report > details > summary, & .desk-portal-card summary { min-height: 44px; font: 600 var(--text-md)/1.3 var(--sans); }
+  & .desk-portal-card summary { min-height: 44px; font: 600 var(--text-md)/1.3 var(--sans); }
   & .honorarium-months button.action-quiet strong { font-size: 1.375rem; font-weight: 650; }
   & .venue-form h2 { font-weight: 650; }
   & .venue-form input { min-height: 44px; }
@@ -1427,7 +1421,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --calm-scrim: rgb(4 6 14 / 0.66); --calm-tile: #1d2230;
   --st-you: #86a2ff; --st-you-text: #a9bdff; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-done: #55cf90; --st-pencil: #a7afc1;
   --st-you-tint: #222c52; --st-problem-tint: #452416; --st-done-tint: #153b29;
-  --desk-ink: #050710; --desk-on-ink: #f2f4fa; --desk-on-ink-soft: #b4bccd;
+  --desk-ink: #2a3350; --desk-on-ink: #f2f4fa; --desk-on-ink-soft: #c0c8da;
   --desk-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 20px rgb(0 0 0 / 0.16); --desk-float: 0 12px 40px rgb(0 0 0 / 0.4);
   --calm-r-hero: var(--radius-xl); --calm-r-card: var(--radius-xl); --calm-r-tile: var(--radius-md); --calm-r-field: var(--radius-md);
   --calm-col: 1376px; --calm-stack: 16px;
@@ -1754,7 +1748,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* Black means one thing: the money to pay out now. The card is the same on Today. */
   & .pay-page .today-stage.pay-panel { background: var(--desk-ink); color: var(--desk-on-ink); --calm-text: var(--desk-on-ink); --calm-muted: var(--desk-on-ink-soft); --calm-ink-soft: var(--desk-on-ink-soft); }
   & .pay-panel h2 { margin: 0 0 8px; font: 700 clamp(3rem, 5.4vw, 4.75rem)/1 var(--sans); letter-spacing: -0.025em; }
-  & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } & .honorarium-totals > div:not(.today-stage) i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
+  & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; }
   & .pay-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
   & .pay-actions button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .pay-actions .calm-primary { flex: 1 1 200px; white-space: normal; }
@@ -1822,16 +1816,40 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .desk-portal-card > :is(header, .copenhagen-content) { padding: 0; }
   & .desk-portal-card.desk-authority-reports { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
   & .desk-portal-card.desk-authority-reports > a { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 16px; border: 0; white-space: normal; }
-  & .honorarium-totals { display: grid; grid-template-columns: minmax(0, 6fr) repeat(2, minmax(0, 3fr)); gap: var(--calm-stack); margin: 0; }
-  & .honorarium-totals > div { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px 16px; padding: 20px 24px; border-radius: var(--calm-r-card); background: var(--calm-surface); color: var(--calm-text); box-shadow: var(--desk-shadow); }
-  & .honorarium-totals dt { font: 700 var(--text-base)/1.3 var(--sans); color: inherit; }
-  & .honorarium-totals dd { margin: 0; font: 700 1.75rem/1.15 var(--sans); letter-spacing: -0.015em; color: inherit; }
-  & .honorarium-totals > .today-stage { min-height: 0; }
-  & .honorarium-totals .stage-when { display: inline-block; color: var(--calm-text); }
-  & .honorarium-totals > .today-stage > dd { margin-top: 0; font: 700 clamp(2.25rem, 3.6vw, 3rem)/1.1 var(--sans); letter-spacing: -0.0225em; }
-  & .honorarium-report > :is(section, details) { box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-card); box-shadow: var(--desk-shadow); }
-  & .honorarium-report > details { padding-block: 4px; } & .honorarium-report > details:not([open]) { gap: 0; }
-  & .content :is(.honorarium-report, .desk-portal-card) h2, & .honorarium-report > details > summary { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
+  /* Tax reporting: the period, what was paid and the one thing to do share the first card. */
+  & .tax-page { gap: var(--calm-stack); }
+  & .tax-page .desk-card { box-sizing: border-box; display: grid; align-content: start; gap: 12px; min-width: 0; padding: 24px; }
+  & .tax-page h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
+  & .tax-page .tax-top { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; }
+  & .tax-top > * { grid-column: 1 / -1; min-width: 0; }
+  & .tax-top .tax-totals { grid-column: 1; } & .tax-top .tax-do { grid-column: 2; }
+  & .content .tax-top .honorarium-filters select:is(select):is(select) { background-color: var(--calm-raised); }
+  & .tax-totals { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 4px 24px; margin: 0; }
+  & .tax-totals > div { display: flex; align-items: baseline; gap: 8px; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
+  & .tax-totals > div:first-child { grid-column: 1 / -1; display: block; }
+  & .tax-totals dd { margin: 0; font-weight: 700; color: var(--calm-text); }
+  & .tax-totals dd.tax-paid { font: 700 clamp(2.25rem, 3.6vw, 3rem)/1.15 var(--sans); letter-spacing: -0.0225em; } & .tax-paid i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; }
+  & .tax-totals > [data-kind="problem"] dd { color: var(--st-problem); }
+  & .tax-do { display: grid; justify-items: end; gap: 8px; max-width: 320px; }
+  & .tax-do > button { min-height: var(--main-button); padding: 0 24px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .tax-do > button:disabled { cursor: default; }
+  & .content .tax-do > p { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); text-align: end; text-wrap: balance; }
+  & .tax-top .eindkomst-form { margin: 0; padding: 20px; }
+  & .tax-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--calm-stack); align-items: start; }
+  & :is(.tax-main, .tax-side) { display: grid; gap: var(--calm-stack); min-width: 0; }
+  & .tax-page .honorarium-entries > li { grid-template-columns: minmax(0, 1fr) auto; }
+  & .tax-page .honorarium-entries > li > div:nth-child(2) { grid-area: auto; display: grid; justify-items: end; text-align: end; }
+  & .tax-page .payment-reporting-edit { justify-self: end; padding-inline: 0; }
+  & .tax-page .eindkomst-rows > li > .eindkomst-actions { margin-top: 12px; gap: 8px 16px; } & .tax-page .eindkomst-actions > .action-quiet { padding-inline: 0; }
+  & .tax-page .eindkomst-form legend { margin-bottom: 8px; } & .tax-page .eindkomst-company { align-items: end; }
+  & .tax-page .honorarium-entries { margin-top: 0; } & .tax-page .honorarium-months { margin-top: 0; }
+  & .tax-page .desk-soft { justify-self: start; }
+  & .tax-page details { display: grid; gap: 12px; } & .tax-page details:not([open]) { gap: 0; }
+  & .tax-page details > summary { min-height: 44px; font: 700 var(--text-base)/1.3 var(--sans); }
+  & .tax-page details p { font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); } & .tax-page details p + p { margin-top: 12px; }
+  & .tax-page .honorarium-source-links { margin-top: 12px; }
+  & .tax-page .desk-card:has(> details:only-child) { padding-block: 10px; } & .tax-page .desk-card:has(> details[open]:only-child) { padding-bottom: 24px; }
+  & .content :is(.honorarium-report, .desk-portal-card) h2 { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
   & .content :is(.honorarium-report, .desk-portal-card) :is(p, .honorarium-fine) { font-weight: 400; }
   & .content :is(.honorarium-report, .desk-portal-card) .action-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
   & .content .honorarium-report .eindkomst-form .action-primary { min-height: var(--main-button); padding: 0 20px; border-radius: var(--calm-r-field); }
@@ -2233,7 +2251,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .pay-split { grid-template-columns: minmax(0, 1fr); } & .report-page { grid-template-columns: minmax(0, 1fr); }
     & .content .report-page .report-tools, & .report-page .report-tools .filters { flex-wrap: wrap; } & .report-page .report-tools .filters label { flex: 1 1 140px; min-width: 0; }
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
-    & :is(.month-split, .contract-split, .sign-split, .venue-split) { grid-template-columns: minmax(0, 1fr); }
+    & :is(.month-split, .contract-split, .sign-split, .venue-split, .tax-split) { grid-template-columns: minmax(0, 1fr); }
     & .sign-split > .sign-done { min-height: 240px; }
     & .venue-split .today-stage { position: relative; top: auto; }
     & .sign-form { position: static; }
@@ -2330,8 +2348,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     /* Payments has four tabs and a number. They share the row, so all of it fits from 375 px. */
     & .page-tabs[aria-label="Views"] { width: 100%; } & .page-tabs[aria-label="Views"] button { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 0 3px; }
     & .page-tabs button .nav-badge { margin-left: 0; }
-    & .pay-fields, & .honorarium-totals { grid-template-columns: minmax(0, 1fr); }
-    & .honorarium-totals > div:not(.today-stage) { flex-direction: row; align-items: center; }
+    & .pay-fields { grid-template-columns: minmax(0, 1fr); }
+    & .tax-page .desk-card { padding: 20px; } & .tax-page .tax-top { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    & .tax-top .tax-do { grid-column: 1; justify-items: stretch; max-width: none; } & .content .tax-do > p { text-align: start; }
+    & .tax-top .eindkomst-form { padding: 16px; }
     & .payment-history-cards .payment-record { padding-left: 16px; }
     /* Bookings: the name and times get the whole width, and so does the status under them. The steps are in the booking itself. */
     & .board-row, & .contract-list .board-row { grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 6px 12px; padding: 12px; }
@@ -2449,7 +2469,9 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .insights-found li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 8px 8px 12px; border-radius: var(--radius-md); }
   & .insights-found li[data-kind="problem"] { background: var(--st-problem-tint); } & .insights-found li[data-kind="problem"] small { color: var(--calm-text); }
   & .insights-found li .desk-soft { flex: none; }
-  & .insights-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--calm-raised); }
+  & .insights-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; padding: 12px; border-radius: var(--radius-md); background: var(--calm-raised); }
+  /* Name, number and note share their rows, so the numbers line up when a name takes two lines. */
+  & .insights-facts > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; } & .insights-facts dd { display: contents; }
   & .insights-facts dt { font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); }
   & .insights-facts dd b { display: block; margin-top: 4px; font: 700 1.5rem/1.1 var(--sans); letter-spacing: -0.015em; } & .insights-facts dd i { font-size: 0.6em; font-style: normal; letter-spacing: 0; }
   & .insights-facts b > .calm-count:only-child { justify-items: start; }
@@ -2571,8 +2593,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .insights-bars li { grid-template-columns: minmax(84px, 1fr) minmax(0, 1.1fr) auto; } & .insights-bars b { min-width: 72px; }
     & .insights-chart > header, & .insights .insights-genres > header { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 10px; } & .people-list > header { padding-top: 10px; }
     & .insights-pick { margin-left: -4px; } & .insights-pick button { padding: 0 11px; }
-    & .insights-plot { margin-left: 40px; } & .insights-plot[data-months="12"] li:nth-child(even) button:not([aria-pressed="true"]) > span { visibility: hidden; }
-    & .insights-facts { gap: 12px; } & .insights-facts dd b { font-size: 1.25rem; }
+    & .insights-plot { margin-left: 40px; }
+    /* The amount is wider than a month here. Above the plot it covers no other month. */
+    & .insights-plot button > b { bottom: calc(100% + 4px); }
+    & .insights-plot[data-months="12"] li:nth-child(even) button:not([aria-pressed="true"]) > span { visibility: hidden; }
+    & .insights-facts { column-gap: 12px; } & .insights-facts dd b { font-size: 1.25rem; }
     /* A day answers to the gap around it too, which makes it 44px wide on a phone. */
     & .insights-weeks { padding: 0; margin-inline: -2px; } & .insights-weeks > div { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
     & .insights-weeks button { position: relative; } & .insights-weeks button::after { content: ""; position: absolute; inset: 0 -2px; }
