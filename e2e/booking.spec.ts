@@ -154,13 +154,15 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(message).toHaveAccessibleName(/, copied$/);
     const text = await page.evaluate(() => document.body.dataset.copied!);
     expect(text.length).toBeLessThanOrEqual(20);
-    // "Paid" opens the record window with that message filled in. Nothing is saved before Save.
-    await payTo.getByRole("button", { name: "Paid", exact: true }).click();
+    // Ticking this one fee fills that message in as the reference, and the warning stands beside Save.
+    await card.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const record = page.getByRole("dialog", { name: "Record payment" });
     await expect(record.getByLabel("Bank reference")).toHaveValue(text);
     await expect(record.getByRole("alert").filter({ hasText: "has a new bank account" })).toBeVisible();
     await record.getByRole("button", { name: "Close" }).click();
     await expect(record).toBeHidden();
+    await card.getByRole("checkbox").uncheck();
     await expectFits(page);
     await card.getByRole("button", { name: "Hide payment details" }).click();
     await expect(payTo).toHaveCount(0);
