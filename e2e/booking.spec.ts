@@ -149,6 +149,10 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expectFits(page);
     await card.getByRole("button", { name: "Hide payment details" }).click();
     await expect(payTo).toHaveCount(0);
+    // An empty answer is said out loud, never shown as nothing.
+    await page.route("**/api/sensitive", (route) => route.fulfill({ json: {} }));
+    await card.getByRole("button", { name: "Show payment details" }).click();
+    await expect(card.getByRole("alert")).toContainText("Could not get the payment details");
     await page.unrouteAll({ behavior: "wait" });
     await page.reload();
 
