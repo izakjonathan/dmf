@@ -1763,12 +1763,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .pay-list h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
   & .pay-list header p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .pay-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  & .pay-pick { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 52px; margin: 0; padding: 0 12px; border-radius: var(--calm-r-tile); color: var(--calm-text); cursor: pointer; }
-  & .pay-pick:hover { background: var(--calm-raised); }
-  & .pay-pick[data-on] { background: var(--st-you-tint); }
-  & .pay-pick:has(:focus-visible) { outline: 2px solid var(--calm-accent); outline-offset: -2px; }
-  & .pay-pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--calm-accent); }
-  & .pay-pick span { font: 500 var(--text-base)/1.3 var(--sans); overflow-wrap: anywhere; } & .pay-pick b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; }
   & .pay-waiting { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 8px 12px; border-radius: var(--calm-r-tile); color: var(--calm-text); text-decoration: none; }
   & .pay-waiting:hover { background: var(--calm-raised); }
   & .pay-record { display: grid; gap: 16px; }
