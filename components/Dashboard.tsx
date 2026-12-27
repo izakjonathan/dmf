@@ -13,7 +13,7 @@ import { money, net, today, type Musician, type Payment, type SignedContract, ha
 import Bookings, { clearBookingDraft } from "./Bookings";
 import { CalmDialog, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
-import { CalmMonth } from "./CalmPages";
+import { CalmMonth, payHeading } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { useDock } from "./useDock";
@@ -554,6 +554,9 @@ export default function Dashboard() {
         [m.name, m.band, m.email].join(" ").toLowerCase().includes(search.toLowerCase()),
       )
     : [];
+  // Payments says what to do. Its other view and the other pages say what they are.
+  const heading = page !== "Payments" || focusBooking ? controlHeadings[page]
+    : paymentView === "history" ? ["Payment history", ""] : payHeading(snapshot.bookings);
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
         [payment.voucher, payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
@@ -757,8 +760,8 @@ export default function Dashboard() {
         <Fragment key={page}>
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
-        {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-quiet={page === "Payments" || undefined} data-calm-page-motion={pageDirection}>
-          <h1>{controlHeadings[page][0]}</h1>{controlHeadings[page][1] && <p>{controlHeadings[page][1]}</p>}
+        {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
+          <h1>{heading[0]}</h1>{heading[1] && <p>{heading[1]}</p>}
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (

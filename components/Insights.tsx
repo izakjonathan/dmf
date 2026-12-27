@@ -83,6 +83,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   // Two results can only be compared when both are complete.
   const comparable = !wide || !sums.missing && !sums.withoutBar && !earlier.missing && !earlier.withoutBar;
   const moved = comparable ? change(leftOf(now, wide), leftOf(before, wide), earlier.nights) : undefined;
+  const total = money(leftOf(now, wide));
   return <>
     {urgent.length > 0 && <ul className="ledger-list insights-urgent desk-card" aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
       <div className="ledger-act">{finding.title}<small>{finding.text}</small></div>
@@ -92,7 +93,8 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
     {now.length > 0 && <>
       <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />
       <dl className="insights-sums desk-card">
-        <div><dt>Since {dayAndMonth.format(at(start))}</dt><dd>{money(leftOf(now, wide))}{wide && " left"}</dd>{moved !== undefined && <small>{moreOrLess(moved)} the {period} months before</small>}</div>
+        {!headline(now, start, period, wide).startsWith(total) && <div><dt>Since {dayAndMonth.format(at(start))}</dt><dd>{total}{wide && " left"}</dd></div>}
+        {moved !== undefined && <div><dt>Against the {period} months before</dt><dd>{moreOrLess(moved)}</dd></div>}
         <div><dt>Shows</dt><dd>{number(sums.shows)}</dd></div>
         <div><dt>Tickets per show</dt><dd>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</dd></div>
         <div><dt>Fees per show</dt><dd>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</dd></div>
@@ -110,7 +112,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   </>;
 }
 
-const moreOrLess = (value: number) => value === 0 ? "Same as" : `${number(Math.abs(value))}% ${value > 0 ? "more" : "less"} than`;
+const moreOrLess = (value: number) => value === 0 ? "The same" : `${number(Math.abs(value))}% ${value > 0 ? "more" : "less"}`;
 
 /** Tickets and bar sales stacked per month, with a line at the musician fees: what stands above the line is left. */
 function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNight[]; start: string; period: Period; wide: boolean; onOpen: (id: string) => void }) {

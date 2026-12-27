@@ -260,7 +260,16 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   );
 }
 
-/** Payments: who to pay, one button each, and what holds the rest up. */
+/** The title of the Payments page: how much is ready to be paid, and to how many. */
+export function payHeading(bookings: readonly View[]): [string, string] {
+  const fees = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled)
+    .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map((member) => member.amount));
+  return fees.length
+    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Pay from your bank as usual, then tick what you paid."]
+    : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];
+}
+
+/** Payments: who to pay, one button each, and what holds the rest up. The page's title is payHeading. */
 export function CalmPayments({ bookings, payments, busy, onRecord, instructions, dialog }: {
   bookings: readonly View[];
   payments: Snapshot["workspace"]["payments"];
@@ -306,24 +315,19 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
 
   return (
-    <section className="calm-page pay-page" aria-labelledby="calm-pay-title">
-      <header className="calm-head"><div>
-        <h2 id="calm-pay-title" className="calm-title">{all.length ? `${money(amountOf(all))} to pay to ${countWord(all.length).toLowerCase()} ${all.length === 1 ? "musician" : "musicians"}` : "Nothing to pay right now"}</h2>
-        <p>{all.length ? "Pay from your bank as usual, then tick what you paid." : "Fees show here when a show is played and the contract is signed."}</p>
-      </div></header>
-      <div className="today-rest pay-list">
-        <div>
+    <section className="calm-page pay-page" aria-label="To pay">
+      <div className="pay-list">
           {all.length > 0 && <div className="pay-bar">
             <p role="status">{chosen.length ? <><b>{money(amountOf(chosen))}</b> {chosen.length} of {all.length} ticked</> : "Tick the fees you have paid"}</p>
             <div>
-              <button type="button" className="desk-soft" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
-              <button type="button" className="calm-primary" disabled={!chosen.length || busy}
-                onClick={() => { setMissing({}); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>{chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Record as paid"}</button>
+              <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
+              {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
+                onClick={() => { setMissing({}); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
             </div>
           </div>}
           {ready.map((booking) => {
             const late = isDay(booking.dueOn) && booking.dueOn < day;
-            return <section key={booking.id} className="desk-card" aria-labelledby={"pay-" + booking.id}>
+            return <section key={booking.id} className="desk-card pay-act" aria-labelledby={"pay-" + booking.id}>
               <header>
                 <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
                 <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
@@ -339,8 +343,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
               </ul>
             </section>;
           })}
-          <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
-        </div>
+        <div className="pay-rest">
         <section className="desk-card" aria-labelledby="calm-pay-waiting">
           <h2 id="calm-pay-waiting">Not ready yet</h2>
           {waiting.length ? <ul className="ledger-list">
@@ -348,6 +351,8 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
               <small>{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}. {reason(booking)}</small></a></li>)}
           </ul> : <p className="today-none">No fees are waiting on anything.</p>}
         </section>
+        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
+        </div>
       </div>
 
       {recording && dialog(<form className="pay-record" onSubmit={async (event) => {
