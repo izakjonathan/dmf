@@ -130,8 +130,8 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(card.getByText(bo.name)).toHaveCount(0);
     const tabs = page.getByRole("group", { name: "Views" });
     expect(await tabs.evaluate((row) => row.scrollWidth - row.clientWidth), "every tab fits").toBeLessThanOrEqual(0);
-    await expect(card).toContainText("3.150 kr.");
-    await card.getByRole("button", { name: "Record payment to " + anna.name }).click();
+    await card.getByLabel(anna.name).check();
+    await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
     // The demo keeps no bank details, so the warning shows without opening anything.
     await expect(dialog.getByRole("alert").filter({ hasText: "Bank details are missing for " + anna.name })).toBeVisible();
