@@ -25,7 +25,7 @@ test("the dashboard follows the period, the measure and the month, and starts a 
   await expect(page.getByRole("list", { name: "Worth knowing" })).toContainText("missing numbers");
   // A phone shows neither bar sales nor the result.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(isMobile ? /ticket/ : /left after fees|best month/);
-  await expect(page.getByText("Bar sales", { exact: true })).toHaveCount(isMobile ? 0 : 2);
+  await expect(page.getByText("Bar sales", { exact: true })).toHaveCount(isMobile ? 0 : 3);
   await expectFits(page);
 
   const genres = page.locator("#insights-genres-title").locator("xpath=ancestor::section[1]");

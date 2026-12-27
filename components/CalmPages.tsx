@@ -64,9 +64,11 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const acts = bookings.filter((booking) => booking.date === night).sort(byNight);
   const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
+  const toPay = bookings.map((booking) => ({ booking, amount: booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0) }))
+    .filter(({ amount }) => amount > 0).sort((a, b) => a.booking.dueOn.localeCompare(b.booking.dueOn));
   const paid = paidIn(snapshot.workspace.payments, day.slice(0, 7));
   const needs = bookings.filter((booking) => booking.date !== night && ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
-  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date !== night && !needs.includes(booking)).sort(byDate).slice(0, 5);
+  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date !== night && !needs.includes(booking)).sort(byDate).slice(0, 4);
   const allNeeds = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).length;
   const { title, note } = tonightHeadline(bookings.filter((booking) => booking.date === day), allNeeds);
   const contract = (booking: View) => {
@@ -90,6 +92,9 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
       <header className="calm-head">
         <div><h1 id="calm-today-title">{title}</h1>{note && <p>{note}</p>}</div>
         <div className="head-tools">
+          <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
+            <b>{Number(day.slice(8))}</b><span>{monthOnly.format(noon(day))}<small>{fmt({ weekday: "long" }).format(noon(day))}</small></span>
+          </time>
           <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>
           <button type="button" className="desk-soft" onClick={onCalendar}>Calendar</button>
         </div>
@@ -123,16 +128,19 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
       </section>
 
       <div className="today-rest">
-        <div>
-          {needs.length > 0 && <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2><ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul></section>}
-          <section className="desk-card" aria-labelledby="calm-week"><h2 id="calm-week">Next shows</h2>
-            {next.length ? <ul className="ledger-list">{next.map((booking) => row(booking, null))}</ul> : <p className="today-none">No other shows are booked.</p>}</section>
-        </div>
+        <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2>
+          {needs.length ? <ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul> : <p className="today-none">Nothing else needs you right now.</p>}
+        </section>
         <div className="today-pay" aria-label="Payment overview" role="group">
           <button type="button" className="pay-ready" onClick={onPayments}>
             <span>Ready to pay</span>
             <b><Amount value={readyAmount} /></b>
-            <small>{ready.length ? `To ${countWord(ready.length).toLowerCase()} ${ready.length === 1 ? "musician" : "musicians"}` : "Nothing to pay right now"}</small>
+            {toPay.length ? <span className="pay-lines">
+              {toPay.slice(0, 3).map(({ booking, amount }) => <span key={booking.id}>
+                <span>{booking.act}{isDay(booking.dueOn) && `, by ${fmt({ day: "numeric", month: "short" }).format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
+              </span>)}
+              {toPay.length > 3 && <small>and {toPay.length - 3} more</small>}
+            </span> : <small>Nothing to pay right now</small>}
           </button>
           <button type="button" className="pay-done desk-card" onClick={onPayments}>
             <span>Paid in {monthOnly.format(noon(day))}</span>
@@ -140,6 +148,17 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
           </button>
         </div>
       </div>
+
+      <section className="today-ahead" aria-labelledby="calm-week">
+        <header><h2 id="calm-week">Next shows</h2></header>
+        {next.length ? <ul>{next.map((booking) => {
+          const { kind, text } = status.get(booking.id)!, time = showTimes(booking)?.start;
+          return <li key={booking.id}><button type="button" className="desk-card" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
+            <span className="ahead-when"><b>{Number(booking.date.slice(8))}</b><span>{fmt({ weekday: "short" }).format(noon(booking.date))} {fmt({ month: "short" }).format(noon(booking.date))}{time && <><br />{time}</>}</span></span>
+            <span><strong>{booking.act}</strong><span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span></span>
+          </button></li>;
+        })}</ul> : <p className="today-none">No other shows are booked.</p>}
+      </section>
     </section>
   );
 }
@@ -263,12 +282,12 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   );
 }
 
-/** The title of the Payments page: how much is ready to be paid, and to how many. */
+/** The title of the Payments page: how many are ready to be paid. The amount is on the dark card. */
 export function payHeading(bookings: readonly View[]): [string, string] {
   const fees = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled)
-    .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map((member) => member.amount));
-  return fees.length
-    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Get the payment details, pay from your bank, then tick what you paid."]
+    .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay")).length;
+  return fees
+    ? [`${countWord(fees)} ${fees === 1 ? "musician" : "musicians"} to pay`, "Get the payment details, pay from your bank, then tick what you paid."]
     : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];
 }
 
@@ -332,15 +351,23 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
 
   return (
     <section className="calm-page pay-page" aria-label="To pay">
-      <div className="pay-list">
-          {all.length > 0 && <div className="pay-bar">
-            <p role="status">{chosen.length ? <><b>{money(amountOf(chosen))}</b> {chosen.length} of {all.length} ticked</> : "Tick the fees you have paid"}</p>
+      <div className="pay-split">
+      <div className="pay-side">
+        <div className="pay-total">
+          <h2>Ready to pay</h2>
+          <p className="pay-sum"><Amount value={amountOf(all)} /></p>
+          {all.length > 0 && <>
+            <p role="status">{chosen.length ? `${chosen.length} of ${all.length} ticked` : "Tick the fees you have paid"}</p>
             <div>
-              <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
                 onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
+              <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
             </div>
-          </div>}
+          </>}
+        </div>
+        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
+      </div>
+      <div className="pay-list">
           {ready.map((booking) => {
             const late = isDay(booking.dueOn) && booking.dueOn < day;
             return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
@@ -351,16 +378,16 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
               <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
             </PayAct>;
           })}
-        <div className="pay-rest">
-        <section className="desk-card" aria-labelledby="calm-pay-waiting">
+        <section className="desk-card pay-later" aria-labelledby="calm-pay-waiting">
           <h2 id="calm-pay-waiting">Not ready yet</h2>
           {waiting.length ? <ul className="ledger-list">
-            {waiting.map((booking) => <li key={booking.id}><a className="ledger-act" href={bookingDestination(booking.id)}>{booking.act}
-              <small>{isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}. {reason(booking)}</small></a></li>)}
+            {waiting.map((booking) => <li key={booking.id}>
+              <span className="row-date"><b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b><small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small></span>
+              <a className="ledger-act" href={bookingDestination(booking.id)}>{booking.act}
+              <small>{reason(booking)}</small></a></li>)}
           </ul> : <p className="today-none">No fees are waiting on anything.</p>}
         </section>
-        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
-        </div>
+      </div>
       </div>
 
       {recording && dialog(<form className="pay-record" onSubmit={async (event) => {
