@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { contactBookingId, isCurrentBookingMail, type Booking } from "./bookings.ts";
-import { venueTemplate } from "./contract-conditions.ts";
+import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts";
 import { demoWorkspace, issueVouchers, today, type Workspace } from "./model.ts";
 
 export const publicTestEnabled = () => process.env.STAGEBOOK_STORAGE !== "postgres" && process.env.STAGEBOOK_PUBLIC_TEST === "1";
@@ -70,7 +70,7 @@ function withWeeks(state: Workspace) {
       state.contracts!.push({
         id: contractId, bookingId: booking.id, bookingVersion: 1, memberId: id, musicianId: musician.id, performerSigner: musician.name, performerSignedAt: at, ...(paymentId && { paymentId }),
         performer: { name: musician.name, email: musician.email, address: musician.address, phone: musician.phone, band: act, cvr: "", payee: "Individual" },
-        offer: { ...performance, returnBy: day(offset), specialTerms: "", organizerSigner: "Sample Manager", organizerSignedAt: at, performerEmail: musician.email, bookingAct: act, performanceDate: day(offset), fee: 315000, payOn: day(offset + 14), organizer: venue, template: venueTemplate },
+        offer: { ...performance, returnBy: day(offset), specialTerms: "", organizerSigner: "Sample Manager", organizerSignedAt: at, performerEmail: musician.email, bookingAct: act, performanceDate: day(offset), fee: 315000, payOn: day(offset + 14), organizer: venue, template: venueTemplate, conditionsVersion: venueConditionsVersion },
       });
       if (paymentId) state.payments.push({
         id: paymentId, musicianId: musician.id, name: musician.name, venue: venue.name, band: act, paidOn: day(Math.min(0, offset + 5)), performedOn: day(offset),
