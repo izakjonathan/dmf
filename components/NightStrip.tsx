@@ -9,9 +9,12 @@ export const nightName = (date: string) => long.format(noon(date));
 
 type Show = { id: string; date: string; act: string; photo?: string };
 
+/** The nights the strip shows: today and the thirteen after it. */
+export const stripDays = (today: string) => Array.from({ length: 14 }, (_, index) => new Date(noon(today).getTime() + index * 86_400_000).toISOString().slice(0, 10));
+
 /** The next two weeks, one button per night. A booked night shows its bands' pictures, a free one a dashed box. */
 export function NightStrip({ shows, today, picked, onPick }: { shows: readonly Show[]; today: string; picked: string; onPick: (date: string) => void }) {
-  const nights = Array.from({ length: 14 }, (_, index) => new Date(noon(today).getTime() + index * 86_400_000).toISOString().slice(0, 10));
+  const nights = stripDays(today);
   return (
     <div className="night-strip desk-card" role="group" aria-label="Choose a night">
       {nights.map((date) => {

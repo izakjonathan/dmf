@@ -6,13 +6,14 @@ import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
+import { readyFees } from "@/lib/control-nav";
 import { payMessage } from "@/lib/pay-message";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings";
 import { ActStage } from "./ActStage";
 import { PayAct, type PayWarnings } from "./PayAct";
-import { NightStrip, nightName } from "./NightStrip";
+import { NightStrip, nightName, stripDays } from "./NightStrip";
 import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
 import { monthCells } from "@/lib/month";
@@ -67,8 +68,11 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const toPay = bookings.map((booking) => ({ booking, amount: booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0) }))
     .filter(({ amount }) => amount > 0).sort((a, b) => a.booking.dueOn.localeCompare(b.booking.dueOn));
   const paid = paidIn(snapshot.workspace.payments, day.slice(0, 7));
-  const needs = bookings.filter((booking) => booking.date !== night && ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
-  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > day && booking.date !== night && !needs.includes(booking)).sort(byDate).slice(0, 4);
+  // A fee to pay is on the payment card, so it is not listed twice.
+  const needs = bookings.filter((booking) => booking.date !== night && booking.workflow.action !== "pay" && ["you", "problem"].includes(status.get(booking.id)!.kind)).sort(byDate);
+  // The strip above already has the nearest nights.
+  const last = stripDays(day).at(-1)!;
+  const next = bookings.filter((booking) => isDay(booking.date) && booking.date > last && !needs.includes(booking)).sort(byDate).slice(0, 4);
   const allNeeds = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).length;
   const { title, note } = tonightHeadline(bookings.filter((booking) => booking.date === day), allNeeds);
   const contract = (booking: View) => {
@@ -128,9 +132,9 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
       </section>
 
       <div className="today-rest">
-        <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2>
+        {(needs.length > 0 || !toPay.length) && <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2>
           {needs.length ? <ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul> : <p className="today-none">Nothing else needs you right now.</p>}
-        </section>
+        </section>}
         <div className="today-pay" aria-label="Payment overview" role="group">
           <button type="button" className="pay-ready" onClick={onPayments}>
             <span>Ready to pay</span>
@@ -149,16 +153,16 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
         </div>
       </div>
 
-      <section className="today-ahead" aria-labelledby="calm-week">
-        <header><h2 id="calm-week">Next shows</h2></header>
-        {next.length ? <ul>{next.map((booking) => {
+      {next.length > 0 && <section className="today-ahead" aria-labelledby="calm-week">
+        <header><h2 id="calm-week">Later shows</h2></header>
+        <ul>{next.map((booking) => {
           const { kind, text } = status.get(booking.id)!, time = showTimes(booking)?.start;
           return <li key={booking.id}><button type="button" className="desk-card" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
             <span className="ahead-when"><b>{Number(booking.date.slice(8))}</b><span>{fmt({ weekday: "short" }).format(noon(booking.date))} {fmt({ month: "short" }).format(noon(booking.date))}{time && <><br />{time}</>}</span></span>
             <span><strong>{booking.act}</strong><span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span></span>
           </button></li>;
-        })}</ul> : <p className="today-none">No other shows are booked.</p>}
-      </section>
+        })}</ul>
+      </section>}
     </section>
   );
 }
@@ -191,6 +195,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   }
   const monthKey = first.toISOString().slice(0, 7);
   const agenda = [...byDay.entries()].filter(([date]) => date.startsWith(monthKey)).sort(([a], [b]) => a.localeCompare(b));
+  // This month's list starts tonight. The shows that have been wait under it, the latest first.
+  const over = (date: string) => offset === 0 && date < day;
+  const ahead = agenda.filter(([date]) => !over(date)), earlier = agenda.filter(([date]) => over(date)).reverse().flatMap(([, items]) => items);
   const pending = visible.filter((booking) => !isDay(booking.date) && !booking.cancelled);
   const kinds = (["you", "problem", "wait", "pencil", "done"] as const).map((kind) => ({ kind,
     count: agenda.reduce((sum, [, items]) => sum + items.filter((booking) => !booking.cancelled && status.get(booking.id)!.kind === kind).length, 0) }));
@@ -251,8 +258,12 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         </div>)}
       </div>
       <div className="month-list desk-card">
-        {agenda.length ? <ul aria-label={"Shows in " + monthTitle.format(first)}>{agenda.flatMap(([, items]) => items.map(row))}</ul>
-          : <p className="today-none">No shows this month.</p>}
+        {ahead.length > 0 && <ul aria-label={"Shows in " + monthTitle.format(first)}>{ahead.flatMap(([, items]) => items.map(row))}</ul>}
+        {!agenda.length ? <p className="today-none">No shows this month.</p> : !ahead.length && <p className="today-none">No more shows this month.</p>}
+        {earlier.length > 0 && <details className="month-earlier quiet-disclosure">
+          <summary>Earlier in {monthOnly.format(first)} <span>{earlier.length}</span></summary>
+          <ul>{earlier.map(row)}</ul>
+        </details>}
       </div>
       <div className="month-side">
         <article className="today-stage" aria-labelledby="month-stage-title">
@@ -284,8 +295,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
 
 /** The title of the Payments page: how many are ready to be paid. The amount is on the dark card. */
 export function payHeading(bookings: readonly View[]): [string, string] {
-  const fees = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled)
-    .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay")).length;
+  const fees = readyFees(bookings).length;
   return fees
     ? [`${countWord(fees)} ${fees === 1 ? "musician" : "musicians"} to pay`, "Get the payment details, pay from your bank, then tick what you paid."]
     : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];

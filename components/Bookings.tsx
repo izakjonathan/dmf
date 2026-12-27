@@ -1,6 +1,6 @@
 "use client";
 import { deviceName } from "@/lib/device-name";
-import { readyToReviewContract, signatureCount } from "@/lib/contract-payment-view";
+import { signatureCount } from "@/lib/contract-payment-view";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { signingDeadline } from "@/lib/bookings";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
@@ -10,7 +10,7 @@ import { BandPictureEditor } from "./BandPictureEditor";
 import { bandPicture } from "@/lib/band-gradient";
 import { SignUpCode } from "./SignUpCode";
 import { CalmBookingBoard, CalmDialog, CalmNewBooking, useBookingPanel } from "./CalmBookings";
-import { CalmContracts } from "./CalmContracts";
+import { CalmContracts, contractRows as unfinishedContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { parseKroner } from "@/lib/amount";
 import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
@@ -223,13 +223,7 @@ export default function Bookings({
     if (search !== window.location.search)
       window.history.replaceState(window.history.state, "", window.location.pathname + search + window.location.hash);
   }, [contracts, contractSort, contractDir, contractSelection]);
-  const contractRows = contracts ? bookings.filter(readyToReviewContract).map((booking) => {
-    const canIssue = Boolean(!booking.sourceError && booking.artistFirst && !booking.companyFirst &&
-      booking.performance && booking.members.length === booking.expectedMembers && booking.fee > 0 &&
-      booking.contractsVersion !== booking.version);
-    const canSign = !booking.sourceError && booking.workflow.action === "sign";
-    return { booking, canIssue, canSign, signed: signatureCount(booking).signed };
-  }) : [];
+  const contractRows = contracts ? unfinishedContracts(bookings) : [];
   const sortedContracts = sortRows(contractRows, contractSort, contractDir, {
     date: (r) => r.booking.date,
     act: (r) => r.booking.act,
@@ -865,6 +859,10 @@ export default function Bookings({
         {notice && !activeBookingTool && <p className="banner" role="status">{notice}</p>}
         <CalmContracts rows={sortedContracts} selectedId={contractSelection} sort={contractSort} descending={contractDir === "desc"}
           onSort={sortContracts} onSelect={setContractSelection}
+          dialog={(act, content, close) => <CalmDialog label={act} narrow onPicture busy={busy} onClose={() => { setError(""); setNotice(""); close(); }}>
+            {error && !activeBookingTool && <p className="error" role="alert">{error}</p>}
+            {notice && !activeBookingTool && <p className="banner" role="status">{notice}</p>}
+            {content}</CalmDialog>}
           issueAll={issuable.length > 1 && <div className="contract-bulk">
             <p>{issuable.length} bookings are ready for signing requests.</p>
             <button type="button" className="desk-soft" disabled={busy} onClick={() => void issueAll()}>Issue all {issuable.length}</button>

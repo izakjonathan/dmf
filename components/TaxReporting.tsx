@@ -6,7 +6,7 @@ import { money, today, type Payment } from "@/lib/model";
 import { buildHonorariumReport, honorariumReviewCsv } from "@/lib/tax-report";
 import EindkomstExport from "./EindkomstExport";
 import PaymentReporting from "./PaymentReporting";
-import { paidAndPlayed, playedWith, type TaxParts } from "./TaxParts";
+import { TaxEntries, type TaxParts } from "./TaxParts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
@@ -147,18 +147,10 @@ export default function TaxReporting({ payments, database }: {
     form: <div id="eindkomst-options" hidden={!uploadOpen}>{uploadOpen && <EindkomstExport key={JSON.stringify([year, month, scopedVenue, report.rows.map(({ id, musicianId, name, paidOn, performedOn, amount }) => [id, musicianId, name, paidOn, performedOn, amount])])}
       rows={report.rows} period={period}
       venueCount={new Set(report.rows.map((row) => row.venue)).size} />}</div>,
-    entries: report.rows.length > 0 && <ul className="honorarium-entries">
-      {report.rows.slice(0, limit).map((row) => <li key={row.id}>
-        <div>
-          <strong>{row.name || "Recipient needs review"}</strong>
-          <span>{playedWith(row)}</span><span>{paidAndPlayed(row)}</span>
-        </div>
-        <div>
-          <strong>{row.kind === "Refund" ? "Refund " + money(row.amount) : money(row.amount)}</strong>
-          {row.kind === "Refund" ? <span>Check original filing</span> : row.benchmark !== null &&
-            <span>DMF reference {money(row.benchmark)}{row.amount < row.benchmark ? " · below reference" : ""}</span>}
-        </div>
-      </li>)}
-    </ul>,
+    entries: report.rows.length > 0 && <TaxEntries rows={report.rows} limit={limit}>{(row) => ({
+      // The reference is only worth a line when the fee is under it.
+      side: row.kind === "Refund" ? <span>Check original filing</span> : row.benchmark !== null && row.amount < row.benchmark &&
+        <span>Below the DMF reference, {money(row.benchmark)}</span>,
+    })}</TaxEntries>,
   });
 }

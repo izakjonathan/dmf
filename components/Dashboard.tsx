@@ -14,6 +14,7 @@ import Bookings, { clearBookingDraft } from "./Bookings";
 import { CalmDialog, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { CalmMonth, payHeading } from "./CalmPages";
+import { contractsHeading } from "./CalmContracts";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { useDock } from "./useDock";
@@ -560,8 +561,9 @@ export default function Dashboard() {
         [m.name, m.band, m.email].join(" ").toLowerCase().includes(search.toLowerCase()),
       )
     : [];
-  // Payments says what to do. Its other view and the other pages say what they are.
-  const heading = page !== "Payments" || focusBooking ? controlHeadings[page]
+  // Payments and Contracts say what to do. Their other views and the other pages say what they are.
+  const heading = page === "Contracts" ? contractView === "review" ? contractsHeading(snapshot.bookings) : [contractViews.find(([view]) => view === contractView)![2], ""]
+    : page !== "Payments" || focusBooking ? controlHeadings[page]
     : paymentView === "history" ? ["Payment history", ""] : payHeading(snapshot.bookings);
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
