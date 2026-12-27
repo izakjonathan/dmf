@@ -81,6 +81,7 @@ export async function GET(req: Request) {
             account: masked?.account,
             iban: masked?.iban,
             mobilePayNumber: masked?.mobilePayNumber,
+            changedSince: masked?.changedSince,
             payee: payout?.payee,
             cvr: payout?.cvr,
           };
