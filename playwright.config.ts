@@ -35,7 +35,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     env: {
-      STAGEBOOK_DEMO: "1", VERCEL_ENV: "preview",
+      STAGEBOOK_DEMO: "1", VERCEL_ENV: "preview", STAGEBOOK_DEMO_WEEKS: "0",
       // Empty on purpose: a value left in the shell must never connect the tests to a real workspace.
       STAGEBOOK_STORAGE: "", STAGEBOOK_WORKSPACE_DATABASE_URL: "", STAGEBOOK_PUBLIC_TEST: "",
       BLOB_READ_WRITE_TOKEN: "", STAGEBOOK_MAIL_PROVIDER: "",
