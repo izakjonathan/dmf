@@ -8,9 +8,9 @@ import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
 import { StatusMark } from "./CalmBookings";
-import { bandPicture } from "@/lib/band-gradient";
+import { tonightHeadline } from "@/lib/headline";
+import { NightStrip, nightName } from "./NightStrip";
 import { BandPicture } from "./BandPicture";
-import { StageGlass } from "./StageGlass";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -34,7 +34,7 @@ const Tick = ({ label }: { label?: string }) => <span className="dash-mark" role
 </span>;
 
 /** The mobile Stagebook's first screen: tonight's acts with a one-tap check-off of who played, then the other nights. */
-export default function CalmTonight({ days, today, time, employee, focusId, onSave, onTickets, onOpen, onConfirmDate }: {
+export default function CalmTonight({ days, today, time, employee, focusId, onSave, onTickets, onOpen, onConfirmDate, onNew }: {
   days: Day[];
   today: string;
   time: string;
@@ -44,6 +44,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   onTickets: SaveTickets;
   onOpen: Open;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
+  onNew: (date: string) => void;
 }) {
   const now: VenueClock = { date: today, time };
   const [kept, setKept] = useState<string>();
@@ -68,32 +69,27 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   const [chosen, setChosen] = useState<string>();
   const next = active.find((act) => !act.confirmedAt);
   const openId = chosen ?? (acts.some((act) => act.id === focusId) ? focusId : live && !live.confirmedAt ? live.id : next?.id);
-  const front = live ?? next ?? active[0];
-  const start = front && showTimes(front)?.start;
-  const comingNight = upcoming.find((day) => day.activeCount > 0);
+  const [picked, setPicked] = useState("");
+  const other = picked && picked !== nightDate ? picked : "";
+  const shows = days.flatMap((day) => day.acts).filter((act) => !act.cancelled);
+  const headline = tonightHeadline(active, 0, late ? "last night" : "tonight");
   const askName = active.some((act) => !act.confirmedAt && calendarAttendance(act, now).canConfirmAsAgreed && act.members.length);
 
   return (
     <div className="calm-page calm-tonight">
-      <header className="calm-head">
-        <h1>{late ? "Last night" : "Tonight"}</h1>
-        <time className="programme-date" dateTime={nightDate} aria-label={longDay.format(at(nightDate))}>
-          <b>{Number(nightDate.slice(8))}</b><span>{fmt({ month: "long" }).format(at(nightDate))}<small>{weekday.format(at(nightDate))}</small></span>
-        </time>
-      </header>
-
-      <article className="today-stage night-stage" aria-labelledby="night-front">
-        <BandPicture booking={front} />
-        <StageGlass picture={front && bandPicture(front)} className="stage-when">{!front ? "No show tonight" : confirmed === active.length ? "All played" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</StageGlass>
-        <StageGlass picture={front && bandPicture(front)} className="stage-panel">
-          <div>
-            <h2 id="night-front">{front ? front.act : comingNight ? longDay.format(at(comingNight.date)) : "Nothing booked"}</h2>
-            <p>{front ? `${confirmed} of ${plural(active.length, "act")} played` : comingNight ? `Next night, ${plural(comingNight.activeCount, "act")}${comingNight.start ? ` from ${comingNight.start}` : ""}` : "New shows appear here."}</p>
-            {active.length > 1 && <ol className="night-meter" aria-hidden="true">{active.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>}
-          </div>
-        </StageGlass>
-      </article>
-
+      <header className="calm-head"><div><h1>{headline.title}</h1>
+        {(headline.note || confirmed > 0) && <p>{confirmed > 0 && confirmed < active.length ? `${confirmed} of ${plural(active.length, "act")} played.` : headline.note}</p>}</div></header>
+      <NightStrip shows={shows} today={today} picked={other || nightDate} onPick={setPicked} />
+      {other ? <section className="night-other" aria-label={nightName(other)}>
+        <h2>{nightName(other)}{shows.some((act) => act.date === other) ? "" : " is free"}</h2>
+        {shows.filter((act) => act.date === other).map((act) => <article key={act.id}>
+          <div className="line-picture"><BandPicture booking={act} /></div>
+          <p className="line-time">{showTimes(act)?.start ?? "Time to be agreed"}</p><h3>{act.act}</h3>
+          <p>{act.tentative ? "Not confirmed" : workflowLabel(act.workflow)}</p>
+          <a className="desk-soft" href={bookingDestination(act.id)}>Open booking</a>
+        </article>)}
+        {!shows.some((act) => act.date === other) && <button type="button" className="desk-soft" onClick={() => onNew(other)}>Book this night</button>}
+      </section> : <>
       {askName && <label className="night-name desk-card">Your name, for the attendance record
         <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name" onChange={(event) => setBy(event.target.value)} />
       </label>}
@@ -104,6 +100,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
           onSave={async (act, data) => { await onSave(act, data); setChosen(undefined); }} onTickets={onTickets} onOpen={onOpen} />)}
       </ol>}
       {pencilled.length > 0 && <p className="night-note">Not confirmed: {pencilled.map((act) => act.act).join(", ")}</p>}
+      </>}
 
       <Nights title="Next nights" days={upcoming} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
       <Nights title="Past shows" days={past} short={3} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
@@ -162,6 +159,7 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
   return (
     <li id={"calendar-act-" + booking.id} className="night-act desk-card" data-open={open || undefined} data-cancelled={booking.cancelled || undefined}
       aria-labelledby={"calendar-title-" + booking.id}>
+      <div className="line-picture"><BandPicture booking={booking} /></div>
       <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
         <button type="button" className="night-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
@@ -172,6 +170,11 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
         </button>
       </h3>
       <div id={bodyId} className="night-body" hidden={!open}>
+        {gap && <div className="night-gap">
+          <p className="night-note">{gap.text}. {gap.venue ? "Nobody can be paid until this is done." : "Whoever has not signed cannot be paid yet."}</p>
+          <a className={gap.venue ? "calm-primary" : "desk-soft"} href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
+            {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
+        </div>}
         {quick ? <form onSubmit={(event) => void submit(event)}>
           <TickList legend="Who played?" people={members} disabled={busy}
             picked={new Set(members.filter((member) => !absent.has(member.id)).map((member) => member.id))}
@@ -193,11 +196,6 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
           {!reason && !booking.cancelled && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>
             {booking.confirmedAt ? "Change attendance" : "Record attendance"}</button>}
         </>}
-        {gap && <div className="night-gap">
-          <p className="night-note">{gap.text}. {gap.venue ? "Nobody can be paid until this is done." : "Whoever has not signed cannot be paid yet."}</p>
-          <a className="desk-soft" href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
-            {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
-        </div>}
         <Facts booking={booking} />
       </div>
     </li>

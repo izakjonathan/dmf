@@ -676,7 +676,7 @@ export default function Dashboard() {
     else if (kind === "musician") { go("Musicians"); void editMusician(value); }
   }
   return (
-    <div className={"shell workspace-shell control-desk calm-desk" + (wide ? "" : " pocket-desk")}>
+    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
@@ -757,7 +757,7 @@ export default function Dashboard() {
         <Fragment key={page}>
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
-        {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
+        {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-quiet={page === "Payments" || undefined} data-calm-page-motion={pageDirection}>
           <h1>{controlHeadings[page][0]}</h1>{controlHeadings[page][1] && <p>{controlHeadings[page][1]}</p>}
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
@@ -791,7 +791,8 @@ export default function Dashboard() {
           )}
           {page === "Overview" && !guide && <GuideWelcome onStart={() => setGuide("around")} onList={() => setGuide("list")} />}
           {tonight || (page === "Calendar" && (focusBooking || runningOrder))
-            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")} />
+            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")}
+              onNew={(date) => { startBookingOn(date); openBookingDesk({ create: true }); }} />
             : page === "Calendar" && <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={wide ? showRunningOrder : undefined} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
             initialQuery={deskEntry.query} initialCreate={deskEntry.create}
