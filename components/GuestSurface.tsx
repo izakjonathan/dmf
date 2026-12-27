@@ -7,7 +7,7 @@ export function GuestSurface({ children }: { children: ReactNode }) {
     <>
       <script dangerouslySetInnerHTML={{ __html: guestSchemeScript }} />
       <SchemeRuntime fallback="system" />
-      <div className="shell workspace-shell control-desk calm-desk guest-desk taste">{children}</div>
+      <div className="shell workspace-shell control-desk calm-desk guest-desk">{children}</div>
     </>
   );
 }

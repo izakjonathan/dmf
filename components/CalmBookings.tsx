@@ -132,7 +132,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
         <SearchField label="Find a booking" placeholder="Act or contact" value={query} onChange={setQuery} />
       </div>
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
-      {shown.length ? <div className="board-ledger">
+      {shown.length ? <div className="board-ledger desk-card">
         <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Musicians</span><span>Contract</span><span>Show</span><span>Payment</span></div>
         <ul>
           {shown.map((booking) => {
@@ -152,7 +152,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
             </li>;
           })}
         </ul>
-      </div> : <div className="board-none">
+      </div> : <div className="board-none desk-card">
         <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
         {needle && filter !== "all" && counts.all > 0
           ? <button type="button" className="desk-soft" onClick={() => setFilter("all")}>Show all matching bookings</button>

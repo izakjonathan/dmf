@@ -13,7 +13,7 @@ type Show = { id: string; date: string; act: string; photo?: string };
 export function NightStrip({ shows, today, picked, onPick }: { shows: readonly Show[]; today: string; picked: string; onPick: (date: string) => void }) {
   const nights = Array.from({ length: 14 }, (_, index) => new Date(noon(today).getTime() + index * 86_400_000).toISOString().slice(0, 10));
   return (
-    <div className="night-strip" role="group" aria-label="Choose a night">
+    <div className="night-strip desk-card" role="group" aria-label="Choose a night">
       {nights.map((date) => {
         const acts = shows.filter((show) => show.date === date);
         return <button key={date} type="button" aria-pressed={date === picked} onClick={() => onPick(date)}

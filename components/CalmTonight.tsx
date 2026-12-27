@@ -10,7 +10,10 @@ import { TickList } from "./TickList";
 import { StatusMark } from "./CalmBookings";
 import { tonightHeadline } from "@/lib/headline";
 import { NightStrip, nightName } from "./NightStrip";
+import { ActStage } from "./ActStage";
 import { BandPicture } from "./BandPicture";
+import { StageGlass } from "./StageGlass";
+import { bandPicture } from "@/lib/band-gradient";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
@@ -69,6 +72,8 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   const [chosen, setChosen] = useState<string>();
   const next = active.find((act) => !act.confirmedAt);
   const openId = chosen ?? (acts.some((act) => act.id === focusId) ? focusId : live && !live.confirmedAt ? live.id : next?.id);
+  const front = live ?? next ?? active[0];
+  const start = front && showTimes(front)?.start;
   const [picked, setPicked] = useState("");
   const other = picked && picked !== nightDate ? picked : "";
   const shows = days.flatMap((day) => day.acts).filter((act) => !act.cancelled);
@@ -82,14 +87,23 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
       <NightStrip shows={shows} today={today} picked={other || nightDate} onPick={setPicked} />
       {other ? <section className="night-other" aria-label={nightName(other)}>
         <h2>{nightName(other)}{shows.some((act) => act.date === other) ? "" : " is free"}</h2>
-        {shows.filter((act) => act.date === other).map((act) => <article key={act.id}>
-          <div className="line-picture"><BandPicture booking={act} /></div>
-          <p className="line-time">{showTimes(act)?.start ?? "Time to be agreed"}</p><h3>{act.act}</h3>
-          <p>{act.tentative ? "Not confirmed" : workflowLabel(act.workflow)}</p>
+        {shows.filter((act) => act.date === other).map((act) => <article key={act.id} className="desk-card">
+          <ActStage booking={act} note={act.tentative ? "Not confirmed" : workflowLabel(act.workflow)} />
           <a className="desk-soft" href={bookingDestination(act.id)}>Open booking</a>
         </article>)}
         {!shows.some((act) => act.date === other) && <button type="button" className="desk-soft" onClick={() => onNew(other)}>Book this night</button>}
       </section> : <>
+      {front && <article className="today-stage night-stage" aria-labelledby="night-front">
+        <BandPicture booking={front} />
+        <StageGlass picture={bandPicture(front)} className="stage-when">{confirmed === active.length ? "All played" : live ? "On stage now" : start ? `On stage ${start}` : "Tonight"}</StageGlass>
+        <StageGlass picture={bandPicture(front)} className="stage-panel">
+          <div>
+            <h2 id="night-front">{front.act}</h2>
+            <p>{confirmed} of {plural(active.length, "act")} played</p>
+            {active.length > 1 && <ol className="night-meter" aria-hidden="true">{active.map((act) => <li key={act.id} data-done={act.confirmedAt ? true : undefined} />)}</ol>}
+          </div>
+        </StageGlass>
+      </article>}
       {askName && <label className="night-name desk-card">Your name, for the attendance record
         <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name" onChange={(event) => setBy(event.target.value)} />
       </label>}
@@ -159,7 +173,6 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
   return (
     <li id={"calendar-act-" + booking.id} className="night-act desk-card" data-open={open || undefined} data-cancelled={booking.cancelled || undefined}
       aria-labelledby={"calendar-title-" + booking.id}>
-      <div className="line-picture"><BandPicture booking={booking} /></div>
       <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
         <button type="button" className="night-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>

@@ -84,25 +84,29 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   const comparable = !wide || !sums.missing && !sums.withoutBar && !earlier.missing && !earlier.withoutBar;
   const moved = comparable ? change(leftOf(now, wide), leftOf(before, wide), earlier.nights) : undefined;
   return <>
-    {urgent.length > 0 && <ul className="ledger-list insights-urgent" aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
+    {urgent.length > 0 && <ul className="ledger-list insights-urgent desk-card" aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
       <div className="ledger-act">{finding.title}<small>{finding.text}</small></div>
       {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
         : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
     </li>)}</ul>}
     {now.length > 0 && <>
       <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />
-      <dl className="insights-sums">
+      <dl className="insights-sums desk-card">
         <div><dt>Since {dayAndMonth.format(at(start))}</dt><dd>{money(leftOf(now, wide))}{wide && " left"}</dd>{moved !== undefined && <small>{moreOrLess(moved)} the {period} months before</small>}</div>
         <div><dt>Shows</dt><dd>{number(sums.shows)}</dd></div>
         <div><dt>Tickets per show</dt><dd>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</dd></div>
         <div><dt>Fees per show</dt><dd>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</dd></div>
       </dl>
+    </>}
+    <div className="insights-cards">
+    {now.length > 0 && <>
       <Weekdays nights={now} wide={wide} found={about("weekday")} />
       <Cover nights={now} found={about("fees")} />
       <Genres nights={now} found={about("genre")} />
     </>}
     <Ahead weeks={weeks} day={day} found={about("open")} onOpen={onOpen} onNew={onNew} />
     <Best nights={now} onOpen={onOpen} />
+    </div>
   </>;
 }
 
@@ -119,7 +123,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
   const list = [...month.nights].sort((a, b) => b.date.localeCompare(a.date));
   const { sums } = month;
   return (
-    <section className="insights-months" aria-label="Month by month">
+    <section className="insights-months desk-card" aria-label="Month by month">
       <ol className="month-bars" data-months={period}>
         {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
           aria-label={`${monthLong.format(at(item.month + "-15"))}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
@@ -154,7 +158,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
 
 /** One finding: what it says on the left, the chart that shows it on the right. */
 function One({ id, title, text, tools, children }: { id: string; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
-  return <section id={id} className={"insights-one " + id} aria-labelledby={id + "-title"}>
+  return <section id={id} className={"insights-one desk-card " + id} aria-labelledby={id + "-title"}>
     <div><h2 id={id + "-title"}>{title}</h2>{text && <p>{text}</p>}{tools}</div><div>{children}</div>
   </section>;
 }

@@ -9,6 +9,7 @@ import { money, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings";
+import { ActStage } from "./ActStage";
 import { NightStrip, nightName } from "./NightStrip";
 import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
@@ -38,28 +39,6 @@ const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
     .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
 
 const ofTotal = (count: number, total: number) => total ? `${count} of ${total}` : String(count);
-const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-
-/** Where each act of a night sits on a line of hours, in quarters. Nothing when the acts can't share one line. */
-function nightLine(acts: readonly View[]) {
-  const times = acts.map((act) => {
-    const show = showTimes(act);
-    if (!show?.start || !show.end) return null;
-    // Before six in the morning still belongs to the night before.
-    const from = minutes(show.start) + (minutes(show.start) < 360 ? 1440 : 0), end = minutes(show.end);
-    return { from, to: end <= from % 1440 || from >= 1440 ? end + 1440 : end };
-  });
-  if (!times.length || times.some((time) => !time)) return null;
-  const known = times as { from: number; to: number }[];
-  const first = Math.floor(Math.min(...known.map((time) => time.from)) / 60) - 1;
-  const hours = Math.max(5, Math.ceil(Math.max(...known.map((time) => time.to)) / 60) + 1 - first);
-  if (hours > 8) return null;
-  // An act needs about 270 of the 1344 pixels for its words and buttons.
-  const least = Math.ceil(0.21 * hours * 4);
-  const places = known.map(({ from, to }) => ({ start: Math.round((from - first * 60) / 15) + 1, span: Math.max(Math.round((to - from) / 15), least) }));
-  const fits = places.every((place, index) => (index === 0 || place.start >= places[index - 1].start + places[index - 1].span) && place.start + place.span <= hours * 4 + 1);
-  return fits ? { hours: Array.from({ length: hours }, (_, index) => String((first + index) % 24).padStart(2, "0") + ":00"), places } : null;
-}
 
 /** Today: the job as the title, the next two weeks, the chosen night on its line of hours, then the rest. */
 export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
@@ -80,7 +59,6 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
   const status = calmStatus(bookings);
   const byDate = (a: View, b: View) => a.date.localeCompare(b.date) || nightOrder(a).localeCompare(nightOrder(b));
   const acts = bookings.filter((booking) => booking.date === night).sort(byNight);
-  const line = nightLine(acts);
   const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
   const paid = paidIn(snapshot.workspace.payments, day.slice(0, 7));
@@ -115,28 +93,27 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
       </header>
       <NightStrip shows={bookings} today={day} picked={night} onPick={setNight} />
 
-      <section className="night-line" aria-label={night === day ? "Tonight" : nightName(night)} data-line={line ? true : undefined}
-        style={line ? { "--hours": line.hours.length } as CSSProperties : undefined}>
+      <section className="night-line" aria-label={night === day ? "Tonight" : nightName(night)}>
         {night !== day && acts.length > 0 && <h2>{nightName(night)}</h2>}
         {acts.length ? <>
-          {line && <ol className="line-hours" aria-hidden="true">{line.hours.map((hour) => <li key={hour}>{hour}</li>)}</ol>}
           <ol className="line-acts">
-            {acts.map((booking, index) => {
-              const times = showTimes(booking), { total, states } = bookingSteps(booking), agreed = contract(booking), place = line?.places[index];
-              return <li key={booking.id} style={place && { "--from": place.start, "--span": place.span } as CSSProperties}>
-                <div className="line-picture"><BandPicture booking={booking} /></div>
-                <div><p className="line-time">{times?.start ? times.end ? `${times.start} to ${times.end}` : times.start : "Time to be agreed"}</p><h3>{booking.act}</h3></div>
-                <dl>
-                  <div><dt>Musicians</dt><dd>{booking.members.length ? ofTotal(booking.members.length, booking.expectedMembers) + " joined" : "Not joined yet"}</dd></div>
-                  <div><dt>Contract</dt><dd data-you={agreed.you || undefined}>{agreed.text}</dd></div>
-                  <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (states[3] === "done" ? " paid" : "") : "No fee yet"}</dd></div>
-                </dl>
-                <div className="line-actions">{renderAction(booking)}
-                  <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button></div>
+            {acts.map((booking) => {
+              const { total, states } = bookingSteps(booking), agreed = contract(booking);
+              return <li key={booking.id} className="desk-card">
+                <ActStage booking={booking} />
+                <div>
+                  <dl>
+                    <div><dt>Musicians</dt><dd>{booking.members.length ? ofTotal(booking.members.length, booking.expectedMembers) + " joined" : "Not joined yet"}</dd></div>
+                    <div><dt>Contract</dt><dd data-you={agreed.you || undefined}>{agreed.text}</dd></div>
+                    <div><dt>Fees</dt><dd>{total > 0 ? money(total) + (states[3] === "done" ? " paid" : "") : "No fee yet"}</dd></div>
+                  </dl>
+                  <div className="line-actions">{renderAction(booking)}
+                    <button type="button" className="desk-soft" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>Open booking</button></div>
+                </div>
               </li>;
             })}
           </ol>
-        </> : <div className="line-free">
+        </> : <div className="line-free desk-card">
           <h2>{night === day ? "Nothing is booked tonight" : `${nightName(night)} is free`}</h2>
           <button type="button" className="desk-soft" onClick={() => { startBookingOn(night); onNew(); }}>Book this night</button>
         </div>}
@@ -144,16 +121,21 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
 
       <div className="today-rest">
         <div>
-          {needs.length > 0 && <section aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2><ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul></section>}
-          <section aria-labelledby="calm-week"><h2 id="calm-week">Next shows</h2>
+          {needs.length > 0 && <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2><ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul></section>}
+          <section className="desk-card" aria-labelledby="calm-week"><h2 id="calm-week">Next shows</h2>
             {next.length ? <ul className="ledger-list">{next.map((booking) => row(booking, null))}</ul> : <p className="today-none">No other shows are booked.</p>}</section>
         </div>
-        <section aria-labelledby="calm-money">
-          <h2 id="calm-money">Payments</h2>
-          <p>{ready.length ? <><b>{money(readyAmount)}</b> is ready to pay to {countWord(ready.length).toLowerCase()} {ready.length === 1 ? "musician" : "musicians"}.</> : "Nothing to pay right now."}</p>
-          <p>{money(paid)} paid in {monthOnly.format(noon(day))}.</p>
-          <button type="button" className="desk-soft" onClick={onPayments}>See payments</button>
-        </section>
+        <div className="today-pay" aria-label="Payment overview" role="group">
+          <button type="button" className="pay-ready" onClick={onPayments}>
+            <span>Ready to pay</span>
+            <b><Amount value={readyAmount} /></b>
+            <small>{ready.length ? `To ${countWord(ready.length).toLowerCase()} ${ready.length === 1 ? "musician" : "musicians"}` : "Nothing to pay right now"}</small>
+          </button>
+          <button type="button" className="pay-done desk-card" onClick={onPayments}>
+            <span>Paid in {monthOnly.format(noon(day))}</span>
+            <b><Amount value={paid} /></b>
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -299,10 +281,12 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   const amounts = new Map(ready.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay")
     .map((member) => [booking.id + ":" + member.id, member.amount] as const)));
   const all = [...amounts.keys()];
+  const [picked, setPicked] = useState<string[]>([]);
   const [recording, setRecording] = useState<Map<string, number> | null>(null);
   // Musicians without bank details, per booking, so the warning can stand right above the Save button.
   const [missing, setMissing] = useState<Record<string, string[]>>({});
-  const record = (keys: string[]) => { setMissing({}); setRecording(new Map(keys.map((key) => [key, amounts.get(key)!]))); };
+  const chosen = picked.filter((key) => amounts.has(key));
+  const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
   const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
   const selectionChanged = recording && [...recording].some(([key, amount]) => amounts.get(key) !== amount);
   const now = calendarClock();
@@ -325,31 +309,39 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
     <section className="calm-page pay-page" aria-labelledby="calm-pay-title">
       <header className="calm-head"><div>
         <h2 id="calm-pay-title" className="calm-title">{all.length ? `${money(amountOf(all))} to pay to ${countWord(all.length).toLowerCase()} ${all.length === 1 ? "musician" : "musicians"}` : "Nothing to pay right now"}</h2>
-        <p>{all.length ? "Pay from your bank as usual, then record it here." : `${money(paid)} paid in ${monthOnly.format(noon(day))}.`}</p>
+        <p>{all.length ? "Pay from your bank as usual, then tick what you paid." : "Fees show here when a show is played and the contract is signed."}</p>
       </div></header>
       <div className="today-rest pay-list">
         <div>
+          {all.length > 0 && <div className="pay-bar">
+            <p role="status">{chosen.length ? <><b>{money(amountOf(chosen))}</b> {chosen.length} of {all.length} ticked</> : "Tick the fees you have paid"}</p>
+            <div>
+              <button type="button" className="desk-soft" onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
+              <button type="button" className="calm-primary" disabled={!chosen.length || busy}
+                onClick={() => { setMissing({}); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>{chosen.length ? `Record ${kr(amountOf(chosen))} kr. as paid` : "Record as paid"}</button>
+            </div>
+          </div>}
           {ready.map((booking) => {
-            const members = booking.members.filter((member) => member.status === "Ready to pay");
             const late = isDay(booking.dueOn) && booking.dueOn < day;
-            const keys = members.map((member) => booking.id + ":" + member.id);
-            return <section key={booking.id} aria-labelledby={"pay-" + booking.id}>
+            return <section key={booking.id} className="desk-card" aria-labelledby={"pay-" + booking.id}>
               <header>
-                <div><h2 id={"pay-" + booking.id}>{booking.act}{isDay(booking.date) && `, ${shortDay.format(noon(booking.date))}`}</h2>
-                  <p data-late={late || undefined}>{late ? "Overdue, was due " : "Pay by "}{due(booking)}</p></div>
-                {keys.length > 1 && <button type="button" className="desk-soft" disabled={busy} onClick={() => record(keys)}>Record all {keys.length}</button>}
+                <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
+                <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
               </header>
-              <ul className="ledger-list">
-                {members.map((member) => <li key={member.id}>
-                  <strong>{member.name}</strong><b className="ledger-sum">{money(member.amount)}</b>
-                  <button type="button" className="calm-primary" aria-label={`Record payment to ${member.name}`} disabled={busy} onClick={() => record([booking.id + ":" + member.id])}>Record payment</button>
-                </li>)}
+              <ul>
+                {booking.members.filter((member) => member.status === "Ready to pay").map((member) => {
+                  const key = booking.id + ":" + member.id;
+                  return <li key={member.id}><label className="pay-pick" data-on={chosen.includes(key) || undefined}>
+                    <input type="checkbox" checked={chosen.includes(key)} onChange={() => toggle(key)} />
+                    <span>{member.name}</span><b>{kr(member.amount)} kr.</b>
+                  </label></li>;
+                })}
               </ul>
             </section>;
           })}
-          {!ready.length && <p className="today-none">Fees show here when a show is played and the contract is signed.</p>}
+          <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
         </div>
-        <section aria-labelledby="calm-pay-waiting">
+        <section className="desk-card" aria-labelledby="calm-pay-waiting">
           <h2 id="calm-pay-waiting">Not ready yet</h2>
           {waiting.length ? <ul className="ledger-list">
             {waiting.map((booking) => <li key={booking.id}><a className="ledger-act" href={bookingDestination(booking.id)}>{booking.act}
@@ -365,7 +357,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
         const saved = await onRecord([...recording.keys()].map((key) => { const [bookingId, memberId] = key.split(":"); return { bookingId, memberId }; }), {
           paidOn: String(data.get("paidOn") ?? ""), reference: String(data.get("reference") ?? ""), by: String(data.get("by") ?? ""),
         });
-        if (saved) { rememberDeviceName(String(data.get("by") ?? "")); setRecording(null); }
+        if (saved) { rememberDeviceName(String(data.get("by") ?? "")); setRecording(null); setPicked([]); }
       }}>
         <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
