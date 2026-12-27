@@ -8,6 +8,7 @@ import {
 import { money, today } from "@/lib/model";
 import type { DashboardNight } from "@/lib/night-result";
 import { chevron } from "./CalmBookings";
+import { Amount } from "./CalmMotion";
 import { useResults } from "./NightResult";
 
 const at = (day: string) => new Date(day + "T12:00:00Z");
@@ -41,9 +42,9 @@ function headline(now: DashboardNight[], start: string, period: Period, wide: bo
   const last = months.at(-1);
   if (!last) return "No shows with numbers yet";
   const name = (month: string) => format({ month: "long" }).format(at(month + "-15"));
-  const best = months.every((month) => month === last || leftOf(month.nights, wide) < leftOf(last.nights, wide));
-  if (best && months.length > 2) return wide ? `${name(last.month)} is your best month since ${name(months[0].month)}` : `${name(last.month)} sold the most tickets since ${name(months[0].month)}`;
-  return `${money(leftOf(now, wide))} ${wide ? "left after fees" : "in tickets"} since ${dayAndMonth.format(at(start))}`;
+  const best = months.reduce((most, month) => leftOf(month.nights, wide) >= leftOf(most.nights, wide) ? month : most);
+  if (months.length < 3 || leftOf(best.nights, wide) <= 0) return `${wide ? "What is left after fees" : "Money from tickets"} since ${dayAndMonth.format(at(start))}`;
+  return wide ? `${name(best.month)} ${best === last ? "is" : "was"} your best month since ${name(months[0].month)}` : `${name(best.month)} sold the most tickets since ${name(months[0].month)}`;
 }
 
 /** The venue's numbers across nights, one finding at a time with the chart that shows it. */
@@ -62,7 +63,7 @@ export default function Insights({ bookings, revision, wide, onOpen, onFill, onN
     <section className="calm-page insights" aria-labelledby="insights-title">
       <header className="calm-head">
         <div><h1 id="insights-title">{all ? headline(now, start, period, wide) : "Dashboard"}</h1>
-          <p>{wide ? "What is left after musician fees. Excl. VAT, before drinks, staff and other costs." : "Ticket income, excl. VAT."}</p></div>
+</div>
         <div className="desk-segments insights-period" role="group" aria-label="Period">
           {periods.map((months) => <button key={months} type="button" aria-pressed={period === months} onClick={() => setPeriod(months)}>{months} months</button>)}
         </div>
@@ -78,41 +79,52 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   now: DashboardNight[]; before: DashboardNight[]; weeks: Day[][]; start: string; period: Period; day: string;
 }) {
   const found = findings(now, weeks), about = (id: Finding["id"]) => found.find((finding) => finding.id === id);
-  const urgent = found.filter((finding) => finding.id === "missing" || finding.id === "pencil");
+  const urgent = found.filter((finding) => ["missing", "pencil", "open"].includes(finding.id));
   const sums = totals(now), earlier = totals(before);
   // Two results can only be compared when both are complete.
   const comparable = !wide || !sums.missing && !sums.withoutBar && !earlier.missing && !earlier.withoutBar;
   const moved = comparable ? change(leftOf(now, wide), leftOf(before, wide), earlier.nights) : undefined;
-  const total = money(leftOf(now, wide));
+  const whole = Math.max(sums.tickets, sums.bar, sums.fees, 1);
+  const incomplete = [sums.missing > 0 && `${plural(sums.missing, "night")} missing numbers`, wide && sums.withoutBar > 0 && `${plural(sums.withoutBar, "night")} without bar sales`].filter(Boolean).join(", ");
   return <>
-    {urgent.length > 0 && <ul className="ledger-list insights-urgent desk-card" aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
-      <div className="ledger-act">{finding.title}<small>{finding.text}</small></div>
-      {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
-        : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
-    </li>)}</ul>}
-    {now.length > 0 && <>
-      <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />
-      <dl className="insights-sums desk-card">
-        {!headline(now, start, period, wide).startsWith(total) && <div><dt>Since {dayAndMonth.format(at(start))}</dt><dd>{total}{wide && " left"}</dd></div>}
-        {moved !== undefined && <div><dt>Against the {period} months before</dt><dd>{moreOrLess(moved)}</dd></div>}
-        <div><dt>Shows</dt><dd>{number(sums.shows)}</dd></div>
-        <div><dt>Tickets per show</dt><dd>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</dd></div>
-        <div><dt>Fees per show</dt><dd>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</dd></div>
-      </dl>
-    </>}
+    {now.length > 0 && <div className="insights-top">
+      <section className="insights-money" aria-labelledby="insights-money-title">
+        <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
+        <p className="insights-total"><Amount value={leftOf(now, wide)} /></p>
+        <p className="insights-moved">{moved === undefined ? `Since ${dayAndMonth.format(at(start))}` : `${moreOrLess(moved)} the ${period} months before`}</p>
+        <dl>{([...(wide ? [["Tickets", sums.tickets], ["Bar sales", sums.bar]] : []), ["Musician fees", sums.fees]] as [string, number][]).map(([label, amount], index) =>
+          <div key={label} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
+        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
+      </section>
+      <section className="insights-found desk-card" aria-labelledby="insights-found-title">
+        <h2 id="insights-found-title">Worth knowing</h2>
+        {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id} data-kind={finding.id === "missing" ? "problem" : undefined}>
+          <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
+          {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
+            : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
+            : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
+        </li>)}</ul> : <p className="today-none">Nothing needs your attention right now.</p>}
+        <dl className="insights-facts">
+          <div><dt>Shows</dt><dd><b>{number(sums.shows)}</b>{sums.nights !== sums.shows && <small>on {plural(sums.nights, "night")}</small>}</dd></div>
+          <div><dt>Tickets per show</dt><dd><b>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</b></dd></div>
+          <div><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</b></dd></div>
+        </dl>
+      </section>
+    </div>}
+    {now.length > 0 && <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />}
     <div className="insights-cards">
     {now.length > 0 && <>
       <Weekdays nights={now} wide={wide} found={about("weekday")} />
       <Cover nights={now} found={about("fees")} />
       <Genres nights={now} found={about("genre")} />
     </>}
-    <Ahead weeks={weeks} day={day} found={about("open")} onOpen={onOpen} onNew={onNew} />
+    <Ahead weeks={weeks} day={day} onOpen={onOpen} onNew={onNew} />
     <Best nights={now} onOpen={onOpen} />
     </div>
   </>;
 }
 
-const moreOrLess = (value: number) => value === 0 ? "The same" : `${number(Math.abs(value))}% ${value > 0 ? "more" : "less"}`;
+const moreOrLess = (value: number) => value === 0 ? "The same as" : `${number(Math.abs(value))}% ${value > 0 ? "more" : "less"} than`;
 
 /** Tickets and bar sales stacked per month, with a line at the musician fees: what stands above the line is left. */
 function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNight[]; start: string; period: Period; wide: boolean; onOpen: (id: string) => void }) {
@@ -234,9 +246,9 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
 
 const dayStates = { booked: "Booked", pencil: "Not confirmed", open: "Usual show night, free", free: "Free", past: "Past" } as const;
 /** Eight weeks as a small calendar: a booked day opens the booking, a free one starts a booking on that date. */
-function Ahead({ weeks, day, found, onOpen, onNew }: { weeks: Day[][]; day: string; found?: Finding; onOpen: (id: string) => void; onNew: (date: string) => void }) {
+function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onOpen: (id: string) => void; onNew: (date: string) => void }) {
   return (
-    <One id="insights-ahead" title={found?.title ?? "Next eight weeks"} text={found ? found.text + " Choose a night to book it." : "Choose a free night to book it."}>
+    <One id="insights-ahead" title="Next eight weeks" text="Choose a free night to book it.">
       <div className="insights-weeks">
         <div aria-hidden="true"><span />{weekdays.map((name) => <span key={name}>{name.slice(0, 3)}</span>)}</div>
         {weeks.map((week, index) => {

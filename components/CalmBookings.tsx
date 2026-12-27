@@ -1,7 +1,7 @@
 "use client";
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { amountHint, parseKroner } from "@/lib/amount";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
@@ -45,6 +45,8 @@ export function StatusMark({ kind }: { kind: CalmStatus }) {
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
@@ -64,7 +66,7 @@ const watchPanelWidth = (changed: () => void) => {
 /** Wide enough to keep the selected booking open beside the list. Smaller screens open it in a window instead. */
 export const useBookingPanel = () => useSyncExternalStore(watchPanelWidth, () => matchMedia(panelWidth).matches, () => false);
 
-/** Every booking as one row with a column for each step. Its details open under the row. */
+/** Every booking as one row with a column for each step, a month at a time. Its details open under the row. */
 export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
   bookings: readonly View[];
   selectedId: string;
@@ -101,6 +103,12 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
       return (filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
         || nightOrder(a).localeCompare(nightOrder(b));
     });
+  const months: { title: string; items: View[] }[] = [];
+  for (const booking of shown) {
+    const title = isDay(booking.date) ? monthName.format(noon(booking.date)) : "Date to be agreed";
+    if (months.at(-1)?.title === title) months.at(-1)!.items.push(booking);
+    else months.push({ title, items: [booking] });
+  }
   const needing = visible.filter((booking) => matches(booking, "you")).length, active = visible.filter((booking) => matches(booking, "active")).length;
   /** One text per step. The step it stands at says what it is waiting for. */
   const cells = (booking: View) => {
@@ -134,24 +142,25 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
       {shown.length ? <div className="board-ledger desk-card">
         <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Musicians</span><span>Contract</span><span>Show</span><span>Payment</span></div>
-        <ul>
-          {shown.map((booking) => {
+        {months.map(({ title, items }) => <Fragment key={title}><h2>{title}</h2><ul aria-label={title}>
+          {items.map((booking) => {
             const times = showTimes(booking), open = Boolean(panel) && booking.id === selectedId;
             return <li key={booking.id} data-open={open || undefined}>
               <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
                 aria-expanded={panel ? open : undefined} aria-controls={open ? "board-panel" : undefined}
                 aria-haspopup={panel ? undefined : "dialog"} onClick={() => open ? onClose() : onOpen(booking.id)}>
-                <span className="ledger-day"><b>{booking.date === day ? "Tonight" : isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</b>
-                  <small>{times?.start ? times.end ? `${times.start} to ${times.end}` : times.start : "Time open"}</small></span>
-                <span className="row-what"><i><BandPicture booking={booking} /></i><strong>{booking.act}</strong></span>
+                <span className="row-date" data-today={booking.date === day || undefined}><b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
+                  <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small></span>
+                <span className="row-what"><i><BandPicture booking={booking} /></i><span><strong>{booking.act}</strong>
+                  <small>{times?.start ? times.end ? `${times.start} to ${times.end}` : times.start : "Time open"}</small></span></span>
                 {cells(booking).map((cell, index) => <span key={stepNames[index]} className="ledger-step" data-now={cell.now || undefined} data-kind={cell.kind}>
-                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.value}</span>)}
+                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.now ? <span className="desk-pill" data-kind={cell.kind}>{cell.value}</span> : cell.value}</span>)}
               </button>
               <span className="ledger-action">{renderAction(booking)}</span>
               {open && panel && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}
             </li>;
           })}
-        </ul>
+        </ul></Fragment>)}
       </div> : <div className="board-none desk-card">
         <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
         {needle && filter !== "all" && counts.all > 0
