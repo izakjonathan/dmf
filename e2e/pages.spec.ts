@@ -41,7 +41,8 @@ test("the top bar fits with a number on every page that can have one", async ({ 
     const data = await response.json();
     const sample = data.bookings?.find((entry: { act: string }) => entry.act === "Sofie Lund Trio");
     if (sample) for (let index = 0; index < 24; index += 1) data.bookings.push({ ...sample, id: crypto.randomUUID(), act: `Copy ${index}`,
-      ...(index % 2 && { workflow: { label: "Ready to pay", action: "pay" } }) });
+      ...(index % 2 && { workflow: { label: "Ready to pay", action: "pay" },
+        members: sample.members.map((member: object) => ({ ...member, status: "Ready to pay" })) }) });
     await route.fulfill({ response, json: data });
   });
   await page.setViewportSize(computerSize);
@@ -301,6 +302,19 @@ test("a window for one task sits like every other, leaves once and opens again",
   await box.getByRole("button", { name: "Close" }).click();
   await expect(box).toHaveCount(0);
   expect(problems).toEqual([]);
+});
+
+test("the calendar on a phone starts with tonight, and earlier shows wait under it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a computer shows the whole month at once");
+  await page.goto("/?view=calendar");
+  const list = page.locator(".month-list");
+  await expect(list.locator(".row-date small").first()).toHaveText("Tonight");
+  const earlier = list.locator(".month-earlier");
+  if (await earlier.count()) {
+    await expect(earlier.locator(".board-row").first()).toBeHidden();
+    await earlier.locator("summary").click();
+    await expect(earlier.locator(".board-row").first()).toBeVisible();
+  }
 });
 
 test("Tax reporting starts with the period, the total and one button", async ({ page }) => {

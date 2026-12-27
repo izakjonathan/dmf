@@ -334,7 +334,7 @@ test("a booking says each thing once and opens the rest in place", async ({ page
   await expect(details.getByRole("button", { name: "Band picture", expanded: true })).toBeVisible();
 });
 
-test("the contract list counts signatures against the whole lineup", async ({ page, browser }) => {
+test("the contract list counts signatures against the whole lineup", async ({ page, browser, isMobile }) => {
   const show = newShow("Half Registered");
   await page.goto("/");
   const dialog = await fillNewBooking(page, show);
@@ -371,4 +371,11 @@ test("the contract list counts signatures against the whole lineup", async ({ pa
   await expect(row.locator(".row-signed b")).toHaveText("0/4");
   await row.click();
   await expect(page.getByText("2 musicians have not registered yet.")).toBeVisible();
+  // On a phone the contract opens over the list, and closing it goes back to the same place.
+  if (isMobile) {
+    const sheet = page.getByRole("dialog", { name: show.act });
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row).toBeInViewport();
+  }
 });
