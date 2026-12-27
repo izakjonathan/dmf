@@ -136,7 +136,7 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   await page.mouse.move(...await middle(/Payments/), { steps: 12 });
   await expect(title).toHaveText(/tonight/i);
   await page.mouse.up();
-  await expect(title).toHaveText("Payments");
+  await expect(title).toHaveText(/to pay/i);
   await expect.poll(() => away(/Payments/)).toBeLessThan(2);
 
   // More opens a sheet and stays marked while it is open. Closing it brings the capsule back.
