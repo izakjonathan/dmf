@@ -4,7 +4,7 @@ import { signOutWorkbook } from "./workbook-actions";
 /** The frame for the artist directory, which is a page of its own. */
 export function DirectoryFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="shell workspace-shell control-desk calm-desk directory-desk">
+    <div className="shell workspace-shell control-desk calm-desk directory-desk taste">
       <div className="status-strip" aria-hidden="true" />
       <header className="calm-bar">
         <strong className="calm-brand">stagebook<span>.</span></strong>
