@@ -45,6 +45,6 @@ Rules of thumb
 - On Today and Payments, the black card is always “Ready to pay”. Totals of what is already paid are white.
 - A status has one name on every page: “Needs your signature” is the state, “Review and sign” is the button. An empty page uses `.empty-card`: a heading and one line on what will appear there.
 
-## The Taste look (branch `taste-preview` only)
+## The mix of the Taste look and the original (branch `taste-preview` only)
 
-`app/taste.css` loads last and is scoped under `.taste`, on the workspace, the directory and the guest pages. White or near-black page, no cards, shadows or glass, thin lines between rows, and one blue. Titles say the job (`lib/headline.ts`). To go back, remove the import and the `taste` class; the new markup of Today, Bookings, Payments and Dashboard is styled only there.
+Background, cards, bars and glass come from `control.css`. `app/taste.css` loads last, is scoped under `.taste` on the workspace, and only styles the parts the Taste look added: titles that say the job (`lib/headline.ts`), the row of 14 nights, the Bookings columns, the tick bar on Payments and the Dashboard charts. `ActStage` shows an act as its picture with the name on glass. Solid blue buttons are for tonight; in lists they are tinted. Guest and directory pages are the original ones. The full Taste look is kept on the local branch `taste-full-look`.
