@@ -17,6 +17,8 @@ export type Account = {
   account?: string;
   iban?: string;
   mobilePayNumber?: string;
+  /** The day they were last paid, when that went to another bank account than this one. */
+  changedSince?: string;
   payee?: string;
   cvr?: string;
 };
