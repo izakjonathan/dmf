@@ -26,6 +26,7 @@ import {
 } from "./Contract";
 import { bandSeed } from "@/lib/band-gradient";
 import { GuestStage } from "./GuestStage";
+import { GuestSteps, reviewPayment, reviewPerson, reviewShow } from "./GuestSteps";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 type Details = {
@@ -288,35 +289,39 @@ export default function Registration({ token }: { token: string }) {
       )}
 
       {details && !saved && !(details.signingOnly && offer) && (
-        <form className="guest-form desk-card" onSubmit={submit}>
-          {demoNote}
-          {!details.signingOnly && <>
-            <h2>About you</h2>
-            <div className="desk-fields">
-              <label>Legal name<input name="name" autoComplete="name" required defaultValue={details.profile?.name} /></label>
-              <label>Email<input name="email" type="email" autoComplete="email" required defaultValue={details.profile?.email} /></label>
-              <label>Phone (optional)<input name="phone" type="tel" autoComplete="tel" defaultValue={details.profile?.phone} /></label>
-              <label>Band (optional)<input name="band" defaultValue={details.profile?.band} /></label>
-              <label className="desk-wide">Full address<input name="address" autoComplete="street-address" required minLength={5} defaultValue={details.profile?.address} /></label>
-            </div>
-            <fieldset className="form-fieldset">
-              <legend>How you are paid</legend>
-              <div className="desk-fields"><TaxFields profile={details.profile} maskedCpr={details.masked?.cpr} /></div>
-            </fieldset>
-            <BankFields masked={details.masked} />
-          </>}
-          {performanceFields}
-          {!details.signingOnly && <PrivacyNotice venue={details.venue} kind="musician" />}
-          {offer && <section className="guest-terms" aria-labelledby="contract-heading">
-            <h2 id="contract-heading">Performance contract</h2>
-            <ContractTerms offer={offer} />
-          </section>}
-          {signature}
-          {problem}
-          <button className="calm-primary" disabled={busy}>
-            {busy ? "Sending…" : offer ? demo ? "Simulate signing" : "Sign this contract" : "Send my details"}
-          </button>
-        </form>
+        <GuestSteps note={demoNote} busy={busy} onSubmit={submit}
+          submit={busy ? "Sending…" : offer ? demo ? "Simulate signing" : "Sign this contract" : "Send my details"}
+          steps={[
+            ...(details.signingOnly ? [] : [{
+              name: "You", title: "About you", review: reviewPerson,
+              children: <div className="desk-fields">
+                <label>Legal name<input name="name" autoComplete="name" required defaultValue={details.profile?.name} /></label>
+                <label>Email<input name="email" type="email" autoComplete="email" required defaultValue={details.profile?.email} /></label>
+                <label>Phone (optional)<input name="phone" type="tel" autoComplete="tel" defaultValue={details.profile?.phone} /></label>
+                <label>Band (optional)<input name="band" defaultValue={details.profile?.band} /></label>
+                <label className="desk-wide">Full address<input name="address" autoComplete="street-address" required minLength={5} defaultValue={details.profile?.address} /></label>
+              </div>,
+            }, {
+              name: "Payment", title: "How you are paid", hint: "Used to pay you and to report your fee. The band can’t see it.", review: reviewPayment(details.masked),
+              children: <>
+                <div className="desk-fields"><TaxFields profile={details.profile} maskedCpr={details.masked?.cpr} /></div>
+                <BankFields masked={details.masked} />
+              </>,
+            }]),
+            ...(performanceFields ? [{ name: "The show", title: "The show", review: reviewShow, children: performanceFields }] : []),
+            {
+              name: "Check", title: "Check and send",
+              children: <>
+                {!details.signingOnly && <PrivacyNotice venue={details.venue} kind="musician" />}
+                {offer && <section className="guest-terms" aria-labelledby="contract-heading">
+                  <h2 id="contract-heading">Performance contract</h2>
+                  <ContractTerms offer={offer} />
+                </section>}
+                {signature}
+                {problem}
+              </>,
+            },
+          ]} />
       )}
     </main>
   );

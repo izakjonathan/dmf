@@ -79,10 +79,10 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "dashboard", title: "Read the dashboard", about: "What sells, and which nights are free",
       steps: [
-        { page: "Dashboard", target: ".insights .desk-segments", title: "Choose a period", text: "All numbers on the page follow it, and are compared with the same number of months before." },
+        { page: "Dashboard", target: ".insights-period", title: "Choose a period", text: "All numbers on the page follow it, and are compared with the same number of months before." },
         { page: "Dashboard", target: ".insights-found", title: "Worth knowing", text: "What stands out, most urgent first. Start with missing numbers, so the rest is right." },
         { page: "Dashboard", target: ".insights-months, .insights-money", title: "Month by month", text: "Choose what to show, then press a month to see its nights." },
-        { page: "Dashboard", target: ".insights-ahead", title: "Next eight weeks", text: "Press a free day to start a booking on that date. The marked days are weekdays you usually play." },
+        { page: "Dashboard", target: ".insights-ahead, .insights-parts", title: "Next eight weeks", text: (wide ? "" : "Under Dates. ") + "Press a free day to start a booking on that date. The marked days are weekdays you usually play." },
       ],
     },
   ];

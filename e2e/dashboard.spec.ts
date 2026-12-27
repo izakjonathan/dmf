@@ -16,22 +16,31 @@ test("the dashboard follows the period, the measure and the month, and starts a 
   await page.goto("/?view=dashboard");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
   const months = page.getByRole("region", { name: "Month by month" });
-  await page.getByRole("button", { name: "12 months" }).click();
+  const part = async (name: string) => { if (isMobile) await page.getByRole("group", { name: "Part of the dashboard" }).getByRole("button", { name }).click(); };
+  if (isMobile) await page.getByLabel("Period").selectOption({ label: "12 months" });
+  else await page.getByRole("button", { name: "12 months" }).click();
   await expect(months.getByRole("listitem").filter({ has: page.getByRole("button", { name: / 20\d\d: / }) })).toHaveCount(12);
   await months.getByRole("button", { name: "Shows", exact: true }).click();
   const month = months.getByRole("button", { name: /: shows [1-9]/ }).last();
   await month.click();
   await expect(month).toHaveAttribute("aria-pressed", "true");
   await expect(months.getByRole("button", { name: /Sample Act/ }).first()).toBeVisible();
-  const genres = page.getByRole("region", { name: "Genres" });
-  await expect(genres.getByRole("listitem")).toHaveCount(2);
-  await genres.getByRole("button", { name: "Left after fees" }).click();
-  await expect(genres).toContainText("Ticket income minus musician fees");
   await expect(page.getByRole("region", { name: "Worth knowing" })).toContainText("missing numbers");
   // A phone shows neither bar sales nor the result.
   await expect(page.getByRole("heading", { name: isMobile ? "Ticket income" : "Result", exact: true })).toBeVisible();
   await expect(page.getByText("Bar sales", { exact: true })).toHaveCount(isMobile ? 0 : 1);
   await expectFits(page);
+
+  await part("What sells");
+  const genres = page.getByRole("region", { name: "Genres" });
+  await expect(genres.getByRole("listitem")).toHaveCount(2);
+  await genres.getByRole("button", { name: "Left after fees" }).click();
+  await expect(genres).toContainText("Ticket income minus musician fees");
+  await expect(page.getByRole("region", { name: "Worth booking again" })).toBeVisible();
+  await expectFits(page);
+  await part("Overview");
+  if (isMobile) await expect(page.getByRole("region", { name: "Next eight weeks" })).toHaveCount(0);
+  await part("Dates");
 
   await page.getByRole("region", { name: "Next eight weeks" }).getByRole("button", { name: /free\. New booking$/ }).last().click();
   const dialog = page.getByRole("dialog", { name: "New booking" });

@@ -22,7 +22,7 @@ export function BankFields({ masked }: { masked?: SensitiveDetails }) {
           value={method}
           onChange={(event) => setMethod(event.target.value)}
         >
-          <option value="danish">Danish registration and account number</option>
+          <option value="danish">Danish reg. and account number</option>
           <option value="iban">IBAN</option>
         </select>
       </label>

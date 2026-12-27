@@ -10,6 +10,7 @@ import type { SensitiveDetails } from "./RevealSensitive";
 import { BandPictureEditor, type PictureChange } from "./BandPictureEditor";
 import { SignUpCode } from "./SignUpCode";
 import { GuestStage } from "./GuestStage";
+import { GuestSteps, reviewPayment, reviewPerson } from "./GuestSteps";
 import { StatusMark } from "./CalmBookings";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -451,16 +452,15 @@ export default function BookingRegistration({ token }: { token: string }) {
     Share the musician link</button>;
   const musicianForm = details && booking && (<>
                 {showMusicianForm && (
-                  <form
-                    className="guest-form desk-card"
+                  <GuestSteps
+                    heading={details.registered ? "Confirm or update your details" : "Your musician details"}
+                    headingId="musician-details"
+                    busy={busy}
                     onSubmit={(e) => void submit(e, "register")}
-                  >
-                    <h2 id="musician-details" tabIndex={-1}>
-                      {details.registered
-                        ? "Confirm or update your details"
-                        : "Your musician details"}
-                    </h2>
-                    <div className="desk-fields">
+                    submit={busy ? "Saving…" : details.registered ? "Save updated details" : "Register me for this booking"}
+                    steps={[{
+                      name: "You", title: "About you", review: reviewPerson,
+                      children: <div className="desk-fields">
                       <label>
                         Legal name
                         <input
@@ -504,32 +504,19 @@ export default function BookingRegistration({ token }: { token: string }) {
                           maxLength={300}
                         />
                       </label>
-                    </div>
-                    <fieldset className="form-fieldset">
-                      <legend>How you are paid</legend>
-                      <div className="desk-fields"><TaxFields
-                      profile={details.profile}
-                      maskedCpr={details.masked?.cpr}
-                    /></div>
-                    </fieldset>
-                    {/* Musicians are paid by bank transfer only. */}
-                    <input type="hidden" name="preferredPaymentType" value="Bank transfer" />
-                    <BankFields masked={details.masked} />
-                    <p className="fine">
-                      Paid by bank transfer.{" "}
-                      {!details.booking.venueFee && details.booking.fee > 0 && (
-                        <>Fee per musician · {money(details.booking.fee)}.</>
-                      )}
-                    </p>
-                    <PrivacyNotice venue={details.venue} kind="musician" />
-                    <button className="calm-primary" disabled={busy}>
-                      {busy
-                        ? "Saving…"
-                        : details.registered
-                          ? "Save updated details"
-                          : "Register me for this booking"}
-                    </button>
-                  </form>
+                    </div>,
+                    }, {
+                      name: "Payment", title: "How you are paid", review: reviewPayment(details.masked),
+                      hint: <>Used to pay you by bank transfer and to report your fee. The band can’t see it.
+                        {!booking.venueFee && booking.fee > 0 && <> Fee per musician: {money(booking.fee)}.</>}</>,
+                      children: <>
+                        <div className="desk-fields"><TaxFields profile={details.profile} maskedCpr={details.masked?.cpr} /></div>
+                        {/* Musicians are paid by bank transfer only. */}
+                        <input type="hidden" name="preferredPaymentType" value="Bank transfer" />
+                        <BankFields masked={details.masked} />
+                      </>,
+                    }, { name: "Check", title: "Check and send", children: <PrivacyNotice venue={details.venue} kind="musician" /> }]}
+                  />
                 )}
   </>);
   return (

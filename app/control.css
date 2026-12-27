@@ -1592,6 +1592,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* With nothing to list, the list and the money each get the full width, so no card stands empty. */
   & .today-bento:not(:has(.today-needs li)) {
     & > :is(.today-needs, .today-pay) { grid-column: 1 / -1; }
+    & > .today-needs { flex-direction: row; align-items: center; justify-content: space-between; & .today-none { padding-block: 8px; } }
     @media (min-width: 1101px) { & > .today-pay { display: grid; grid-template-columns: subgrid; } & .pay-ready { grid-column: span 7; } & .pay-done { grid-column: span 5; } }
   }
   & .needs-what { display: grid; justify-items: start; gap: 2px; min-width: 0; }
@@ -2121,10 +2122,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .content .contract-sync-tools { margin-top: var(--calm-stack); padding: 4px 24px; border-radius: var(--calm-r-card); background: var(--calm-surface); box-shadow: var(--desk-shadow); } & .content .contract-sync-tools > summary { min-height: 52px; font: 700 var(--text-base)/1.3 var(--sans); }
   & .history-main { min-width: 0; }
 
-  & .venue-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
-  & .venue-split .today-stage { position: sticky; top: 98px; }
-  & .venue-cards { display: grid; gap: 32px; margin: 0; }
-  & .venue-cards > .calm-primary { justify-self: start; min-height: var(--main-button); padding: 0 28px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
+  & .venue-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--calm-stack); margin: 0; }
+  & .content > .venue-split { max-width: none; }
+  & .venue-split .desk-card { padding: 24px; } & .venue-side { display: flex; flex-direction: column; gap: var(--calm-stack); }
+  & .venue-shown p { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); } & .venue-shown p:first-child { font-size: var(--text-md); } & .venue-split .venue-shown h2 { margin: 2px 0 4px; font-size: 1.75rem; }
+  & .venue-side > .calm-primary { margin-top: auto; min-height: var(--main-button); padding: 0 28px; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .desk-form.desk-card { padding: 24px; }
   & .desk-form h2 { margin: 0 0 16px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); }
   & .desk-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -2253,7 +2255,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .pay-side { position: static; } & .pay-panel { min-height: 400px; }
     & :is(.month-split, .contract-split, .sign-split, .venue-split, .tax-split) { grid-template-columns: minmax(0, 1fr); }
     & .sign-split > .sign-done { min-height: 240px; }
-    & .venue-split .today-stage { position: relative; top: auto; }
+    & .venue-side { display: contents; } & .venue-shown { order: -1; }
     & .sign-form { position: static; }
     & .contract-chosen { position: static; }
     & .run-split { grid-template-columns: minmax(0, 1fr); }
@@ -2335,7 +2337,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   @media (max-width: 700px) {
     & .side-stage { min-height: 240px; gap: 64px; }
     & .directory-out { padding: 0 8px; } & .calm-back-link { padding: 0 16px; white-space: nowrap; }
-    & .desk-fields { grid-template-columns: minmax(0, 1fr); } & .venue-cards > .calm-primary { width: 100%; }
+    & .desk-fields { grid-template-columns: minmax(0, 1fr); }
     & .people-list .board-row, & .people-list .board-row:not(:has(.person-paid)) { grid-template-columns: 52px minmax(0, 1fr) auto; }
     & .people-list .board-row .desk-pill { grid-column: 2; grid-row: 2; } & .people-list .person-paid { grid-column: 3; grid-row: 1; min-width: 0; }
     & .people-list .person-mark { grid-row: 1 / 3; align-self: start; } & .people-list .board-row > span:empty { display: none; }
@@ -2433,6 +2435,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 @keyframes insights-pop { from { opacity: 0; transform: scale(0.95); } }
 .shell.workspace-shell.control-desk.calm-desk {
   & .insights .calm-head { flex-wrap: wrap; }
+  /* On a phone the dashboard is three short pages, and the period is a menu beside the title. */
+  & .insights > .calm-head:has(+ .insights-parts) { flex-direction: row; flex-wrap: nowrap; align-items: center; min-height: 52px; }
+  & select.insights-period { appearance: none; flex: none; width: auto; min-height: 48px; margin: 0; padding: 0 36px 0 18px; border: 0; border-radius: var(--radius-pill); color: var(--calm-text); font: 700 var(--text-base)/1 var(--sans); box-shadow: var(--desk-shadow); cursor: pointer;
+    background: linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 20px) 50% / 5px 5px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) calc(100% - 15px) 50% / 5px 5px no-repeat, var(--calm-surface); }
+  & .insights-parts { width: 100%; margin-bottom: 12px; } & .insights-parts button { flex: 1 0 auto; padding: 0 12px; }
   & .insights-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--calm-stack); }
   & .insights-grid > * { grid-column: span 5; min-width: 0; box-sizing: border-box; }
   & .insights-grid > :is(.insights-found, .insights-genres, .insights-ahead) { grid-column: span 7; }

@@ -90,11 +90,16 @@ export async function emailedLink(page: Page, action: Links, id: string, memberI
   return result.link;
 }
 
+/** Goes through the steps of the musician's form and stops at the last one, before the privacy notice is accepted. */
 export async function fillMusician(form: Locator, person: { name: string; email: string }) {
+  const next = () => form.getByRole("button", { name: "Continue" }).click();
   await form.getByLabel("Legal name").fill(person.name);
   await form.getByLabel("Email").fill(person.email);
   await form.getByLabel("Full address").fill("Sample Street 1, 2200 Copenhagen");
+  await next();
   await form.getByLabel("CPR number").fill("010190-1234"); // made up
   await form.getByLabel("Bank registration number").fill("0000");
   await form.getByLabel("Bank account number").fill("0000000000");
+  await next();
+  await expect(form.getByRole("heading", { name: "Check and send" })).toBeVisible();
 }

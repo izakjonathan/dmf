@@ -500,7 +500,7 @@ export function VenueForm({
   venue: Venue;
   busy: boolean;
   save: (v: Venue) => void;
-  /** The Control center layout: what the contracts show on the left, the form beside it. */
+  /** The Control center layout: the organiser on the left; what the contracts show, tax and the button beside it. */
   calm?: boolean;
 }) {
   const details = venueFields.map(([key, label]) => (
@@ -530,27 +530,25 @@ export function VenueForm({
     save({ ...values, collectCpr: venue.collectCpr } as Venue);
   };
   if (calm) return (
-    <div className="venue-split">
-      <article className="today-stage" aria-labelledby="venue-title">
-        <p className="stage-when desk-glass">Shown on contracts</p>
-        <div className="stage-panel desk-glass"><div>
+    <form className="venue-split desk-form" onSubmit={submit}>
+      <section className="desk-card" aria-labelledby="venue-details">
+        <h2 id="venue-details">Organiser details</h2>
+        <div className="desk-fields">{details}</div>
+      </section>
+      <div className="venue-side">
+        <section className="desk-card venue-shown" aria-labelledby="venue-title">
+          <p>Shown on contracts</p>
           <h2 id="venue-title">{venue.name || "Your venue"}</h2>
           <p>{venue.legalName}{venue.cvr && `, CVR ${venue.cvr}`}</p>
           <p>{venue.address}</p>
-        </div></div>
-      </article>
-      <form className="desk-card desk-form venue-cards" onSubmit={submit}>
-        <section aria-labelledby="venue-details">
-          <h2 id="venue-details">Organiser details</h2>
-          <div className="desk-fields">{details}</div>
         </section>
-        <section aria-labelledby="venue-tax">
+        <section className="desk-card" aria-labelledby="venue-tax">
           <h2 id="venue-tax">Tax reporting</h2>
-          <div className="desk-fields">{seNumber}</div>
+          {seNumber}
         </section>
         <button type="submit" className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
   return (
     <form className="panel venue-form" onSubmit={submit}>

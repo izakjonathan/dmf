@@ -26,6 +26,10 @@ const measures: { id: Measure; label: string; wide?: boolean }[] = [
   { id: "fees", label: "Fees" }, { id: "shows", label: "Shows" },
 ];
 
+/** On a phone the dashboard is three short pages instead of one long one. */
+const parts = { overview: "Overview", sells: "What sells", dates: "Dates" } as const;
+type Part = keyof typeof parts;
+
 type Props = {
   bookings: readonly { id: string; date: string; act: string; tentative?: boolean; cancelled?: boolean; retentionArchived?: boolean }[];
   revision: number;
@@ -40,6 +44,7 @@ type Props = {
 export default function Insights({ bookings, revision, wide, onOpen, onFill, onNew }: Props) {
   const day = today();
   const [period, setPeriod] = useState<Period>(6);
+  const [part, setPart] = useState<Part>("overview");
   // Far enough back to compare a year with the year before it.
   const from = monthsBack(day, 24).slice(0, 8) + "01";
   const { value, error, load } = useResults<{ nights: DashboardNight[] }>(`?from=${from}&bar=${wide ? "yes" : "no"}`, revision);
@@ -48,25 +53,34 @@ export default function Insights({ bookings, revision, wide, onOpen, onFill, onN
   // The bars grow once. After the first change of period they only move to their new value.
   const [settled, setSettled] = useState(false);
   const weeks = useMemo(() => weeksAhead(ahead, all ?? [], day), [ahead, all, day]);
+  const choose = (months: Period) => { setSettled(true); setPeriod(months); };
 
   return (
     <section className="calm-page insights" aria-labelledby="insights-title" data-settled={settled || undefined}>
       <header className="calm-head">
         <h1 id="insights-title">Dashboard</h1>
-        <div className="desk-segments" role="group" aria-label="Period">
-          {periods.map((months) => <button key={months} type="button" aria-pressed={period === months} onClick={() => { setSettled(true); setPeriod(months); }}>{months} months</button>)}
-        </div>
+        {wide ? <div className="desk-segments insights-period" role="group" aria-label="Period">
+          {periods.map((months) => <button key={months} type="button" aria-pressed={period === months} onClick={() => choose(months)}>{months} months</button>)}
+        </div> : part !== "dates" && <select className="insights-period" aria-label="Period" value={period} onChange={(event) => choose(Number(event.target.value) as Period)}>
+          {periods.map((months) => <option key={months} value={months}>{months} months</option>)}
+        </select>}
       </header>
+      {!wide && <div className="desk-segments insights-parts" role="group" aria-label="Part of the dashboard">
+        {(Object.keys(parts) as Part[]).map((id) => <button key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)}>{parts[id]}</button>)}
+      </div>}
       {error && !all ? <p className="run-none desk-card" role="alert">{error} <button type="button" className="desk-soft" onClick={() => void load()}>Try again</button></p>
         : !all ? <div className="insights-grid" role="status" aria-label="Loading the dashboard"><i className="insights-wait" /><i className="insights-wait" /><i className="insights-wait" /><i className="insights-wait" /></div>
-        : <Period all={all} weeks={weeks} period={period} day={day} wide={wide} onOpen={onOpen} onFill={onFill} onNew={onNew} />}
+        : <Period part={wide ? undefined : part} onDates={() => setPart("dates")} all={all} weeks={weeks} period={period} day={day} wide={wide} onOpen={onOpen} onFill={onFill} onNew={onNew} />}
     </section>
   );
 }
 
-function Period({ all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<Props, "wide" | "onOpen" | "onFill" | "onNew"> & {
+function Period({ part, onDates, all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<Props, "wide" | "onOpen" | "onFill" | "onNew"> & {
+  /** The part a phone shows. A computer shows them all. */
+  part?: Part; onDates: () => void;
   all: DashboardNight[]; weeks: Day[][]; period: Period; day: string;
 }) {
+  const has = (id: Part) => !part || part === id;
   const { start, now, before } = useMemo(() => split(all, period, day), [all, period, day]);
   const sums = totals(now), earlier = totals(before);
   const found = findings(now, weeks);
@@ -78,8 +92,8 @@ function Period({ all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<P
   const incomplete = [sums.missing > 0 && `${plural(sums.missing, "night")} missing numbers`, wide && sums.withoutBar > 0 && `${plural(sums.withoutBar, "night")} without bar sales`].filter(Boolean).join(", ");
 
   return (
-    <div className="insights-grid">
-      <section className="insights-money" aria-labelledby="insights-money-title">
+    <div className="insights-grid" key={part}>
+      {has("overview") && <><section className="insights-money" aria-labelledby="insights-money-title">
         <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
         <p className="insights-total"><Amount value={main} /></p>
         <p className="insights-moved">{moved === undefined ? `Since ${format({ day: "numeric", month: "long" }).format(at(start))}` : <Change value={moved} period={period} />}</p>
@@ -97,7 +111,7 @@ function Period({ all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<P
         {found.length ? <ul>{found.slice(0, 4).map((finding) => <li key={finding.id} data-kind={finding.id === "missing" ? "problem" : undefined}>
           <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
           {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
-            : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
+            : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => part ? onDates() : document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
             : finding.id === "pencil" && finding.booking ? <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button> : null}
         </li>)}</ul> : <p className="today-none">Nothing stands out yet. It takes a few shows with tickets entered.</p>}
         <dl className="insights-facts">
@@ -107,15 +121,14 @@ function Period({ all, weeks, period, day, wide, onOpen, onFill, onNew }: Pick<P
           <div><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : <Amount value={sums.feePerShow * 100} />}</b>
             <Small now={sums.feePerShow} before={earlier.feePerShow} nights={earlier.nights} /></dd></div>
         </dl>
-      </section>
+      </section></>}
 
       {now.length > 0 && <>
-        <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />
-        <Genres nights={now} />
-        <Weekdays nights={now} wide={wide} />
+        {has("overview") && <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />}
+        {has("sells") && <><Genres nights={now} /><Weekdays nights={now} wide={wide} /></>}
       </>}
-      <Ahead weeks={weeks} day={day} onOpen={onOpen} onNew={onNew} />
-      <Best nights={now} onOpen={onOpen} />
+      {has("dates") && <Ahead weeks={weeks} day={day} onOpen={onOpen} onNew={onNew} />}
+      {has("sells") && <Best nights={now} onOpen={onOpen} />}
     </div>
   );
 }
