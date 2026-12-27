@@ -72,7 +72,8 @@ export function guides(wide: boolean): Guide[] {
       id: "pay", title: "Pay the musicians", about: "Pay from the bank, then record it",
       steps: [
         { page: "Payments", target: ".pay-bar, .control-desk-pagehead", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
-        { page: "Payments", target: ".pay-list", title: "Choose the fees you paid", text: "Tick them and press the Record button above. Then enter the date from the bank." },
+        { page: "Payments", target: ".pay-show, .pay-list", title: "Get the payment details", text: "Show payment details gives the name, registration and account number, and the amount. Press one to copy it into your bank." },
+        { page: "Payments", target: ".pay-list", title: "Record what you paid", text: "Back from the bank, tick the fees you paid and press Record. Then enter the date from the bank." },
         { page: "Payments", target: ".page-tabs", title: "Find it again", text: "Payment history holds every payment. Reports and Tax reporting are beside it." },
       ],
     },

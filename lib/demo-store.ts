@@ -178,7 +178,13 @@ export function demoOperation(
         state.revision++;
       }
       return result();
-    case "sensitiveView": return { records: [] };
+    // Invented bank details for the sample musicians, so Payments can be tried. The last of them has none, to show what that looks like.
+    case "sensitiveView": {
+      const { bookingId, memberId, mode } = data as { bookingId?: string; memberId?: string; mode?: string };
+      const sample = (id: string) => /^00000000-0000-4000-8000-00000000000([123])$/.exec(id)?.[1];
+      return { records: (bookings.find((booking) => booking.id === bookingId)?.members ?? []).filter((member) => (!memberId || member.id === memberId) && sample(member.musicianId))
+        .map((member) => ({ id: member.id, registration: mode === "reveal" ? "0000" : "••••", account: mode === "reveal" ? "000000000" + sample(member.musicianId) : "••••000" + sample(member.musicianId) })) };
+    }
     case "auditView": return {};
     case "contractView": return { contract: structuredClone(state.contracts?.find((contract) => contract.id === input.id) ?? null) };
     default: throw Error("Unsupported test workspace operation.");
