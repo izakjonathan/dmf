@@ -107,7 +107,7 @@ test("staff sees the outstanding contract blocker and exact availability through
   );
   assert.match(contractProgress(booking).subtitle, /musician signatures/);
   assert.equal(contractProgress({ ...booking, tentative: true, performance: undefined }).subtitle, "Not confirmed");
-  assert.equal(contractProgress({ ...booking, performance: undefined }).subtitle, "Waiting for the band contact");
+  assert.equal(contractProgress({ ...booking, performance: undefined }).subtitle, "Waiting for the band");
   assert.equal(
     readyToReviewContract({
       ...booking,

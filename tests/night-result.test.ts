@@ -109,8 +109,19 @@ test("a month lists the nights that have been, newest first, and counts the ones
   enter(state, 50000, null, "2026-11-02");
   const { nights, total } = resultsOfMonth(state, "2026-11", today);
   assert.deepEqual(nights.map((night) => night.date), ["2026-11-14", "2026-11-02"]);
-  assert.deepEqual(total, { tickets: 400000, bar: 50000, fees: 400000, result: 50000, incomplete: 1, withoutBar: 1 });
+  assert.deepEqual(total, { tickets: 400000, bar: 50000, fees: 400000, result: 50000, nights: 2, incomplete: 1, withoutBar: 1 });
   assert.deepEqual(resultsOfMonth(state, "2026-09", today).nights, []);
+});
+
+test("a month leaves tonight out until who played is recorded", () => {
+  const tonight = show("Tonight", { date: today, confirmedAt: undefined }), state = venue(show("First"), tonight);
+  const before = resultsOfMonth(state, "2026-11", today);
+  assert.deepEqual(before.nights.map((night) => night.waiting), [true, false]);
+  assert.equal(before.total.fees, 200000);
+  assert.equal(before.total.nights, 1);
+  assert.equal(resultsOfMonth(state, "2026-11", "2026-11-21").total.fees, 400000, "a night that is over always counts");
+  tonight.confirmedAt = today + "T23:00:00Z";
+  assert.equal(resultsOfMonth(state, "2026-11", today).total.fees, 400000);
 });
 
 test("two people cannot replace each other's amount, and a till never replaces one entered by hand", () => {
