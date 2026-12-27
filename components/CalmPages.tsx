@@ -10,6 +10,7 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings";
 import { ActStage } from "./ActStage";
+import { PayAct } from "./PayAct";
 import { NightStrip, nightName } from "./NightStrip";
 import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
@@ -265,19 +266,17 @@ export function payHeading(bookings: readonly View[]): [string, string] {
   const fees = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled)
     .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map((member) => member.amount));
   return fees.length
-    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Pay from your bank as usual, then tick what you paid."]
+    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Get the payment details, pay from your bank, then tick what you paid."]
     : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];
 }
 
 /** Payments: who to pay, one button each, and what holds the rest up. The page's title is payHeading. */
-export function CalmPayments({ bookings, payments, busy, onRecord, instructions, dialog }: {
+export function CalmPayments({ bookings, payments, busy, onRecord, dialog }: {
   bookings: readonly View[];
   payments: Snapshot["workspace"]["payments"];
   busy: boolean;
   /** Records the picked fees as paid; resolves true when saved. */
   onRecord: (members: { bookingId: string; memberId: string }[], fields: { paidOn: string; reference: string; by: string }) => Promise<boolean>;
-  /** Bank details for one booking's picked musicians. */
-  instructions: (booking: View, members: View["members"], onMissing: (names: string[]) => void) => React.ReactNode;
   /** Wraps the record form in the layout's dialog. */
   dialog: (content: React.ReactNode, close: () => void) => React.ReactNode;
 }) {
@@ -292,7 +291,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   const all = [...amounts.keys()];
   const [picked, setPicked] = useState<string[]>([]);
   const [recording, setRecording] = useState<Map<string, number> | null>(null);
-  // Musicians without bank details, per booking, so the warning can stand right above the Save button.
+  // Fees without bank details, per booking, so the warning can also stand right above the Save button.
   const [missing, setMissing] = useState<Record<string, string[]>>({});
   const chosen = picked.filter((key) => amounts.has(key));
   const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
@@ -311,7 +310,7 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
   };
 
   const paid = paidIn(payments, day.slice(0, 7));
-  const noDetails = Object.values(missing).flat();
+  const noDetails = ready.flatMap((booking) => booking.members.filter((member) => { const key = booking.id + ":" + member.id; return recording?.has(key) && missing[booking.id]?.includes(key); }).map((member) => member.name));
   const due = (booking: View) => isDay(booking.dueOn) ? shortDay.format(noon(booking.dueOn)) : "date to be agreed";
 
   return (
@@ -322,26 +321,17 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
             <div>
               <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
-                onClick={() => { setMissing({}); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
+                onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
             </div>
           </div>}
           {ready.map((booking) => {
             const late = isDay(booking.dueOn) && booking.dueOn < day;
-            return <section key={booking.id} className="desk-card pay-act" aria-labelledby={"pay-" + booking.id}>
-              <header>
-                <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
-                <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
-              </header>
-              <ul>
-                {booking.members.filter((member) => member.status === "Ready to pay").map((member) => {
-                  const key = booking.id + ":" + member.id;
-                  return <li key={member.id}><label className="pay-pick" data-on={chosen.includes(key) || undefined}>
-                    <input type="checkbox" checked={chosen.includes(key)} onChange={() => toggle(key)} />
-                    <span>{member.name}</span><b>{kr(member.amount)} kr.</b>
-                  </label></li>;
-                })}
-              </ul>
-            </section>;
+            return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
+              chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
+              onMissing={(members) => setMissing((value) => ({ ...value, [booking.id]: members.map((member) => booking.id + ":" + member.id) }))}>
+              <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
+              <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
+            </PayAct>;
           })}
         <div className="pay-rest">
         <section className="desk-card" aria-labelledby="calm-pay-waiting">
@@ -366,16 +356,13 @@ export function CalmPayments({ bookings, payments, busy, onRecord, instructions,
       }}>
         <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
-        <p>{recording.size} {recording.size === 1 ? "fee" : "fees"}. Check the bank details, pay from your bank, then save.</p>
-        {ready.filter((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id)))
-          .map((booking) => <div key={booking.id}>{instructions(booking, booking.members.filter((member) => recording.has(booking.id + ":" + member.id)),
-            (names) => setMissing((value) => ({ ...value, [booking.id]: names })))}</div>)}
+        <p>{recording.size} {recording.size === 1 ? "fee" : "fees"}. Save when the money has been sent from your bank.</p>
         <div className="pay-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
           <label>Bank reference<input name="reference" maxLength={300} /></label>
           <label>Your name<input name="by" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
         </div>
-        {noDetails.length > 0 && <p className="error" role="alert">Bank details are missing for {noDetails.join(", ")}. Get them from the musician and pay first. Save only if the money has been sent.</p>}
+        {noDetails.length > 0 && <p className="error" role="alert">Bank details are missing for {noDetails.join(", ")}. Save only if the money has been sent.</p>}
         <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>
         </>}
       </form>, () => setRecording(null))}

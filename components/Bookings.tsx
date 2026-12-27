@@ -21,7 +21,7 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import { attendanceReview, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
 import { SendContracts } from "./SendContracts";
-import { BookingChecklist, BookingEmailCopy, PaymentInstructions, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
+import { BookingChecklist, BookingEmailCopy, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
 
 export default function Bookings({
   payments = false,
@@ -852,7 +852,6 @@ export default function Bookings({
         {notice && <p className="banner" role="status">{notice}</p>}
         <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} busy={busy}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
-          instructions={(booking, members, onMissing) => <PaymentInstructions booking={booking} members={members} onMissing={onMissing} />}
           dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
       </section>
