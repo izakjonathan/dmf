@@ -25,7 +25,7 @@ const fullDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short
  * One act on Payments: who to pay, and a tick for each fee that has been paid. Pressing a musician opens where the money goes and what it is for.
  * The page only knows whether bank details exist. The numbers load when someone opens them, which is logged, and are gone when the page is left.
  */
-export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, onPaid, hasNext, busy, start, onStarted, children }: {
+export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, children }: {
   booking: View;
   members: Member[];
   chosen: (member: Member) => boolean;
@@ -34,14 +34,6 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
   onChecked: (warnings: PayWarnings) => void;
   facts: (member: Member) => PayFacts;
   onViewContract?: (id: string) => void;
-  /** Opens the record window for this one fee. */
-  onPaid: (member: Member) => void;
-  /** Whether another fee waits after this one. */
-  hasNext: boolean;
-  busy: boolean;
-  /** The musician to open now, after the one before was saved. */
-  start?: string;
-  onStarted: () => void;
   /** The act, the night and the date to pay by. */
   children: ReactNode;
 }) {
@@ -51,7 +43,6 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
   const [error, setError] = useState("");
   const latest = useRef({ members, onChecked });
   latest.current = { members, onChecked };
-  const list = useRef<HTMLUListElement>(null);
   const [copied, setCopied] = useCopied(booking.id);
   const ids = members.map(({ id }) => id).join(":");
 
@@ -92,18 +83,6 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
     } catch (cause) { close(which); setAccounts(undefined); setError((cause as Error).message || unavailable); }
   }
 
-  // Declared after the effect above, which closes everyone when the list gets shorter.
-  useEffect(() => {
-    const member = members.find(({ id }) => id === start);
-    if (!member) return;
-    onStarted();
-    void show([member]);
-    const row = list.current?.querySelector<HTMLElement>(`[data-member="${member.id}"]`);
-    row?.scrollIntoView({ block: "center" });
-    row?.querySelector<HTMLElement>(".pay-row > button")?.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, ids]);
-
   const everyone = members.every(({ id }) => open.includes(id));
   return <section className="desk-card pay-act" aria-labelledby={"pay-" + booking.id}>
     <header>
@@ -112,12 +91,12 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
         onClick={() => everyone ? close(members) : void show(members)}>{everyone ? "Hide payment details" : "Show payment details"}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </header>
-    <ul ref={list}>
+    <ul>
       {members.map((member) => {
         const account = accounts?.find((value) => value.memberId === member.id), details = full[member.id];
         const isOpen = open.includes(member.id), lacks = accounts && !hasDetails(member, account), more = isOpen ? facts(member) : undefined;
         const mark = (label: string) => ({ label, done: copied[member.id]?.includes(label), onCopied: () => setCopied(member.id, label) });
-        return <li key={member.id} data-member={member.id} data-open={isOpen || undefined}>
+        return <li key={member.id} data-open={isOpen || undefined}>
           <div className="pay-row" data-on={chosen(member) || undefined}>
             <label><input type="checkbox" aria-label={member.name + ", paid"} checked={chosen(member)} onChange={() => onToggle(member)} /></label>
             <button type="button" aria-expanded={isOpen} onClick={() => isOpen ? close([member]) : void show([member])}>
@@ -137,7 +116,6 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
               <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
               <Copy {...mark("Message")} value={more.message} />
             </div> : !lacks && member.paymentType !== "Cash" && <p role="status">Getting the bank details…</p>}
-            <button type="button" className="calm-primary" disabled={busy} onClick={() => onPaid(member)}>{hasNext ? "Paid, next" : "Paid"}</button>
             <dl>
               <div><dt>Payment for</dt><dd>{more.show}</dd></div>
               <div><dt>Contract</dt><dd>{member.signatureStatus}</dd></div>

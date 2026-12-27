@@ -268,7 +268,7 @@ export function payHeading(bookings: readonly View[]): [string, string] {
   const fees = bookings.filter((booking) => !booking.retentionArchived && !booking.cancelled)
     .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map((member) => member.amount));
   return fees.length
-    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Get the payment details, pay from your bank, then record it here."]
+    ? [`${money(fees.reduce((sum, amount) => sum + amount, 0))} to pay to ${countWord(fees.length).toLowerCase()} ${fees.length === 1 ? "musician" : "musicians"}`, "Get the payment details, pay from your bank, then tick what you paid."]
     : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];
 }
 
@@ -297,9 +297,6 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const [recording, setRecording] = useState<Map<string, number> | null>(null);
   // Fees without bank details or with a new account, per booking, so the warning can also stand right above the Save button.
   const [warnings, setWarnings] = useState<Record<string, PayWarnings>>({});
-  // Paying one at a time: the fee to open when this one is saved.
-  const [next, setNext] = useState<string>();
-  const [start, setStart] = useState<string>();
   const chosen = picked.filter((key) => amounts.has(key));
   const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
   const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
@@ -321,7 +318,6 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const noDetails = warned("missing"), newDetails = warned("changed");
   // One fee has one message, so it is the reference too. Several fees share whatever the bank called them.
   const single = recording?.size === 1 ? ready.find((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id))) : undefined;
-  const stop = () => { setRecording(null); setNext(undefined); };
   /** What a fee is for, how to reach the musician, and whether they have been paid here before. */
   const facts = (booking: View, member: View["members"][number]) => {
     const times = showTimes(booking), musician = musicians.find(({ id }) => id === member.musicianId);
@@ -342,7 +338,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             <div>
               <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
-                onClick={() => { setNext(undefined); setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
+                onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
             </div>
           </div>}
           {ready.map((booking) => {
@@ -350,8 +346,6 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
               chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
               facts={(member) => facts(booking, member)} onViewContract={onViewContract}
-              busy={busy} hasNext={all.length > 1} start={start?.startsWith(booking.id + ":") ? start.slice(booking.id.length + 1) : undefined} onStarted={() => setStart(undefined)}
-              onPaid={(member) => { const key = booking.id + ":" + member.id, at = all.indexOf(key); setNext(all.length > 1 ? all[(at + 1) % all.length] : undefined); setRecording(new Map([[key, member.amount]])); }}
               onChecked={(found) => setWarnings((value) => ({ ...value, [booking.id]: found }))}>
               <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
               <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
@@ -376,7 +370,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
         const saved = await onRecord([...recording.keys()].map((key) => { const [bookingId, memberId] = key.split(":"); return { bookingId, memberId }; }), {
           paidOn: String(data.get("paidOn") ?? ""), reference: String(data.get("reference") ?? ""), by: String(data.get("by") ?? ""),
         });
-        if (saved) { rememberDeviceName(String(data.get("by") ?? "")); setPicked((value) => value.filter((key) => !recording.has(key))); setStart(next); stop(); }
+        if (saved) { rememberDeviceName(String(data.get("by") ?? "")); setRecording(null); setPicked([]); }
       }}>
         <h2>Record {kr([...recording.values()].reduce((sum, amount) => sum + amount, 0))} kr. as paid</h2>
         {selectionChanged ? <p className="error" role="alert">The selected fees changed. Close this window and review the payment list again.</p> : <>
@@ -388,9 +382,9 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
         </div>
         {noDetails.length > 0 && <p className="error" role="alert">Bank details are missing for {noDetails.join(", ")}. Save only if the money has been sent.</p>}
         {newDetails.length > 0 && <p className="error" role="alert">{newDetails.join(", ")} {newDetails.length === 1 ? "has a new bank account" : "have new bank accounts"} since the last payment. Save only if you have checked it with them.</p>}
-        <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : next ? "Save, open next" : "Save payment"}</button>
+        <button className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>
         </>}
-      </form>, stop)}
+      </form>, () => setRecording(null))}
     </section>
   );
 }
