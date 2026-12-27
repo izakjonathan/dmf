@@ -1196,21 +1196,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     background: transparent;
     padding: 0;
   }
-  .payment-instructions {
-    border-block-start: 1px solid var(--rule);
-    margin-block: 3px;
-  }
-  .payment-instructions-body {
-    display: grid;
-    gap: 6px;
-    padding: 0 0 10px;
-  }
-  .payment-instructions-body .booking-account {
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    overflow-wrap: anywhere;
-  }
   .workspace-shell .contract-review {
     background: transparent;
     border: 0;
