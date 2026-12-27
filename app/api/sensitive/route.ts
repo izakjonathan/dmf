@@ -14,7 +14,9 @@ export async function POST(req: Request) {
     await admin();
     const fields = target.parse(await req.json());
     const result = await workspaceOperation("sensitiveView", { ...fields, mode: "reveal" });
-    return json({ details: result.records[0] });
+    // Paying someone takes their bank details, never their CPR number.
+    const details = result.records[0];
+    return json({ details: "bookingId" in fields && details ? { ...details, cpr: undefined } : details });
   } catch (error) {
     return fail(error);
   }
