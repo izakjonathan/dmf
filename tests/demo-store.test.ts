@@ -47,6 +47,24 @@ test("the test workspace saves bookings once and simulates mail locally", () => 
   assert.equal(again.delivery.sent, 0);
 });
 
+test("two servers make the same sample, so a page opened on one still finds its bank details on the other", () => {
+  const runtime = globalThis as { stagebookDemo?: unknown };
+  const before = runtime.stagebookDemo;
+  const fresh = () => {
+    delete runtime.stagebookDemo;
+    const result = demoOperation("read", {}, String);
+    assert.ok("state" in result && result.state);
+    return result.state.bookings!;
+  };
+  const first = fresh(), second = fresh();
+  assert.deepEqual(first.map(({ id, members }) => [id, members.map((member) => member.id)]), second.map(({ id, members }) => [id, members.map((member) => member.id)]));
+  assert.equal(new Set(first.map(({ id }) => id)).size, first.length);
+  const toPay = first.find(({ act, members }) => act === "Copper Street" && members.some((member) => !member.paymentId))!;
+  const shown = demoOperation("sensitiveView", { bookingId: toPay.id, memberId: toPay.members[0].id, mode: "reveal" }, String);
+  assert.ok("records" in shown && shown.records?.[0]?.account);
+  runtime.stagebookDemo = before;
+});
+
 test("hosted testing uses a private, version-checked object outside the live workspace", async () => {
   const { readFileSync } = await import("node:fs");
   const { runInNewContext } = await import("node:vm");
