@@ -71,7 +71,7 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "pay", title: "Pay the musicians", about: "Pay from the bank, then record it",
       steps: [
-        { page: "Payments", target: ".pay-bar, .pay-page .calm-head", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
+        { page: "Payments", target: ".pay-bar, .control-desk-pagehead", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
         { page: "Payments", target: ".pay-list", title: "Choose the fees you paid", text: "Tick them and press the Record button above. Then enter the date from the bank." },
         { page: "Payments", target: ".page-tabs", title: "Find it again", text: "Payment history holds every payment. Reports and Tax reporting are beside it." },
       ],
