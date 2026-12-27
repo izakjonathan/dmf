@@ -136,7 +136,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     // With details on file they are shown first, only when asked for, and gone when hidden.
     await page.route("**/api/bookings?accounts=*", async (route) => {
       const { accounts } = await (await route.fetch()).json();
-      await route.fulfill({ json: { accounts: accounts.map((account: object) => ({ ...account, registration: "••••", account: "••••6789" })) } });
+      await route.fulfill({ json: { accounts: accounts.map((account: object) => ({ ...account, registration: "••••", account: "••••6789", changedSince: "2026-01-05" })) } });
     });
     await page.route("**/api/sensitive", (route) => route.fulfill({ json: { details: { registration: "0000", account: "0000006789" } } }));
     await page.reload();
@@ -146,6 +146,21 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
     await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
     await expect(payTo.getByText("No, this is the first time")).toBeVisible();
+    await expect(card.getByText("New bank account since the last payment on 5 Jan 2026.")).toBeVisible();
+    // The message is ready to copy, fits the bank's 20 characters, and stays marked once copied.
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.body.dataset.copied = text; }; });
+    const message = payTo.getByRole("button", { name: /^Copy message: / });
+    await message.click();
+    await expect(message).toHaveAccessibleName(/, copied$/);
+    const text = await page.evaluate(() => document.body.dataset.copied!);
+    expect(text.length).toBeLessThanOrEqual(20);
+    // "Paid" opens the record window with that message filled in. Nothing is saved before Save.
+    await payTo.getByRole("button", { name: "Paid", exact: true }).click();
+    const record = page.getByRole("dialog", { name: "Record payment" });
+    await expect(record.getByLabel("Bank reference")).toHaveValue(text);
+    await expect(record.getByRole("alert").filter({ hasText: "has a new bank account" })).toBeVisible();
+    await record.getByRole("button", { name: "Close" }).click();
+    await expect(record).toBeHidden();
     await expectFits(page);
     await card.getByRole("button", { name: "Hide payment details" }).click();
     await expect(payTo).toHaveCount(0);
