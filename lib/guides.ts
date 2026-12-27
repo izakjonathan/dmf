@@ -23,7 +23,7 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "around", title: "Find your way around", about: "What each page is for",
       steps: [
-        { page: "Overview", target: ".night-line, .night-strip", title: first, text: wide ? "Start here. The title says what tonight needs, and the acts stand at the hour they play." : "Start here on the night. It shows who plays now and who plays next." },
+        { page: "Overview", target: ".night-line, .night-strip", title: first, text: wide ? "Start here. The title says what tonight needs, and tonight’s acts are below it." : "Start here on the night. It shows who plays now and who plays next." },
         ...(wide ? [{ page: "Overview" as const, target: ".today-rest", title: "Also needs you", text: "Other bookings that are waiting for the venue. The button on each one does the next step. Tonight’s acts are above." }] : []),
         { target: nav("Bookings"), title: "Bookings", text: "Every booking, from the first request to payment." },
         { target: nav("Calendar"), title: "Calendar", text: "The whole month at a glance, with who plays when." },
@@ -71,8 +71,8 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "pay", title: "Pay the musicians", about: "Pay from the bank, then record it",
       steps: [
-        { page: "Payments", target: ".pay-panel", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
-        { page: "Payments", target: ".pay-list", title: "Choose the fees you paid", text: "Press Record payment beside each one, or Record all for the whole act. Then enter the date from the bank." },
+        { page: "Payments", target: ".pay-bar, .pay-page .calm-head", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
+        { page: "Payments", target: ".pay-list", title: "Choose the fees you paid", text: "Tick them and press the Record button above. Then enter the date from the bank." },
         { page: "Payments", target: ".page-tabs", title: "Find it again", text: "Payment history holds every payment. Reports and Tax reporting are beside it." },
       ],
     },
