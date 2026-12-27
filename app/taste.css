@@ -94,7 +94,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & small { display: flex; justify-content: space-between; gap: 8px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & i { font-style: normal; font-weight: 700; color: var(--st-you-text); white-space: nowrap; }
     & b { font: 700 var(--text-base)/1.35 var(--sans); overflow-wrap: anywhere; }
     & [data-done] { background: var(--st-you-tint); & i::before { content: "✓ "; } } & button:last-child { grid-column: 1 / -1; } }
-  & .pay-more > .calm-primary { min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
   & .pay-missing { margin: 0; padding: 0 12px 12px 48px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--under); & a { color: inherit; font-weight: 700; overflow-wrap: anywhere; } }
   /* What waits and what is paid: under the list, side by side when there is room */
   & .pay-rest { display: grid; gap: var(--calm-stack); align-items: start; }
