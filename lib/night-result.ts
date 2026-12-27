@@ -21,6 +21,8 @@ export type NightResult = {
   acts: string[];
   /** The night has not been yet, so there is no result, only the fees to expect. */
   upcoming: boolean;
+  /** Tonight, until who played is recorded for every act. The fees are only expected, so the month does not count the night yet. */
+  waiting: boolean;
   /** `entered` is false when nothing is known about any act yet, which is not the same as 0. */
   tickets: { amount: number; sold: number; freeEntry: boolean; entered: boolean };
   bar?: BarSales;
@@ -67,7 +69,7 @@ function nightResult(state: Workspace, day: string, bookings: Booking[], today: 
   }
   const bar = state.barSales?.[day];
   return {
-    date: day, acts: bookings.map((booking) => booking.act), upcoming,
+    date: day, acts: bookings.map((booking) => booking.act), upcoming, waiting: day === today && expected,
     tickets: { amount: tickets, sold, freeEntry: bookings.every((booking) => bookingTicketPrice(booking) === 0), entered },
     ...(bar && { bar }), fees: { amount: fees, expected },
     ...(!upcoming && { result: tickets + (bar?.amount ?? 0) - fees }),
@@ -82,18 +84,19 @@ export function resultOfNight(state: Workspace, day: string, today: string) {
   return bookings.length ? nightResult(state, day, bookings, today) : undefined;
 }
 
-/** The nights of a month that have taken place, newest first, and what they add up to. */
+/** The nights of a month up to tonight, newest first, and what the ones that are over add up to. */
 export function resultsOfMonth(state: Workspace, month: string, today: string) {
   const days = [...new Set((state.bookings ?? []).filter((booking) => booking.date.startsWith(month + "-") && booking.date <= today && active(booking))
     .map((booking) => booking.date))].sort().reverse();
   const nights = days.map((day) => nightResult(state, day, actsOn(state, day), today));
-  const add = (pick: (night: NightResult) => number) => nights.reduce((sum, night) => sum + pick(night), 0);
+  const counted = nights.filter((night) => !night.waiting);
+  const add = (pick: (night: NightResult) => number) => counted.reduce((sum, night) => sum + pick(night), 0);
   return {
     month, nights,
     total: {
       tickets: add((night) => night.tickets.amount), bar: add((night) => night.bar?.amount ?? 0), fees: add((night) => night.fees.amount),
-      result: add((night) => night.result!), incomplete: nights.filter((night) => night.missing.length).length,
-      withoutBar: nights.filter((night) => !night.bar).length,
+      result: add((night) => night.result!), nights: counted.length, incomplete: counted.filter((night) => night.missing.length).length,
+      withoutBar: counted.filter((night) => !night.bar).length,
     },
   };
 }
