@@ -36,7 +36,7 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
         <ul>
           {rows.map((musician) => <li key={musician.id}><button type="button" className="board-row" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id)}>
             <span className="person-mark" aria-hidden="true">{initials(musician.name)}</span>
-            <span className="row-what"><strong>{musician.name}</strong><small>{[musician.band || "Independent", musician.email].filter(Boolean).join(", ")}</small></span>
+            <span className="row-what"><strong>{musician.name}</strong><small>{[musician.band === musician.name ? "Solo" : musician.band || "Independent", musician.email].filter(Boolean).join(", ")}</small></span>
             {missingCpr(musician) ? <span className="desk-pill" data-kind="problem"><span className="calm-shape" data-kind="problem" aria-hidden="true" />CPR missing</span> : <span />}
             <span className="person-paid"><b>{money(paid.get(musician.id) ?? 0)}</b><small>{deleted ? "Restore" : "paid out"}</small></span>
           </button></li>)}

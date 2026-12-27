@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { money, today } from "@/lib/model";
 import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-reporting";
 import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
+import { displayDate, paidAndPlayed, playedWith, type TaxParts } from "./TaxParts";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Batch = Omit<FilingBatch, "checksum">;
@@ -123,7 +124,7 @@ function FileForm({ ready, batch, busy, onSubmit, onClose }: {
             return <li key={row.id}><label className="eindkomst-select">
               <input type="checkbox" checked={checked} disabled={Boolean(blocked)} onChange={(event) =>
                 setSelected(event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
-              <span><strong>{row.name}</strong><span>{row.paidOn} · Pligt-SE {review.payer} · {row.venue}</span></span>
+              <span><strong>{row.name}</strong><span>{displayDate(row.paidOn)} · Pligt-SE {review.payer} · {row.venue}</span></span>
               <strong>{money(row.amount)}</strong>
             </label></li>;
           })}
@@ -156,8 +157,9 @@ function FileForm({ ready, batch, busy, onSubmit, onClose }: {
   </form>;
 }
 
-export default function PaymentReporting({ rows, scopedRows, period, venue, limit, refundedPaymentIds }: {
-  rows: Row[]; scopedRows: Row[]; period: string; venue: string; limit: number; refundedPaymentIds: ReadonlySet<string>;
+/** SKAT files, receipts and the review of each payment. The page decides where each piece goes. */
+export default function PaymentReporting({ rows, scopedRows, period, venue, limit, refundedPaymentIds, children }: {
+  children: (parts: TaxParts) => ReactNode; rows: Row[]; scopedRows: Row[]; period: string; venue: string; limit: number; refundedPaymentIds: ReadonlySet<string>;
 }) {
   const [view, setView] = useState<ReportingView>();
   const [editing, setEditing] = useState("");
@@ -190,6 +192,8 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
     const review = view?.reviews[row.id];
     return row.kind === "Payment" && review?.treatment === "b-income" && !active.has(row.id) && !refundedPaymentIds.has(row.id) ? [{ row, review }] : [];
   });
+  const toReview = view ? scopedRows.filter(row => row.kind === "Payment" && !view.reviews[row.id] && !active.has(row.id) && !refundedPaymentIds.has(row.id)).length : 0;
+  const shownBatches = batches.filter(batch => batch.month.startsWith(period) && (!venue || batch.venue === venue));
   const selectedBatch = task && "batchId" in task ? batches.find(batch => batch.id === task.batchId) : undefined;
 
   async function post(data: object, download = false) {
@@ -230,22 +234,22 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
     }
   }
 
-  return <>
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
-    <section className="honorarium-guide eindkomst-panel" aria-label="eIndkomst files and receipts">
-      <div className="honorarium-report-heading">
-        <h2>eIndkomst files and receipts</h2>
-        <button type="button" className="secondary" disabled={!ready.length || busy} onClick={() => setTask({ type: "file" })}>Prepare upload file</button>
-      </div>
-      {view ? <p>{ready.length} reviewed payment{ready.length === 1 ? "" : "s"} available in this selection. Upload production files in TastSelv Erhverv and record the receipt here.</p>
-        : !error && <p role="status">Loading reporting status…</p>}
-      {task?.type === "file" && <FileForm key={period + venue} ready={ready} busy={busy} onSubmit={data => void post(data, true)} onClose={() => setTask(undefined)} />}
+  return children({
+    message: <>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+    </>,
+    action: <button type="button" className="calm-primary" disabled={!ready.length || busy || task?.type === "file"} onClick={() => setTask({ type: "file" })}>Prepare upload file</button>,
+    note: view ? [`${ready.length} ${ready.length === 1 ? "payment" : "payments"} ready for the file.`, toReview > 0 && `${toReview} to review first, below.`].filter(Boolean).join(" ")
+      : error ? "" : "Loading reporting status…",
+    form: task?.type === "file" && <FileForm key={period + venue} ready={ready} busy={busy} onSubmit={data => void post(data, true)} onClose={() => setTask(undefined)} />,
+    files: shownBatches.length > 0 && <section className="desk-card" aria-labelledby="tax-files">
+      <h2 id="tax-files">Files and receipts <span>{shownBatches.length}</span></h2>
       <ul className="eindkomst-rows">
-        {batches.filter(batch => batch.month.startsWith(period) && (!venue || batch.venue === venue)).map(batch => (
+        {shownBatches.map(batch => (
           <li key={batch.id}>
             <strong>{batch.month} · {batchStatus(batch)}</strong>
-            <p>{batch.batch} · {batch.paymentIds.length} payments · Pligt-SE {batch.payer}</p>
+            <p>{batch.batch} · {batch.paymentIds.length} {batch.paymentIds.length === 1 ? "payment" : "payments"} · Pligt-SE {batch.payer}</p>
             {batch.receipt && <p>Receipt {batch.receipt.reference} · {batch.receipt.date}</p>}
             {batch.receipt?.result === "partial" && <p>Reconcile the affected rows in TastSelv before making corrections.</p>}
             {!batch.receipt && !batch.discardedAt && <div className="eindkomst-actions">
@@ -286,13 +290,12 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
           </li>
         ))}
       </ul>
-    </section>
-    {!!scopedRows.length && <ul className="honorarium-entries">
+    </section>,
+    entries: !!scopedRows.length && <ul className="honorarium-entries">
       {scopedRows.slice(0, limit).map(row => {
         const review = view?.reviews[row.id], batch = active.get(row.id);
         return <li key={row.id}>
-          <div><strong>{row.name || "Recipient needs review"}</strong><span>{[row.band, row.venue].filter(Boolean).join(" · ")}</span></div>
-          <div><span>Paid {row.paidOn}</span><span>Performed {row.performedOn || "Date missing"}</span></div>
+          <div><strong>{row.name || "Recipient needs review"}</strong><span>{playedWith(row)}</span><span>{paidAndPlayed(row)}</span></div>
           <div>
             <strong>{row.kind === "Refund" ? "Refund " + money(row.amount) : money(row.amount)}</strong>
             <span>{row.kind === "Refund" ? (row.originalPaymentId ? "Reconcile against the original filing" : "Original payment needs linking")
@@ -306,6 +309,6 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
             onSave={values => void post({ action: "review", paymentId: row.id, review: values })} onClose={() => setEditing("")} />}
         </li>;
       })}
-    </ul>}
-  </>;
+    </ul>,
+  });
 }

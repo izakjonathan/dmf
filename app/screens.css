@@ -585,31 +585,11 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .honorarium-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .honorarium-filters label { flex: 0 1 158px; min-width: 0; display: grid; gap: 5px; }
 .honorarium-filters select { width: 100%; }
-.honorarium-totals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 10px;
-  margin: 0;
-}
-.honorarium-totals > div, .honorarium-guide {
-  padding: clamp(13px, 3vw, 24px);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  min-width: 0;
-}
-.honorarium-totals dt { color: var(--muted); font-size: var(--text-sm); }
-.honorarium-totals dd {
-  margin: 5px 0 0;
-  font-size: clamp(1.1875rem, 3vw, 1.6875rem);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
 .honorarium-report h2 {
   margin: 0 0 8px;
   font: 400 clamp(1.125rem, 2.4vw, 1.5625rem)/1.16 var(--display);
   letter-spacing: -0.0125em;
 }
-.honorarium-guide p { max-width: 67ch; margin: 8px 0; }
 .honorarium-source-links { display: flex; flex-wrap: wrap; gap: 5px 18px; margin-block-start: 14px; }
 .honorarium-source-links a { color: var(--accent); font-size: var(--text-sm); }
 .honorarium-report :is(.honorarium-entries, .honorarium-months) { list-style: none; padding: 0; margin: 12px 0 0; }
@@ -682,8 +662,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
 .payment-reporting-review { grid-column: 1 / -1; margin-block-start: 2px; padding-block-start: 8px; border-block-start: 1px solid var(--rule); }
 .payment-reporting-edit { justify-self: start; padding-inline: 0; }
-.honorarium-report #honorarium-entries .eindkomst-panel { margin-block-start: 12px; }
-.honorarium-report .eindkomst-panel + .honorarium-entries { margin-block-start: 16px; }
 
 /* ===== bento ===== */
 /* Stagebook: flat, image-free modules arranged around true-black gutters.
@@ -730,7 +708,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     padding-inline: var(--running-gutter);
   }
   /* Card interiors share one contrast context across staff and private routes. */
-  :where(.content > .panel, .payment-booking, .payment-history-tools, .payment-row, .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-totals > div, .honorarium-report > section, .sign-in .gate-inner) {
+  :where(.content > .panel, .payment-booking, .payment-history-tools, .payment-row, .booking-act-card, .workspace-skip, .honorarium-filters, .honorarium-report > section, .sign-in .gate-inner) {
     --ink: var(--card-ink);
     --muted: var(--card-muted);
     color: var(--ink);
@@ -776,15 +754,12 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
 
   .honorarium-report { max-width: none; gap: var(--tile-gap); }
-  .honorarium-report > section:not(.honorarium-guide),
-  .honorarium-filters, .honorarium-totals > div, .honorarium-guide {
+  .honorarium-filters {
     background: var(--paper);
     padding: var(--tile-pad);
     border-radius: var(--tile-radius);
   }
-  .honorarium-totals dd { font-size: clamp(1.375rem, 4vw, 2.875rem); line-height: 1; letter-spacing: -0.0275em; }
   .honorarium-entries li, .workspace-shell .honorarium-months button { background: var(--surface); }
-  .honorarium-guide h2 { color: var(--ink); }
 
   .sign-in {
     width: min(100%, 1240px);
@@ -803,11 +778,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .sign-in .auth-title { font-weight: 400; }
   .sign-in .auth { border: 0; padding: 0; }
 
-  @media (min-width: 900px) {
-    .honorarium-report { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
-    .honorarium-report > :not(.honorarium-guide) { grid-column: 1 / -1; }
-    .honorarium-report:has(.eindkomst-form) > .honorarium-guide { grid-column: 1 / -1; }
-  }
   @media (min-width: 760px) {
     .sign-in { grid-template-rows: auto auto; justify-content: center; align-content: center; }
   }
@@ -970,7 +940,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --muted: var(--running-print);
   }
 
-  .workspace-shell :is(.contract-review-heading h3, .honorarium-totals dd) {
+  .workspace-shell .contract-review-heading h3 {
     color: inherit;
     font: 400 clamp(1.5rem, 6vw, 2.6875rem)/1.08 var(--show-display);
     letter-spacing: -0.0075em;
@@ -994,10 +964,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .directory-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; }
   .workspace-shell .directory-tools .search { flex: 1 1 225px; width: auto; margin: 0; }
   .directory-tools .check { margin: 0; min-height: 44px; }
-  .workspace-shell .honorarium-totals > div:first-child {
-    background: var(--running-stock); color: var(--running-print);
-  }
-  .workspace-shell :is(.honorarium-totals > div:first-child) > * { color: inherit; }
   .workspace-shell .section-title { flex-wrap: wrap; }
   .workspace-shell :is(.section-title h2, .honorarium-report h2, .report-rows h2, .contract-review > h2) {
     font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display); text-transform: uppercase; letter-spacing: -0.005em;
@@ -1013,19 +979,12 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .report-tools .filters > label { min-width: 0; }
   .report-tools select { width: 100%; margin-bottom: 0; }
   .report-rows td:last-child, .report-rows th:last-child { text-align: end; }
-  .honorarium-report .honorarium-guide { min-width: 0; }
-  .honorarium-guide > summary { cursor: pointer; min-height: 44px; align-content: center; }
   .workspace-shell .eindkomst-rows > li { background: var(--surface); }
-  .workspace-shell :is(.eindkomst-panel, .honorarium-filters) { margin: 0; }
-  .workspace-shell .eindkomst-panel:not(:has(.eindkomst-form)) .honorarium-report-heading button:not([aria-expanded="true"]) {
-    background: var(--accent); color: var(--signal-ink); border-color: transparent;
-  }
+  .workspace-shell .honorarium-filters { margin: 0; }
 
   /* Private links use the same poster and form cards, not the venue dock. */
   @media (max-width: 520px) {
     .honorarium-filters label { flex: 1 1 106px; }
-    .workspace-shell .honorarium-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .workspace-shell .honorarium-totals > div:first-child { grid-column: 1 / -1; }
   }
   @media (hover: hover) and (pointer: fine) {
     .workspace-shell :is(.payment-groups .payment-booking-summary):not(:disabled):hover { background: var(--surface); }
