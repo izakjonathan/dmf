@@ -130,10 +130,67 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(card.getByText(bo.name)).toHaveCount(0);
     const tabs = page.getByRole("group", { name: "Views" });
     expect(await tabs.evaluate((row) => row.scrollWidth - row.clientWidth), "every tab fits").toBeLessThanOrEqual(0);
+    // The demo keeps no bank details for a new musician, so the card says so before anyone pays.
+    await expect(card.getByText("Bank details are missing.")).toBeVisible();
+
+    // With details on file they are shown first, only when asked for, and gone when hidden.
+    await page.route("**/api/bookings?accounts=*", async (route) => {
+      const { accounts } = await (await route.fetch()).json();
+      await route.fulfill({ json: { accounts: accounts.map((account: object) => ({ ...account, registration: "••••", account: "••••6789", changedSince: "2026-01-05" })) } });
+    });
+    await page.route("**/api/sensitive", (route) => route.fulfill({ json: { details: { registration: "0000", account: "0000006789" } } }));
+    await page.reload();
+    await expect(card.getByText("0000006789")).toHaveCount(0);
+    await card.getByRole("button", { name: "Show payment details" }).click();
+    const payTo = card.getByRole("group", { name: "Payment details for " + anna.name });
+    await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
+    await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
+    await expect(payTo.getByText("No, this is the first time")).toBeVisible();
+    await expect(card.getByText("New bank account since the last payment on 5 Jan 2026.")).toBeVisible();
+    // The message is ready to copy, fits the bank's 20 characters, and stays marked once copied.
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.body.dataset.copied = text; }; });
+    const message = payTo.getByRole("button", { name: /^Copy message: / });
+    await message.click();
+    await expect(message).toHaveAccessibleName(/, copied$/);
+    const text = await page.evaluate(() => document.body.dataset.copied!);
+    expect(text.length).toBeLessThanOrEqual(20);
+    // Ticking this one fee fills that message in as the reference, and the warning stands beside Save.
+    await card.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
+    const record = page.getByRole("dialog", { name: "Record payment" });
+    await expect(record.getByLabel("Bank reference")).toHaveValue(text);
+    await expect(record.getByRole("alert").filter({ hasText: "has a new bank account" })).toBeVisible();
+    await record.getByRole("button", { name: "Close" }).click();
+    await expect(record).toBeHidden();
+    await card.getByRole("checkbox").uncheck();
+    await expectFits(page);
+    await card.getByRole("button", { name: "Hide payment details" }).click();
+    await expect(payTo).toHaveCount(0);
+    // Pressing the name opens the same, without ticking the fee. The contract is one press away.
+    const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
+    await name.click();
+    await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
+    await expect(card.getByRole("checkbox")).not.toBeChecked();
+    // It opens as the finished PDF in its own tab.
+    const [copy, answer] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.context().waitForEvent("response", (response) => /\/api\/contracts\/[^/]+\/pdf$/.test(response.url())),
+      payTo.getByRole("button", { name: "View contract" }).click(),
+    ]);
+    expect(answer.headers()["content-type"]).toBe("application/pdf");
+    await copy.close();
+    await name.click();
+    await expect(payTo).toHaveCount(0);
+    // An empty answer is said out loud, never shown as nothing.
+    await page.route("**/api/sensitive", (route) => route.fulfill({ json: {} }));
+    await card.getByRole("button", { name: "Show payment details" }).click();
+    await expect(card.getByRole("alert")).toContainText("Could not get the payment details");
+    await page.unrouteAll({ behavior: "wait" });
+    await page.reload();
+
     await card.getByLabel(anna.name).check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
-    // The demo keeps no bank details, so the warning shows without opening anything.
     await expect(dialog.getByRole("alert").filter({ hasText: "Bank details are missing for " + anna.name })).toBeVisible();
     await dialog.getByLabel("Your name").fill("Sample Booker");
     await dialog.getByRole("button", { name: "Save payment" }).click();
@@ -173,7 +230,7 @@ test("an unconfirmed booking emails nobody until it is confirmed", async ({ page
   expect(await emails()).toBe(false);
 
   await page.goto("/?booking=" + id);
-  await page.getByRole("button", { name: "Confirm booking" }).first().click();
+  await page.locator(".booking-dashboard").getByRole("button", { name: "Confirm booking" }).first().click();
   await expect.poll(emails).toBe(true);
 });
 

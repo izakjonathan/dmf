@@ -3,6 +3,7 @@ import "./foundation.css";
 import "./screens.css";
 import "./control.css";
 import "./guest.css";
+import "./taste.css";
 import { fontClasses } from "./fonts/allo";
 export const metadata: Metadata = {
   title: "Stagebook · Venue bookings and contracts",

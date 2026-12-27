@@ -175,7 +175,7 @@ const mailErrors: Record<string, string> = {
     "The daily sending limit was reached. Try again tomorrow.",
   MAIL_ADDRESS: "The address was rejected. Check it before retrying.",
   MAIL_ATTACHMENT:
-    "Stagebook couldn’t attach the DMF PDF. Check the published template before retrying.",
+    "Stagebook couldn’t attach the contract PDF. Try again.",
   MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:

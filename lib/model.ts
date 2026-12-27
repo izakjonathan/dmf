@@ -683,6 +683,8 @@ export function clientWorkspace(state: Workspace) {
       performer: contract.performer.name,
       date: contract.offer.performanceDate,
       finalized: Boolean(contract.offer.organizerSignedAt),
+      /** On the venue's own terms, so there is a finished PDF. Older contracts keep the DMF terms they were signed on. */
+      pdf: contract.offer.conditionsVersion === venueConditionsVersion && !contract.retentionArchived,
     })),
     musicians: publicMusicians.filter((musician) => !musician.deletedAt),
     deletedMusicians: publicMusicians.filter(

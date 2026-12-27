@@ -13,7 +13,7 @@ import { money, net, today, type Musician, type Payment, type SignedContract, ha
 import Bookings, { clearBookingDraft } from "./Bookings";
 import { CalmDialog, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
-import { CalmMonth } from "./CalmPages";
+import { CalmMonth, payHeading } from "./CalmPages";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { useDock } from "./useDock";
@@ -52,7 +52,7 @@ const deliveryMessages: Record<string, string> = {
   MAIL_ADDRESS:
     "The recipient’s address was rejected. Check the address before you share the signing link.",
   MAIL_ATTACHMENT:
-    "The DMF template could not be attached. Check that the current Vercel build is live, then retry.",
+    "The contract PDF could not be attached. Check that the current Vercel build is live, then retry.",
   MAIL_TEST_RECIPIENT: "The staging mail policy blocked this message. Check the recipient and link origin.",
   MAIL_INACTIVE: "This signing request is no longer active.",
   MAIL_UNCERTAIN:
@@ -413,6 +413,12 @@ export default function Dashboard() {
     }
   }
   async function viewContract(id: string) {
+    // The finished contract is the PDF. Opened straight from the press, or the browser blocks the new tab.
+    if (snapshot?.workspace.contracts.find((contract) => contract.id === id)?.pdf) {
+      const url = "/api/contracts/" + encodeURIComponent(id) + "/pdf";
+      if (!window.open(url, "_blank")) location.assign(url);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -554,6 +560,9 @@ export default function Dashboard() {
         [m.name, m.band, m.email].join(" ").toLowerCase().includes(search.toLowerCase()),
       )
     : [];
+  // Payments says what to do. Its other view and the other pages say what they are.
+  const heading = page !== "Payments" || focusBooking ? controlHeadings[page]
+    : paymentView === "history" ? ["Payment history", ""] : payHeading(snapshot.bookings);
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
         [payment.voucher, payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
@@ -676,7 +685,7 @@ export default function Dashboard() {
     else if (kind === "musician") { go("Musicians"); void editMusician(value); }
   }
   return (
-    <div className={"shell workspace-shell control-desk calm-desk" + (wide ? "" : " pocket-desk")}>
+    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
@@ -758,7 +767,7 @@ export default function Dashboard() {
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
-          <h1>{controlHeadings[page][0]}</h1>{controlHeadings[page][1] && <p>{controlHeadings[page][1]}</p>}
+          <h1>{heading[0]}</h1>{heading[1] && <p>{heading[1]}</p>}
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (
@@ -791,7 +800,8 @@ export default function Dashboard() {
           )}
           {page === "Overview" && !guide && <GuideWelcome onStart={() => setGuide("around")} onList={() => setGuide("list")} />}
           {tonight || (page === "Calendar" && (focusBooking || runningOrder))
-            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")} />
+            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")}
+              onNew={(date) => { startBookingOn(date); openBookingDesk({ create: true }); }} />
             : page === "Calendar" && <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={wide ? showRunningOrder : undefined} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
             initialQuery={deskEntry.query} initialCreate={deskEntry.create}
@@ -858,6 +868,7 @@ export default function Dashboard() {
                   {...bookingProps}
                   payments
                   focusBooking={focusBooking}
+                  onViewContract={viewContract} viewingContract={busy}
                 />
               ) : (
                 <section

@@ -23,12 +23,15 @@ test("a phone opens on Tonight, a computer on Today, and turning a phone keeps i
   const first = page.getByRole("heading", { level: 1 });
   await page.setViewportSize(phoneSize);
   await page.goto("/");
-  await expect(first).toHaveText("Tonight");
+  // The title is tonight's job, so the page is known by its strip of nights and, on a computer, by the payments beside it.
+  await expect(first).toHaveText(/tonight/i);
+  await expect(page.locator(".night-act").first()).toBeVisible();
   await page.setViewportSize({ width: phoneSize.height, height: phoneSize.width });
-  await expect(first).toHaveText("Tonight");
+  await expect(page.locator(".night-act").first()).toBeVisible();
   await expectFits(page);
   await page.setViewportSize(computerSize);
-  await expect(first).toHaveText("Today");
+  await expect(page.locator(".night-line")).toBeVisible();
+  await expect(first).toHaveText(/tonight/i);
 });
 
 test("the top bar fits with a number on every page that can have one", async ({ page }) => {
@@ -127,13 +130,13 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   const dock = page.locator(".control-tabbar"), title = page.getByRole("heading", { level: 1 });
   const middle = async (name: RegExp) => { const box = (await dock.getByRole("button", { name }).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
   const away = async (name: RegExp) => { const box = (await page.locator(".calm-tab-pill").boundingBox())!; return Math.abs(box.x + box.width / 2 - (await middle(name))[0]); };
-  await expect(title).toHaveText("Tonight");
+  await expect(title).toHaveText(/tonight/i);
   await page.mouse.move(...await middle(/Tonight/));
   await page.mouse.down();
   await page.mouse.move(...await middle(/Payments/), { steps: 12 });
-  await expect(title).toHaveText("Tonight");
+  await expect(title).toHaveText(/tonight/i);
   await page.mouse.up();
-  await expect(title).toHaveText("Payments");
+  await expect(title).toHaveText(/to pay/i);
   await expect.poll(() => away(/Payments/)).toBeLessThan(2);
 
   // More opens a sheet and stays marked while it is open. Closing it brings the capsule back.
@@ -143,7 +146,7 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   await page.keyboard.press("Escape");
   await expect.poll(() => away(/Payments/)).toBeLessThan(2);
   await dock.getByRole("button", { name: /Bookings/ }).click();
-  await expect(title).toHaveText("Bookings");
+  await expect(title).toHaveText(/bookings? needs? you/i);
 });
 
 test("Today opens the chosen act with its facts, and lists what else needs the venue", async ({ page, browser }) => {
@@ -176,42 +179,31 @@ test("Today opens the chosen act with its facts, and lists what else needs the v
 
   const needs = page.getByRole("region", { name: /needs you/i });
   await expect(needs.getByRole("listitem").first()).toBeVisible();
-  const listed = await needs.innerText();
   const lineup = page.getByRole("region", { name: "Tonight" });
-  const acts = lineup.locator("li > button");
-  await expect(acts.first()).toBeVisible();
-  for (let index = 0; index < await acts.count(); index += 1) {
-    await acts.nth(index).click();
-    await expect(acts.nth(index)).toHaveAttribute("aria-pressed", "true");
-    expect(await needs.innerText(), "choosing an act does not move the list").toBe(listed);
-    // Only the chosen act shows its facts.
-    await expect(lineup.locator("dl")).toHaveCount(1);
-    await expect(lineup.getByRole("listitem").nth(index).locator("dl")).toContainText(/Musicians.*joined.*Contracts.*signed.*Fees/);
-  }
-
-  const rows = needs.getByRole("listitem");
-  // Tonight already asks for its own acts.
+  // Every act of the night shows its facts at once. The list below leaves them out.
   for (const name of ["Sofie Lund Trio", "After Hours Quartet"]) {
-    await expect(lineup.getByRole("button", { name })).toContainText("Needs your signature");
-    await expect(needs.getByRole("button", { name, exact: true })).toHaveCount(0);
+    const act = lineup.getByRole("listitem").filter({ hasText: name });
+    await expect(act.locator("dl")).toContainText(/Musicians.*joined.*Contract.*Needs your signature.*Fees/);
+    await expect(act.getByRole("link", { name: "Review and sign" })).toBeVisible();
+    await expect(needs.getByRole("button", { name })).toHaveCount(0);
   }
-  const count = Number((await needs.getByRole("heading").innerText()).match(/\d+/)![0]);
-  await expect(rows).toHaveCount(Math.min(count, 3));
-  if (count > 3) {
-    await needs.getByRole("button", { name: `Show all ${count}` }).click();
-    await expect(rows).toHaveCount(count);
-  }
+  // Choosing another night shows that night, and a free one can be booked at once.
+  const nights = page.getByRole("group", { name: "Choose a night" });
+  await nights.getByRole("button", { name: new RegExp(show.act) }).click();
+  await expect(page.locator(".night-line").getByRole("heading", { name: show.act })).toBeVisible();
+  await nights.getByRole("button", { name: /: free$/ }).last().click();
+  await expect(page.locator(".night-line").getByRole("button", { name: "Book this night" })).toBeVisible();
+  await nights.getByRole("button", { name: /^Tonight/ }).click();
   await expectFits(page);
-  const row = rows.filter({ hasText: show.act });
+  const row = needs.getByRole("listitem").filter({ hasText: show.act });
   await expect(row.getByRole("link", { name: "Review and sign" })).toBeVisible();
-  await expect(row.locator(".tile-picture > .band-picture")).toBeVisible();
-  const act = row.locator(".needs-act");
-  const name = await act.innerText();
+  const act = row.locator(".ledger-act");
+  const name = show.act;
   await act.click();
   await expect(page.getByRole("dialog").getByRole("heading", { name }).or(page.locator(".booking-dashboard").getByRole("heading", { name })).first()).toBeVisible();
 
   await page.goto("/");
-  await lineup.getByRole("button", { name: "Running order" }).click();
+  await page.getByRole("button", { name: "Running order" }).click();
   await expect(page.locator(".calm-run")).toBeVisible();
 });
 

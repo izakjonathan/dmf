@@ -103,7 +103,7 @@ test("mail copy distinguishes a queue, a send, a known blocker and an uncertain 
       status: "pending",
       error: "MAIL_ATTACHMENT",
     }).detail || "",
-    /DMF PDF/,
+    /contract PDF/,
   );
   assert.match(
     bookingMailStatus({ kind: "receipt", status: "uncertain" }).detail || "",

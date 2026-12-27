@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { Payment, Workspace } from "./model.ts";
 import { PaymentReportingError, reportingCprTarget } from "./payment-reporting.ts";
+import { bankAccount, lastPaidWith } from "./payout-change.ts";
 import { workspaceDatabase } from "./workspace-db-http.ts";
 import { workspaceAuditChanges } from "./workspace-db-audit.ts";
 import {
@@ -192,19 +193,23 @@ export function operationalDatabase() {
     const booking = input.bookingId && state.bookings?.find(entry => entry.id === input.bookingId);
     const targets = input.bookingId
       ? (booking ? booking.members.filter(member => !input.memberId || member.id === input.memberId)
-        .map(member => ({ id: member.id, musicianId: member.musicianId, ref: member.sensitiveRef })) : [])
+        .map(member => ({ id: member.id, musicianId: member.musicianId, ref: member.sensitiveRef,
+          before: lastPaidWith(state, member.musicianId, booking.id) })) : [])
       : state.musicians.filter(profile => profile.id === input.musicianId && !profile.retainedAnonymouslyAt)
-        .map(profile => ({ id: profile.id, musicianId: profile.id, ref: profile.sensitiveRef }));
+        .map(profile => ({ id: profile.id, musicianId: profile.id, ref: profile.sensitiveRef, before: undefined }));
     if (!targets.length) throw new WorkspaceDatabaseError("Payout record not found.", 404);
-    const rows = await lookup(venue, targets.flatMap(target => target.ref ? [target.ref] : []));
+    const rows = await lookup(venue, targets.flatMap(target => [target.ref, target.before?.ref].filter((ref): ref is string => Boolean(ref))));
     const reveal = input.mode === "reveal";
-    const records = targets.map(({ id, musicianId, ref }) => {
+    const records = targets.map(({ id, musicianId, ref, before }) => {
       const row = ref ? rows.get(ref) : undefined;
       if (ref && (!row || row.musicianId !== musicianId)) throw Error("Payout reference did not match its owner.");
       const raw = row?.details ?? detailsOf();
       const values = payoutKeys.map(key => [key, reveal || !raw[key] ? raw[key]
         : key === "cpr" ? "••••••••••" : "••••" + (raw[key].length > 4 ? raw[key].slice(-4) : "")]);
-      return { id, ...Object.fromEntries(values) };
+      // Only whether the account is another one than last time, never the old number.
+      const earlier = before && rows.get(before.ref);
+      const now = bankAccount(raw), then = earlier?.musicianId === musicianId ? bankAccount(earlier.details) : "";
+      return { id, ...Object.fromEntries(values), ...(before && now && then && now !== then && { changedSince: before.paidOn }) };
     });
     if (reveal) await audit("payout_reveal", "admin", booking ? booking.id : undefined, targets.map(target => target.musicianId));
     return { records };

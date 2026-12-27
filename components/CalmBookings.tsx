@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { amountHint, parseKroner } from "@/lib/amount";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
+import { countWord } from "@/lib/headline";
 import { tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { bookingSteps, stepNames } from "@/lib/booking-steps";
@@ -42,8 +43,7 @@ export function StatusMark({ kind }: { kind: CalmStatus }) {
   return <span className="calm-shape" data-kind={kind} aria-hidden="true" />;
 }
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
@@ -64,12 +64,15 @@ const watchPanelWidth = (changed: () => void) => {
 /** Wide enough to keep the selected booking open beside the list. Smaller screens open it in a window instead. */
 export const useBookingPanel = () => useSyncExternalStore(watchPanelWidth, () => matchMedia(panelWidth).matches, () => false);
 
-/** Every booking as a card, a month at a time, with where it stands in its four steps. */
-export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }: {
+/** Every booking as one row with a column for each step. Its details open under the row. */
+export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
   bookings: readonly View[];
   selectedId: string;
-  /** Shows the selected booking beside the list. Left out when bookings open in a window. */
+  /** Shows the selected booking under its row. Left out when bookings open in a window. */
   panel?: (booking: View) => ReactNode;
+  /** The button that does the next step for a booking. */
+  renderAction: (booking: View) => ReactNode;
+  onClose: () => void;
   onOpen: (id: string) => void;
   onNew: () => void;
 }) {
@@ -91,29 +94,35 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
   const needle = query.trim().toLowerCase();
   const matching = visible.filter((booking) => !needle || [booking.act, booking.contactName ?? ""].some((text) => text.toLowerCase().includes(needle)));
   const counts = Object.fromEntries(boardFilters.map(([id]) => [id, matching.filter((booking) => matches(booking, id)).length])) as Record<BoardFilter, number>;
-  const shown = matching.filter((booking) => matches(booking, filter))
+  // An open booking keeps its row, also when its last step just took it out of the chosen view.
+  const shown = visible.filter((booking) => (matching.includes(booking) && matches(booking, filter)) || (Boolean(panel) && booking.id === selectedId))
     .sort((a, b) => {
       if (!isDay(a.date) || !isDay(b.date)) return isDay(a.date) ? -1 : isDay(b.date) ? 1 : 0;
       return (filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
         || nightOrder(a).localeCompare(nightOrder(b));
     });
-  const groups: { title: string; items: View[] }[] = [];
-  for (const booking of shown) {
-    const title = isDay(booking.date) ? monthName.format(noon(booking.date)) : "Date to be agreed";
-    const group = groups.at(-1);
-    if (group?.title === title) group.items.push(booking);
-    else groups.push({ title, items: [booking] });
-  }
-
-  const selected = panel ? visible.find((booking) => booking.id === selectedId) ?? shown[0] : undefined;
+  const needing = visible.filter((booking) => matches(booking, "you")).length, active = visible.filter((booking) => matches(booking, "active")).length;
+  /** One text per step. The step it stands at says what it is waiting for. */
+  const cells = (booking: View) => {
+    const { kind, text } = status.get(booking.id)!, times = showTimes(booking);
+    const { states, current, signed, needed, total } = bookingSteps(booking);
+    const away = isDay(booking.date) ? Math.round((noon(booking.date).getTime() - noon(day).getTime()) / 86_400_000) : undefined;
+    const texts = [
+      booking.members.length ? `${booking.members.length} of ${Math.max(booking.expectedMembers, booking.members.length)} joined` : "Not joined yet",
+      needed && states[1] !== "todo" ? `${signed} of ${needed} signed` : "Not yet",
+      booking.confirmedAt ? "Played" : away === undefined ? "No date" : away === 0 ? `Tonight ${times?.start ?? ""}` : away === 1 ? "Tomorrow" : away > 1 ? `In ${away} days` : "Not confirmed",
+      total > 0 ? kr(String(total / 100)) + (states[3] === "done" ? " paid" : "") : "No fee yet",
+    ];
+    // The button beside it already says “Record payment”, so the payment step says how much.
+    if (current >= 0) texts[current] = booking.workflow.action === "pay" ? texts[3] + " to pay" : text;
+    return texts.map((value, index) => ({ value, now: index === current, kind: index === current ? kind : undefined }));
+  };
 
   return (
     <section className="calm-page calm-board" aria-labelledby="calm-board-title">
-      <header className="calm-head">
-        <div>
-          <h1 id="calm-board-title">Bookings</h1>
-        </div>
-      </header>
+      <header className="calm-head"><div>
+        <h1 id="calm-board-title">{needing ? `${countWord(needing)} of ${countWord(Math.max(active, needing)).toLowerCase()} bookings ${needing === 1 ? "needs" : "need"} you` : "No booking needs you"}</h1>
+      </div></header>
       <div className="board-bar">
         <div className="desk-segments" role="group" aria-label="Show bookings">
           {boardFilters.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
@@ -123,48 +132,32 @@ export function CalmBookingBoard({ bookings, selectedId, panel, onOpen, onNew }:
         <SearchField label="Find a booking" placeholder="Act or contact" value={query} onChange={setQuery} />
       </div>
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
-      <div className="board-split" data-panel={selected ? "on" : undefined}>
-        <div className="board-list">
-          {groups.length ? groups.map((group) => {
-            const headingId = "board-" + group.title.replace(/\W+/g, "-");
-            return <section key={group.title} className="desk-card" aria-labelledby={headingId}>
-              <h2 id={headingId}>{group.title} <span>{group.items.length}</span></h2>
-              <ul>
-                {group.items.map((booking) => {
-                  const { kind, text } = status.get(booking.id)!;
-                  const times = showTimes(booking);
-                  const { states: steps, current: now } = bookingSteps(booking);
-                  const dated = isDay(booking.date);
-                  return <li key={booking.id}>
-                    <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
-                      aria-pressed={panel ? booking.id === selected?.id : undefined} aria-controls={panel ? "board-panel" : undefined}
-                      aria-haspopup={panel ? undefined : "dialog"} onClick={() => onOpen(booking.id)}>
-                      <span className="row-date" data-today={booking.date === day || undefined}>
-                        <b>{dated ? Number(booking.date.slice(8)) : "?"}</b>
-                        <small>{booking.date === day ? "Tonight" : dated ? weekday.format(noon(booking.date)) : "No date"}</small>
-                      </span>
-                      <span className="row-what"><strong>{booking.act}</strong>
-                        <small>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start),
-                          booking.members.length ? `${booking.members.length} musician${booking.members.length === 1 ? "" : "s"}` : "Lineup coming"].filter(Boolean).join(", ")}</small></span>
-                      <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-                      <span className="row-steps">
-                        <span aria-hidden="true">{steps.map((step, index) => <i key={stepNames[index]} data-state={step} />)}</span>
-                        <small>{booking.cancelled ? "" : now < 0 ? "All steps done" : stepNames[now]}</small>
-                      </span>
-                    </button>
-                  </li>;
-                })}
-              </ul>
-            </section>;
-          }) : <div className="board-none desk-card">
-            <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
-            {needle && filter !== "all" && counts.all > 0
-              ? <button type="button" className="desk-soft" onClick={() => setFilter("all")}>Show all matching bookings</button>
-              : filter === "active" && !needle ? <button type="button" className="calm-primary" onClick={onNew}>New booking</button> : null}
-          </div>}
-        </div>
-        {selected && panel && <aside key={selected.id} id="board-panel" className="board-panel desk-card" aria-label="Selected booking">{panel(selected)}</aside>}
-      </div>
+      {shown.length ? <div className="board-ledger desk-card">
+        <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Musicians</span><span>Contract</span><span>Show</span><span>Payment</span></div>
+        <ul>
+          {shown.map((booking) => {
+            const times = showTimes(booking), open = Boolean(panel) && booking.id === selectedId;
+            return <li key={booking.id} data-open={open || undefined}>
+              <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
+                aria-expanded={panel ? open : undefined} aria-controls={open ? "board-panel" : undefined}
+                aria-haspopup={panel ? undefined : "dialog"} onClick={() => open ? onClose() : onOpen(booking.id)}>
+                <span className="ledger-day"><b>{booking.date === day ? "Tonight" : isDay(booking.date) ? shortDay.format(noon(booking.date)) : "No date"}</b>
+                  <small>{times?.start ? times.end ? `${times.start} to ${times.end}` : times.start : "Time open"}</small></span>
+                <span className="row-what"><i><BandPicture booking={booking} /></i><strong>{booking.act}</strong></span>
+                {cells(booking).map((cell, index) => <span key={stepNames[index]} className="ledger-step" data-now={cell.now || undefined} data-kind={cell.kind}>
+                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.value}</span>)}
+              </button>
+              <span className="ledger-action">{renderAction(booking)}</span>
+              {open && panel && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}
+            </li>;
+          })}
+        </ul>
+      </div> : <div className="board-none desk-card">
+        <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
+        {needle && filter !== "all" && counts.all > 0
+          ? <button type="button" className="desk-soft" onClick={() => setFilter("all")}>Show all matching bookings</button>
+          : filter === "active" && !needle ? <button type="button" className="calm-primary" onClick={onNew}>New booking</button> : null}
+      </div>}
     </section>
   );
 }

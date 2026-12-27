@@ -21,7 +21,7 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import { attendanceReview, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
 import { SendContracts } from "./SendContracts";
-import { BookingChecklist, BookingEmailCopy, PaymentInstructions, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
+import { BookingChecklist, BookingEmailCopy, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
 
 export default function Bookings({
   payments = false,
@@ -850,9 +850,8 @@ export default function Bookings({
       <section ref={desk} className="calm-bookings">
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="banner" role="status">{notice}</p>}
-        <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} busy={busy}
+        <CalmPayments bookings={bookings} payments={snapshot.workspace.payments} musicians={snapshot.workspace.musicians} busy={busy} onViewContract={onViewContract}
           onRecord={async (members, fields) => Boolean(await act("paid", undefined, { ...fields, members }))}
-          instructions={(booking, members, onMissing) => <PaymentInstructions booking={booking} members={members} onMissing={onMissing} />}
           dialog={(content, close) => <CalmDialog label="Record payment" busy={busy} onClose={() => { setError(""); close(); }}>
             {error && <p className="error" role="alert">{error}</p>}{content}</CalmDialog>} />
       </section>
@@ -892,6 +891,12 @@ export default function Bookings({
   };
   // With room for it, the Bookings page keeps the selected booking open beside the list.
   const beside = wide && calmPage === "bookings" && bookings.length > 0;
+  const rowAction = (booking: View) => {
+    if (booking.workflow.action === "send")
+      return <button type="button" className="action-primary" onClick={() => openCalm(booking.id)}>{bookingActionLabels.send}</button>;
+    const next = bookingNext(booking, true);
+    return next.tool ? null : next.primary ?? null;
+  };
   const newCalm = () => { setError(""); setNotice(""); setNewBookingOpen(true); };
   const messages = <>
     {error && <p className="error" role="alert">{error}</p>}
@@ -902,12 +907,9 @@ export default function Bookings({
       {!open && !beside && !newBookingOpen && messages}
       {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
         onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
-        renderAction={(booking) => {
-          if (booking.workflow.action === "send")
-            return <button type="button" className="action-primary" onClick={() => openCalm(booking.id)}>{bookingActionLabels.send}</button>;
-          const next = bookingNext(booking, true); return next.tool ? null : next.primary ?? null; }}
+        renderAction={rowAction}
         describe={(booking) => bookingNext(booking, true).text || workflowLabel(booking.workflow)} />
-        : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm}
+        : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm} renderAction={rowAction} onClose={() => onCloseBooking?.()}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
       {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onPicture onClose={() => {
         setError(""); setNotice("");

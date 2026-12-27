@@ -660,13 +660,6 @@ input[type="time"]::-webkit-date-and-time-value {
   cursor: pointer;
   margin-bottom: 12px;
 }
-.booking-account {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-}
 
 /* Bookings: a compact running order for the employee on shift. */
 

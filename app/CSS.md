@@ -44,3 +44,7 @@ Rules of thumb
 - New booking shows a month under the date (`NightPicker`, `.night-picker`) with the same marks as “Next eight weeks”. The picture editor (`.picture-focus`, `.picture-previews`) sets the point that stays in view; `photoPosition()` turns it into a place for pages, glass and emails alike. The sign-up code (`.sign-up-code`) is always black on white, because a camera needs it.
 - On Today and Payments, the black card is always “Ready to pay”. Totals of what is already paid are white.
 - A status has one name on every page: “Needs your signature” is the state, “Review and sign” is the button. An empty page uses `.empty-card`: a heading and one line on what will appear there.
+
+## The mix of the Taste look and the original (branch `taste-preview` only)
+
+Background, cards, bars and glass come from `control.css`. `app/taste.css` loads last, is scoped under `.taste` on the workspace, and only styles the parts the Taste look added: titles that say the job (`lib/headline.ts`), the row of 14 nights, the Bookings columns, the tick bar and act rows on Payments and the Dashboard charts. `ActStage` shows an act as its picture with the name on glass. Solid blue buttons are for tonight; in lists they are tinted. Guest and directory pages are the original ones. The full Taste look is kept on the local branch `taste-full-look`.
