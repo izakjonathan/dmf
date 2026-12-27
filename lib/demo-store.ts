@@ -22,18 +22,23 @@ function demo() {
   });
 }
 
+/** Numbers in order, not at random: a preview runs on several servers that each make their own sample, and a page open on one must be understood by the next. */
+let samples = 0;
+const sampleId = () => `00000000-0000-4000-9000-${String(++samples).padStart(12, "0")}`;
+
 export function seedWorkspace() {
+  samples = 0;
   const state = demoWorkspace();
   state.venue.name = "Stagebook Test Venue";
   state.auth = { email: "admin@example.test", passwordHash: "" };
   state.bookings = state.musicians.slice(0, 2).map((musician, index) => ({
-    id: crypto.randomUUID(), act: index ? "After Hours Quartet" : "Sofie Lund Trio",
+    id: sampleId(), act: index ? "After Hours Quartet" : "Sofie Lund Trio",
     date: today(), dueOn: today(), fee: 315000, expectedMembers: 1,
     contactEmail: musician.email, contactName: musician.name,
     artistFirst: true, companyFirst: true, version: 1, sourceVersion: 1,
     paymentType: "Bank transfer",
     performance: { start: index ? "22:00" : "19:00", end: index ? "23:30" : "21:00", sets: 2, minutesPerSet: 35, requests: "" },
-    members: [{ id: crypto.randomUUID(), musicianId: musician.id, name: musician.name, email: musician.email }],
+    members: [{ id: sampleId(), musicianId: musician.id, name: musician.name, email: musician.email }],
   }));
   return state;
 }
@@ -48,7 +53,7 @@ function withWeeks(state: Workspace) {
   const noon = Date.parse(today() + "T12:00:00Z");
   const day = (offset: number) => new Date(noon + offset * 86_400_000).toISOString().slice(0, 10);
   const base = (act: string, offset: number, start: string, end: string, fee: number): Booking => ({
-    id: crypto.randomUUID(), act, date: day(offset), dueOn: day(offset + 14), fee, expectedMembers: 1, members: [], slot: { start, end },
+    id: sampleId(), act, date: day(offset), dueOn: day(offset + 14), fee, expectedMembers: 1, members: [], slot: { start, end },
     contactName: "Sample Contact", contactEmail: "contact@example.test", paymentType: "Bank transfer", artistFirst: true, companyFirst: true, version: 1, sourceVersion: 1,
     operations: { booker: "Sample Booker", ticketPrice: 110 },
   });
@@ -60,8 +65,8 @@ function withWeeks(state: Workspace) {
     const booking = base(act, offset, "20:00", "22:00", 315000), at = day(offset) + "T22:30:00.000Z";
     const performance = { start: "20:00", end: "22:00", genre, sets: 2, minutesPerSet: 45, requests: "" };
     booking.members = people.map((index) => {
-      const musician = musicians[index], id = crypto.randomUUID(), contractId = crypto.randomUUID();
-      const paymentId = paid ? crypto.randomUUID() : undefined;
+      const musician = musicians[index], id = sampleId(), contractId = sampleId();
+      const paymentId = paid ? sampleId() : undefined;
       state.contracts!.push({
         id: contractId, bookingId: booking.id, bookingVersion: 1, memberId: id, musicianId: musician.id, performerSigner: musician.name, performerSignedAt: at, ...(paymentId && { paymentId }),
         performer: { name: musician.name, email: musician.email, address: musician.address, phone: musician.phone, band: act, cvr: "", payee: "Individual" },
