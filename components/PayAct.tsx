@@ -54,9 +54,10 @@ export function PayAct({ booking, members, chosen, onToggle, onMissing, children
         const response = await fetch("/api/sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, memberId: member.id }) });
         const result = await response.json();
         if (!response.ok) throw Error(result.error);
+        if (!Object.values(result.details ?? {}).some(Boolean)) throw Error("Could not get the payment details. Reload the page and try again.");
         return [member.id, result.details as SensitiveDetails] as const;
       }))));
-    } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
+    } catch (cause) { setAccounts(undefined); setError((cause as Error).message || "Could not get the payment details. Reload the page and try again."); } finally { setBusy(false); }
   }
 
   const known = (member: Member) => accounts?.find((account) => account.memberId === member.id);
@@ -84,7 +85,7 @@ export function PayAct({ booking, members, chosen, onToggle, onMissing, children
             {account?.cvr && <Copy label="CVR" value={account.cvr} />}
             {member.paymentType === "Mobilepay" ? <Copy label="MobilePay" value={details.mobilePayNumber} />
               : details.iban ? <Copy label="IBAN" value={details.iban} />
-              : <><Copy label="Reg. number" value={details.registration} /><Copy label="Account" value={details.account} /></>}
+              : <><Copy label="Reg. no." value={details.registration} /><Copy label="Account" value={details.account} /></>}
             <Copy label="Amount" value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
           </div>}
         </li>;
