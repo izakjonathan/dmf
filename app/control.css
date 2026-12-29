@@ -145,7 +145,7 @@
 }
 
 /* ---------- Cards, buttons, form controls ---------- */
-& :is(.desk-portal-card, .contract-card, .calendar-day, .panel, .card) {
+& :is(.desk-portal-card, .calendar-day, .panel, .card) {
   background: var(--cd-card); border: 1px solid var(--cd-line); border-radius: var(--cd-radius);
   box-shadow: none; color: var(--card-ink, var(--ink));
 }
@@ -200,12 +200,7 @@
 
 /* ---------- Payments, Contracts, Reports, Musicians, Venue ---------- */
 & .payments-page, & .contracts-screen { display: grid; gap: 4px; }
-& .payment-groups, & .contract-card-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-& .contract-card-list { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
-& .contract-card { padding: 18px 20px; display: grid; gap: 12px; align-content: start; }
-& .contract-card h2, & .contract-card h3 { font: 650 1rem/1.3 var(--sans); }
-& .contract-card .contract-card-actions { margin-top: 4px; }
-& .contract-card .button { width: fit-content; }
+& .payment-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 & .calendar-day { overflow: hidden; }
 & .calendar-day > summary { padding: 14px 18px; }
 
@@ -561,7 +556,7 @@ html[data-scheme="dark"] {
   --sb-overlay: #04060e; --sb-shadow: #000000;
   /* Glass and the stage picture, shared by the sign-in page and every page inside */
   --glass-tint-picture: rgb(16 20 32 / 0.56);
-  --bar-tint: rgb(30 34 48 / 0.62); --bar-pick: rgb(255 255 255 / 0.15); --dock-tint: rgb(28 32 46 / 0.36);
+  --bar-tint: rgb(30 34 48 / 0.62); --bar-pick: rgb(255 255 255 / 0.15); --dock-tint: rgb(28 32 46 / 0.36); --dock-solid: rgb(28 32 46 / 0.86);
   --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.5), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.28), 0 10px 30px rgb(0 0 0 / 0.34);
   --bar-line: rgb(255 255 255 / 0.4); --bar-shadow: 0 10px 30px rgb(0 0 0 / 0.34);
   color-scheme: dark;
@@ -577,7 +572,7 @@ html[data-scheme="light"] {
   --sb-detail: #1c36d8; --sb-detail-text: #ffffff; --sb-poster: #1c36d8; --sb-poster-text: #ffffff;
   --sb-overlay: #0c1232; --sb-shadow: #10141e;
   --glass-tint-picture: rgb(246 251 242 / 0.56);
-  --bar-tint: rgb(255 255 255 / 0.66); --bar-pick: rgb(16 19 27 / 0.09); --dock-tint: rgb(255 255 255 / 0.36);
+  --bar-tint: rgb(255 255 255 / 0.66); --bar-pick: rgb(16 19 27 / 0.09); --dock-tint: rgb(255 255 255 / 0.36); --dock-solid: rgb(255 255 255 / 0.86);
   --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
   --bar-line: rgb(255 255 255 / 0.95); --bar-shadow: 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
   color-scheme: light;
@@ -2022,11 +2017,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .contract-people ul li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-height: 48px; padding: 0 12px; color: var(--calm-text); }
   & .contract-people strong { font: 700 var(--text-base)/1.3 var(--sans); overflow-wrap: anywhere; }
   & .contract-people .today-none { padding-block: 0; }
-  & .contracts-screen .contract-card-list { gap: var(--calm-stack); grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
-  & .contracts-screen .contract-card { padding: 20px 24px; border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
-  & .contracts-screen .contract-card h3 { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); }
-  & .contracts-screen .contract-card-meta { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  & .contracts-screen .contract-card .contract-card-button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field); background: var(--st-you-tint); color: var(--st-you-text); font: 700 var(--text-md)/1.2 var(--sans); white-space: nowrap; }
   & .contracts-screen .calendar-period-title { margin: 8px 0 12px; font: 700 1.25rem/1.4 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); }
 
   /* Review and sign: the terms, and the signature beside them */
@@ -2284,7 +2274,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     }
     /* The glass, the capsule and each icon are separate layers. In one layer, an iPhone drops icons while the page bounces. */
     & .control-tabbar::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; background: var(--dock-tint); box-shadow: var(--bar-edge);
-      -webkit-backdrop-filter: blur(10px) saturate(190%); backdrop-filter: blur(10px) saturate(190%); scale: var(--grow, 1); transition: scale 260ms ease-out; }
+      -webkit-backdrop-filter: blur(10px) saturate(190%); backdrop-filter: blur(10px) saturate(190%); scale: var(--grow, 1); transition: scale 260ms ease-out, background-color 200ms ease; }
+    & .control-tabbar[data-over]::before { background: var(--dock-solid); }
     & .control-tabbar > .calm-tab-pill { z-index: 1; } & .control-tabbar > button { z-index: 2; will-change: transform; }
     & .control-tabbar > button { min-height: 54px; gap: 3px; border-radius: var(--radius-pill); color: var(--calm-text); font: 650 var(--text-xs)/1 var(--sans); letter-spacing: -0.005em; -webkit-tap-highlight-color: transparent; transition: color 160ms ease; }
     & .control-tabbar > button svg { width: 24px; height: 24px; stroke-width: 2; }

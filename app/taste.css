@@ -73,18 +73,25 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .ledger-step { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .ledger-step .desk-pill { box-sizing: border-box; max-width: calc(100% + 12px); margin-inline-start: -12px; border-radius: 14px; color: var(--calm-text); &[data-kind="you"] { color: var(--st-you-text); } }
   & .ledger-action { justify-self: end; margin-inline-end: 12px; }
+  /* The row above already says who, when and what to do. The open booking adds only its … button, where the row's own button was. */
+  @media (min-width: 1180px) {
+    & .board-ledger > ul > li[data-open] > .ledger-action { visibility: hidden; }
+    & .board-panel .dash-stage { position: absolute; top: 16px; right: 12px; z-index: 3; display: block; min-height: 0; padding: 0; background: none; box-shadow: none; & > .stage-frame { display: none; }
+      & .stage-panel { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } & .dash-top { width: auto; } & summary { background: var(--calm-raised); color: var(--calm-text); } }
+  }
   & .board-panel { grid-column: 1 / -1; position: static; box-sizing: border-box; max-height: none; overflow: visible; margin: 0 0 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--calm-raised); --st-you-tint: var(--calm-surface); }
   @media (min-width: 1180px) { & .board-panel .dash-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px 32px; } }
 
   /* Payments: the amount on the dark card, what it is made of beside it */
-  & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; min-height: 320px; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
+  & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
     & h2 { margin: 0 0 auto; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: inherit; }
     & p { margin: 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--desk-on-ink-soft); }
-    & .pay-sum { margin: 24px 0 8px; font: 700 clamp(2.75rem, 5vw, 4.25rem)/1 var(--sans); letter-spacing: -0.025em; color: inherit; white-space: nowrap; & i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } }
+    & .pay-sum { margin: 20px 0 8px; font: 700 clamp(2.75rem, 5vw, 4.25rem)/1 var(--sans); letter-spacing: -0.025em; color: inherit; white-space: nowrap; & i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } }
     & > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-    & button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); } & .calm-primary { flex: 1 1 auto; padding: 0 18px; }
+    & button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); } & .calm-primary { flex: 1 1 auto; padding: 0 18px; }
     & .desk-soft { background: color-mix(in srgb, var(--desk-on-ink) 14%, transparent); color: var(--desk-on-ink); }
     & .desk-soft[data-first] { flex: 1; padding: 0 24px; background: var(--desk-on-ink); color: var(--desk-ink); } }
+  & .pay-actions button { font-size: var(--text-base); }
   & .pay-list { & section { padding: 12px; } & .ledger-list { margin: 0; & > li { padding: 0; } } & .pay-later h2 { padding: 8px 12px; } & header p { margin-top: 2px; } }
   /* Where the money goes: press a value to copy it into the bank */
   @media (min-width: 821px) { & .pay-act header > div:first-child { flex: 1; } }
@@ -111,10 +118,16 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .pay-missing { margin: 0; padding: 0 12px 12px 48px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--under); & a { color: inherit; font-weight: 700; overflow-wrap: anywhere; } }
 
   /* Contracts: what waits for the venue first, then the rest */
+  & .contract-copies, & .registration-links-panel { display: grid; gap: var(--calm-stack); & > .board-find { justify-self: start; } & > h2 { margin: 8px 0 0; } }
+  & .contract-rows { padding: 12px; & ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } & h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; } & .contract-list-month:first-child h2 { padding-top: 8px; } & > .desk-soft { justify-self: start; margin: 8px 12px; } }
+  & .contract-sync-tools .contract-rows { margin-inline: -24px; } & .contracts-screen .compact-empty { padding: 20px 24px; border-radius: var(--calm-r-card); font: 400 var(--text-base)/1.5 var(--sans); }
+  & .contract-row-actions { flex: none; & > details > div { display: grid; justify-items: end; } }
   & .contract-groups { display: grid; gap: 4px; & h2 { padding: 16px 12px 4px; } }
   & .calm-dialog .contract-chosen { position: static; & .contract-people { padding-bottom: 0; box-shadow: none; } }
   /* The shows of this month that have been */
   & .month-earlier { & > summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); cursor: pointer; & span { margin-inline-end: auto; font-weight: 400; color: var(--calm-muted); } } }
+  & .night-head .row-what b { font-weight: 700; color: var(--st-you-text); white-space: nowrap; & .calm-shape { display: inline-block; margin-right: 6px; } }
+  & .pay-missing a { display: inline-block; padding-block: 13px; margin-block: -13px; }
   /* Tax reporting: a payment looks as it does in Payment history */
   & .tax-page .tax-month { margin: 16px 0 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); }
   & .tax-page .honorarium-entries > li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 14px; min-height: 76px; & > div:nth-child(2) { grid-row: auto; justify-items: start; text-align: start; } & > :nth-child(n + 4) { grid-column: 1 / -1; } & > .row-date > * { color: var(--calm-text); } }
@@ -123,6 +136,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights { & > .desk-card { margin: 0; padding: 24px; } }
   & :is(.insights-total, .pay-sum) .calm-count-size { display: none; }
   & .insights-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); }
+  /* The rows share the height of the card, so there is no hole above the numbers */
+  & .insights .insights-found { align-content: stretch; & > ul { display: grid; grid-auto-rows: 1fr; } & li { padding: 8px 12px; } & li > .desk-soft { min-width: 104px; } }
+  & .weekday-bars > [data-few] { & i { opacity: 0.35; } & b { font-weight: 400; color: var(--calm-muted); } }
   & .insights-found .row-what { min-width: 0; & strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none;
     & button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; padding: 12px 0; border: 0; border-radius: var(--calm-r-tile); background: none; color: var(--calm-text); font: 400 var(--text-base)/1.3 var(--sans); text-align: center; cursor: pointer; &:is(:hover, [aria-pressed="true"]) { background: var(--calm-raised); } } }
@@ -145,13 +161,13 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & :is(.insights-bars, .weekday-bars, .insights-weeks, .insights-key, .insights-note) { margin-inline: 0; padding-inline: 0; } & .insights-bars li { padding-inline: 0; } }
   @media (min-width: 1101px) { & .insights-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
   @media (min-width: 1101px) { & .insights-bars { --row: clamp(56px, 380px / var(--rows), 76px); height: calc(var(--rows) * var(--row)); & li { height: var(--row); transform: translateY(calc(var(--rank) * var(--row))); } } }
-  & .cover-sides { display: grid; gap: 0; margin: auto 0; padding: 0; list-style: none;
-    & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px 12px; padding: 24px 0; &:first-child { padding-top: 0; } &:last-child { padding-bottom: 0; } }
+  & .cover-sides { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0; margin: 0; padding: 0; list-style: none;
+    & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center; gap: 12px; padding: 24px 0; }
     & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
     & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
     & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
-  & :is(.board-ledger, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
+  & :is(.board-ledger, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
   & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-chase, & .honorarium-months {
     & > li { position: relative; }
     & > li + li::before { content: ""; position: absolute; top: calc(var(--line-gap, 4px) / -2 - 0.5px); inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; }
@@ -170,18 +186,24 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .insights-cards { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 820px) {
+    /* Three numbers stand side by side, so none is left alone on a row */
+    & .insights .insights-sums:not(:has(> :nth-child(4))) { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 12px; & dd { font-size: 1.125rem; white-space: nowrap; } }
     & .night-strip { grid-template-columns: repeat(14, 60px); padding: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 8px; scrollbar-width: none; & > button { scroll-snap-align: start; padding: 8px 7px; } }
     & :is(.insights-top, .today-rest .today-pay) { grid-template-columns: minmax(0, 1fr); }
     & .insights { & > .desk-card, & .insights-one { padding: 20px 16px; } }
     & .month-bars { gap: 2px; } & .month-stack { width: 58%; height: 190px; & b { inset-inline: -10px; font-size: var(--text-sm); } & u { inset-inline: -5px; } }
     & .month-bars[data-months="12"] b { display: none; }
     & .night-gap { display: flex; flex-direction: column; align-items: flex-start; }
-    & .head-tools .programme-date { width: 100%; margin: 0; } & .pay-total { min-height: 272px; padding: 20px; }
+    & .head-tools .programme-date { width: 100%; margin: 0; } 
     /* The list comes right after the amount. What is already paid is last. */
     & .pay-side { display: contents; } & .pay-month { order: 1; }
     /* Lists start at the same edge on every page, 16 px into the card */
-    & :is(.board-ledger, .contract-list, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
-    & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & .pay-total { padding: 20px 16px; }
+    & :is(.board-ledger, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
+    & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & :is(.pay-total, .insights-money) { padding: 20px 16px; } & .pay-month { padding: 20px 16px; }
+    & :is(.payment-history .pay-panel, .contract-split .side-stage) { padding: 20px 16px; & :is(.stage-panel, .stage-when) { padding: 0; } }
+    & .insights .insights-found { padding: 12px 4px; } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
+    & .contracts-screen .compact-empty { padding-inline: 16px; } & .contract-copies > .board-find { justify-self: stretch; }
+    & .content :is(.copenhagen-reports, .desk-authority-reports) { padding: 20px 16px; }
     /* One size of tab everywhere */
     & .desk-segments { gap: 0; padding: 4px; } & .desk-segments button { padding: 0 12px; font-size: var(--text-md); }
     & .page-tabs[aria-label="Views"] button { flex: 1 0 auto; gap: 6px; padding: 0 12px; }
@@ -191,7 +213,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .board-ledger > ul > li { grid-template-columns: minmax(0, 1fr); } & .ledger-action { display: none; }
     & .show-row, & .board-ledger .board-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center;
       & > .row-date { grid-area: 1 / 1 / 3 / 2; align-self: start; }
-      & > .row-what { grid-area: 1 / 2; } & > :is(.row-picture, .row-signed, .night-chevron) { grid-area: 1 / 3; } & > .row-picture { width: 44px; height: 44px; }
+      & > .row-what { grid-area: 1 / 2; } & > :is(.row-picture, .night-chevron) { grid-area: 1 / 3; } & > .row-picture { width: 44px; height: 44px; }
+      & > .row-signed { grid-area: 2 / 2 / 3 / 4; justify-self: end; display: flex; align-items: baseline; gap: 4px; width: auto; & b { font-size: var(--text-md); } } &:has(> .row-signed) > .desk-pill { max-width: calc(100% - 84px); }
+      & > .contract-row-actions { grid-area: 3 / 2 / 4 / 4; }
       & > :is(.desk-pill, .ledger-step) { grid-area: 2 / 2 / 3 / 4; justify-self: start; } & .ledger-step .desk-pill { max-width: 100%; margin: 0; } }
   }
 }
