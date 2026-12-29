@@ -33,6 +33,7 @@ export default function Bookings({
   onViewContract,
   viewingContract = false,
   initialCreate = false,
+  onCancelNew,
   onSelectBooking,
   onCloseBooking,
   calmPage = "bookings",
@@ -48,6 +49,7 @@ export default function Bookings({
   viewingContract?: boolean;
   initialQuery?: string;
   initialCreate?: boolean;
+  onCancelNew?: () => void;
   onSelectBooking?: (id: string) => void;
   onCloseBooking?: () => void;
   /** In the new layout: Today's dashboard or the Bookings board. */
@@ -57,6 +59,8 @@ export default function Bookings({
 }) {
   const { bookings } = snapshot;
   const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
+  /** Opened from another page: closing it without saving goes back there. */
+  const returns = useRef(initialCreate);
   const [localBooking, setLocalBooking] = useState("");
   const wide = useBookingPanel();
   const [employee, setEmployee] = useState("");
@@ -895,7 +899,7 @@ export default function Bookings({
     const next = bookingNext(booking, true);
     return next.tool ? null : next.primary ?? null;
   };
-  const newCalm = () => { setError(""); setNotice(""); setNewBookingOpen(true); };
+  const newCalm = () => { setError(""); setNotice(""); returns.current = false; setNewBookingOpen(true); };
   const messages = <>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="banner" role="status">{notice}</p>}
@@ -915,7 +919,7 @@ export default function Bookings({
         {messages}
         {renderBookingDashboard(open)}
       </CalmDialog>}
-      {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); }}>
+      {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); if (returns.current) onCancelNew?.(); returns.current = false; }}>
         <CalmNewBooking bookings={bookings} busy={busy} error={error} onSave={async (answers, tentative, id) => {
           bookingRequest.current ||= id;
           const saved = await act("createBooking", undefined, {
@@ -934,7 +938,3 @@ export default function Bookings({
     </section>
   );
 }
-export function clearBookingDraft() {
-  try { window.sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
-}
-const draftKey = "stagebook-new-booking-draft";

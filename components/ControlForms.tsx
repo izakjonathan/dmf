@@ -1,7 +1,7 @@
 "use client";
 import TaxFields from "./TaxFields";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { bandKey, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
+import { bandKey, longDate, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
 
 import { DayCardContent } from "./DayCard";
 import { BankFields } from "./BankFields";
@@ -137,7 +137,7 @@ export function RefundPaymentSelect({ payments, musicianId, asOf, selected, onCh
       onChange={onChange ? event => onChange(event.target.value) : undefined}>
       <option value="">{available.length ? "Select a payment" : "No original payments available"}</option>
       {available.map(payment => <option key={payment.id} value={payment.id}>
-        {payment.paidOn} · {payment.band || "Payment"} · {money(payment.amount)}
+        {longDate(payment.paidOn)} · {payment.band || "Payment"} · {money(payment.amount)}
       </option>)}
     </select>
   </Field>;
@@ -268,6 +268,7 @@ export function PaymentForm({
                 name="paidOn"
                 type="date"
                 required
+                max={today()}
                 defaultValue={today()}
               />
             </Field>

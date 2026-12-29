@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useFieldMessage } from "./FieldMessage";
 import type { SensitiveDetails } from "./RevealSensitive";
 
 type Answers = Record<string, string>;
@@ -33,6 +34,7 @@ export function GuestSteps({ heading, headingId, note, steps, submit, busy, onSu
   const titles = useRef<(HTMLElement | null)[]>([]);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
+  const { onInvalid, message } = useFieldMessage();
   const moved = useRef(false), unwinding = useRef(false);
   /** How many steps the browser's back button can undo. */
   const depth = useRef(0);
@@ -77,7 +79,7 @@ export function GuestSteps({ heading, headingId, note, steps, submit, busy, onSu
     event.preventDefault();
     const fields = [...event.currentTarget.elements].filter((field): field is HTMLInputElement => "checkValidity" in field && "name" in field);
     const stepOf = (field: Element) => Number(field.closest<HTMLElement>("[data-step]")?.dataset.step ?? step);
-    const wrong = fields.find((field) => (step === last || stepOf(field) === step) && !field.checkValidity());
+    const wrong = fields.find((field) => (step === last || stepOf(field) === step) && !field.validity.valid);
     if (wrong) {
       if (stepOf(wrong) !== step) {
         show(stepOf(wrong));
@@ -92,7 +94,8 @@ export function GuestSteps({ heading, headingId, note, steps, submit, busy, onSu
   }
 
   return (
-    <form ref={form} className="guest-form desk-card guest-steps" noValidate onSubmit={next}>
+    <form ref={form} className="guest-form desk-card guest-steps" noValidate onSubmit={next} onInvalidCapture={onInvalid}>
+      {message}
       {note}
       {heading && <h2 id={headingId} tabIndex={-1}>{heading}</h2>}
       {last > 0 && <ol className="guest-progress" aria-label="Steps">

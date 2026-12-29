@@ -8,10 +8,10 @@ import CommandPalette from "./CommandPalette";
 import { navCounts, type NavBadge } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent, useLayoutEffect } from "react";
-import { money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
+import { longDate, money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 
-import Bookings, { clearBookingDraft } from "./Bookings";
-import { CalmDialog, startBookingOn } from "./CalmBookings";
+import Bookings from "./Bookings";
+import { CalmDialog, clearBookingDraft, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { CalmMonth, payHeading } from "./CalmPages";
 import { contractsHeading } from "./CalmContracts";
@@ -134,6 +134,7 @@ const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Pay
  */
 export default function Dashboard() {
   const wide = useWide();
+  const leaveNew = useRef(() => {});
   const openNew = useRef<() => void>(() => {});
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
@@ -241,6 +242,8 @@ export default function Dashboard() {
   }, [refresh]);
 
   const signedIn = Boolean(data);
+  const tabTitle = !signedIn ? "Sign in" : reviewId ? "Sign contract" : page === "Overview" ? "Today" : page;
+  useEffect(() => { document.title = tabTitle + " · Stagebook"; }, [tabTitle]);
   useLayoutEffect(() => {
     if (!signedIn) return;
     const bars = [calmNav.current].filter((bar) => bar !== null);
@@ -628,7 +631,18 @@ export default function Dashboard() {
     </button>
   );
   function openBookingDesk(entry: { query?: string; create?: boolean }) {
+    const opener = document.activeElement, from = window.location.href, view = paymentView, contracts = contractView;
     go("Bookings");
+    // Closing New booking without saving goes back to the page and the button it was opened from.
+    leaveNew.current = () => {
+      const focus = () => {
+        const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : document.getElementById("workspace-content");
+        target?.focus({ preventScroll: true });
+      };
+      if (from === window.location.href) { requestAnimationFrame(focus); return; }
+      window.addEventListener("popstate", () => { setPaymentView(view); setContractView(contracts); requestAnimationFrame(focus); }, { once: true });
+      window.history.back();
+    };
     setDeskEntry(entry);
     setDeskView(current => current + 1);
   }
@@ -805,7 +819,7 @@ export default function Dashboard() {
               onNew={(date) => { startBookingOn(date); openBookingDesk({ create: true }); }} />
             : page === "Calendar" && <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={wide ? showRunningOrder : undefined} />}
           {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
-            initialQuery={deskEntry.query} initialCreate={deskEntry.create}
+            initialQuery={deskEntry.query} initialCreate={deskEntry.create} onCancelNew={() => leaveNew.current()}
             onSelectBooking={selectControlBooking}
             onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
@@ -1126,7 +1140,7 @@ export default function Dashboard() {
                               .map((m) => (
                                 <option value={m.id} key={m.id}>
                                   {m.name} · {m.band || "No band"} ·{" "}
-                                  {m.createdAt.slice(0, 10)}
+                                  {longDate(m.createdAt.slice(0, 10))}
                                 </option>
                               ))}
                           </select>

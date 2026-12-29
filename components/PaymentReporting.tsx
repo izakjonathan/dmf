@@ -5,7 +5,7 @@ import { money, today } from "@/lib/model";
 import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-reporting";
 import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
-import { displayDate, TaxEntries, type TaxParts } from "./TaxParts";
+import { displayDate, displayMonth, TaxEntries, type TaxParts } from "./TaxParts";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Batch = Omit<FilingBatch, "checksum">;
@@ -248,9 +248,9 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
       <ul className="eindkomst-rows">
         {shownBatches.map(batch => (
           <li key={batch.id}>
-            <strong>{batch.month} · {batchStatus(batch)}</strong>
+            <strong>{displayMonth(batch.month)} · {batchStatus(batch)}</strong>
             <p>{batch.batch} · {batch.paymentIds.length} {batch.paymentIds.length === 1 ? "payment" : "payments"} · Pligt-SE {batch.payer}</p>
-            {batch.receipt && <p>Receipt {batch.receipt.reference} · {batch.receipt.date}</p>}
+            {batch.receipt && <p>Receipt {batch.receipt.reference} · {displayDate(batch.receipt.date)}</p>}
             {batch.receipt?.result === "partial" && <p>Reconcile the affected rows in TastSelv before making corrections.</p>}
             {!batch.receipt && !batch.discardedAt && <div className="eindkomst-actions">
               <button type="button" className="action-quiet" disabled={busy} onClick={() => setTask({ type: "download", batchId: batch.id })}>Download again</button>
