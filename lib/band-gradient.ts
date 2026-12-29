@@ -68,7 +68,7 @@ type Kind = keyof typeof palettes;
 // The fold is the richest of the three, so it comes up most often.
 const kinds: Kind[] = ["fold", "ember", "fold", "bloom", "fold", "ember"];
 
-/** A short number for a booking. Band pages and emails get this one, so they never carry the booking's own id. */
+/** A short number for a band, or for a booking that has no band yet. Band pages and emails get this one, so they never carry the booking's own id. */
 export function bandSeed(id: string) {
   let state = 0x811c9dc5;
   for (let index = 0; index < id.length; index++) state = Math.imul(state ^ id.charCodeAt(index), 0x01000193);
@@ -76,9 +76,12 @@ export function bandSeed(id: string) {
 }
 
 export type PhotoFocus = { x: number; y: number };
+type Pictured = { id: string; act?: string; photo?: string; photoFocus?: PhotoFocus };
+/** The seed follows the band's name, so a band has the same colours at every show. */
+export const gradientSeed = ({ id, act }: Pictured) => bandSeed(act?.trim().toLowerCase().replace(/\s+/g, " ") || id);
 /** What to show for a booking: the picture that was uploaded, with the point to keep in view, or the seed of its gradient. */
-export const bandPicture = ({ id, photo, photoFocus: focus }: { id: string; photo?: string; photoFocus?: PhotoFocus }) =>
-  photo ? photo + (focus ? `-${focus.x}-${focus.y}` : "") : bandSeed(id);
+export const bandPicture = (booking: Pictured) =>
+  booking.photo ? booking.photo + (booking.photoFocus ? `-${booking.photoFocus.x}-${booking.photoFocus.y}` : "") : gradientSeed(booking);
 
 /** Takes apart what bandPicture() gives. `photo` is empty for a gradient, and `focus` when nobody chose one. */
 export function readBandPicture(picture: string): { photo?: string; focus?: PhotoFocus } {
