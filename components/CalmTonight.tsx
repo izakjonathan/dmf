@@ -73,7 +73,6 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   const other = picked && picked !== nightDate ? picked : "";
   const shows = days.flatMap((day) => day.acts).filter((act) => !act.cancelled);
   const headline = tonightHeadline(active, 0, late ? "last night" : "tonight");
-  const askName = active.some((act) => !act.confirmedAt && calendarAttendance(act, now).canConfirmAsAgreed && act.members.length);
 
   return (
     <div className="calm-page calm-tonight">
@@ -98,12 +97,9 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
           </div>
         </StageGlass>
       </article>}
-      {askName && <label className="night-name desk-card">Your name, for the attendance record
-        <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name" onChange={(event) => setBy(event.target.value)} />
-      </label>}
 
       {acts.length > 0 && <ol className="night-acts" aria-label="Tonight’s acts">
-        {acts.map((booking) => <TonightAct key={booking.id} booking={booking} now={now} live={live?.id === booking.id} by={by}
+        {acts.map((booking) => <TonightAct key={booking.id} booking={booking} now={now} live={live?.id === booking.id} by={by} onBy={setBy}
           open={openId === booking.id} onToggle={() => setChosen(openId === booking.id ? "" : booking.id)}
           onSave={async (act, data) => { await onSave(act, data); setChosen(undefined); }} onTickets={onTickets} onOpen={onOpen} />)}
       </ol>}
@@ -117,11 +113,12 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   );
 }
 
-function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets, onOpen }: {
+function TonightAct({ booking, now, live, by, onBy, open, onToggle, onSave, onTickets, onOpen }: {
   booking: CalendarBooking;
   now: VenueClock;
   live: boolean;
   by: string;
+  onBy: (name: string) => void;
   open: boolean;
   onToggle: () => void;
   onSave: Save;
@@ -149,7 +146,7 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = by.trim();
-    if (name.length < 2) { setError("Enter your name above, so the venue knows who confirmed."); return; }
+    if (name.length < 2) { setError("Enter your name, so the venue knows who confirmed."); return; }
     if (exceptions && !note.trim()) { setError(missing ? "Note who played without registering." : "Say briefly why someone didn’t play."); return; }
     setBusy(true);
     setError("");
@@ -170,16 +167,16 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
       <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>
         <button type="button" className="night-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           <span className="lineup-time"><b>{times?.start ?? "TBC"}</b>{times?.end && <small>to {times.end}</small>}</span>
-          <span className="row-what"><strong>{booking.act}</strong><small>{booking.cancelled ? "Cancelled" : booking.confirmedAt ? gap ? `Played, ${gap.text.toLowerCase()}` : "Played" : meta}</small></span>
-          {booking.confirmedAt && !booking.cancelled ? gap ? <StatusMark kind="problem" /> : <Tick />
-            : live ? <span className="desk-pill" data-kind="you"><StatusMark kind="you" />Now</span> : null}
+          <span className="row-what"><strong>{booking.act}</strong><small>{booking.cancelled ? "Cancelled" : booking.confirmedAt ? gap ? `Played, ${gap.text.toLowerCase()}` : "Played" : live ? <><b><StatusMark kind="you" />Now,</b> {meta}</> : meta}</small></span>
+          {booking.confirmedAt && !booking.cancelled ? gap ? <StatusMark kind="problem" /> : <Tick /> : null}
           <Chevron />
         </button>
       </h3>
       <div id={bodyId} className="night-body" hidden={!open}>
         {gap && <div className="night-gap">
           <p className="night-note">{gap.text}. {gap.venue ? "Nobody can be paid until this is done." : "Whoever has not signed cannot be paid yet."}</p>
-          <a className={gap.venue ? "calm-primary" : "desk-soft"} href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
+          {/* One solid button at a time: while the act can be confirmed, that is the one. */}
+          <a className={gap.venue && !quick ? "calm-primary" : "desk-soft"} href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
             {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
         </div>}
         {quick ? <form onSubmit={(event) => void submit(event)}>
@@ -192,6 +189,9 @@ function TonightAct({ booking, now, live, by, open, onToggle, onSave, onTickets,
           {exceptions && <label className="night-field">
             {missing ? `Only ${members.length} of ${booking.expectedMembers} registered. Who else played?` : "What happened?"}
             <textarea rows={2} maxLength={2000} value={note} onChange={(event) => { setNote(event.target.value); setError(""); }} />
+          </label>}
+          {open && <label className="night-field">Your name, for the attendance record
+            <input autoComplete="name" minLength={2} maxLength={300} value={by} placeholder="Your name" onChange={(event) => onBy(event.target.value)} />
           </label>}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="calm-primary" disabled={busy}>

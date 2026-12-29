@@ -238,13 +238,13 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
       <ol className="weekday-bars">
         {days.map((item, index) => {
           const amount = item[view];
-          return <li key={item.name} data-best={amount === most && item.nights >= 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
+          return <li key={item.name} data-best={amount === most && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
             <div><b>{amount === undefined ? "" : view === "bar" ? short(amount) : number(amount)}</b><i aria-hidden="true" /></div>
             <span><abbr title={item.name}>{item.name.slice(0, 3)}</abbr><small title={plural(item.nights, "night")}>{item.nights}</small></span>
           </li>;
         })}
       </ol>
-      <p className="insights-note">{view === "sold" ? "Tickets sold on an average night." : "Bar sales on an average night, kr. excl. VAT."} Under each day: how many nights.</p>
+      <p className="insights-note">{view === "sold" ? "Tickets sold on an average night." : "Bar sales on an average night, kr. excl. VAT."} Under each day: how many nights.{days.some((item) => item.nights > 0 && item.nights < 3) && " Pale: too few to compare."}</p>
     </One>
   );
 }

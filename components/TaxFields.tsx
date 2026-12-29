@@ -37,8 +37,8 @@ export default function TaxFields({
       <label>
         Who is paid
         <select name="payee" value={payee} onChange={(e) => setPayee(e.target.value)}>
-          <option value="Individual">Me, as a person</option>
-          <option value="Business">My business (CVR)</option>
+          <option value="Individual">{venueSide ? "A person" : "Me, as a person"}</option>
+          <option value="Business">{venueSide ? "A business (CVR)" : "My business (CVR)"}</option>
         </select>
       </label>
       {payee === "Business" ? (
@@ -63,7 +63,7 @@ export default function TaxFields({
                 <option>No</option>
                 <option>Yes</option>
               </select>
-              <small className="field-hint">Without VAT, the venue reports your fee to SKAT on your CVR.</small>
+              <small className="field-hint">{venueSide ? "Without VAT, you report the fee to SKAT on the CVR." : "Without VAT, the venue reports your fee to SKAT on your CVR."}</small>
             </label>
           )}
           <label>
@@ -80,7 +80,7 @@ export default function TaxFields({
       ) : (
         <>
           <label>
-            Where you live
+            {venueSide ? "Lives in" : "Where you live"}
             <select
               name="residence"
               value={residence}

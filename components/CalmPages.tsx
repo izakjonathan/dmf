@@ -1,7 +1,7 @@
 "use client";
 
 import { bookingSteps } from "@/lib/booking-steps";
-import { bookingDestination, contractGap } from "@/lib/workflow-copy";
+import { bookingActionLabels, bookingDestination, contractGap } from "@/lib/workflow-copy";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
@@ -268,7 +268,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
               <h2 id="month-stage-title">{featured ? featured.act : "No shows yet"}</h2>
               <p>{featured ? status.get(featured.id)!.text : `Nothing is booked in ${monthOnly.format(first)}.`}</p>
             </div>
-            {featured && <div className="stage-actions"><button type="button" className="calm-primary" onClick={() => onOpen(featured.id)}>Open booking</button></div>}
+            {featured && <div className="stage-actions">{!featured.cancelled && featured.workflow.action === "sign"
+              ? <a className="calm-primary" href={bookingDestination(featured.id, "sign")}>{bookingActionLabels.sign}</a>
+              : <button type="button" className="calm-primary" onClick={() => onOpen(featured.id)}>Open booking</button>}</div>}
           </StageGlass>
         </article>
         <section className="month-key desk-card" aria-labelledby="month-key-title">
