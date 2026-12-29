@@ -16,12 +16,21 @@ export function workspaceAuditChanges(previous: Workspace, next: Workspace) {
       add("venue_signed", "admin", booking.id);
     if (booking.confirmedAt && booking.confirmedAt !== before?.confirmedAt)
       add("attendance_recorded", "admin", booking.id);
+    if (before && booking.cancelled && !before.cancelled) add("booking_cancelled", "admin", booking.id);
   }
   const musicians = index(previous.musicians);
+  // A merge also touches the profile that stays; the merge itself is the event.
+  const mergedNow = new Set(next.musicians
+    .filter(profile => profile.mergedInto && !musicians.get(profile.id)?.mergedInto).map(profile => profile.mergedInto));
   for (const profile of next.musicians) {
+    const before = musicians.get(profile.id);
     if (profile.privacyAcknowledgement?.acknowledgedAt &&
-        profile.privacyAcknowledgement.acknowledgedAt !== musicians.get(profile.id)?.privacyAcknowledgement?.acknowledgedAt)
+        profile.privacyAcknowledgement.acknowledgedAt !== before?.privacyAcknowledgement?.acknowledgedAt)
       add("musician_submitted", "musician", undefined, profile.id);
+    else if (before && profile.updatedAt !== before.updatedAt && !mergedNow.has(profile.id))
+      add(profile.mergedInto && !before.mergedInto ? "musicians_merged"
+        : profile.deletedAt && !before.deletedAt ? "musician_deleted"
+        : !profile.deletedAt && before.deletedAt ? "musician_restored" : "musician_changed", "admin", undefined, profile.id);
   }
   const invites = index(previous.invites);
   for (const invite of next.invites)
@@ -34,7 +43,14 @@ export function workspaceAuditChanges(previous: Workspace, next: Workspace) {
       add("venue_signed", "admin", undefined, contract.musicianId);
   }
   const payments = index(previous.payments);
-  for (const payment of next.payments)
-    if (!payments.has(payment.id)) add("payment_recorded", "admin", payment.bookingId, payment.musicianId);
+  for (const payment of next.payments) {
+    const before = payments.get(payment.id);
+    if (!before) add("payment_recorded", "admin", payment.bookingId, payment.musicianId);
+    else if (payment.voidReason && !before.voidReason) add("payment_voided", "admin", payment.bookingId, payment.musicianId);
+  }
+  const venueKeys = new Set([...Object.keys(previous.venue), ...Object.keys(next.venue)]) as Set<keyof Workspace["venue"]>;
+  if ([...venueKeys].some(key => JSON.stringify(previous.venue[key] ?? "") !== JSON.stringify(next.venue[key] ?? "")))
+    add("venue_changed", "admin");
+  if (previous.auth && next.auth && previous.auth.passwordHash !== next.auth.passwordHash) add("password_changed", "admin");
   return events;
 }

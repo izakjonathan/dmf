@@ -109,4 +109,5 @@ Run `node scripts/rehearse-report-exports.mjs /path/to/new/demo-directory` to ge
 - **Retention.** The retention window removes live records; Neon point-in-time history keeps older copies for its own window. Check that window against the five-year policy with the accountant.
 - **Security headers.** `vercel.json` sets a CSP (self only, no framing, no `unsafe-eval`), HSTS, Permissions-Policy and COOP. Check the app in a browser after deploying; the CSP allows inline scripts and styles because Next.js needs them.
 - **State size.** Each venue is one encrypted JSON envelope. Watch its size; if saves get slow, move bookings to relational tables (draft in `db/control`).
-- **CI.** `.github/workflows/workspace-postgres.yml` applies migrations 001-006 on PostgreSQL 16 and runs `db/workspace/test_workspace.sql`.
+- **Apply `db/workspace/007_audit_actions.sql`** before deploying the code that writes the new audit events. A save that writes an event the database does not know is refused as a whole.
+- **CI.** `.github/workflows/workspace-postgres.yml` applies migrations 001-007 on PostgreSQL 16 and runs `db/workspace/test_workspace.sql`.

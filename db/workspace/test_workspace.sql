@@ -1,5 +1,5 @@
 -- Verifies the operational workspace schema on a real PostgreSQL server. Run after
--- applying db/workspace/001-006 to an empty database, as a superuser:
+-- applying db/workspace/001-007 to an empty database, as a superuser:
 --   psql -v ON_ERROR_STOP=1 -f db/workspace/test_workspace.sql
 -- Checks tenant isolation, the compare-and-swap commit, append-only audit, restricted
 -- deletes and the request throttles, using the real restricted login roles.
@@ -69,6 +69,20 @@ BEGIN
 END $$;
 SET SESSION AUTHORIZATION stagebook_workspace_runtime_a;
 DO $$ BEGIN ASSERT stagebook_workspace.commit_state(1, true, '{"sealed":"a2"}', '[]', '[]'), 'the next revision commits'; END $$;
+
+-- Every event the app writes is accepted, and an unknown one is refused with the whole commit.
+DO $$
+BEGIN
+  ASSERT stagebook_workspace.commit_state(2, true, '{"sealed":"a3"}', '[]', (
+    SELECT jsonb_agg(jsonb_build_object('action', action, 'actor', 'admin')) FROM unnest(ARRAY[
+      'payment_voided', 'booking_cancelled', 'musician_changed', 'musician_deleted', 'musician_restored',
+      'musicians_merged', 'venue_changed', 'password_changed']) AS action)), 'the later events commit';
+  BEGIN
+    PERFORM stagebook_workspace.commit_state(3, true, '{"sealed":"a4"}', '[]', '[{"action":"unknown","actor":"admin"}]');
+    RAISE EXCEPTION 'unknown audit action allowed';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  ASSERT (SELECT revision FROM stagebook_workspace.state) = 3, 'a refused event leaves the state unchanged';
+END $$;
 
 -- The audit trail and payouts cannot be rewritten or removed by the runtime role.
 DO $$
