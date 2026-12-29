@@ -348,3 +348,25 @@ test("Tax reporting starts with the period, the total and one button", async ({ 
   await page.getByText("Before reporting", { exact: true }).click();
   await expect(rule).toBeVisible();
 });
+
+test("contract copies are the latest first, can be searched and open the contract", async ({ page }) => {
+  await page.route("**/api/workspace**", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    if (data.workspace) data.workspace.contracts = Array.from({ length: 24 }, (_, index) => ({ id: crypto.randomUUID(),
+      performer: index === 3 ? "Asta Example" : `Musician ${index}`, date: `2026-0${1 + Math.floor(index / 12)}-${String(10 + index % 12)}`, finalized: true, pdf: true }));
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/?view=contracts");
+  await page.getByRole("button", { name: "Contract copies" }).click();
+  const copies = page.getByRole("region", { name: "Contract copies" }), rows = copies.locator(".show-row");
+  await expect(rows).toHaveCount(20);
+  await expect(rows.first()).toContainText("Musician 23");
+  await copies.getByRole("button", { name: "Show all 24" }).click();
+  await expect(rows).toHaveCount(24);
+  await copies.getByRole("searchbox", { name: "Search contracts" }).fill("asta");
+  await expect(rows).toHaveCount(1);
+  await expectFits(page);
+  const [copy] = await Promise.all([page.waitForEvent("popup"), rows.first().click()]);
+  await copy.close();
+});
