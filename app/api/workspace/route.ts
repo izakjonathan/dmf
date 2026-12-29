@@ -20,6 +20,7 @@ import {
   registrationToken,
   withConflictRetry,
   writeState,
+  noteError,
 } from "@/lib/server";
 import {
   clientWorkspace,
@@ -180,6 +181,7 @@ async function deliver(
       delivery: result.delivery,
     });
   } catch (error) {
+    if (!(error instanceof RequestError)) noteError(error);
     const message =
       error instanceof RequestError
         ? error.message
