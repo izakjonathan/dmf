@@ -27,6 +27,7 @@ const played = (row: Row) => displayDate(row.performedOn, row.performedOn?.slice
 const playedWith = (row: Row, usual?: string) => [row.band !== row.name && row.band, row.venue !== usual && (row.venue || "Venue not recorded")].filter(Boolean).join(", ");
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+export const displayMonth = (month: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? monthYear.format(new Date(month + "-01T12:00:00Z")) : month;
 
 /** The payments a month at a time, the latest first. */
 export function TaxEntries<T extends Row & { id: string; kind: "Payment" | "Refund"; amount: number }>({ rows, limit, children }: {

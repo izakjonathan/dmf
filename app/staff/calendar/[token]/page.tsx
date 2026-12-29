@@ -2,7 +2,7 @@ import { GuestStage } from "@/components/GuestStage";
 import { GuestSurface } from "@/components/GuestSurface";
 
 export const metadata = {
-  title: "Staff links are no longer active | Stagebook",
+  title: "Staff links are no longer active",
   robots: { index: false, follow: false },
   referrer: "no-referrer" as const,
 };

@@ -73,6 +73,7 @@ test("amending terms preserves historical receipts and replaces active registrat
   assert.ok(notices.every(mail => mail.body.includes(link(bookingGuestId(booking))) && !mail.body.includes(reason)));
   assert.ok(notices[0].body.includes(link(contactBookingId(booking))));
   assert.ok(!notices[1].body.includes(link(contactBookingId(booking))));
+  assert.ok(notices.every(mail => !/\d{4}-\d{2}-\d{2}/.test(mail.subject + mail.body.replace(/https?:\S+/g, ""))), "dates are written out");
 });
 
 test("cancellation closes the booking while keeping previous signed copies and queuing one notice per email", () => {

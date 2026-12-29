@@ -76,6 +76,12 @@ test("a musician's details are asked in steps, and going back keeps what was typ
   const next = page.getByRole("button", { name: "Continue" }), title = (name: string) => page.getByRole("heading", { name, exact: true });
   await next.click();
   await expect(title("About you"), "a missing answer keeps the step open").toBeVisible();
+  const legalName = page.getByLabel("Legal name");
+  await expect(page.getByRole("alert").filter({ hasText: "Enter your legal name." })).toBeVisible();
+  await expect(legalName).toBeFocused();
+  await expect(legalName).toHaveAttribute("aria-invalid", "true");
+  await legalName.fill("A");
+  await expect(legalName).not.toHaveAttribute("aria-invalid", "true");
   await page.getByLabel("Legal name").fill("Anna Example");
   await page.getByLabel("Email").fill("anna@example.test");
   await page.getByLabel("Full address").fill("Sample Street 1, 2200 Copenhagen");
@@ -106,6 +112,20 @@ test("a musician's details are asked in steps, and going back keeps what was typ
   await page.getByRole("button", { name: "Send my details" }).click();
   await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("closing New booking goes back to the page and button it was opened from", async ({ page }) => {
+  await page.goto("/?view=payments");
+  await expect(page).toHaveTitle("Payments · Stagebook");
+  const button = page.getByRole("button", { name: "New booking" }).first();
+  await button.click();
+  const dialog = page.getByRole("dialog", { name: "New booking" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/view=payments/);
+  await expect(page).toHaveTitle("Payments · Stagebook");
+  await expect(button).toBeFocused();
 });
 
 test("links to the old control center still open the right page", async ({ page }) => {

@@ -12,6 +12,7 @@ import { SignUpCode } from "./SignUpCode";
 import { GuestStage } from "./GuestStage";
 import { GuestSteps, reviewPayment, reviewPerson } from "./GuestSteps";
 import { StatusMark } from "./CalmBookings";
+import { useFieldMessage } from "./FieldMessage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { artistNextStep } from "@/lib/workflow-copy";
@@ -226,7 +227,8 @@ function WhatsLeft({ booking, isContact, registered }: Pick<Details, "booking" |
   const current = steps.findIndex(step => !step.done);
   // The contact still has a link to pass on while musicians are missing, so only then is there something to do.
   const turn = steps[current]?.who;
-  const resting = turn && turn !== "You" && !(isContact && turn === "Musicians" && !lineupDone);
+  const canRegister = !isContact && !registered && !lineupDone && !booking.approved && !booking.registrationExpired;
+  const resting = turn && turn !== "You" && !canRegister && !(isContact && turn === "Musicians" && !lineupDone);
   return <section className="desk-card guest-left" aria-labelledby="guest-left-title">
     <h2 id="guest-left-title">{current === -1 ? "All done" : "What’s left"}</h2>
     {resting && <p className="guest-meta">Nothing for you to do right now.</p>}
@@ -247,6 +249,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   const [expired, setExpired] = useState(false);
   const [verification, setVerification] = useState("");
   const [error, setError] = useState("");
+  const { onInvalid, message: fieldMessage } = useFieldMessage();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const notice = useRef<HTMLDivElement>(null);
@@ -522,6 +525,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   return (
     <main className="guest-page">
       <ViewportTheme />
+      {fieldMessage}
       <GuestStage picture={booking?.picture} label={venue?.name} title={expired ? "Registration closed" : booking?.act || (error ? "We can’t open this page" : "Booking details")}
         actions={details && booking && (needsShow || canShare) ? <>
           {canShare && shareAction}
@@ -586,6 +590,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                     <form
                       className="guest-form"
                       onSubmit={(e) => void submit(e, "act")}
+                      onInvalidCapture={onInvalid}
                     >
                       <ArtistPerformanceFields
                         contact
@@ -684,6 +689,7 @@ export default function BookingRegistration({ token }: { token: string }) {
                       <form
                         className="guest-form"
                         onSubmit={(e) => void submit(e, "verify")}
+                        onInvalidCapture={onInvalid}
                       >
                         <p className="fine">
                           We’ll email you a private link to add or update your details for this booking.

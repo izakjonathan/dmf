@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   bookingSlot, bookingGuestId, bookingRegistrationExpired, contactBookingId, reopenBooking, type Booking,
 } from "./bookings.ts";
-import { artistPerformanceSchema, date, hasOtherPaymentPath, money, today, type Workspace } from "./model.ts";
+import { artistPerformanceSchema, date, hasOtherPaymentPath, longDate, money, today, type Workspace } from "./model.ts";
 
 const changeDetails = z.object({
   version: z.number().int().positive(),
@@ -152,19 +152,19 @@ export function changeBooking(
   const open = Boolean(terms && !bookingRegistrationExpired(booking));
   for (const to of recipients) {
     const previous = previousDate === booking.date && previousAct === booking.act
-      ? "" : `\nPreviously booked as ${previousAct} on ${previousDate}.`;
+      ? "" : `\nPreviously booked as ${previousAct} on ${longDate(previousDate)}.`;
     const shown = bookingSlot(booking);
     const time = shown ? ` at ${shown.start}–${shown.end}` : "";
     const summary = terms
-      ? `${booking.act} is booked for ${booking.date}${time}.${previous}\nAgreed fee per musician: ${money(booking.fee)}.\nPayment due: ${booking.dueOn}.`
-      : `The booking for ${booking.act} on ${booking.date} has been cancelled.`;
+      ? `${booking.act} is booked for ${longDate(booking.date)}${time}.${previous}\nAgreed fee per musician: ${money(booking.fee)}.\nPayment due: ${longDate(booking.dueOn)}.`
+      : `The booking for ${booking.act} on ${longDate(booking.date)} has been cancelled.`;
     const shared = open ? "\n\nView the updated booking and musician registration:\n" + bookingUrl(bookingGuestId(booking)) : "";
     const privateContact = open && to === contact
       ? "\n\nPrivate link for the booking contact:\n" + bookingUrl(contactBookingId(booking)) : "";
     outbox.push({
       id: `${kind}:${crypto.randomUUID()}`, bookingId: id, sourceVersion: booking.sourceVersion,
       to, kind, status: "pending", createdAt: at,
-      subject: `${terms ? "Booking updated" : "Booking cancelled"} · ${booking.act} · ${booking.date}`,
+      subject: `${terms ? "Booking updated" : "Booking cancelled"} · ${booking.act} · ${longDate(booking.date)}`,
       body: summary + shared + privateContact,
     });
   }

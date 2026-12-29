@@ -6,7 +6,7 @@ import "./guest.css";
 import "./taste.css";
 import { fontClasses } from "./fonts/allo";
 export const metadata: Metadata = {
-  title: "Stagebook · Venue bookings and contracts",
+  title: { default: "Stagebook", template: "%s · Stagebook" },
   description:
     "Venue bookings, musician registration, contracts and payment records.",
 };

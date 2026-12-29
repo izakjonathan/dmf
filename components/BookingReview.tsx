@@ -292,7 +292,7 @@ export default function BookingReview({
             <details className="quiet-disclosure" key={contract.performer.email}>
               <summary>
                 {contract.performer.name} · Signed{" "}
-                {contract.performerSignedAt.slice(0, 10)}
+                {showDate(contract.performerSignedAt.slice(0, 10), longDate)}
               </summary>
               <ContractTerms offer={contract.offer} />
               <p>

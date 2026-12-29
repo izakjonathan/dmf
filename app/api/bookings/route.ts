@@ -44,6 +44,7 @@ import {
 import {
   artistPerformanceSubmissionSchema,
   date,
+  longDate,
   today,
 } from "@/lib/model";
 import { BookingChangeError, changeBooking } from "@/lib/booking-changes";
@@ -460,7 +461,7 @@ async function handlePost(req: Request) {
         kind: "invitation",
         status: "pending",
         createdAt: new Date().toISOString(),
-        subject: "Booking invitation · " + booking.act + " · " + booking.date,
+        subject: "Booking invitation · " + booking.act + " · " + longDate(booking.date),
         body:
           "Complete the schedule using your private contact link:\n" +
           root +
@@ -509,7 +510,8 @@ async function handlePost(req: Request) {
     return json(project(saved));
   } catch (error) {
     if (error instanceof BookingChangeError) return json({ error: error.message }, 409);
-    if (error instanceof Error && !("status" in error) && !("issues" in error))
+    // A plain Error carries a message written for the venue. Anything else came from the system: noted in the log, not shown.
+    if (error instanceof Error && error.constructor === Error && !("code" in error))
       return json({ error: error.message }, 400);
     return fail(error);
   }

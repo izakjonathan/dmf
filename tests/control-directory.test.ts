@@ -25,6 +25,7 @@ function fixture() {
       }
       return {
         RequestError,
+        noteError: () => {},
         demoEnabled: () => identity.demo,
         admin: async () => {
           if (identity.authBroken) throw Error("Synthetic configuration error");

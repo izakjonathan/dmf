@@ -8,6 +8,7 @@ import {
   artistPerformanceSchema,
   contractPerformance,
   date,
+  longDate,
   money,
   paymentRecord,
   hasOtherPaymentPath,
@@ -397,11 +398,11 @@ function queueContractRequest(state: Workspace, booking: Booking, invite: Invite
     bookingId: booking.id,
     memberId: invite.memberId,
     to: offer.performerEmail,
-    subject: "Contract to sign · " + booking.act + " · " + booking.date,
+    subject: "Contract to sign · " + booking.act + " · " + longDate(booking.date),
     body: "Please review and sign your contract for " + offer.organizer.name +
-      ".\n\n" + booking.act + " · " + booking.date + " · " + offer.start + "–" + offer.end +
-      "\nFee: " + money(offer.fee) + "\nPayment due: " + offer.payOn +
-      "\n\n" + url + "\n\nSigning deadline: " + offer.returnBy,
+      ".\n\n" + booking.act + " · " + longDate(booking.date) + " · " + offer.start + "–" + offer.end +
+      "\nFee: " + money(offer.fee) + "\nPayment due: " + longDate(offer.payOn) +
+      "\n\n" + url + "\n\nSigning deadline: " + longDate(offer.returnBy),
     kind: "contract",
     status: "pending",
     createdAt: new Date().toISOString(),
@@ -930,7 +931,7 @@ export function bookingReceipt(
     to: contract.offer.performerEmail,
     kind: "receipt",
     status: "pending",
-    subject: "Signed contract receipt · " + contract.offer.performanceDate,
+    subject: "Signed contract receipt · " + longDate(contract.offer.performanceDate),
     body:
       "Your agreement signed by you and the venue is available at the private link below. Keep it for your records. The link is valid for one year.\n\n" +
       url,

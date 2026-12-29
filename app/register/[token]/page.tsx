@@ -1,6 +1,8 @@
 import { GuestSurface } from "@/components/GuestSurface";
 import Registration from "@/components/Registration";
 
+export const metadata = { title: "Your details and contract" };
+
 export default async function Page({
   params,
 }: {

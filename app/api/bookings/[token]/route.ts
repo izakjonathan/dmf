@@ -6,6 +6,7 @@ import { limitPublic } from "@/lib/public-limits";
 import { z } from "zod";
 import {
   artistPerformanceSubmissionSchema,
+  longDate,
   musicianSchema,
   musicianProfileSchema,
   publicMusician,
@@ -503,7 +504,7 @@ async function handlePost(req: Request, context: Context) {
         status: "pending",
         createdAt: new Date().toISOString(),
         subject:
-          "Booking ready for approval · " + booking.act + " · " + booking.date,
+          "Booking ready for approval · " + booking.act + " · " + longDate(booking.date),
         body: "The musicians have completed the booking details. Review the lineup, schedule and fees, then approve and sign in Stagebook.\n\n" + appOrigin(),
       });
     }

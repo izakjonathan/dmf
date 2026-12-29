@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { makeEindkomstFile, type FilingMode } from "@/lib/eindkomst";
 import { money, today } from "@/lib/model";
+import { displayDate } from "./TaxParts";
 import type { buildHonorariumReport } from "@/lib/tax-report";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
@@ -107,7 +108,7 @@ export default function EindkomstExport({
                   <input type="checkbox" checked={Boolean(recipient)}
                     onChange={(event) => choose(row, event.target.checked)} />
                   <span><strong>{row.name || "Recipient needs review"}</strong>
-                    <span>{[row.band, row.venue, "Paid " + row.paidOn].filter(Boolean).join(" · ")}</span></span>
+                    <span>{[row.band, row.venue, "Paid " + displayDate(row.paidOn)].filter(Boolean).join(" · ")}</span></span>
                   <strong>{money(row.amount)}</strong>
                 </label>
                 {recipient && <div className="eindkomst-row-fields">

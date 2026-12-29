@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { money, today } from "@/lib/model";
+import { displayDate } from "./TaxParts";
 import type { SettlementPeriod, settlementView } from "@/lib/copenhagen-settlement";
 
 type View = ReturnType<typeof settlementView>;
@@ -316,7 +317,7 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
           <ul className="eindkomst-rows">
             {rows.map(row => <li key={row.id}>
               <div className="copenhagen-concert">
-                <div><strong>{row.act}</strong><small>{row.date} · {row.musicians} performed</small></div>
+                <div><strong>{row.act}</strong><small>{displayDate(row.date)} · {row.musicians} performed</small></div>
                 <div><strong>{row.review ? row.review.usedClips + (row.review.usedClips === 1 ? " clip" : " clips") : row.otherCase ? "Assigned to " + row.otherCase : "Awaiting review"}</strong>
                   {row.unlinkedRefunds > 0 ? <small>Link the refund in Payment history</small>
                     : row.review && <small>{row.stale ? "Booking or payment changed" : money(row.review.paidHonorariaMinor) + " honoraria paid"}</small>}

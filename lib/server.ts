@@ -68,11 +68,18 @@ export const json = (body: unknown, status = 200, headers?: Record<string, strin
     status,
     headers: { "Cache-Control": "private, no-store", ...headers },
   });
+/** Notes an unexpected error in the log: its kind and the place in the code. Never its text, which can hold private details. */
+export function noteError(error: unknown) {
+  const { name = "Unknown", stack = "", code } = (error instanceof Error ? error : {}) as { name?: string; stack?: string; code?: unknown };
+  const at = stack.split("\n").filter((line) => /^\s+at /.test(line)).slice(0, 4).map((line) => line.trim());
+  console.error("Stagebook error:", name, typeof code === "string" ? code : "", at.join(" < "));
+}
 export function fail(error: unknown) {
   if (error instanceof ZodError)
     return json({ error: error.issues[0]?.message }, 400);
   if (error instanceof RequestError || error instanceof WorkspaceDatabaseError)
     return json({ error: error.message, ...(error.code && { code: error.code }) }, error.status);
+  noteError(error);
   return json(
     {
       error:

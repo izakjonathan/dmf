@@ -4,7 +4,7 @@ import { amountHint, parseKroner } from "@/lib/amount";
 import { deviceName } from "@/lib/device-name";
 import { useState, type FormEvent } from "react";
 import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
-import { date, today } from "@/lib/model";
+import { date, longDate, today } from "@/lib/model";
 import { bookingSlot, type Booking } from "@/lib/bookings";
 
 /** A kroner amount written the Danish way. The browser holds the form back while it can't be read. */
@@ -122,8 +122,8 @@ function ChangeHistory({ changes }: { changes: Booking["changes"] }) {
   return <ul className="booking-change-history">
         {changes?.slice().reverse().map(change => <li key={change.at + change.kind}>
           <strong>{change.kind === "cancellation" ? "Cancelled" : change.fields.join(", ")}</strong>
-          {change.previousDate !== change.date && <span>{change.previousDate} → {change.date}</span>}
-          <span>{change.by} · <time dateTime={change.at}>{change.at.slice(0, 10)}</time></span>
+          {change.previousDate !== change.date && <span>{longDate(change.previousDate)} → {longDate(change.date)}</span>}
+          <span>{change.by} · <time dateTime={change.at}>{longDate(change.at.slice(0, 10))}</time></span>
           <p>{change.reason}</p>
         </li>)}
     </ul>;

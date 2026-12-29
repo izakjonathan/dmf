@@ -1,4 +1,4 @@
-import { admin, demoEnabled, RequestError } from "@/lib/server";
+import { admin, demoEnabled, noteError, RequestError } from "@/lib/server";
 import { workbookDirectoryBinding, workbookDirectoryMembership } from "../workbook-directory";
 import { controlAvailable, controlProductionOrigin } from "../environment";
 import { controlPermissions, directoryChange, venueIdSchema } from "../directory-model";
@@ -30,6 +30,7 @@ async function directoryRequest(req: Request, write: boolean) {
   } catch (issue) {
     if (issue instanceof RequestError && issue.status === 401) return error("Sign in to Stagebook Control.", 401);
     if (issue instanceof DirectoryConflict) return error(issue.message, 409);
+    noteError(issue);
     return error("The directory is temporarily unavailable.", 503);
   }
 }

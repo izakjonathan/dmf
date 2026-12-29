@@ -7,7 +7,7 @@ import { sampleRecipient } from "./demo-store.ts";
 import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
 import type { ContractPdfInput } from "./contract-pdf.ts";
 import { mailHtml } from "./mail-html.ts";
-import { today, type Invite, type Workspace } from "./model.ts";
+import { longDate, today, type Invite, type Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 
@@ -305,7 +305,7 @@ export async function queueDatabaseReminders(links: {
       const version = booking.sourceVersion || 1;
       queue({
         id: "reminder:" + booking.id + ":" + version + ":" + day, bookingId: booking.id, sourceVersion: version,
-        to: booking.contactEmail, subject: "Registration reminder · " + booking.act + " · " + booking.date,
+        to: booking.contactEmail, subject: "Registration reminder · " + booking.act + " · " + longDate(booking.date),
         body: "Share this booking with the musicians:\n" + links.booking(bookingGuestId(booking)) +
           "\n\nComplete the show details using your private contact link:\n" + links.booking(contactBookingId(booking)),
       });
@@ -318,8 +318,8 @@ export async function queueDatabaseReminders(links: {
         mail.memberId === member.id && ["contract", "reminder"].includes(mail.kind)))) continue;
       queue({
         id: "sign-reminder:" + invite.id + ":" + day, bookingId: booking.id, memberId: member.id,
-        to: member.email, subject: "Please sign your contract · " + booking.act + " · " + booking.date,
-        body: "Please review and sign your agreement by " + invite.offer.returnBy + ".\n\n" + links.contract(invite),
+        to: member.email, subject: "Please sign your contract · " + booking.act + " · " + longDate(booking.date),
+        body: "Please review and sign your agreement by " + longDate(invite.offer.returnBy) + ".\n\n" + links.contract(invite),
       });
     }
   }

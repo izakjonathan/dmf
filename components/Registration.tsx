@@ -27,6 +27,7 @@ import {
 import { bandSeed } from "@/lib/band-gradient";
 import { GuestStage } from "./GuestStage";
 import { GuestSteps, reviewPayment, reviewPerson, reviewShow } from "./GuestSteps";
+import { useFieldMessage } from "./FieldMessage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 type Details = {
@@ -90,6 +91,7 @@ export default function Registration({ token }: { token: string }) {
   const [contract, setContract] = useState<SignedContract | null>(null);
   const [picture, setPicture] = useState<string>();
   const [error, setError] = useState("");
+  const { onInvalid, message: fieldMessage } = useFieldMessage();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -276,7 +278,8 @@ export default function Registration({ token }: { token: string }) {
               </div>
             </details>
           </div>
-          <form className="guest-form desk-card guest-sign" onSubmit={submit}>
+          <form className="guest-form desk-card guest-sign" onSubmit={submit} onInvalidCapture={onInvalid}>
+            {fieldMessage}
             <h2>Sign</h2>
             {demoNote}
             {performanceFields}

@@ -6,11 +6,12 @@ import { workflowLabel } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
-import type { RecordBooking } from "./BookingRecord";
+import type { WorkspaceView } from "@/lib/workspace-view";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
 
+type RecordBooking = WorkspaceView["bookings"][number];
 type Member = RecordBooking["members"][number];
 
 export type DashboardPanel = { id: string; label: string; value?: string; attention?: boolean; hidden?: boolean; content: ReactNode };

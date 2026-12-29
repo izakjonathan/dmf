@@ -71,6 +71,9 @@
   & .guest-page input::placeholder { color: var(--calm-muted); opacity: 1; }
   & .guest-form .check { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0; padding: 10px 0; font: 500 var(--text-base)/1.45 var(--sans); color: var(--calm-text); cursor: pointer; }
   & .guest-form .check input { width: 26px; height: 26px; margin: 0; accent-color: var(--calm-accent); }
+  /* What is wrong with an answer, under the field (FieldMessage). */
+  & .guest-page .field-wrong { grid-column: 1 / -1; font: 600 var(--text-md)/1.45 var(--sans); color: var(--st-problem-text, var(--st-problem)); }
+  & .guest-page :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--st-problem); }
   & .guest-form .field-hint { font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
   & .guest-form :is(.fine, .guest-hint, .guest-meta) { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
   & .guest-form .calm-primary { width: 100%; min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
