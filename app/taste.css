@@ -143,9 +143,27 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & > div { min-width: 0; } & > div:first-child { display: grid; justify-items: start; align-content: start; gap: 8px; } & > div:first-child > p { margin: 0; color: var(--calm-muted); font: 400 var(--text-base)/1.45 var(--sans); }
     & > div:last-child { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; } &.insights-genres > div:last-child { justify-content: flex-start; }
     & :is(.insights-bars, .weekday-bars, .insights-weeks, .insights-key, .insights-note) { margin-inline: 0; padding-inline: 0; } & .insights-bars li { padding-inline: 0; } }
-  @media (min-width: 1101px) { & .insights-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; grid-template: auto / minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (min-width: 1101px) { & .insights-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
   @media (min-width: 1101px) { & .insights-bars { --row: clamp(56px, 380px / var(--rows), 76px); height: calc(var(--rows) * var(--row)); & li { height: var(--row); transform: translateY(calc(var(--rank) * var(--row))); } } }
-  & .cover-bars { display: flex; align-items: stretch; gap: 4px; flex: 1 1 200px; min-height: 200px; & i { position: relative; flex: 1; &::after { content: ""; position: absolute; inset: auto 0 50%; height: calc(var(--part) / 2); border-radius: 4px; background: var(--calm-accent); } &[data-under]::after { inset: 50% 0 auto; background: var(--under); } } }
+  & .cover-sides { display: grid; gap: 0; margin: auto 0; padding: 0; list-style: none;
+    & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px 12px; padding: 24px 0; &:first-child { padding-top: 0; } &:last-child { padding-bottom: 0; } }
+    & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
+    & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
+    & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
+  /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
+  & :is(.board-ledger, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
+  & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-chase, & .honorarium-months {
+    & > li { position: relative; }
+    & > li + li::before { content: ""; position: absolute; top: calc(var(--line-gap, 4px) / -2 - 0.5px); inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; }
+  }
+  & :is(.insights-best > div > ol, .dash-more, .dash-chase, .cover-sides, .month-more .ledger-list, .insights-found > ul) { --line-gap: 0px; }
+  & :is(.dash-chase, .cover-sides, .month-more .ledger-list) > li + li::before { inset-inline: 0; }
+  & .insights-best > div > ol { margin-inline: -8px; & > li + li::before { inset-inline: 8px; } }
+  & .night-list > details + details { position: relative; &::before { content: ""; position: absolute; top: -0.5px; inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; } }
+  & table:not(.desk-ledger-table) { border-collapse: collapse; & tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
+  /* Genre rows change place, so the one on top is marked */
+  & .insights-bars > li:not([data-first])::before { content: ""; position: absolute; top: -0.5px; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
+  & .insights-found > ul > [data-kind="problem"] + li::before { content: none; }
 
   @media (max-width: 1100px) {
     & .ledger-head { display: none; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) 184px; } & .ledger-step:not([data-now]) { display: none; }
@@ -157,7 +175,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .insights { & > .desk-card, & .insights-one { padding: 20px 16px; } }
     & .month-bars { gap: 2px; } & .month-stack { width: 58%; height: 190px; & b { inset-inline: -10px; font-size: var(--text-sm); } & u { inset-inline: -5px; } }
     & .month-bars[data-months="12"] b { display: none; }
-    & .cover-bars { gap: 2px; flex-basis: 120px; min-height: 120px; }
     & .night-gap { display: flex; flex-direction: column; align-items: flex-start; }
     & .head-tools .programme-date { width: 100%; margin: 0; } & .pay-total { min-height: 272px; padding: 20px; }
     /* The list comes right after the amount. What is already paid is last. */
