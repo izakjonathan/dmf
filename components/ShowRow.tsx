@@ -48,7 +48,7 @@ export function RowStatus({ kind, children }: { kind: CalmStatus; children: Reac
   return <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{children}</span>;
 }
 
-/** A whole show: everything but the button or link around it. `end` replaces the picture, for a list that counts something. */
+/** A whole show: everything but the button or link around it. `end` stands last, for a list that counts something. */
 export function ShowRow({ booking, status: { kind, text }, today, end }: {
   booking: { id: string; act: string; date: string } & Parameters<typeof showTimes>[0] & Parameters<typeof RowPicture>[0]["booking"];
   status: { kind: CalmStatus; text: string };
@@ -57,7 +57,7 @@ export function ShowRow({ booking, status: { kind, text }, today, end }: {
 }) {
   return <>
     <RowDate date={booking.date} today={today} />
-    {end ? null : <RowPicture booking={booking} />}
+    <RowPicture booking={booking} />
     <RowWhat name={booking.act} date={booking.date} hours={showTimes(booking)} today={today} />
     <RowStatus kind={kind}>{text}</RowStatus>
     {end}

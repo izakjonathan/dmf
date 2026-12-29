@@ -21,6 +21,37 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
     let target = 0, width = 0;
     let frame = 0, last = 0, held = false, start: number | undefined, dragging = false, draggedAt = -Infinity;
 
+    // A blue button, a black card or a picture right behind the clear glass makes the labels hard to read.
+    // Only then the glass turns milky. Everywhere else it stays as clear as it is.
+    let looked = 0, look = 0;
+    const paper = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const light = (color: string) => {
+      if (!paper) return undefined;
+      paper.clearRect(0, 0, 1, 1); paper.fillStyle = color; paper.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = paper.getImageData(0, 0, 1, 1).data;
+      if (a < 200) return undefined;
+      const part = (value: number) => (value /= 255) <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+    };
+    const behind = () => {
+      look = 0; looked = performance.now();
+      const box = bar.getBoundingClientRect();
+      if (!box.height) return;
+      const bright = document.documentElement.dataset.scheme === "light";
+      const strong = buttons.some((_, index) => [0.25, 0.75].some((height) => {
+        for (const item of document.elementsFromPoint(box.left + box.width * (index + 0.5) / buttons.length, box.top + box.height * height)) {
+          if (bar.contains(item)) continue;
+          const style = getComputedStyle(item);
+          if (item.classList.contains("stage-frame") || item.querySelector(":scope > .stage-frame")) return true;
+          const found = light(style.backgroundColor);
+          if (found !== undefined) return bright ? found < 0.4 : found > 0.1;
+        }
+        return false;
+      }));
+      bar.toggleAttribute("data-over", strong);
+    };
+    const looking = () => { if (!look) look = window.setTimeout(behind, Math.max(0, 90 - (performance.now() - looked))); };
+
     const nearest = (at = x) => buttons.reduce((best, button) =>
       Math.abs(button.offsetLeft - at) < Math.abs(best.offsetLeft - at) ? button : best);
     const paint = () => {
@@ -62,6 +93,12 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
     const resized = new ResizeObserver(() => { if (!frame && !held) { x = NaN; rest(); } });
     rest();
     const watch = requestAnimationFrame(() => { resized.observe(bar); });
+    // The page also changes height when something opens or its numbers arrive.
+    const grown = new ResizeObserver(looking);
+    const content = document.getElementById("workspace-content");
+    if (content) grown.observe(content);
+    window.addEventListener("scroll", looking, { passive: true });
+    looking();
 
     const press = (event: PointerEvent) => {
       const button = (event.target as Element).closest("button");
@@ -107,6 +144,9 @@ export function useDock(dock: RefObject<HTMLElement | null>, page: string, ready
       cancelAnimationFrame(frame);
       cancelAnimationFrame(watch);
       resized.disconnect();
+      grown.disconnect();
+      window.clearTimeout(look);
+      window.removeEventListener("scroll", looking);
       bar.removeEventListener("pointerdown", press);
       bar.removeEventListener("pointermove", slide);
       bar.removeEventListener("pointerup", release);

@@ -23,7 +23,7 @@ import { useWide } from "./useWide";
 import { deskUrl, useWorkspace } from "./useWorkspace";
 import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
-import { ContractCard } from "./ContractCard";
+import { ContractCopies, ContractRow } from "./ContractRows";
 import TaxReporting from "./TaxReporting";
 import WorkbookReports from "./WorkbookReports";
 import CopenhagenReports from "./CopenhagenReports";
@@ -114,6 +114,7 @@ const pageHints: Record<Page, string> = {
   Venue: "Details shown on contracts",
 };
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const contractViews = [
   ["review", "Review", "Review contracts"],
   ["copies", "Copies", "Contract copies"],
@@ -582,16 +583,13 @@ export default function Dashboard() {
     snapshot.bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived && !booking.sourceError) : [];
   const openRegistration = registrationBookings.filter((booking) => !booking.registrationClosed && !booking.registrationExpired);
   const closedRegistration = registrationBookings.filter((booking) => booking.registrationClosed || booking.registrationExpired);
-  const registrationCard = (booking: (typeof registrationBookings)[number]) => (
-    <ContractCard key={booking.id} title={booking.act} date={booking.date}
-      status={booking.registrationExpired ? "Expired" : booking.registrationClosed ? "Closed" : "Open"}
-      detail={booking.performance ? `${booking.members.length} of ${booking.expectedMembers} registered` : "Lineup pending"}>
-      {!booking.registrationClosed && !booking.registrationExpired &&
-        <a className="button secondary contract-card-button" href={`/?booking=${encodeURIComponent(booking.id)}#booking-details`}>
-          Booking details
-        </a>}
-    </ContractCard>
-  );
+  const registrationRow = (booking: (typeof registrationBookings)[number]) => {
+    const open = !booking.registrationClosed && !booking.registrationExpired;
+    return <ContractRow key={booking.id} title={booking.act} date={booking.date} booking={booking}
+      status={booking.registrationExpired ? "Expired" : booking.registrationClosed ? "Closed" : "Open"} kind={open ? "wait" : booking.registrationExpired ? "problem" : "done"}
+      detail={booking.performance ? `${booking.members.length} of ${booking.expectedMembers} registered` : "Lineup pending"}
+      href={open ? `/?booking=${encodeURIComponent(booking.id)}#booking-details` : undefined} />;
+  };
   const paid = (prefix: string) =>
     data.payments
       .filter((p) => p.paidOn.startsWith(prefix))
@@ -646,9 +644,9 @@ export default function Dashboard() {
     window.history.pushState(null, "", workspacePath("Bookings"));
     setFocusBooking("");
   }
-  // Tonight's page is where attendance is recorded on a phone, so it carries that number there.
+  // Who played tonight is recorded on the first page, on a phone and on a computer, so that page carries the number.
   const { Calendar: tonightCount, ...otherCounts } = navCounts(snapshot.bookings, today());
-  const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, [wide ? "Calendar" : "Overview"]: tonightCount };
+  const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, Overview: tonightCount };
   // On a phone a link to a show's attendance opens it on Tonight.
   const tonight = !wide && (page === "Overview" || (page === "Calendar" && (Boolean(focusBooking) || runningOrder)));
   const navGroup = (current: Page): Page =>
@@ -919,7 +917,7 @@ export default function Dashboard() {
             {snapshot.database && <WorkbookReports />}
             {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
               <header><div><h2 id="desk-authority-title">Copenhagen honorarium support</h2></div></header>
-              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer" className="desk-soft">Copenhagen half-year and final-settlement workbooks ↗</a>
+              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer" className="desk-soft">Get the workbooks ↗</a>
             </section>}
           </>}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} database={snapshot.database} />}
@@ -942,30 +940,22 @@ export default function Dashboard() {
 
               {contractView === "review" && <Bookings {...bookingProps} contracts />}
 
-              {contractView === "copies" && <section aria-label="Contract copies">
+              {contractView === "copies" && <section aria-label="Contract copies" className="contract-copies">
                 {data.contracts.length ? (
-                  <ul className="contract-card-list">
-                    {data.contracts.map((contract) => (
-                      <ContractCard key={contract.id} title={contract.performer} date={contract.date}
-                        status={contract.finalized ? "Both signed" : "Musician signed"}>
-                        <button className="secondary contract-card-button" type="button" disabled={busy}
-                          onClick={() => void viewContract(contract.id)}>View contract</button>
-                      </ContractCard>
-                    ))}
-                  </ul>
+                  <ContractCopies contracts={data.contracts} bookings={snapshot.bookings} busy={busy} onOpen={(id) => void viewContract(id)} />
                 ) : <div className="desk-card empty-card"><h2>No contracts signed yet</h2><p>When a musician signs, the contract is kept here.</p></div>}
               </section>}
 
               {contractView === "signing" && <section aria-label="Signing requests">
                 {data.invites.some((invite) => invite.paymentId || invite.bookingId) ? (
-                  <ul className="contract-card-list">
+                  <div className="contract-rows desk-card"><ul>
                     {data.invites.filter((invite) => invite.paymentId || invite.bookingId).map((invite) => {
                       const active = !invite.revoked && !invite.signedAt && invite.expiresAt.slice(0, 10) >= today();
                       const status = invite.signedAt ? "Signed" : invite.revoked ? "Revoked" : !active ? "Expired"
                         : invite.emailSentAt ? "Email sent" : "Email unconfirmed";
-                      return <ContractCard key={invite.id} title={invite.performerEmail || "Signing request"}
-                        date={invite.performanceDate} status={status} attention={active && !invite.emailSentAt}>
-                        {active && <details className="contract-card-options quiet-disclosure">
+                      return <ContractRow key={invite.id} title={invite.performerEmail || "Signing request"} date={invite.performanceDate} status={status}
+                        kind={invite.signedAt ? "done" : active && invite.emailSentAt ? "wait" : "problem"}>
+                        {active && <details className="contract-row-options quiet-disclosure">
                           <summary>Actions</summary>
                           <div>
                             {!invite.emailSentAt && <button type="button" className="action-quiet" disabled={busy}
@@ -976,9 +966,9 @@ export default function Dashboard() {
                               onClick={() => void mutate("revoke", { id: invite.id })}>Revoke</button>
                           </div>
                         </details>}
-                      </ContractCard>;
+                      </ContractRow>;
                     })}
-                  </ul>
+                  </ul></div>
                 ) : <div className="desk-card empty-card"><h2>No signing requests yet</h2><p>When you send contracts, you can follow each one here.</p></div>}
               <details className="workspace-utilities contract-sync-tools quiet-disclosure">
                 <summary>Delivery and sync tools</summary>
@@ -1018,27 +1008,27 @@ export default function Dashboard() {
 
               {contractView === "links" && <section aria-label="Registration links" className="registration-links-panel">
                 <h2 className="calendar-period-title">Booking registration</h2>
-                {openRegistration.length ? <ul className="contract-card-list">{openRegistration.map(registrationCard)}</ul>
+                {openRegistration.length ? <div className="contract-rows desk-card"><ul>{openRegistration.map(registrationRow)}</ul></div>
                   : <p className="compact-empty">No open booking registration links.</p>}
                 {closedRegistration.length > 0 && <details className="contract-sync-tools quiet-disclosure">
                   <summary>Closed booking links · {closedRegistration.length}</summary>
-                  <ul className="contract-card-list">{closedRegistration.map(registrationCard)}</ul>
+                  <div className="contract-rows"><ul>{closedRegistration.map(registrationRow)}</ul></div>
                 </details>}
                 <h2 className="calendar-period-title">Individual links</h2>
                 {data.invites.some((invite) => !invite.paymentId && !invite.bookingId) ? (
-                  <ul className="contract-card-list">
+                  <div className="contract-rows desk-card"><ul>
                     {data.invites.filter((invite) => !invite.paymentId && !invite.bookingId).map((invite) => {
                       const expired = invite.expiresAt.slice(0, 10) < today();
                       const status = invite.signedAt ? "Completed" : invite.revoked ? "Revoked" : expired ? "Expired" : "Active";
-                      return <ContractCard key={invite.id}
+                      return <ContractRow key={invite.id} kind={status === "Active" ? "wait" : status === "Expired" ? "problem" : "done"}
                         title={invite.performerEmail || (invite.musicianId ? "Personal update" : "Artist registration")}
                         date={invite.performanceDate} status={status}
-                        detail={status === "Active" ? "Expires " + invite.expiresAt.slice(0, 10) : undefined}>
+                        detail={status === "Active" ? "Expires " + dayMonth.format(new Date(invite.expiresAt.slice(0, 10) + "T12:00:00Z")) : undefined}>
                         {status === "Active" && <button className="action-danger-quiet" type="button" disabled={busy}
                           onClick={() => void mutate("revoke", { id: invite.id })}>Revoke</button>}
-                      </ContractCard>;
+                      </ContractRow>;
                     })}
-                  </ul>
+                  </ul></div>
                 ) : <p className="compact-empty">No individual registration or update links.</p>}
               </section>}
             </section>

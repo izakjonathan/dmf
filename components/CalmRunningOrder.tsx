@@ -5,6 +5,7 @@ import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays,
 import { dateAttendancePlan } from "@/lib/bookings";
 import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
+import { RowDate } from "./ShowRow";
 import { NightResultCard } from "./NightResult";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
@@ -15,7 +16,6 @@ const at = (day: string) => new Date(day + "T12:00:00Z");
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
 const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
 const weekdayLong = fmt({ weekday: "long" });
-const monthShort = fmt({ month: "short" });
 const plural = (count: number, word: string) => count + " " + word + (count === 1 ? "" : "s");
 
 /**
@@ -66,12 +66,9 @@ export default function CalmRunningOrder({ days, today, time, revision, targetDa
               const done = Boolean(day.date) && day.activeCount > 0 && recorded === day.activeCount;
               return <li key={day.date || "undated"}><button type="button" className="night-row" aria-pressed={selected?.date === day.date}
                 aria-controls="calm-night" onClick={() => setDay(day.date)}>
-                <span className="row-date" data-today={day.date === today || undefined}>
-                  <b>{day.date ? Number(day.date.slice(8)) : "?"}</b>
-                  <small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small>
-                </span>
+                <RowDate date={day.date} today={today} />
                 <span className="row-what">
-                  <strong>{!day.date ? "Date pending" : day.date === today ? "Tonight" : weekdayLong.format(at(day.date))}</strong>
+                  <strong>{!day.date ? "Date pending" : weekdayLong.format(at(day.date))}</strong>
                   <small>{day.activeCount ? [plural(day.activeCount, "act"), day.start && "from " + day.start].filter(Boolean).join(", ")
                     : day.acts.some((act) => act.tentative) ? "Not confirmed" : "Cancelled"}</small>
                 </span>
