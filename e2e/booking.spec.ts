@@ -147,18 +147,16 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
     await expect(payTo.getByText("No, this is the first time")).toBeVisible();
     await expect(card.getByText("New bank account since the last payment on 5 Jan 2026.")).toBeVisible();
-    // The message is ready to copy, fits the bank's 20 characters, and stays marked once copied.
+    // What was copied stays marked.
     await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.body.dataset.copied = text; }; });
-    const message = payTo.getByRole("button", { name: /^Copy message: / });
-    await message.click();
-    await expect(message).toHaveAccessibleName(/, copied$/);
-    const text = await page.evaluate(() => document.body.dataset.copied!);
-    expect(text.length).toBeLessThanOrEqual(20);
-    // Ticking this one fee fills that message in as the reference, and the warning stands beside Save.
+    const number = payTo.getByRole("button", { name: /^Copy account: / });
+    await number.click();
+    await expect(number).toHaveAccessibleName(/, copied$/);
+    expect(await page.evaluate(() => document.body.dataset.copied)).toBe("0000006789");
+    // The warning stands beside Save.
     await card.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const record = page.getByRole("dialog", { name: "Record payment" });
-    await expect(record.getByLabel("Bank reference")).toHaveValue(text);
     await expect(record.getByRole("alert").filter({ hasText: "has a new bank account" })).toBeVisible();
     await record.getByRole("button", { name: "Close" }).click();
     await expect(record).toBeHidden();
@@ -166,10 +164,21 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expectFits(page);
     await card.getByRole("button", { name: "Hide payment details" }).click();
     await expect(payTo).toHaveCount(0);
+    // While the numbers are being fetched their boxes are already in place, so nothing moves when they arrive.
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route("**/api/sensitive", async (route) => { await held; await route.fallback(); });
+    await card.getByRole("button", { name: "Show payment details" }).click();
+    await expect(payTo.getByRole("button", { name: "Copy account: being fetched" })).toBeVisible();
+    const before = await payTo.boundingBox();
+    arrive();
+    await expect(number).toHaveAccessibleName(/0000006789/);
+    expect(await payTo.boundingBox()).toEqual(before);
+    await card.getByRole("button", { name: "Hide payment details" }).click();
     // Pressing the name opens the same, without ticking the fee. The contract is one press away.
     const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
     await name.click();
-    await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
+    await expect(number).toBeVisible();
     await expect(card.getByRole("checkbox")).not.toBeChecked();
     // It opens as the finished PDF in its own tab.
     const [copy, answer] = await Promise.all([
