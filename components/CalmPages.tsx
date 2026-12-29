@@ -18,6 +18,7 @@ import { Amount } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
 import { monthCells } from "@/lib/month";
 import { BandPicture } from "./BandPicture";
+import { RowDate, RowPicture, RowStatus, RowWhat, ShowRow } from "./ShowRow";
 import { StageGlass } from "./StageGlass";
 import type { View } from "./BookingParts";
 
@@ -45,12 +46,10 @@ const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
 const ofTotal = (count: number, total: number) => total ? `${count} of ${total}` : String(count);
 
 /** Today: the job as the title, the next two weeks, the chosen night on its line of hours, then the rest. */
-export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
+export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
   snapshot: Snapshot;
   /** The button that does the next step for a booking, or null when the step needs the booking open. */
   renderAction: (booking: View) => ReactNode;
-  /** One sentence saying what is needed. */
-  describe: (booking: View) => string;
   onOpen: (id: string) => void;
   onPayments: () => void;
   onRunningOrder: () => void;
@@ -83,10 +82,12 @@ export function CalmToday({ snapshot, renderAction, describe, onOpen, onPayments
     return { text: booking.tentative ? "After you confirm" : booking.members.length ? `${ofTotal(signed, needed)} signed` : "After they join", you: false };
   };
   const row = (booking: View, action: ReactNode) => {
-    const { text, kind } = status.get(booking.id)!;
-    return <li key={booking.id}>
-      <span className="ledger-day"><b>{isDay(booking.date) ? fmt({ weekday: "short", day: "numeric" }).format(noon(booking.date)) : "No date"}</b><small>{showTimes(booking)?.start}</small></span>
-      <button type="button" className="ledger-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>{booking.act}<small data-kind={kind}>{action ? describe(booking) || text : text}</small></button>
+    const { kind, text } = status.get(booking.id)!;
+    return <li key={booking.id} className="show-row">
+      <RowDate date={booking.date} today={day} /><RowPicture booking={booking} />
+      <button type="button" className="ledger-act" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
+        <RowWhat name={booking.act} date={booking.date} hours={showTimes(booking)} today={day} /></button>
+      <RowStatus kind={kind}>{text}</RowStatus>
       {action}
     </li>;
   };
@@ -213,18 +214,11 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
       <span><b>{booking.act}</b>{start && <small>{start}</small>}<span className="sr-only">, {text}</span></span>
     </button>;
   };
-  const row = (booking: View) => {
-    const { kind, text } = status.get(booking.id)!;
-    const dated = isDay(booking.date);
-    return <li key={booking.id}><button type="button" className="board-row" data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
-      <span className="row-date" data-today={booking.date === day || undefined}>
-        <b>{dated ? Number(booking.date.slice(8)) : "?"}</b>
-        <small>{booking.date === day ? "Tonight" : dated ? fmt({ weekday: "short" }).format(noon(booking.date)) : "No date"}</small>
-      </span>
-      <span className="row-what"><strong>{booking.act}</strong><small>{showTimes(booking)?.start ?? "Time to be agreed"}</small></span>
-      <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{text}</span>
-    </button></li>;
-  };
+  const row = (booking: View) => <li key={booking.id}>
+    <button type="button" className="board-row show-row" data-cancelled={booking.cancelled || undefined} onClick={() => onOpen(booking.id)}>
+      <ShowRow booking={booking} status={status.get(booking.id)!} today={day} />
+    </button>
+  </li>;
 
   return (
     <section className="calm-page calm-month" aria-labelledby="calm-month-title">
@@ -342,6 +336,10 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
     return [...counts.entries()].map(([text, n]) => n > 1 ? `${text} (${n})` : text).join(" · ") || booking.workflow.label;
   };
 
+  const status = calmStatus(waiting);
+  /** The same status as on every other page. When only some of the fees are ready, this says what holds the rest up. */
+  const held = (booking: View) => booking.workflow.action === "pay" ? { kind: "wait" as const, text: reason(booking) } : status.get(booking.id)!;
+
   const paid = paidIn(payments, day.slice(0, 7));
   const warned = (kind: keyof PayWarnings) => ready.flatMap((booking) => (warnings[booking.id]?.[kind] ?? []).filter((member) => recording?.has(booking.id + ":" + member.id)).map((member) => member.name));
   const noDetails = warned("missing"), newDetails = warned("changed");
@@ -391,10 +389,8 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
         <section className="desk-card pay-later" aria-labelledby="calm-pay-waiting">
           <h2 id="calm-pay-waiting">Not ready yet</h2>
           {waiting.length ? <ul className="ledger-list">
-            {waiting.map((booking) => <li key={booking.id}>
-              <span className="row-date"><b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b><small>{isDay(booking.date) ? fmt({ month: "short" }).format(noon(booking.date)) : "No date"}</small></span>
-              <a className="ledger-act" href={bookingDestination(booking.id)}>{booking.act}
-              <small>{reason(booking)}</small></a></li>)}
+            {waiting.map((booking) => <li key={booking.id}><a className="board-row show-row" href={bookingDestination(booking.id)}>
+              <ShowRow booking={booking} status={held(booking)} today={day} /></a></li>)}
           </ul> : <p className="today-none">No fees are waiting on anything.</p>}
         </section>
       </div>

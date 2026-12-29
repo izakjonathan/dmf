@@ -789,13 +789,14 @@ export default function Dashboard() {
             <div className="desk-segments page-tabs" role="group" aria-label="Views">
               {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
               {[{ tab: "Payments" as Page, label: "To pay", view: "queue" as const },
-                  { tab: "Payments" as Page, label: "Payment history", view: "history" as const },
-                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting" },
-              ].map(({ tab, label, view }: { tab: Page; label: string; view?: "queue" | "history" }) => {
+                  { tab: "Payments" as Page, label: "Payment history", short: "History", view: "history" as const },
+                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting", short: "Tax" },
+              ].map(({ tab, label, short, view }: { tab: Page; label: string; short?: string; view?: "queue" | "history" }) => {
                 const badge = view === "history" ? undefined : counts[tab];
-                return <button key={label} type="button" aria-pressed={page === tab && (!view || paymentView === view)}
+                // On a phone the four names only fit in one row when two of them are short.
+                return <button key={label} type="button" aria-label={short && !wide ? label : undefined} aria-pressed={page === tab && (!view || paymentView === view)}
                   onClick={() => { go(tab); if (view) setPaymentView(view); }}>
-                  {label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
+                  {short && !wide ? short : label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
                 </button>;
               })}
             </div>

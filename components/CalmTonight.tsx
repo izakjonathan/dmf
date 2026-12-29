@@ -7,7 +7,8 @@ import { bookingActionLabels, bookingDestination, contractGap, workflowLabel } f
 import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
-import { StatusMark } from "./CalmBookings";
+import { calmStatus, StatusMark } from "./CalmBookings";
+import { RowDate, RowStatus, RowWhat } from "./ShowRow";
 import { tonightHeadline } from "@/lib/headline";
 import { NightStrip, nightName } from "./NightStrip";
 import { ActStage } from "./ActStage";
@@ -20,13 +21,7 @@ type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
 type Save = (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
 type SaveTickets = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
 
-const at = (day: string) => new Date(day + "T12:00:00Z");
-const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
-const weekday = fmt({ weekday: "long" });
-/** Half a year or more from now: the day and month alone could mean another year. */
-const farAway = (date: string, now: string) => Math.abs(at(date).getTime() - at(now).getTime()) > 180 * 86_400_000;
-const monthShort = fmt({ month: "short" });
+const urgency = ["problem", "you", "wait", "pencil", "done"] as const;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 const Chevron = () => <svg className="night-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
@@ -264,32 +259,32 @@ function Nights({ title, days, now, short, focusId, onOpen, onConfirmDate }: {
 }) {
   const [all, setAll] = useState(false);
   if (!days.length) return null;
+  const shown = short && !all ? days.filter((day, index) => index < short || day.acts.some((act) => act.id === focusId)) : days;
+  const status = calmStatus(shown.flatMap((day) => day.acts));
   const headingId = "nights-" + title.replace(/\W+/g, "-");
   const hasFocus = (day: Day) => day.acts.some((act) => act.id === focusId);
-  const shown = short && !all ? days.filter((day, index) => index < short || hasFocus(day)) : days;
   return (
     <section className="night-list desk-card" aria-labelledby={headingId}>
       <header><h2 id={headingId}>{title} <span>{days.length}</span></h2>
         {short && days.length > short && <button type="button" className="desk-soft" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}</header>
       {shown.map((day) => {
         const plan = dateAttendancePlan(day.acts, day.date, now);
-        const done = day.activeCount > 0 && day.acts.filter((act) => !act.cancelled && !act.tentative).every((act) => act.confirmedAt);
+        // A night with more than one act shows the status that matters most.
+        const { kind, text } = day.acts.map((act) => status.get(act.id)!).sort((a, b) => urgency.indexOf(a.kind) - urgency.indexOf(b.kind))[0];
         return <details key={day.date || "undated"} open={hasFocus(day) || undefined}>
-          <summary id={"calendar-day-" + day.date}>
-            <span className="row-date"><b>{day.date ? Number(day.date.slice(8)) : "?"}</b><small>{day.date ? monthShort.format(at(day.date)) : "No date"}</small></span>
-            <span className="row-what"><strong>{day.acts.map((act) => act.act).join(", ")}</strong>
-              <small>{[day.date && weekday.format(at(day.date)) + (farAway(day.date, now.date) ? " " + day.date.slice(0, 4) : ""),
-                day.activeCount ? day.start && "from " + day.start : day.tentativeCount ? "not confirmed" : "cancelled"].filter(Boolean).join(", ")}</small></span>
-            {done && <Tick label="Played" />}
+          <summary className="show-row" id={"calendar-day-" + day.date}>
+            <RowDate date={day.date} today={now.date} />
+            <RowWhat name={day.acts.map((act) => act.act).join(", ")} date={day.date} today={now.date}
+              hours={day.activeCount ? day : showTimes(day.acts[0])} />
+            <RowStatus kind={kind}>{text}</RowStatus>
             <Chevron />
           </summary>
           <ul>{day.acts.map((booking) => {
             const times = showTimes(booking);
             const { reason } = calendarAttendance(booking, now);
-            const status = booking.cancelled ? "Cancelled" : booking.tentative ? "Not confirmed" : booking.confirmedAt ? contractGap(booking)?.text ?? "Played" : workflowLabel(booking.workflow);
             return <li id={"calendar-act-" + booking.id} key={booking.id} data-cancelled={booking.cancelled || undefined}>
               <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-              <p>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start), plural(booking.expectedMembers, "musician"), status].filter(Boolean).join(", ")}</p>
+              <p>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start), plural(booking.expectedMembers, "musician"), day.acts.length > 1 && status.get(booking.id)!.text].filter(Boolean).join(", ")}</p>
               <Facts booking={booking} />
               <div className="night-links">
                 {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record who played"}</button>}

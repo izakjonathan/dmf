@@ -19,7 +19,7 @@ export function DayCardContent({
     <>
       {valid && <time className="calendar-date-stamp" dateTime={date}
         aria-label={(due ? "Due " : "") + value.getUTCDate() + " " + month.format(value) + " " + value.getUTCFullYear()}>
-        <b>{String(value.getUTCDate()).padStart(2, "0")}</b>
+        <b>{value.getUTCDate()}</b>
         <span>{due && "Due "}{month.format(value)}</span>
       </time>}
       <span className="calendar-day-copy">

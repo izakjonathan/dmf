@@ -14,7 +14,7 @@ import { CalmContracts, contractRows as unfinishedContracts } from "./CalmContra
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { parseKroner } from "@/lib/amount";
 import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
-import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep, workflowLabel } from "@/lib/workflow-copy";
+import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
 import { hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -905,8 +905,7 @@ export default function Bookings({
       {!open && !beside && !newBookingOpen && messages}
       {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
         onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
-        renderAction={rowAction}
-        describe={(booking) => bookingNext(booking, true).text || workflowLabel(booking.workflow)} />
+        renderAction={rowAction} />
         : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm} renderAction={rowAction} onClose={() => onCloseBooking?.()}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
       {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onPicture onClose={() => {

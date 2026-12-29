@@ -6,11 +6,12 @@ import { amountHint, parseKroner } from "@/lib/amount";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { countWord } from "@/lib/headline";
-import { tariffWarning, today } from "@/lib/model";
+import { money, tariffWarning, today } from "@/lib/model";
 import type { View } from "./BookingParts";
 import { bookingSteps, stepNames } from "@/lib/booking-steps";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
+import { RowDate, RowPicture, RowStatus, RowWhat, StatusMark } from "./ShowRow";
 import { NightPicker } from "./NightPicker";
 import { StageGlass } from "./StageGlass";
 import { SearchField } from "./WorkspaceChrome";
@@ -30,7 +31,10 @@ export function calmStatus(bookings: readonly View[]) {
     else if (booking.tentative) [kind, text] = ["pencil", "Not confirmed"];
     else if (item.group === "blockers") [kind, text] = ["problem", item.title];
     // "Review and sign" is the button. What the booking is waiting for has one name on every page.
-    else if (item.group === "venue") [kind, text] = ["you", booking.workflow.action === "sign" ? booking.workflow.label : item.cta ?? item.title];
+    else if (booking.workflow.action === "pay") {
+      const ready = booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0);
+      [kind, text] = ["you", ready ? money(ready) + " to pay" : item.title];
+    } else if (item.group === "venue") [kind, text] = ["you", booking.workflow.action === "sign" ? booking.workflow.label : item.cta ?? item.title];
     else [kind, text] = ["wait", item.title];
     return [booking.id, { kind, text }];
   }));
@@ -39,14 +43,11 @@ export function calmStatus(bookings: readonly View[]) {
 export const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
 
-export function StatusMark({ kind }: { kind: CalmStatus }) {
-  return <span className="calm-shape" data-kind={kind} aria-hidden="true" />;
-}
+export { StatusMark };
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
 
@@ -121,8 +122,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
       booking.confirmedAt ? "Played" : away === undefined ? "No date" : away === 0 ? `Tonight ${times?.start ?? ""}` : away === 1 ? "Tomorrow" : away > 1 ? `In ${away} days` : "Not confirmed",
       total > 0 ? kr(String(total / 100)) + (states[3] === "done" ? " paid" : "") : "No fee yet",
     ];
-    // The button beside it already says “Record payment”, so the payment step says how much.
-    if (current >= 0) texts[current] = booking.workflow.action === "pay" ? texts[3] + " to pay" : text;
+    if (current >= 0) texts[current] = text;
     return texts.map((value, index) => ({ value, now: index === current, kind: index === current ? kind : undefined }));
   };
 
@@ -144,17 +144,15 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
         <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Musicians</span><span>Contract</span><span>Show</span><span>Payment</span></div>
         {months.map(({ title, items }) => <Fragment key={title}><h2>{title}</h2><ul aria-label={title}>
           {items.map((booking) => {
-            const times = showTimes(booking), open = Boolean(panel) && booking.id === selectedId;
+            const open = Boolean(panel) && booking.id === selectedId;
             return <li key={booking.id} data-open={open || undefined}>
               <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
                 aria-expanded={panel ? open : undefined} aria-controls={open ? "board-panel" : undefined}
                 aria-haspopup={panel ? undefined : "dialog"} onClick={() => open ? onClose() : onOpen(booking.id)}>
-                <span className="row-date" data-today={booking.date === day || undefined}><b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
-                  <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? weekday.format(noon(booking.date)) : "No date"}</small></span>
-                <span className="row-what"><i><BandPicture booking={booking} /></i><span><strong>{booking.act}</strong>
-                  <small>{times?.start ? times.end ? `${times.start} to ${times.end}` : times.start : "Time open"}</small></span></span>
+                <RowDate date={booking.date} today={day} /><RowPicture booking={booking} />
+                <RowWhat name={booking.act} date={booking.date} hours={showTimes(booking)} today={day} />
                 {cells(booking).map((cell, index) => <span key={stepNames[index]} className="ledger-step" data-now={cell.now || undefined} data-kind={cell.kind}>
-                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.now ? <span className="desk-pill" data-kind={cell.kind}>{cell.value}</span> : cell.value}</span>)}
+                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.now ? <RowStatus kind={cell.kind!}>{cell.value}</RowStatus> : cell.value}</span>)}
               </button>
               <span className="ledger-action">{renderAction(booking)}</span>
               {open && panel && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}
@@ -384,6 +382,8 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
   const feeWarning = answers.date && fee > 0 ? tariffWarning(answers.date, fee) : "";
   const date = isDay(answers.date) ? longDay.format(noon(answers.date)) : "—";
   const pastDate = isDay(answers.date) && answers.date < today() ? "This date is in the past. Check the day and the year." : "";
+  // The picture waits for the whole name, so it does not change with every letter.
+  const band = { id, act: step > 0 ? answers.act : "" };
   const summary: [string, string, number][] = [
     ["Act", answers.act, 0], ["Date", date, 1], ["On stage", `${answers.start} to ${answers.end}`, 2],
     ["Band contact", [answers.contactName, answers.contactEmail, answers.contactPhone].filter(Boolean).join(" · "), 3],
@@ -402,9 +402,9 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
     }}>
       {/* The booking takes shape on the picture while the questions are answered. */}
       <div className="flow-picture today-stage" aria-hidden="true">
-        <BandPicture booking={{ id }} />
-        <StageGlass picture={bandPicture({ id })} className="stage-when">New booking</StageGlass>
-        <StageGlass picture={bandPicture({ id })} className="stage-panel"><div>
+        <BandPicture booking={band} />
+        <StageGlass picture={bandPicture(band)} className="stage-when">New booking</StageGlass>
+        <StageGlass picture={bandPicture(band)} className="stage-panel"><div>
           <h2>{answers.act.trim() || "Your next show"}</h2>
           <p>{[isDay(answers.date) && longDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
             .filter(Boolean).join(", ") || "Date and time to come"}</p>

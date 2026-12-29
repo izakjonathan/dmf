@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import { countWord } from "@/lib/headline";
 import { contractProgress, readyToReviewContract, signatureCount } from "@/lib/contract-payment-view";
 import { today } from "@/lib/model";
-import { calmStatus, StatusMark, type CalmStatus } from "./CalmBookings";
+import { calmStatus, type CalmStatus } from "./CalmBookings";
+import { ShowRow, StatusMark } from "./ShowRow";
 import type { View } from "./BookingParts";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
@@ -13,7 +14,6 @@ import { useBeside } from "./useWide";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
-const monthShort = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 export type ContractRow = { booking: View; canIssue: boolean; canSign: boolean; signed: number; kind: CalmStatus };
@@ -68,10 +68,10 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
 }) {
   const day = today();
   const status = calmStatus(rows.map((row) => row.booking));
-  // While the band contact has not answered, the booking says the same here as on every other page.
+  // The booking says the same here as on every other page, unless something is wrong with the contract itself.
   const said = (booking: View) => {
-    const shared = status.get(booking.id)!;
-    return !booking.performance && shared.kind === "wait" ? shared.text : contractProgress(booking).subtitle;
+    const { attention, subtitle } = contractProgress(booking);
+    return attention ? subtitle : status.get(booking.id)!.text;
   };
   const beside = useBeside();
   const [opened, setOpened] = useState("");
@@ -87,16 +87,11 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
   const chosen = contractProgress(selected.booking);
   const row = ({ booking, canIssue, signed, kind }: ContractRow) => {
     const { needed } = signatureCount(booking);
-    return <li key={booking.id}><button type="button" className="board-row"
+    return <li key={booking.id}><button type="button" className="board-row show-row"
       {...(beside ? { "aria-pressed": booking.id === selected.booking.id, "aria-controls": "contract-chosen" } : { "aria-haspopup": "dialog" as const })}
       onClick={() => { onSelect(booking.id); if (!beside) setOpened(booking.id); }}>
-      <span className="row-date" data-today={booking.date === day || undefined}>
-        <b>{isDay(booking.date) ? Number(booking.date.slice(8)) : "?"}</b>
-        <small>{booking.date === day ? "Tonight" : isDay(booking.date) ? monthShort.format(noon(booking.date)) : "No date"}</small>
-      </span>
-      <span className="row-what"><strong>{booking.act}</strong></span>
-      <span className="desk-pill" data-kind={kind}><StatusMark kind={kind} />{canIssue ? "Ready to issue" : said(booking)}</span>
-      <span className="row-signed"><b>{needed ? `${signed}/${needed}` : "0"}</b><small>signed</small></span>
+      <ShowRow booking={booking} status={{ kind, text: canIssue ? "Ready to issue" : said(booking) }} today={day}
+        end={<span className="row-signed"><b>{needed ? `${signed}/${needed}` : "0"}</b><small>signed</small></span>} />
     </button></li>;
   };
   const detail = () => <div id="contract-chosen" className="contract-chosen">
