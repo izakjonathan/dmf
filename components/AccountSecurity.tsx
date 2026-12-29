@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fields, request } from "./ControlForms";
 
-type Account = { demo?: boolean; email?: string; backup: { at: string | null; copies: number; unavailable?: boolean } | null };
+type Account = { demo?: boolean; sampleData?: boolean; email?: string; backup: { at: string | null; copies: number; unavailable?: boolean } | null };
 const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
 
 function backupText(backup: Account["backup"]) {
@@ -48,6 +48,21 @@ export function AccountSecurity() {
     }
   }
 
+  async function replaceWithSample(event: FormEvent<HTMLFormElement>) {
+    const { password } = fields(event) as Record<string, string>;
+    setError("");
+    setMessage("");
+    if (!password) return setError("Enter your current password.");
+    setBusy("sampleData");
+    try {
+      await request("/api/account", { action: "sampleData", current: password });
+      location.assign("/");
+    } catch (issue) {
+      setError((issue as Error).message);
+      setBusy("");
+    }
+  }
+
   return (
     <div className="account-security">
       {error && <p className="error" role="alert">{error}</p>}
@@ -64,6 +79,14 @@ export function AccountSecurity() {
         <p className="field-hint">{account?.demo ? "This test workspace has no login." : "Use this if a phone is lost. Other devices are out within a minute."}</p>
       </form>
       <section aria-labelledby="account-backup"><h3 id="account-backup">Daily backup</h3><p>{account ? backupText(account.backup) : "Checking…"}</p></section>
+      {account?.sampleData && <section aria-labelledby="account-sample">
+        <h3 id="account-sample">Replace everything with sample data</h3>
+        <p>Erases all bookings, musicians, contracts, payments and venue details, and puts in the made-up ones from the preview. A backup is saved first. Your login stays.</p>
+        <form onSubmit={replaceWithSample} noValidate>
+          <label>Current password<input type="password" name="password" autoComplete="current-password" /></label>
+          <button type="submit" className="action-danger" disabled={Boolean(busy)}>{busy === "sampleData" ? "Replacing. This can take a minute…" : "Erase and use sample data"}</button>
+        </form>
+      </section>}
     </div>
   );
 }
