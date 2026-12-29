@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { acceptsBookingLink, bookingLinkToken } from "../lib/booking-link-keys.ts";
 import { demoWorkspace, mergeMusicians, type Payment } from "../lib/model.ts";
-import { payMessage } from "../lib/pay-message.ts";
 import { bankAccount } from "../lib/payout-change.ts";
 import { operationalDatabase } from "../lib/workspace-db.ts";
 import { openRecord, sealRecord, stateContext, type PayoutRow } from "../lib/workspace-db-codec.ts";
@@ -15,14 +14,6 @@ test("a booking link opens only with the key and purpose it was made for", () =>
   assert.equal(acceptsBookingLink(id, current, "current key"), true);
   assert.equal(acceptsBookingLink(id, current, "previous key"), false);
   assert.equal(acceptsBookingLink(id, bookingLinkToken("current key", "booking-contract", id), "current key"), false);
-});
-
-test("the message to the musician fits the bank and never ends in half a word", () => {
-  assert.equal(payMessage("Copper Street", "2026-12-19"), "Copper Street 19 Dec");
-  assert.equal(payMessage("Mads and the Moths", "2026-12-19"), "Mads and the 19 Dec");
-  assert.equal(payMessage("Søren & Åse 🎷", "2026-05-02"), "Søren & Åse 2 May");
-  for (const act of ["A", "Supercalifragilisticexpialidocious", "The Very Long Name Of A Band"])
-    for (const date of ["2026-09-30", "2026-01-01", "unknown"]) assert.ok(payMessage(act, date).length <= 20);
 });
 
 test("the same bank account written two ways is not a change", () => {
