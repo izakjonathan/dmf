@@ -57,6 +57,13 @@ test("the picture for emails is a valid PNG of the same gradient", () => {
   assert.deepEqual([...rows.subarray(1, 181)], [...bandGradientPixels("0123abcd", size).pixels.subarray(0, 180)]);
 });
 
+test("a band has the same colours at every show, and a booking without a band has its own", () => {
+  const show = (id: string, act?: string) => bandPicture({ id, act });
+  assert.equal(show("one", "Clara Voss"), show("two", " clara  VOSS "));
+  assert.notEqual(show("one", "Clara Voss"), show("one", "Copper Street"));
+  assert.notEqual(show("one", ""), show("two", ""));
+});
+
 test("a picture carries the point to keep in view, and a gradient has none", () => {
   const photo = "ab".repeat(16), id = "00000000-0000-4000-8000-000000000001";
   assert.deepEqual(readBandPicture(bandPicture({ id })), {});
