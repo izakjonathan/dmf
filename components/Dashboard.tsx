@@ -88,17 +88,17 @@ const morePages: readonly Page[] = ["Contracts", "Musicians", "Venue"];
 /** The dashboard has its own place in the top bar. The phone's tab bar is full, so there it is the first thing under More. */
 const topTabs: readonly Page[] = [...tabs, "Dashboard"];
 const phoneMore: readonly Page[] = ["Dashboard", ...morePages];
-const controlHeadings: Record<Page, [string, string]> = {
-  Dashboard: ["Dashboard", "What sells, how the money moves and which nights are free."],
-  Overview: ["Overview", "What needs the venue’s attention, and how money and shows are moving."],
-  Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
-  Calendar: ["Calendar", "Running order for each show date, in Copenhagen time."],
-  Contracts: ["Contracts", ""],
-  Payments: ["Payments", ""],
-  Reports: ["Reports", ""],
-  "Tax reporting": ["Tax reporting", ""],
-  Musicians: ["Musicians", ""],
-  Venue: ["Venue", ""],
+const controlHeadings: Record<Page, string> = {
+  Dashboard: "Dashboard",
+  Overview: "Overview",
+  Bookings: "Bookings",
+  Calendar: "Calendar",
+  Contracts: "Contracts",
+  Payments: "Payments",
+  Reports: "Reports",
+  "Tax reporting": "Tax reporting",
+  Musicians: "Musicians",
+  Venue: "Venue",
 };
 /** What each page is for, beside its name in the search window. */
 const pageHints: Record<Page, string> = {
@@ -562,9 +562,9 @@ export default function Dashboard() {
       )
     : [];
   // Payments and Contracts say what to do. Their other views and the other pages say what they are.
-  const heading = page === "Contracts" ? contractView === "review" ? contractsHeading(snapshot.bookings) : [contractViews.find(([view]) => view === contractView)![2], ""]
+  const heading = page === "Contracts" ? contractView === "review" ? contractsHeading(snapshot.bookings) : contractViews.find(([view]) => view === contractView)![2]
     : page !== "Payments" || focusBooking ? controlHeadings[page]
-    : paymentView === "history" ? ["Payment history", ""] : payHeading(snapshot.bookings);
+    : paymentView === "history" ? "Payment history" : payHeading(snapshot.bookings);
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
         [payment.voucher, payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
@@ -769,7 +769,7 @@ export default function Dashboard() {
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
-          <h1>{heading[0]}</h1>{heading[1] && <p>{heading[1]}</p>}
+          <h1>{heading}</h1>
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (

@@ -33,12 +33,12 @@ export function contractRows(bookings: readonly View[]): ContractRow[] {
 const needsVenue = (row: ContractRow) => row.kind === "you" || row.kind === "problem";
 
 /** The title of the Contracts page: what the venue has to do. */
-export function contractsHeading(bookings: readonly View[]): [string, string] {
-  const rows = contractRows(bookings), yours = rows.filter(needsVenue), waiting = rows.length - yours.length;
+export function contractsHeading(bookings: readonly View[]): string {
+  const rows = contractRows(bookings), yours = rows.filter(needsVenue);
   const one = yours.length === 1;
-  if (yours.length && yours.every((row) => row.canSign)) return [`${countWord(yours.length)} contract${one ? "" : "s"} to sign`, "The musicians get theirs when you have signed."];
-  if (yours.length) return [`${countWord(yours.length)} contract${one ? " needs" : "s need"} you`, "Nobody can be paid until their contract is signed."];
-  return ["No contracts need you", waiting ? `${countWord(waiting)} ${waiting === 1 ? "is" : "are"} waiting for something else first.` : ""];
+  if (yours.length && yours.every((row) => row.canSign)) return `${countWord(yours.length)} contract${one ? "" : "s"} to sign`;
+  if (yours.length) return `${countWord(yours.length)} contract${one ? " needs" : "s need"} you`;
+  return "No contracts need you";
 }
 const sorts = [["date", "Date"], ["act", "Act"], ["signed", "Signed"]] as const;
 

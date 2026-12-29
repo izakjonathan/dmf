@@ -7,7 +7,6 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import { readyFees } from "@/lib/control-nav";
-import { payMessage } from "@/lib/pay-message";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings";
@@ -73,7 +72,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
   const last = stripDays(day).at(-1)!;
   const next = bookings.filter((booking) => isDay(booking.date) && booking.date > last && !needs.includes(booking)).sort(byDate).slice(0, 4);
   const allNeeds = bookings.filter((booking) => ["you", "problem"].includes(status.get(booking.id)!.kind)).length;
-  const { title, note } = tonightHeadline(bookings.filter((booking) => booking.date === day), allNeeds);
+  const title = tonightHeadline(bookings.filter((booking) => booking.date === day), allNeeds);
   const contract = (booking: View) => {
     const { kind, text } = status.get(booking.id)!, { signed, needed } = bookingSteps(booking);
     const gap = booking.confirmedAt && contractGap(booking);
@@ -95,7 +94,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
   return (
     <section className="calm-page calm-today" aria-labelledby="calm-today-title">
       <header className="calm-head">
-        <div><h1 id="calm-today-title">{title}</h1>{note && <p>{note}</p>}</div>
+        <div><h1 id="calm-today-title">{title}</h1></div>
         <div className="head-tools">
           <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
             <b>{Number(day.slice(8))}</b><span>{monthOnly.format(noon(day))}<small>{fmt({ weekday: "long" }).format(noon(day))}</small></span>
@@ -288,11 +287,9 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
 }
 
 /** The title of the Payments page: how many are ready to be paid. The amount is on the dark card. */
-export function payHeading(bookings: readonly View[]): [string, string] {
+export function payHeading(bookings: readonly View[]) {
   const fees = readyFees(bookings).length;
-  return fees
-    ? [`${countWord(fees)} ${fees === 1 ? "musician" : "musicians"} to pay`, "Get the payment details, pay from your bank, then tick what you paid."]
-    : ["Nothing to pay right now", "Fees show here when a show is played and the contract is signed."];
+  return fees ? `${countWord(fees)} ${fees === 1 ? "musician" : "musicians"} to pay` : "Nothing to pay right now";
 }
 
 /** Payments: who to pay, one button each, and what holds the rest up. The page's title is payHeading. */
@@ -343,15 +340,13 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const paid = paidIn(payments, day.slice(0, 7));
   const warned = (kind: keyof PayWarnings) => ready.flatMap((booking) => (warnings[booking.id]?.[kind] ?? []).filter((member) => recording?.has(booking.id + ":" + member.id)).map((member) => member.name));
   const noDetails = warned("missing"), newDetails = warned("changed");
-  // One fee has one message, so it is the reference too. Several fees share whatever the bank called them.
-  const single = recording?.size === 1 ? ready.find((booking) => booking.members.some((member) => recording.has(booking.id + ":" + member.id))) : undefined;
   /** What a fee is for, how to reach the musician, and whether they have been paid here before. */
   const facts = (booking: View, member: View["members"][number]) => {
     const times = showTimes(booking), musician = musicians.find(({ id }) => id === member.musicianId);
     const earlier = payments.filter((payment) => payment.musicianId === member.musicianId && payment.kind === "Payment" && !payment.voidReason).map(({ paidOn }) => paidOn).filter(isDay).sort();
     return {
       show: [booking.act, isDay(booking.date) && shortDay.format(noon(booking.date)), times && `${times.start} to ${times.end}`].filter(Boolean).join(", "),
-      message: payMessage(booking.act, booking.date), email: musician?.email || member.email, phone: musician?.phone,
+      email: musician?.email || member.email, phone: musician?.phone,
       before: earlier.length ? `${earlier.length === 1 ? "Once" : `${earlier.length} times`}, last on ${fullDay.format(noon(earlier.at(-1)!))}` : "No, this is the first time",
     };
   };
@@ -410,7 +405,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
         <p>{recording.size} {recording.size === 1 ? "fee" : "fees"}. Save when the money has been sent from your bank.</p>
         <div className="pay-fields">
           <label>Date paid<input name="paidOn" type="date" required defaultValue={day} max={day} /></label>
-          <label>Bank reference<input name="reference" maxLength={300} defaultValue={single && payMessage(single.act, single.date)} /></label>
+          <label>Bank reference<input name="reference" maxLength={300} /></label>
           <label>Your name<input name="by" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
         </div>
         {noDetails.length > 0 && <p className="error" role="alert">Bank details are missing for {noDetails.join(", ")}. Save only if the money has been sent.</p>}

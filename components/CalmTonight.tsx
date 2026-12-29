@@ -77,8 +77,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
 
   return (
     <div className="calm-page calm-tonight">
-      <header className="calm-head"><div><h1>{headline.title}</h1>
-        {(headline.note || confirmed > 0) && <p>{confirmed > 0 && confirmed < active.length ? `${confirmed} of ${plural(active.length, "act")} played.` : headline.note}</p>}</div></header>
+      <header className="calm-head"><div><h1>{headline}</h1></div></header>
       <NightStrip shows={shows} today={today} picked={other || nightDate} onPick={setPicked} />
       {other ? <section className="night-other" aria-label={nightName(other)}>
         <h2>{nightName(other)}{shows.some((act) => act.date === other) ? "" : " is free"}</h2>
