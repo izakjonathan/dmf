@@ -664,13 +664,6 @@ input[type="time"]::-webkit-date-and-time-value {
 /* Bookings: a compact running order for the employee on shift. */
 
 /* Date and act cards retain the useful summary when closed. */
-.booking-act-card {
-  margin: 0 0 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--background);
-  overflow: clip;
-}
 
 /* Keep identity and status on separate rows in narrow booking cards. */
 .booking-member-list {
@@ -712,13 +705,6 @@ input[type="time"]::-webkit-date-and-time-value {
 .bookings-screen {
   --booking-card: var(--paper);
   --booking-edge: color-mix(in srgb, var(--ink) 12%, var(--background));
-}
-
-.bookings-screen .booking-act-card {
-  margin: 0;
-  border-color: var(--booking-edge);
-  border-radius: var(--radius-lg);
-  background: var(--booking-card);
 }
 
 .bookings-screen .booking-details > summary {
@@ -908,12 +894,6 @@ h2 {
   max-width: 1050px;
   margin-block-start: 12px;
 }
-.bookings-screen
-  :is(.booking-act-card) {
-  border-radius: var(--control-radius);
-  border-color: var(--rule);
-  box-shadow: none;
-}
 :is(.error, .sign-in .error) {
   border-color: var(--sb-error-line, #b46591);
   border-radius: var(--control-radius);
@@ -947,7 +927,6 @@ h2 {
 }
 .sign-in .auth button { margin-top: 10px; }
 .workspace-loading { text-align: start; }
-.auth-intro { margin-block-end: 22px; }
 @media (min-width: 760px) {
   .sign-in {
     grid-template-columns: 1.08fr 1fr;
@@ -1028,7 +1007,6 @@ h2 {
 }
 .payment-booking-summary:hover { background: var(--surface); }
 .workspace-shell .content > .panel { background: transparent; }
-.bookings-screen :is(.booking-act-card) { background: transparent; }
 
 /* ===== desk ===== */
 /* Working layouts: the list is an index, not the detail surface. */
