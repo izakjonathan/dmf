@@ -8,6 +8,8 @@ import { DirectoryFrame } from "../control/DirectoryFrame";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Artist directory" };
+
 export default async function DirectoryPage() {
   if (!controlAvailable()) notFound();
   const productionOrigin = controlProductionOrigin();
