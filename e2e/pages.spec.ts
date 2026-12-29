@@ -317,6 +317,21 @@ test("the calendar on a phone starts with tonight, and earlier shows wait under 
   }
 });
 
+test("a show looks and reads the same in every list", async ({ page, isMobile }) => {
+  const lists: Record<string, string> = { bookings: ".board-ledger", contracts: ".contract-list", ...(isMobile && { calendar: ".month-list" }) };
+  const seen: { text: string[]; left: number }[] = [];
+  for (const [view, list] of Object.entries(lists)) {
+    await page.goto("/?view=" + view);
+    const row = page.locator(list + " .board-row", { hasText: "Sofie Lund Trio" }).filter({ hasText: "Tonight" }).first();
+    await expect(row).toBeVisible();
+    await expect(row.locator(".row-what small")).toHaveText(/^\d\d:\d\d to \d\d:\d\d$/);
+    await expect(row.locator(".desk-pill .calm-shape")).toHaveCount(1);
+    seen.push({ text: await Promise.all([".row-date", ".row-what", ".desk-pill"].map((part) => row.locator(part).innerText())),
+      left: Math.round((await row.locator(".row-date").boundingBox())!.x) });
+  }
+  for (const place of seen) expect(place).toEqual(seen[0]);
+});
+
 test("Tax reporting starts with the period, the total and one button", async ({ page }) => {
   await page.goto("/?view=tax-reporting");
   const top = page.locator(".tax-top");
