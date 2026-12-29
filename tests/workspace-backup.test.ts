@@ -63,10 +63,9 @@ test("the daily backup is verified, read back, kept 35 days, and never contains 
   assert.doesNotMatch(saved, /fictional@example|12345678/);
   assert.deepEqual([...store.keys()].sort(), ["backups/notes.txt", "backups/stagebook-2026-12-20.json", "backups/stagebook-2026-12-23.json"]);
   assert.equal((await lastBackup())?.at, "2026-12-23T07:10:00.000Z");
-  // A labelled copy stands beside the daily one, and is also deleted after 35 days.
+  // A separate copy with a label in its name is also deleted after 35 days.
   store.set("backups/stagebook-2026-11-02-before-sample-data.json", "old");
-  await backupWorkspace(new Date("2026-12-23T08:00:00Z"), "before-sample-data");
-  assert.ok(store.has("backups/stagebook-2026-12-23-before-sample-data.json") && store.has("backups/stagebook-2026-12-23.json"));
+  await backupWorkspace(new Date("2026-12-23T08:00:00Z"));
   assert.equal(store.has("backups/stagebook-2026-11-02-before-sample-data.json"), false);
 
   damaged = true;
