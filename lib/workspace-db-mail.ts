@@ -3,6 +3,7 @@ import {
   bookingGuestId, bookingRegistrationClosed, bookingRegistrationExpired, bookingSigningEligible,
   contactBookingId, isCurrentBookingMail, registrationMail, type BookingMail,
 } from "./bookings.ts";
+import { sampleRecipient } from "./demo-store.ts";
 import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
 import type { ContractPdfInput } from "./contract-pdf.ts";
 import { mailHtml } from "./mail-html.ts";
@@ -108,6 +109,8 @@ function designed(state: Workspace, mail: BookingMail, attached: boolean) {
 }
 
 async function sendMail(venue: string, state: Workspace, mail: BookingMail, attachment: { filename: string; content: string } | undefined) {
+  if (sampleRecipient(mail.bookingId, mail.to))
+    return { status: "failed" as const, error: "This is a made-up sample address, so nothing was sent." };
   if (process.env.VERCEL_ENV !== "production") {
     const allowed = (process.env.STAGEBOOK_MAIL_TEST_RECIPIENTS ?? "").toLowerCase().split(",").map(email => email.trim());
     if (!allowed.includes(mail.to.toLowerCase()))
@@ -287,7 +290,7 @@ export async function queueDatabaseReminders(links: {
     (previous.status !== "sent" || Date.parse(previous.sentAt || previous.createdAt) > yesterday);
   let changed = false;
   function queue(mail: Omit<BookingMail, "kind" | "status" | "createdAt">) {
-    if (existing.has(mail.id)) return;
+    if (existing.has(mail.id) || sampleRecipient(mail.bookingId, mail.to)) return;
     existing.add(mail.id);
     entries.push({ ...mail, kind: "reminder", status: "pending", createdAt: now.toISOString() });
     changed = true;
