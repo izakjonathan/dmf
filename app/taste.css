@@ -161,6 +161,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights-best > div > ol { margin-inline: -8px; & > li + li::before { inset-inline: 8px; } }
   & .night-list > details + details { position: relative; &::before { content: ""; position: absolute; top: -0.5px; inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; } }
   & table:not(.desk-ledger-table) { border-collapse: collapse; & tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
+  & .account-security > section form { margin-top: 12px; }
   /* Genre rows change place, so the one on top is marked */
   & .insights-bars > li:not([data-first])::before { content: ""; position: absolute; top: -0.5px; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
   & .insights-found > ul > [data-kind="problem"] + li::before { content: none; }
