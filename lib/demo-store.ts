@@ -24,7 +24,8 @@ function demo() {
 
 /** Numbers in order, not at random: a preview runs on several servers that each make their own sample, and a page open on one must be understood by the next. */
 let samples = 0;
-const sampleId = () => `00000000-0000-4000-9000-${String(++samples).padStart(12, "0")}`;
+const samplePrefix = "00000000-0000-4000-9000-";
+const sampleId = () => `${samplePrefix}${String(++samples).padStart(12, "0")}`;
 
 export function seedWorkspace() {
   samples = 0;
@@ -104,6 +105,25 @@ function withWeeks(state: Workspace) {
 }
 
 export const demoSecret = () => demo().secret;
+
+export const hasSampleData = (state: Workspace) => Boolean(state.bookings?.some(({ id }) => id.startsWith(samplePrefix)));
+/** Sample shows belong to nobody, so their made-up addresses never get an email. */
+export const sampleRecipient = (bookingId: string, to: string) =>
+  bookingId.startsWith(samplePrefix) && /@(.+\.)?example(\.(com|net|org|test))?$|\.(test|example|invalid)$/i.test(to.trim());
+
+/** The preview's sample data as a stored workspace. Only the login and the revision are kept from what was there. */
+export function sampleWorkspace(current: Workspace): Workspace {
+  const state = withWeeks(seedWorkspace());
+  state.musicians.forEach((musician, index) => {
+    // One musician without bank details and one with a new account, as in the preview.
+    Object.assign(musician, index === 3 ? { registration: "", account: "" } : { registration: "0000", account: "000000000" + (index + 1) });
+  });
+  const unpaid = state.bookings!.findLast((booking) => booking.act === "Clara Voss" && booking.members.length)!;
+  unpaid.members[0].payout = { registration: "0000", account: "0000000009" };
+  state.revision = current.revision;
+  state.auth = structuredClone(current.auth);
+  return state;
+}
 
 type NewBooking = {
   requestId: string; date: string; act: string; contactName: string;

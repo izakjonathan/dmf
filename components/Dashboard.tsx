@@ -14,6 +14,7 @@ import Bookings, { clearBookingDraft } from "./Bookings";
 import { CalmDialog, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { CalmMonth, payHeading } from "./CalmPages";
+import { contractsHeading } from "./CalmContracts";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
 import { useDock } from "./useDock";
@@ -87,17 +88,17 @@ const morePages: readonly Page[] = ["Contracts", "Musicians", "Venue"];
 /** The dashboard has its own place in the top bar. The phone's tab bar is full, so there it is the first thing under More. */
 const topTabs: readonly Page[] = [...tabs, "Dashboard"];
 const phoneMore: readonly Page[] = ["Dashboard", ...morePages];
-const controlHeadings: Record<Page, [string, string]> = {
-  Dashboard: ["Dashboard", "What sells, how the money moves and which nights are free."],
-  Overview: ["Overview", "What needs the venue’s attention, and how money and shows are moving."],
-  Bookings: ["Bookings", "Every booking from request to payment, with the next step for each."],
-  Calendar: ["Calendar", "Running order for each show date, in Copenhagen time."],
-  Contracts: ["Contracts", ""],
-  Payments: ["Payments", ""],
-  Reports: ["Reports", ""],
-  "Tax reporting": ["Tax reporting", ""],
-  Musicians: ["Musicians", ""],
-  Venue: ["Venue", ""],
+const controlHeadings: Record<Page, string> = {
+  Dashboard: "Dashboard",
+  Overview: "Overview",
+  Bookings: "Bookings",
+  Calendar: "Calendar",
+  Contracts: "Contracts",
+  Payments: "Payments",
+  Reports: "Reports",
+  "Tax reporting": "Tax reporting",
+  Musicians: "Musicians",
+  Venue: "Venue",
 };
 /** What each page is for, beside its name in the search window. */
 const pageHints: Record<Page, string> = {
@@ -560,9 +561,10 @@ export default function Dashboard() {
         [m.name, m.band, m.email].join(" ").toLowerCase().includes(search.toLowerCase()),
       )
     : [];
-  // Payments says what to do. Its other view and the other pages say what they are.
-  const heading = page !== "Payments" || focusBooking ? controlHeadings[page]
-    : paymentView === "history" ? ["Payment history", ""] : payHeading(snapshot.bookings);
+  // Payments and Contracts say what to do. Their other views and the other pages say what they are.
+  const heading = page === "Contracts" ? contractView === "review" ? contractsHeading(snapshot.bookings) : contractViews.find(([view]) => view === contractView)![2]
+    : page !== "Payments" || focusBooking ? controlHeadings[page]
+    : paymentView === "history" ? "Payment history" : payHeading(snapshot.bookings);
   const history = page === "Payments" && paymentView === "history"
     ? sortedPayments.filter((payment) =>
         [payment.voucher, payment.name, payment.band, payment.paidOn, payment.reference, payment.kind]
@@ -767,7 +769,7 @@ export default function Dashboard() {
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
-          <h1>{heading[0]}</h1>{heading[1] && <p>{heading[1]}</p>}
+          <h1>{heading}</h1>
         </div>}
         <section className="content" data-calm-page-motion={pageDirection}>
           {error && !modal && (
@@ -787,13 +789,14 @@ export default function Dashboard() {
             <div className="desk-segments page-tabs" role="group" aria-label="Views">
               {/* Payments' own two views sit in this row too, so the page has one row of tabs, not two. */}
               {[{ tab: "Payments" as Page, label: "To pay", view: "queue" as const },
-                  { tab: "Payments" as Page, label: "Payment history", view: "history" as const },
-                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting" },
-              ].map(({ tab, label, view }: { tab: Page; label: string; view?: "queue" | "history" }) => {
+                  { tab: "Payments" as Page, label: "Payment history", short: "History", view: "history" as const },
+                  { tab: "Reports" as Page, label: "Reports" }, { tab: "Tax reporting" as Page, label: "Tax reporting", short: "Tax" },
+              ].map(({ tab, label, short, view }: { tab: Page; label: string; short?: string; view?: "queue" | "history" }) => {
                 const badge = view === "history" ? undefined : counts[tab];
-                return <button key={label} type="button" aria-pressed={page === tab && (!view || paymentView === view)}
+                // On a phone the four names only fit in one row when two of them are short.
+                return <button key={label} type="button" aria-label={short && !wide ? label : undefined} aria-pressed={page === tab && (!view || paymentView === view)}
                   onClick={() => { go(tab); if (view) setPaymentView(view); }}>
-                  {label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
+                  {short && !wide ? short : label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
                 </button>;
               })}
             </div>

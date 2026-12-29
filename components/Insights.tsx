@@ -115,7 +115,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
     <div className="insights-cards">
     {now.length > 0 && <>
       <Weekdays nights={now} wide={wide} found={about("weekday")} />
-      <Cover nights={now} found={about("fees")} />
+      <Cover nights={now} />
       <Genres nights={now} found={about("genre")} />
     </>}
     <Ahead weeks={weeks} day={day} onOpen={onOpen} onNew={onNew} />
@@ -177,16 +177,21 @@ function One({ id, title, text, tools, children }: { id: string; title: string; 
   </section>;
 }
 
-/** Ticket income minus fees, one bar per night with all numbers in. */
-function Cover({ nights, found }: { nights: DashboardNight[]; found?: Finding }) {
-  const shown = nights.filter((night) => !night.missing && night.acts.some((act) => act.sold !== undefined));
-  if (shown.length < 3) return null;
-  const left = shown.map((night) => night.tickets - night.fees), most = Math.max(1, ...left.map(Math.abs)), under = left.filter((value) => value < 0).length;
-  return <One id="insights-cover" title={found ? `${found.title.replace(/ nights?$/, "")} of ${shown.length} nights` : "Tickets covered the fees every night"}
-    text="Each bar is one night, oldest first, before bar sales. Orange means the fees were higher.">
-    <div className="cover-bars" role="img" aria-label={`Ticket income was lower than the fees on ${under} of ${shown.length} nights`}>
-      {left.map((value, index) => <i key={shown[index].date} data-under={value < 0 || undefined} style={{ "--part": `${Math.max(3, Math.abs(value) / most * 100)}%` } as CSSProperties} />)}
-    </div>
+/** How often ticket income covered the musicians, as two plain counts of nights. */
+function Cover({ nights }: { nights: DashboardNight[] }) {
+  const left = nights.filter((night) => !night.missing && night.acts.some((act) => act.sold !== undefined)).map((night) => night.tickets - night.fees);
+  if (left.length < 3) return null;
+  const enough = left.filter((value) => value >= 0), short = left.filter((value) => value < 0);
+  const usual = (values: number[]) => money(Math.round(Math.abs(values.reduce((sum, value) => sum + value, 0)) / values.length / 100) * 100);
+  return <One id="insights-cover" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
+    text="Ticket income compared with the musicians’ fees. Bar sales are not counted.">
+    <ul className="cover-sides">
+      {[{ values: enough, label: "Tickets were enough", more: "left over" }, { values: short, label: "Tickets were not enough", more: "missing" }].map(({ values, label, more }, index) =>
+        <li key={label} data-under={index === 1 || undefined} style={{ "--part": share(values.length, left.length), "--turn": index } as CSSProperties}>
+          <b>{plural(values.length, "night")}</b><span>{label}</span><i aria-hidden="true" />
+          {values.length > 0 && <small>On average {usual(values)} {more} per night</small>}
+        </li>)}
+    </ul>
   </One>;
 }
 
@@ -207,7 +212,7 @@ function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }
         {/* Rows keep their place in the list and slide to their new rank. */}
         {[...groups].filter((group) => sorted.includes(group)).map((group) => {
           const amount = value(group), rank = sorted.indexOf(group);
-          return <li key={group.name} style={{ "--rank": rank, "--part": share(amount ?? 0, most), "--turn": rank, order: rank } as CSSProperties}>
+          return <li key={group.name} data-first={rank === 0 || undefined} style={{ "--rank": rank, "--part": share(amount ?? 0, most), "--turn": rank, order: rank } as CSSProperties}>
             <span><strong>{group.name}</strong><small>{plural(group.shows, "show")}</small></span>
             <i aria-hidden="true" />
             <b>{amount === undefined ? "No tickets" : view === "left" ? money(Math.round(amount / 100) * 100) : number(amount)}</b>

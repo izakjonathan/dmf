@@ -46,13 +46,13 @@ export function NightResultCard({ date, revision, onSaved }: { date: string; rev
   if (!night) return error ? <section className="night-result" aria-label="Result of the night">
     <p role="alert">{error}</p><button type="button" className="desk-soft" onClick={() => void load()}>Try again</button></section>
     : value ? null : <section className="night-result" aria-label="Result of the night" aria-busy="true"><p role="status">Loading the result…</p></section>;
-  const { tickets, bar, fees, missing, upcoming, result } = night;
+  const { tickets, bar, fees, missing, upcoming, waiting, result } = night;
 
   return (
     <section className="night-result" aria-labelledby={"night-result-" + date}>
       <div className="night-sum">
         <h3 id={"night-result-" + date}>Result{missing.length > 0 && <span className="desk-pill" data-kind="problem"><StatusMark kind="problem" />Not complete</span>}</h3>
-        <p className="night-total">{result === undefined ? "After the show" : money(result)}</p>
+        <p className="night-total">{result === undefined ? "After the show" : waiting ? "Not ready yet" : money(result)}</p>
         <p>Before drinks, staff and other costs.</p>
       </div>
       <dl>
@@ -154,14 +154,14 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
                 <td data-label="Tickets">{night.tickets.freeEntry ? "Free entry" : night.tickets.entered ? money(night.tickets.amount) : "Not entered"}</td>
                 <td data-label="Bar">{night.bar ? money(night.bar.amount) : "Not entered"}</td>
                 <td data-label="Fees">{money(night.fees.amount)}{night.fees.expected && <small>Expected</small>}</td>
-                <td data-label="Result">{money(night.result!)}{night.missing.length > 0 && <small>Not complete</small>}</td>
+                <td data-label="Result">{night.waiting ? "Not ready yet" : money(night.result!)}{night.missing.length > 0 && !night.waiting && <small>Not complete</small>}</td>
               </tr>
               {open === night.date && <tr className="night-detail"><td colSpan={5}><NightResultCard date={night.date} revision={revision} onSaved={() => void load()} /></td></tr>}
             </Fragment>)}</tbody>
-            <tfoot><tr><th scope="row">Total for {count(value.nights.length, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === value.nights.length ? "Not entered" : money(total.bar)}</td>
-              <td data-label="Fees">{money(total.fees)}</td><td data-label="Result">{money(total.result)}</td></tr></tfoot>
+            {total.nights > 0 && <tfoot><tr><th scope="row">Total for {count(total.nights, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === total.nights ? "Not entered" : money(total.bar)}</td>
+              <td data-label="Fees">{money(total.fees)}</td><td data-label="Result">{money(total.result)}</td></tr></tfoot>}
           </table>
-          <p>{[total.incomplete ? `${count(total.incomplete, "night")} not complete.` : "Every night is complete.",
+          <p>{[value.nights.some((night) => night.waiting) && "Tonight is counted when you have recorded who played.", !total.nights ? "" : total.incomplete ? `${count(total.incomplete, "night")} not complete.` : value.nights.some((night) => night.waiting) ? "Every other night is complete." : "Every night is complete.",
             total.withoutBar && `Bar sales are not entered for ${count(total.withoutBar, "night")}.`,
             "Tickets and bar sales are excl. VAT. Before drinks, staff and other costs."].filter(Boolean).join(" ")}</p>
         </>}

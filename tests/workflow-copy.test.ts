@@ -16,7 +16,7 @@ test("venue next step distinguishes a band contact, musicians, and staff", () =>
   const waiting = { label: "Waiting for registrations", action: "none" };
   assert.match(
     venueNextStep({ ...booking, workflow: waiting })?.title || "",
-    /band contact/,
+    /Waiting for the band$/,
   );
   assert.match(
     venueNextStep({ ...booking, performance: {}, workflow: waiting })?.title ||
@@ -202,7 +202,7 @@ test("workbench does not push external wait, completed or cancelled work into ve
     entries.map((item) => [item.booking.id, item]),
   );
   assert.match(items.queued.title, /Sending the invitation/);
-  assert.match(items.contact.title, /band contact/);
+  assert.match(items.contact.title, /Waiting for the band$/);
   assert.match(items.signed.title, /musician signatures/);
   assert.match(items.show.title, /Ready for the show/);
   assert.match(items.blocked.detail, /refused the sender/);

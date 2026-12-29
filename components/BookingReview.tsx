@@ -155,8 +155,6 @@ export default function BookingReview({
       <header className="calm-head">
         <div>
           <h1 id="approval-heading">{sending === "ready" ? "Send the contracts" : sending === "sent" ? "Contracts sent" : message ? "Signed" : review?.countersign ? "Countersign" : "Review and sign"}</h1>
-          {!message && <p>{review?.countersign ? "Who played is recorded. Check the terms, then countersign." : review?.companyFirst ? "Step 1 of 2. Check the terms, then sign for the venue." : "Check the terms, then sign for the venue."}</p>}
-          {sending === "ready" && <p>Step 2 of 2. Choose who gets a contract, then send.</p>}
         </div>
         <a className="desk-soft" href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
       </header>

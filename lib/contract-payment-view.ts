@@ -96,7 +96,7 @@ export function contractProgress(booking: Booking) {
   );
   const subtitle =
     (booking.tentative ? "Not confirmed" : undefined) ||
-    (!booking.sourceError && !booking.performance ? "Waiting for the band contact" : undefined) ||
+    (!booking.sourceError && !booking.performance ? "Waiting for the band" : undefined) ||
     bookingBlocker(booking) ||
     (booking.workflow.action === "sign" &&
     (booking.companyFirst || !booking.artistFirst)

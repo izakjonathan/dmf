@@ -41,7 +41,8 @@ export function checkBackup(text: string) {
     contracts: state.contracts?.length ?? 0, payouts: backup.payouts.length };
 }
 
-export async function backupWorkspace(now = new Date()) {
+/** `label` keeps a copy apart from the daily one, which would otherwise replace it the same day. */
+export async function backupWorkspace(now = new Date(), label = "") {
   const query = workspaceDatabase(process.env.STAGEBOOK_WORKSPACE_DATABASE_URL, "runtime");
   // One statement, so the state and its payout records belong to the same moment.
   const [row] = await query(
@@ -52,7 +53,7 @@ export async function backupWorkspace(now = new Date()) {
   if (!row?.[0]) throw Error("The database workspace could not be read.");
   const text = JSON.stringify({ format: "stagebook-backup-v1", takenAt: now.toISOString(), ...JSON.parse(row[0]) });
   const counts = checkBackup(text);
-  const name = folder + "stagebook-" + now.toISOString().slice(0, 10) + ".json";
+  const name = folder + "stagebook-" + now.toISOString().slice(0, 10) + (label && "-" + label) + ".json";
   await put(name, text, { access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
     abortSignal: AbortSignal.timeout(10_000) });
   const saved = await get(name, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(10_000) });
@@ -60,7 +61,7 @@ export async function backupWorkspace(now = new Date()) {
     throw Error("The saved backup could not be read back.");
   const { blobs } = await list({ prefix: folder });
   const old = blobs.filter(item => {
-    const taken = /stagebook-(\d{4}-\d{2}-\d{2})\.json$/.exec(item.pathname)?.[1];
+    const taken = /stagebook-(\d{4}-\d{2}-\d{2})(?:-[a-z-]+)?\.json$/.exec(item.pathname)?.[1];
     return taken && Date.parse(taken) < now.getTime() - keepDays * day;
   });
   if (old.length) await del(old.map(item => item.url));

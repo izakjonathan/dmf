@@ -117,7 +117,7 @@ export function weeksAhead(ahead: readonly Ahead[], nights: readonly DashboardNi
   }));
 }
 
-export type Finding = { id: "missing" | "weekday" | "genre" | "open" | "fees" | "pencil"; title: string; text: string; month?: string; booking?: string };
+export type Finding = { id: "missing" | "weekday" | "genre" | "open" | "pencil"; title: string; text: string; month?: string; booking?: string };
 
 /** The few things worth acting on, most urgent first. */
 export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Finding[] {
@@ -147,9 +147,5 @@ export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Fin
   if (day) found.push({ id: "weekday", title: `${day.best.name}s sell best`, text: `${day.best.sold} tickets a night, against ${day.rest} on other nights.` });
   const genre = leader(byGenre(nights), (item) => item.soldShows);
   if (genre) found.push({ id: "genre", title: `${genre.best.name} sells best`, text: `${genre.best.sold} tickets a show, against ${genre.rest} for other genres.` });
-  const paid = nights.filter((night) => !night.missing && soldBy(actsOf([night])).length);
-  const under = paid.filter((night) => night.fees > night.tickets);
-  if (paid.length >= enough && under.length) found.push({ id: "fees", title: `Tickets did not cover the fees on ${plural(under.length, "night")}`,
-    text: `Out of ${paid.length} nights with all numbers in, before bar sales.` });
   return found;
 }

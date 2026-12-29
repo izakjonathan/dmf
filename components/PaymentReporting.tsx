@@ -5,7 +5,7 @@ import { money, today } from "@/lib/model";
 import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-reporting";
 import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
-import { displayDate, paidAndPlayed, playedWith, type TaxParts } from "./TaxParts";
+import { displayDate, TaxEntries, type TaxParts } from "./TaxParts";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Batch = Omit<FilingBatch, "checksum">;
@@ -291,24 +291,20 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
         ))}
       </ul>
     </section>,
-    entries: !!scopedRows.length && <ul className="honorarium-entries">
-      {scopedRows.slice(0, limit).map(row => {
+    entries: !!scopedRows.length && <TaxEntries rows={scopedRows} limit={limit}>{row => {
         const review = view?.reviews[row.id], batch = active.get(row.id);
-        return <li key={row.id}>
-          <div><strong>{row.name || "Recipient needs review"}</strong><span>{playedWith(row)}</span><span>{paidAndPlayed(row)}</span></div>
-          <div>
-            <strong>{row.kind === "Refund" ? "Refund " + money(row.amount) : money(row.amount)}</strong>
+        return {
+          side: <>
             <span>{row.kind === "Refund" ? (row.originalPaymentId ? "Reconcile against the original filing" : "Original payment needs linking")
               : view ? reviewStatus(review, batch) : "Loading reporting status"}</span>
             {refundedPaymentIds.has(row.id) && <span>Linked refund · reconcile separately in TastSelv</span>}
             {row.kind === "Payment" && view && !batch && <button className="action-quiet payment-reporting-edit" type="button"
               disabled={busy} onClick={() => setEditing(editing === row.id ? "" : row.id)}>{review?.treatment === "filed-elsewhere" ? "Edit receipt" : review ? "Edit review" : "Review payment"}</button>}
-          </div>
-          {editing === row.id && !batch && <ReviewForm key={row.id} row={row} review={review} busy={busy}
+          </>,
+          below: editing === row.id && !batch && <ReviewForm key={row.id} row={row} review={review} busy={busy}
             suggestion={view?.suggestions?.[row.id]} payer={view?.payer}
-            onSave={values => void post({ action: "review", paymentId: row.id, review: values })} onClose={() => setEditing("")} />}
-        </li>;
-      })}
-    </ul>,
+            onSave={values => void post({ action: "review", paymentId: row.id, review: values })} onClose={() => setEditing("")} />,
+        };
+      }}</TaxEntries>,
   });
 }

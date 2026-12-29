@@ -98,7 +98,7 @@ export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarC
     return { title: "Sending the invitation", detail: invitation.detail };
   if (!booking.performance)
     return {
-      title: "Waiting for the band contact",
+      title: "Waiting for the band",
       detail: `${booking.contactName || "The band contact"} has a private link by email, and adds the show details and the lineup there.`,
     };
   const missing = booking.expectedMembers - booking.members.length;

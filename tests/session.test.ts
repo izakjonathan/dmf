@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { hasSampleData, sampleWorkspace } from "../lib/demo-store.ts";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as zod from "zod";
@@ -44,9 +45,13 @@ test("a password change or signing out other devices ends every older session", 
     return {};
   } });
   const account = {} as { POST: (req: Request) => Promise<Response> };
-  let allowed = true;
+  let allowed = true, backedUp = false;
   runInNewContext(compile("../app/api/account/route.ts"), { ...globals, exports: account, process: { env: { STAGEBOOK_STORAGE: "postgres" } }, require: (id: string) =>
-    id === "zod" ? zod : id === "@/lib/server" ? server : id === "@/lib/workspace-login-throttle" ? { allowDatabaseLogin: async () => allowed } : { lastBackup: async () => null } });
+    id === "zod" ? zod : id === "@/lib/server" ? server : id === "@/lib/workspace-login-throttle" ? { allowDatabaseLogin: async () => allowed } : id === "@/lib/demo-store" ? { hasSampleData, sampleWorkspace } : { lastBackup: async () => null, backupWorkspace: async (_now: Date, label: string) => {
+      assert.equal(label, "before-sample-data");
+      if (!backedUp) throw Error("Fictional storage failure.");
+      return { revision: state.revision };
+    } } });
   const post = (body: object, origin = "https://example.test") => account.POST(new Request("https://example.test/api/account", {
     method: "POST", headers: { origin, host: "example.test", "Content-Type": "application/json" }, body: JSON.stringify(body) }));
   const refused = (work: Promise<unknown>) => assert.rejects(work, (error: { status?: number }) => error.status === 401);
@@ -78,6 +83,18 @@ test("a password change or signing out other devices ends every older session", 
   await server.admin();
   jar = other;
   await refused(server.admin());
+
+  // The sample data needs the password and a fresh backup, keeps this session and works once.
+  jar = mine;
+  const untouched = structuredClone(state);
+  assert.equal((await post({ action: "sampleData", current: "wrong" })).status, 403);
+  assert.equal((await post({ action: "sampleData", current: second })).status, 503);
+  assert.deepEqual(structuredClone(state), untouched);
+  backedUp = true;
+  assert.equal((await post({ action: "sampleData", current: second })).status, 200);
+  assert.ok(hasSampleData(state));
+  await server.admin();
+  assert.equal((await post({ action: "sampleData", current: second })).status, 409);
 
   jar = mine;
   clock += 9 * 3_600_000;

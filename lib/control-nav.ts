@@ -26,7 +26,12 @@ export function queueUrgency(item: QueueItem, day: string) {
 export type NavBadge = { count: number; tone: "normal" | "late" };
 export type NavCounts = Partial<Record<"Bookings" | "Calendar" | "Contracts" | "Payments", NavBadge>>;
 
-/** Counts shown next to the sidebar items. Calendar counts tonight’s acts that have started and where nobody has said who played yet. Only non-zero counts are returned. */
+/** Every fee that can be paid now. The title of Payments and its number in the menu both count these. */
+export const readyFees = <T extends { cancelled?: boolean; retentionArchived?: boolean; dueOn: string; members: readonly { status: string }[] }>(bookings: readonly T[]) =>
+  bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived)
+    .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map(() => booking));
+
+/** Counts shown next to the sidebar items. Calendar counts tonight’s acts that have started and where nobody has said who played yet. Payments counts musicians, one for each fee. Only non-zero counts are returned. */
 export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: string, now: VenueClock = calendarClock()): NavCounts {
   const { nextActions, today } = controlCenter(bookings, day);
   const late = (items: QueueItem[]) => items.some((item) => queueUrgency(item, day) === 0);
@@ -35,12 +40,13 @@ export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: st
     ["Bookings", nextActions],
     ["Calendar", today.filter((booking) => !booking.confirmedAt && performanceStarted(booking, now)).length],
     ["Contracts", inArea("Contracts")],
-    ["Payments", inArea("Finance")],
   ];
   const result: NavCounts = {};
   for (const [key, value] of entries) {
     const count = typeof value === "number" ? value : value.length;
     if (count > 0) result[key] = { count, tone: typeof value !== "number" && late(value) ? "late" : "normal" };
   }
+  const fees = readyFees(bookings);
+  if (fees.length) result.Payments = { count: fees.length, tone: fees.some(({ dueOn }) => isIsoDate(dueOn) && dueOn < day) ? "late" : "normal" };
   return result;
 }

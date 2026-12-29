@@ -311,7 +311,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     )
   ).json();
   assert.equal(publicResult.profile, undefined);
-  assert.equal(publicResult.booking.picture, bandPictures.bandSeed(bookingId));
+  assert.equal(publicResult.booking.picture, bandPictures.bandPicture({ id: bookingId, act: state.bookings![0].act }));
   assert.ok(!JSON.stringify(publicResult).includes(bookingId));
   assert.equal(publicResult.email, undefined);
   // Venue notes can be set and cleared without reopening the booking, and show on the band page.

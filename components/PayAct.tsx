@@ -14,7 +14,7 @@ const hasDetails = (member: Member, account?: Account) => member.paymentType ===
   Boolean(account && (member.paymentType === "Mobilepay" ? account.mobilePayNumber : account.iban || account.registration && account.account));
 
 /** What else is worth knowing about one fee. */
-export type PayFacts = { show: string; email: string; phone?: string; before: string; message: string };
+export type PayFacts = { show: string; email: string; phone?: string; before: string };
 
 /** What the page must warn about before a payment is saved. */
 export type PayWarnings = { missing: Member[]; changed: Member[] };
@@ -107,20 +107,22 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
             ? <>Ask <a href={"mailto:" + (account?.email || member.email)}>{account?.email || member.email}</a> before you pay.</> : "Ask the musician before you pay."}</p>}
           {account?.changedSince && <p className="pay-missing"><b>New bank account</b> since the last payment on {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call {member.name} on a number you already know before you pay.</p>}
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
-            {details ? <div className="pay-details">
+            {/* The boxes are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
+            {!lacks && member.paymentType !== "Cash" && <div className="pay-details">
+              {!details && <span className="sr-only" role="status">Getting the bank details…</span>}
               <Copy {...mark("Name")} value={account?.name ?? member.name} />
               {account?.cvr && <Copy {...mark("CVR")} value={account.cvr} />}
-              {member.paymentType === "Mobilepay" ? <Copy {...mark("MobilePay")} value={details.mobilePayNumber} />
-                : details.iban ? <Copy {...mark("IBAN")} value={details.iban} />
-                : <><Copy {...mark("Reg. no.")} value={details.registration} /><Copy {...mark("Account")} value={details.account} /></>}
+              {member.paymentType === "Mobilepay" ? <Copy {...mark("MobilePay")} value={details?.mobilePayNumber} waiting={!details} />
+                : (details ?? account)?.iban ? <Copy {...mark("IBAN")} value={details?.iban} waiting={!details} />
+                : <><Copy {...mark("Reg. no.")} value={details?.registration} waiting={!details} /><Copy {...mark("Account")} value={details?.account} waiting={!details} /></>}
               <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
-              <Copy {...mark("Message")} value={more.message} />
-            </div> : !lacks && member.paymentType !== "Cash" && <p role="status">Getting the bank details…</p>}
-            <dl>
+            </div>}
+            <dl className="pay-details">
               <div><dt>Payment for</dt><dd>{more.show}</dd></div>
               <div><dt>Contract</dt><dd>{member.signatureStatus}</dd></div>
-              <div><dt>Contact</dt><dd>{more.email && <a href={"mailto:" + more.email}>{more.email}</a>}{more.phone && <a href={"tel:" + more.phone.replace(/\s/g, "")}>{more.phone}</a>}</dd></div>
               <div><dt>Paid before</dt><dd>{more.before}</dd></div>
+              {more.email && <div><dt>Email</dt><dd><a href={"mailto:" + more.email}>{more.email}</a></dd></div>}
+              {more.phone && <div><dt>Phone</dt><dd><a href={"tel:" + more.phone.replace(/\s/g, "")}>{more.phone}</a></dd></div>}
             </dl>
             <div className="pay-links">
               {member.signed && member.contractId && onViewContract && <button type="button" className="desk-soft" onClick={() => onViewContract(member.contractId!)}>View contract</button>}
@@ -145,14 +147,15 @@ function useCopied(bookingId: string) {
   }] as const;
 }
 
-/** One value to put into the bank. Pressing it copies it, and it stays marked. */
-function Copy({ label, value, shown = value, done, onCopied }: { label: string; value?: string; shown?: string; done?: boolean; onCopied: () => void }) {
+/** One value to put into the bank. Pressing it copies it, and it stays marked. While the value is being fetched its box is already in place. */
+function Copy({ label, value, shown = value, done, waiting, onCopied }: { label: string; value?: string; shown?: string; done?: boolean; waiting?: boolean; onCopied: () => void }) {
   const [said, setSaid] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  if (!value) return null;
-  return <button type="button" data-done={done || undefined} aria-label={`Copy ${label.toLowerCase()}: ${shown}${done ? ", copied" : ""}`} onClick={async () => {
+  if (!value && !waiting) return null;
+  return <button type="button" data-done={done || undefined} aria-disabled={!value || undefined} aria-label={`Copy ${label.toLowerCase()}: ${value ? shown : "being fetched"}${done ? ", copied" : ""}`} onClick={async () => {
+    if (!value) return;
     try { await navigator.clipboard.writeText(value); setSaid(done ? "Copied again" : "Copied"); onCopied(); } catch { setSaid("Not copied"); }
     clearTimeout(timer.current); timer.current = setTimeout(() => setSaid(""), 1600);
-  }}><small>{label}<i role="status">{said || (done ? "Copied" : "Copy")}</i></small><b>{shown}</b></button>;
+  }}><small>{label}<i role="status">{said || (done ? "Copied" : "Copy")}</i></small>{value ? <b>{shown}</b> : <b className="pay-waiting" aria-hidden="true" />}</button>;
 }

@@ -48,7 +48,6 @@ export default function CalmRunningOrder({ days, today, time, revision, targetDa
       <header className="calm-head">
         <div>
           <h1 id="calm-run-title">Running order</h1>
-          <p>Who plays when, and confirming who played</p>
         </div>
         {onBack && <div className="head-tools"><button type="button" className="desk-soft" onClick={onBack}>Month view</button></div>}
       </header>

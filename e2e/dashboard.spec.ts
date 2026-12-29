@@ -33,6 +33,8 @@ test("the dashboard follows the period, the measure and the month, and starts a 
   await genres.getByRole("button", { name: "Left after fees" }).click();
   await expect(genres).toContainText("Ticket income minus musician fees");
   await expect(page.getByRole("region", { name: "Worth booking again" })).toBeVisible();
+  // Eight of the nine nights have all their numbers, and tickets were enough on each of them.
+  await expect(page.getByRole("region", { name: "Tickets paid the musicians every night" }).getByRole("listitem").first()).toContainText("8 nights");
   await expectFits(page);
 
   await page.locator(".insights-weeks").getByRole("button", { name: /free\. New booking$/ }).last().click();
