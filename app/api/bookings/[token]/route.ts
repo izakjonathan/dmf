@@ -1,5 +1,6 @@
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
+import { bankRequestOpen, saveBankDetails } from "@/lib/bank-request";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
@@ -70,6 +71,7 @@ function verify(state: Workspace, booking: Booking, raw: string) {
     (p) =>
       p.bookingId === booking.id &&
       p.hash === hash(raw) &&
+      !p.purpose &&
       !p.usedAt &&
       p.expiresAt > new Date().toISOString(),
   );
@@ -78,6 +80,14 @@ function verify(state: Workspace, booking: Booking, raw: string) {
       "Verification expired. Request a new email link.",
       403,
     );
+  return proof;
+}
+/** The link that only adds a bank account. It works after the contracts are signed, when registration is closed. */
+function bankProof(state: Workspace, booking: Booking, raw: string) {
+  const proof = /^[a-f0-9]{64}$/.test(raw)
+    ? state.bookingVerifications?.find((p) => p.purpose === "bank" && p.bookingId === booking.id && p.hash === hash(raw)) : undefined;
+  if (!proof || !bankRequestOpen(state, proof))
+    throw new RequestError("This link has been used or has expired. Ask the venue for a new one.", 410);
   return proof;
 }
 function publicDetails(state: Workspace, booking: Booking) {
@@ -148,6 +158,12 @@ export async function GET(req: Request, context: Context) {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
+    const bank = new URL(req.url).searchParams.get("bank");
+    if (bank !== null) {
+      const { memberId } = bankProof(state, booking, bank);
+      return json({ act: booking.act, date: booking.date, picture: bandPicture(booking), venue: state.venue.name,
+        name: booking.members.find((member) => member.id === memberId)?.name });
+    }
     const expired = bookingRegistrationExpired(booking);
     const closed = bookingRegistrationClosed(booking);
     const lineupComplete = booking.performance && booking.members.length === booking.expectedMembers;
@@ -202,8 +218,13 @@ async function handlePost(req: Request, context: Context) {
     const state = await readState();
     const raw = (await context.params).token;
     const booking = findBooking(state, raw);
-    if (bookingRegistrationExpired(booking)) throw registrationExpired();
     const body = await req.json();
+    if (body.action === "bank") {
+      saveBankDetails(state, bankProof(state, booking, String(body.request)), body.details);
+      await writeState(state);
+      return json({ ok: true });
+    }
+    if (bookingRegistrationExpired(booking)) throw registrationExpired();
     if (body.action === "verify") {
       if (bookingRegistrationClosed(booking))
         throw new RequestError(
@@ -530,7 +551,7 @@ export async function POST(req: Request, context: Context) {
     // a tight per-client limit and refuses to run when the client cannot be identified.
     const action = await req.clone().json().then((body: { action?: unknown }) => body?.action, () => undefined);
     if (action === "verify") await limitPublic(req, "booking-verify", 6, 600, true);
-    else if (action === "register") await limitPublic(req, "booking-register", 12, 600);
+    else if (action === "register" || action === "bank") await limitPublic(req, "booking-register", 12, 600);
     else if (action === "picture") await limitPublic(req, "booking-picture", 12, 3600, true);
     else await limitPublic(req, "booking-write", 30, 600);
   } catch (error) {
