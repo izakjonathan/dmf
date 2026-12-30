@@ -433,3 +433,28 @@ test("opened from the home screen a phone shows a smaller size, in a browser the
   await expect(page.locator('meta[name="viewport"]')).toHaveCount(isMobile ? 2 : 1);
   await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(isMobile ? Math.round(width / 0.75) : width);
 });
+
+test("the size chosen on a phone stays, on every page, and a computer does not offer it", async ({ page, isMobile }) => {
+  const width = page.viewportSize()!.width;
+  const wide = () => page.evaluate(() => window.innerWidth);
+  const more = async () => {
+    await page.locator('.control-tabbar > button[popovertarget], .calm-nav > button[popovertarget]').filter({ visible: true }).click();
+    return page.getByRole("radiogroup", { name: "Size" });
+  };
+  await page.goto("/?view=payments");
+  if (!isMobile) return expect(await more()).toHaveCount(0);
+  await expect((await more()).getByRole("radio", { name: "Large" })).toBeChecked();
+  for (const [name, scale] of [["Small", 0.75], ["Medium", 0.875], ["Large", 1]] as const) {
+    if (await page.getByRole("radiogroup", { name: "Size" }).isHidden()) await more();
+    await page.getByRole("radiogroup", { name: "Size" }).getByText(name, { exact: true }).locator("..").click();
+    await expect.poll(wide).toBe(Math.round(width / scale));
+    await expect(page).toHaveURL(/view=payments/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectFits(page);
+    await expect((await more()).getByRole("radio", { name })).toBeChecked();
+  }
+  // The home screen keeps its own size.
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await page.reload();
+  await expect.poll(wide).toBe(Math.round(width / 0.75));
+});
