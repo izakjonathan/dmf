@@ -1,3 +1,4 @@
+import { csvFile } from "@/lib/csv-file";
 import { admin, demoEnabled, fail, json, RequestError } from "@/lib/server";
 import { postgresWorkspaceEnabled } from "@/lib/workspace-postgres";
 import { archivedReportCsv, readReportingArchive, recordReportExport, reportingArchiveSummary } from "@/lib/workspace-reporting";
@@ -36,14 +37,7 @@ export async function GET(req: Request) {
     const csv = archivedReportCsv(archive, report, year);
     await recordReportExport(report, year);
     const filename = ["stagebook-archive", report, year].filter(Boolean).join("-") + ".csv";
-    return new Response(csv, {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${filename}"`,
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return csvFile(csv, filename);
   } catch (error) {
     return fail(error);
   }
