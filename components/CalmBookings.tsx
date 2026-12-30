@@ -47,6 +47,8 @@ export { StatusMark };
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** Short enough to stay on one line with the time, so the picture on a phone never grows into the close button. */
+const pictureDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const noon = (value: string) => new Date(value + "T12:00:00Z");
@@ -412,7 +414,7 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
         <StageGlass picture={bandPicture(band)} className="stage-when">New booking</StageGlass>
         <StageGlass picture={bandPicture(band)} className="stage-panel"><div>
           <h2>{answers.act.trim() || "Your next show"}</h2>
-          <p>{[isDay(answers.date) && longDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
+          <p>{[isDay(answers.date) && pictureDay.format(noon(answers.date)), answers.start && (answers.end ? `${answers.start} to ${answers.end}` : answers.start)]
             .filter(Boolean).join(", ") || "Date and time to come"}</p>
           {step > 4 && fee > 0 && <p>{kr(answers.fee)} per musician</p>}
         </div></StageGlass>
