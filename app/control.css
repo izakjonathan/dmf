@@ -788,7 +788,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-count > [aria-hidden="true"] { grid-area: 1 / 1; }
   & .calm-count-size { visibility: hidden; }
   /* A figure that starts at the left edge stays there while it counts, instead of keeping room for the last digits. */
-  & :is(.pay-ready > b, .stage-panel h2, .tax-paid, .report-net p) .calm-count-size { display: none; }
+  & :is(.number-sum, .number-foot b, .stage-panel h2, .tax-paid, .report-net p) .calm-count-size { display: none; }
 
   & .toast { opacity: 0; visibility: hidden; }
   & .toast[data-open] { opacity: 1; visibility: visible; }
@@ -1222,17 +1222,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   /* With nothing to list, the list and the money each get the full width, so no card stands empty. */
 
   & .today-pay { display: flex; flex-direction: column; gap: var(--calm-stack); }
-  & .today-pay button { border: 0; border-radius: var(--calm-r-card); padding: 20px 24px; text-align: start; cursor: pointer; font: 700 var(--text-base)/1.3 var(--sans); }
-  & .today-pay b { font: inherit; letter-spacing: -0.02em; white-space: nowrap; } & .today-pay i { font-style: normal; font-weight: 400; letter-spacing: 0; }
-  & .pay-ready { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 20px; background: var(--desk-ink); color: var(--desk-on-ink); }
-  & .pay-ready > span:first-child { font-size: 1.25rem; letter-spacing: -0.01em; }
-  & .pay-ready > b { font: 700 clamp(2.5rem, 4.4vw, 3.5rem)/1.05 var(--sans); } & .pay-ready > b > i { font-size: 1.25rem; }
-  & .pay-ready small { font: 400 var(--text-base)/1.4 var(--sans); color: var(--desk-on-ink-soft); }
+  & .today-pay button { border: 0; text-align: start; cursor: pointer; }
   & .pay-lines { display: grid; gap: 8px; width: 100%; }
   & .pay-lines > span { display: flex; justify-content: space-between; gap: 16px; }
-  & .pay-lines > span > span:first-child { min-width: 0; font-weight: 400; color: var(--desk-on-ink-soft); overflow-wrap: anywhere; }
-  & .pay-done { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-height: 84px; }
-  & .pay-done b { font-size: 1.75rem; line-height: 1.15; } & .pay-done i { font-size: var(--text-base); }
+  & .pay-lines > span > span:first-child { min-width: 0; font-weight: 400; color: var(--number-soft); overflow-wrap: anywhere; }
 
   & .today-ahead { display: grid; gap: 8px; margin-top: 16px; }
   & .today-ahead > header { padding: 0; } & .today-ahead > .today-none { padding-inline: 0; }
@@ -1363,20 +1356,15 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .control-desk-pagehead { padding: 32px var(--calm-gutter) 16px; }
   & .control-desk-pagehead p { margin: 4px 0 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); }
   & .pay-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); align-items: start; }
-  & .pay-month { box-sizing: border-box; padding: 24px; border: 0; border-radius: var(--calm-r-hero); background: var(--calm-surface); color: var(--calm-text); box-shadow: var(--desk-shadow); }
   & .pay-side { position: sticky; top: 98px; display: grid; gap: var(--calm-stack); }
   & .pay-panel .stage-panel { flex-flow: column nowrap; justify-content: flex-end; align-items: stretch; padding: 20px 24px 24px; }
   & .pay-panel .stage-panel > div:first-of-type { flex: none; }
-  /* Black means one thing: the money to pay out now. The card is the same on Today. */
-  & .pay-page .today-stage.pay-panel { background: var(--desk-ink); color: var(--desk-on-ink); --calm-text: var(--desk-on-ink); --calm-muted: var(--desk-on-ink-soft); --calm-ink-soft: var(--desk-on-ink-soft); }
   & .pay-panel h2 { margin: 0 0 8px; font: 700 clamp(3rem, 5.4vw, 4.75rem)/1 var(--sans); letter-spacing: -0.025em; }
   & :is(.pay-panel h2, .side-stage :is(h2, dd)) i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; }
   & .pay-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
   & .pay-actions button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; }
   & .pay-actions .calm-primary { flex: 1 1 200px; white-space: normal; }
   & .pay-actions .calm-primary:disabled { opacity: 1; border: 0; background: var(--calm-raised); color: var(--calm-muted); cursor: default; }
-  & .pay-month { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0; font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
-  & .pay-month b { font: 700 2.25rem/1.05 var(--sans); letter-spacing: -0.02em; } & .pay-month i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
   & .pay-list { display: grid; gap: var(--calm-stack); min-width: 0; }
   & .pay-list > section { padding: 12px; }
   & .pay-list header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 12px 12px; }
@@ -2009,25 +1997,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   @media (pointer: coarse) { & .insights-pick button { min-height: 44px; } }
 
   /* Money */
-  & .insights-money { display: flex; flex-direction: column; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink); }
-  & .insights-total { margin: 12px 0 0; font: 700 clamp(2.5rem, 4.4vw, 3.75rem)/1 var(--sans); letter-spacing: -0.0225em; color: inherit; white-space: nowrap; } & .insights-total > i { font-size: 0.4em; font-style: normal; letter-spacing: 0; }
-  & .insights-moved { margin: 10px 0 0; font: 700 var(--text-md)/1.4 var(--sans); color: var(--desk-on-ink); }
-  & .insights-money dl { display: grid; gap: 14px; margin: auto 0 16px; padding-top: 28px; }
-  & .insights-money dl > div { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 400 var(--text-base)/1.3 var(--sans); }
-  & .insights-money :is(dt, dd) { color: var(--desk-on-ink); font: inherit; } & .insights-money dd { font-weight: 700; }
-  & .insights-money dl i { grid-column: 1 / -1; height: 8px; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.16); }
-  & .insights-money dl i::before { content: ""; display: block; height: 100%; clip-path: inset(0 calc(100% - var(--part)) 0 0 round var(--radius-pill)); background: var(--desk-on-ink); transform-origin: left; }
-  & .insights-small { margin: 0; font: 400 var(--text-sm)/1.45 var(--sans); color: var(--desk-on-ink-soft); } & .insights-small b { color: var(--desk-on-ink); }
 
   /* Worth knowing */
-  & .insights-found { grid-template-rows: auto 1fr auto; }
+  & .insights-found { grid-template-rows: auto 1fr; }
   & .insights-found li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   & .insights-found li .desk-soft { flex: none; }
-  & .insights-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  & .insights-facts dt { font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); }
-  & .insights-facts dd b { font: 700 1.5rem/1.1 var(--sans); letter-spacing: -0.015em; } & .insights-facts dd i { font-size: 0.6em; font-style: normal; letter-spacing: 0; }
-  & .insights-facts b > .calm-count:only-child { justify-items: start; }
-  & .insights-facts small { font: 400 var(--text-sm)/1.35 var(--sans); color: var(--calm-muted); }
 
   /* Months */
   & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
@@ -2120,12 +2094,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & .insights-wait:nth-child(n) { grid-column: 1 / -1; }
   }
   @media (max-width: 560px) {
-    & .insights-money { padding: 20px; }
     & .insights-bars li { grid-template-columns: minmax(84px, 1fr) minmax(0, 1.1fr) auto; } & .insights-bars b { min-width: 72px; }
      & .insights .insights-genres > header { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 10px; } & .people-list > header { padding-top: 10px; }
     & .insights-pick { margin-left: -4px; } & .insights-pick button { padding: 0 11px; }
     /* The amount is wider than a month here. Above the plot it covers no other month. */
-    & .insights-facts dd b { font-size: 1.25rem; }
     /* A day answers to the gap around it too, which makes it 44px wide on a phone. */
     & .insights-weeks { padding: 0; margin-inline: -2px; } & .insights-weeks > div { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); }
     & .insights-weeks button { position: relative; } & .insights-weeks button::after { content: ""; position: absolute; inset: 0 -2px; }
@@ -2133,8 +2105,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   }
   @media (prefers-reduced-motion: no-preference) {
     & .insights:not([data-settled]) :is(.insights-weekdays li > div) > i { animation: insights-rise 420ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
-    & .insights:not([data-settled]) :is(.insights-money dl i::before, .insights-bars i) { animation: insights-stretch 420ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
-    & .insights-money dl i::before { transition: clip-path 300ms var(--calm-glide); }
+    & .insights:not([data-settled]) .insights-bars i { animation: insights-stretch 420ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
     & .insights-bars li { transition: transform 300ms var(--calm-glide); } & .insights-bars i { transition: clip-path 300ms var(--calm-glide); }
      & .guide-words { animation: insights-in 260ms var(--calm-glide) backwards; }
     & .insights-weeks button { animation: insights-pop 240ms var(--calm-glide) calc(120ms + var(--turn) * 30ms) backwards; }
