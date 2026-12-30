@@ -98,10 +98,14 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 
   /* Number cards (components/NumberCards.tsx): the main amount on a blue light, what stands behind it on small warm ones.
      In dark the cards are deep with white text, in light they are pale with dark text. Every colour is named here. */
-  & .number-card, & .number-tile { --number-ink: #fff; --number-soft: rgb(255 255 255 / 0.86); --number-line: rgb(255 255 255 / 0.42); --number-solid: #fff; --number-on-solid: #1b2a3d; --number-dot: #b4c0d8; --number-thread: rgb(255 255 255 / 0.4); --number-tick: rgb(255 255 255 / 0.7); --number-under: #35566f; --number-quiet: rgb(255 255 255 / 0.18);
+  & .number-card, & .number-tile, & .number-panel {
+    --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / 0.75), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.9), transparent), linear-gradient(100deg, #45617c, #2f5b8c 62%, #1b425f);
+    --face-warm: radial-gradient(80% 90% at var(--at, 20% 0%), #94632f, transparent), linear-gradient(160deg, #84431b, #7a3412);
+    --face-dusk: radial-gradient(50% 120% at 100% 0%, #8a4a20, transparent), radial-gradient(40% 110% at 62% 100%, #6d5648, transparent), linear-gradient(100deg, #2b5279, #3f5a77 45%, #7a3d1c);
+    --number-ink: #fff; --number-soft: rgb(255 255 255 / 0.86); --number-line: rgb(255 255 255 / 0.42); --number-solid: #fff; --number-on-solid: #1b2a3d; --number-dot: #b4c0d8; --number-thread: rgb(255 255 255 / 0.4); --number-tick: rgb(255 255 255 / 0.7); --number-warn: #ffb380; --number-edge: #3b5f88; --number-under: #35566f; --number-quiet: rgb(255 255 255 / 0.18);
     box-sizing: border-box; min-width: 0; border: 0; color: var(--number-ink); font: 400 var(--text-base)/1.4 var(--sans); text-align: start; }
   & .number-card { display: flex; flex-direction: column; padding: 24px; border-radius: var(--calm-r-hero);
-    background: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / 0.75), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.9), transparent), linear-gradient(100deg, #45617c, #2f5b8c 62%, #1b425f);
+    background: var(--face-blue);
     & > header, & > .number-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
     & > h2, & > .number-title { margin: 20px 0 auto; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: inherit; }
     & p { margin: 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--number-soft); }
@@ -119,7 +123,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .number-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 16px; }
   & .number-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
   & .number-tile { --at: 20% 0%; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; margin: 0; padding: 16px 20px 18px; border-radius: var(--calm-r-hero);
-    background: radial-gradient(80% 90% at var(--at), #94632f, transparent), linear-gradient(160deg, #84431b, #7a3412);
+    background: var(--face-warm);
     & .number-name { display: flex; align-items: center; gap: 12px; font: 700 var(--text-base)/1.2 var(--sans); }
     & .number-foot b { display: block; font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.02em; white-space: nowrap; } & i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; }
     & small { display: block; margin-top: 4px; font: 400 var(--text-md)/1.3 var(--sans); color: var(--number-soft); }
@@ -134,9 +138,27 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     &[data-many] { gap: 0; & > span { width: 26px; } & i { width: calc(5px + 19px * var(--part)); } & small { font-size: 0; &::first-letter { font-size: var(--text-sm); } } } }
   & .number-ticks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; & i { box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid var(--number-tick); border-radius: 50%; transition: background 160ms ease; &[data-on] { background: var(--number-solid); border-color: var(--number-solid); } } }
   & .payment-history .pay-panel.number-card { justify-content: space-between; --calm-text: var(--number-ink); --calm-muted: var(--number-soft); --calm-ink-soft: var(--number-soft); }
-  html[data-scheme="light"] & :is(.number-card, .number-tile) { --number-ink: #10131b; --number-soft: rgb(16 19 27 / 0.74); --number-line: rgb(16 19 27 / 0.26); --number-solid: #10131b; --number-on-solid: #fff; --number-dot: #7f98cf; --number-thread: rgb(16 19 27 / 0.26); --number-tick: rgb(16 19 27 / 0.7); --number-under: #e6ecf8; --number-quiet: rgb(255 255 255 / 0.6); }
-  html[data-scheme="light"] & .number-card { background: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea); }
-  html[data-scheme="light"] & .number-tile { background: radial-gradient(80% 90% at var(--at), #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2); &:nth-child(4) { background: radial-gradient(80% 90% at var(--at), #f1e8e2, transparent), linear-gradient(160deg, #f9d0b2, #f3cbb0); } }
+  html[data-scheme="light"] & :is(.number-card, .number-tile, .number-panel) { --number-ink: #10131b; --number-soft: rgb(16 19 27 / 0.74); --number-line: rgb(16 19 27 / 0.26); --number-solid: #10131b; --number-on-solid: #fff; --number-dot: #7f98cf; --number-thread: rgb(16 19 27 / 0.26); --number-tick: rgb(16 19 27 / 0.7); --number-warn: #b83a0a; --number-edge: #cfdef5; --number-under: #e6ecf8; --number-quiet: rgb(255 255 255 / 0.6); }
+  html[data-scheme="light"] & :is(.number-card, .number-tile, .number-panel) {
+    --face-blue: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea);
+    --face-warm: radial-gradient(80% 90% at var(--at, 20% 0%), #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2);
+    --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac); }
+  html[data-scheme="light"] & .number-tile:nth-child(4) { background: radial-gradient(80% 90% at var(--at), #f1e8e2, transparent), linear-gradient(160deg, #f9d0b2, #f3cbb0); }
+  /* A whole Dashboard card in the same colours. What is inside keeps its own rules and only gets other values for the theme's colour names. */
+  & .number-panel.desk-card { border-radius: var(--calm-r-hero); background: var(--face-blue); box-shadow: none;
+    --calm-text: var(--number-ink); --calm-muted: var(--number-soft); --calm-ink-soft: var(--number-soft); --calm-surface: transparent; --calm-raised: color-mix(in srgb, var(--number-ink) 11%, transparent);
+    --calm-accent: var(--number-solid); --calm-on-accent: var(--number-on-solid); --bar-second: color-mix(in srgb, var(--number-solid) 42%, transparent); --under: var(--number-warn);
+    --st-you: var(--number-ink); --st-you-tint: var(--number-quiet); --st-you-text: var(--number-ink); --st-wait: var(--number-ink); --st-pencil: var(--number-ink); --st-problem: var(--number-warn);
+    &[data-face="warm"] { background: var(--face-warm); } &[data-face="dusk"] { background: var(--face-dusk); }
+    & .number-head { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding: 0; & h2 { margin: 0; padding: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; } }
+    & .insights-weeks { & i { opacity: 1; } & button[data-state="open"] { background: color-mix(in srgb, var(--number-solid) var(--number-open, 26%), transparent); } }
+    /* The fees line has an edge in the card's own colour, so it is seen across a bar too. */
+    & .month-stack u { box-shadow: 0 0 0 2px var(--number-edge); } & .bars-key { color: var(--number-soft); }
+    & .insights-pick button[aria-pressed="true"] { background: var(--number-solid); color: var(--number-on-solid); box-shadow: none; } }
+  /* These cards have small words where the light is, so in dark it is turned down. */
+  html[data-scheme="dark"] & .number-panel.desk-card { --number-open: 19%; --calm-raised: rgb(255 255 255 / 0.09); --number-quiet: rgb(255 255 255 / 0.15);
+    --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / 0.3), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.8), transparent), linear-gradient(100deg, #3d5872, #2c5583 62%, #1b425f);
+    --face-warm: radial-gradient(80% 90% at var(--at, 20% 0%), #7f5324, transparent), linear-gradient(160deg, #7b3d18, #713010); }
   html[data-scheme="light"] & .number-card .calm-primary:not(:disabled) { background: var(--calm-accent); color: var(--calm-on-accent); }
 
   /* Payments: the amount, and what it is made of beside it */
@@ -271,7 +293,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .month-more { display: grid; align-content: start; gap: 16px; & > .desk-soft { justify-self: start; }
     & > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; & b { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; white-space: nowrap; } }
     & .ledger-list { margin: 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & > li { gap: 12px; min-height: 56px; padding: 4px 0; } & .ledger-day { flex-basis: 60px; } & .ledger-act { align-content: center; } } }
-  @media (min-width: 1101px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 32px; } & .month-more { grid-column: 2; grid-row: 1 / 3; } }
+  @media (min-width: 1101px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 32px; } & .month-more { grid-column: 2; grid-row: 1 / 4; } }
   @media (max-width: 1100px) { & .month-more { margin-top: 12px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--calm-text) 10%, transparent); } }
   & .insights-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; & dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & dd { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); white-space: nowrap; } }
   & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--calm-stack); }
