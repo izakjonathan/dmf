@@ -676,7 +676,6 @@ export default function Dashboard() {
     ...[fullTour(wide), ...guides(wide)].map(({ id, title }): CommandItem => ({ id: "guide:" + id, group: "Show me how", label: title, keywords: "help guide how to" })),
     ...(Object.keys(controlHeadings) as Page[]).map((name): CommandItem =>
       ({ id: "page:" + name, group: "Pages", label: pageName(name), hint: pageHints[name] })),
-    { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
     ...snapshot.bookings.filter((b) => !b.cancelled && !b.retentionArchived).map((b): CommandItem => ({
       id: "booking:" + b.id, group: "Bookings", label: b.act,
       hint: [isDay(b.date) ? dayMonth.format(noon(b.date)) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
@@ -688,7 +687,6 @@ export default function Dashboard() {
     const value = rest.join(":");
     if (kind === "action" && value === "new-booking") openBookingDesk({ create: true });
     else if (kind === "guide") setGuide(value);
-    else if (kind === "page" && value === "directory") window.location.assign("/directory");
     else if (kind === "page") go(value as Page);
     else if (kind === "booking") openBooking(value);
     else if (kind === "musician") { go("Musicians"); void openMusician(value); }
@@ -728,7 +726,6 @@ export default function Dashboard() {
               {morePages.map((item) => <button type="button" key={item}
                 aria-current={page === item ? "page" : undefined}
                 onClick={() => { document.getElementById("calm-more")?.hidePopover(); go(item); }}>{item}</button>)}
-              <a href="/directory">Artist directory</a>
               <button type="button" onClick={() => { document.getElementById("calm-more")?.hidePopover(); setGuide("list"); }}>Show me how</button>
             </nav>
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
@@ -758,7 +755,6 @@ export default function Dashboard() {
             onClick={() => { document.getElementById("control-more")?.hidePopover(); go(item); }}>
             <WorkspaceIcon name={controlIcons[item]} /><span>{item}</span>
           </button>)}
-          <a className="workspace-nav-button" href="/directory"><WorkspaceIcon name="book" /><span>Artist directory</span></a>
           <button type="button" className="workspace-nav-button" onClick={() => { document.getElementById("control-more")?.hidePopover(); setGuide("list"); }}>
             <WorkspaceIcon name="help" /><span>Show me how</span></button>
           {account}
