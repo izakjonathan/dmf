@@ -534,7 +534,7 @@ test("the logo is on the workspace and on the guests' pages, and the emails' cop
   for (const path of ["/", "/register/demo"]) {
     await page.goto(path);
     const box = (await page.getByRole("img", { name: "Stagebook", exact: true }).filter({ visible: true }).first().boundingBox())!;
-    expect(box.width / box.height).toBeCloseTo(4.8, 1);
+    expect(box.width / box.height).toBeCloseTo(5, 1);
   }
   for (const name of ["stagebook", "stagebook-dark"]) expect((await page.request.get(`/mail/${name}.png`)).headers()["content-type"]).toBe("image/png");
 });

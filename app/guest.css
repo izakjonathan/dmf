@@ -4,8 +4,9 @@
   display: block; min-height: 100svh; padding: 0;
   & .guest-page { display: grid; align-content: start; gap: 16px; box-sizing: border-box; width: min(1120px, 100%); min-height: 0; margin: 0 auto; padding: 16px 16px calc(48px + env(safe-area-inset-bottom)); }
   & .guest-single { width: min(720px, 100%); }
-  /* A page with only a message (not found, link expired): in the middle of the screen, button under the words. */
-  & .guest-single:has(> .guest-stage:only-child) { align-content: center; min-height: 100svh; width: min(560px, 100%); }
+  /* A page with only a message (not found, link expired): a little above the middle of the screen like the sign-in card, button under the words. */
+  & .guest-single:has(> .guest-stage:only-child) { grid-template-rows: 4.5fr auto 5.5fr; align-content: stretch; row-gap: 0; min-height: 100svh; padding-block: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom)); width: min(560px, 100%); }
+  & .guest-single > .guest-stage:only-child { grid-row: 2; }
   & .guest-single > .guest-stage:only-child .stage-panel { flex-direction: column; align-items: flex-start; gap: 24px; padding: 0; } & .guest-single > .guest-stage:only-child .stage-panel > * { flex: none; }
   & .guest-stage { min-height: 360px; gap: 72px; }
   & .guest-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }

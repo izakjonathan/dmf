@@ -199,7 +199,7 @@ a{text-underline-offset:3px}
 <table role="presentation" class="canvas" width="100%" cellpadding="0" cellspacing="0" bgcolor="${light.canvas}" style="background:${light.canvas};"><tr><td align="center" style="padding:20px 12px 32px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
 <tr><td style="padding:0 8px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td class="text" style="${font}font-size:20px;line-height:24px;font-weight:700;color:${light.text};"><img class="logo" src="${logo}.png" width="96" height="20" alt="Stagebook" style="display:block;border:0;"><!--[if !mso]><!--><img class="logo-dark" src="${logo}-dark.png" width="96" height="20" alt="" style="display:none;border:0;"><!--<![endif]--></td>
+<td class="text" style="${font}font-size:20px;line-height:24px;font-weight:700;color:${light.text};"><img class="logo" src="${logo}.png" width="100" height="20" alt="Stagebook" style="display:block;border:0;"><!--[if !mso]><!--><img class="logo-dark" src="${logo}-dark.png" width="100" height="20" alt="" style="display:none;border:0;"><!--<![endif]--></td>
 <td class="muted" align="right" style="${font}font-size:14px;line-height:20px;color:${light.muted};">${escape(venue.name)}</td></tr></table></td></tr>
 ${picture ? `<tr><td style="font-size:0;line-height:0;"><img src="${escape(picture)}" width="600" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;"></td></tr>` : ""}
 <tr><td class="surface pad" bgcolor="${light.surface}" style="padding:32px 32px 36px;background:${light.surface};border-radius:${picture ? "0 0 24px 24px" : "24px"};">

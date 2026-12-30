@@ -1952,13 +1952,14 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 /* ══ Sign-in ══ One glass card on a full-screen picture. While the workspace opens there is no picture, so nothing flashes. */
 .control-gate.gate.sign-in[data-form] {
   position: relative; isolation: isolate; grid-template-columns: minmax(0, 400px); padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-  align-content: center;
+  /* A little above the middle: a card in the exact middle looks as if it hangs too low. */
+  grid-template-rows: 4.5fr auto 5.5fr; align-content: stretch; row-gap: 0;
   /* The glass holds a copy of the picture, so how it is drawn must not depend on where it sits. */
   & .gate-picture { background: center / cover no-repeat; } & > .gate-picture { position: fixed; inset: 0; z-index: -1; }
   html[data-scheme="dark"] & .gate-picture { background-color: color-mix(in srgb, var(--sb-canvas-text) 50%, var(--sb-canvas)); background-blend-mode: multiply; }
   & > .glass { --glass-radius: 32px; --glass-ink: var(--ink); --glass-solid: var(--paper); --glass-tint: color-mix(in srgb, var(--paper) 58%, transparent); }
   html[data-scheme="dark"] & > .glass { --glass-tint: color-mix(in srgb, var(--paper) 68%, transparent); --glass-sheen: rgb(255 255 255 / 0.1); --glass-glow: rgb(255 255 255 / 0.12); }
-  & > .gate-card { display: grid; box-sizing: border-box; width: 100%; padding: 32px; }
+  & > .gate-card { grid-row: 2; display: grid; box-sizing: border-box; width: 100%; padding: 32px; }
   & .control-gate-mark { font-size: 1.25rem; }
   & .auth-title { margin: 48px 0 24px; font-size: 2.25rem; }
   & .panel.auth label { color: var(--ink); }
