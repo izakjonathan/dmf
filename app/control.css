@@ -164,8 +164,7 @@
 }
 .control-gate .control-gate-intro { padding: 0 32px; }
 .control-gate.gate.sign-in .panel.auth, .control-gate.gate.sign-in .panel.auth :is(label, input, button) { box-sizing: border-box; width: 100%; max-width: none; }
-.control-gate .control-gate-mark { font: 750 1.75rem/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); }
-.control-gate .control-gate-mark span { color: var(--accent); }
+.control-gate .control-gate-mark { font-size: 1.75rem; line-height: 1; color: var(--ink); }
 .control-gate.gate.sign-in > .gate-inner {
   display: grid; justify-self: stretch; box-sizing: border-box; width: auto; max-width: none; height: auto; margin: 0; padding: 32px; border: 0; border-radius: var(--radius-xl); background: var(--paper);
 }
@@ -465,8 +464,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-bar { position: sticky; z-index: var(--z-sticky); display: grid; align-items: center;
     }
   & .calm-brand { color: var(--calm-text); }
-  & .calm-brand span { color: var(--calm-accent); }
-  html[data-scheme="light"] & .calm-brand span { color: var(--st-you-text); }
   & .calm-nav { display: flex; border-radius: var(--radius-pill); }
   & .calm-nav > button { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; border: 0;
     background: transparent; cursor: pointer; }
@@ -1042,7 +1039,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
    Only Control inherits these rules; dialogs retain their established surfaces. */
 .shell.workspace-shell.control-desk.calm-desk {
   & .calm-bar { border-bottom: 1px solid var(--programme-rule); }
-  & .calm-brand { font-size: 1.35rem; font-weight: 900; }
   & .calm-nav { gap: 5px; }
   & .calm-nav > button { font-size: .875rem; }
   & .calm-page { gap: var(--calm-stack); }
@@ -1150,7 +1146,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     top: 16px; box-sizing: border-box; height: 66px; width: min(var(--calm-col), 100% - 2 * var(--calm-gutter)); margin: 16px auto 0;
     padding: 8px 8px 8px 24px; grid-template-columns: auto 1fr auto; gap: 24px; border-radius: var(--radius-pill);
   }
-  & .calm-brand { font: 750 1.25rem/1 var(--sans); letter-spacing: -0.02em; text-transform: none; }
+  & .calm-brand { font-size: 1.25rem; line-height: 1; }
   & .calm-nav > button { height: 48px; padding-inline: 18px; border-radius: var(--radius-pill); color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); }
   @media (hover: hover) { & .calm-nav > button:hover:not([aria-current="page"]) { background: color-mix(in srgb, var(--calm-text) 7%, transparent); } }
   & .calm-nav > button[aria-current="page"], html[data-scheme="light"] & .calm-nav > button[aria-current="page"] { background: var(--calm-text); color: var(--calm-bg); }

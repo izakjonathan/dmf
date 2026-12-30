@@ -174,6 +174,8 @@ export function mailHtml(state: Workspace, mail: BookingMail, { origin, attached
   const band = mail.bookingId ? state.bookings?.find((booking) => booking.id === mail.bookingId) ?? { id: mail.bookingId } : undefined;
   // The point is in the address too, so a mail program that kept an older cut-out fetches the new one.
   const photo = band && "photo" in band && band.photo ? band.photo + "-wide" + (band.photoFocus ? `?${band.photoFocus.x}-${band.photoFocus.y}` : "") : "";
+  // Email programs cannot show a drawing, so the logo is a picture. The first has the page colour behind it, so it can be read where a program darkens the page by itself.
+  const logo = escape(origin + "/mail/stagebook");
   const picture = band ? `${origin}/api/band-picture/${photo || bandPicture(band)}` : "";
   const paragraph = (text: string, size = 17, tone: "text" | "muted" = "text") =>
     `<p class="${tone}" style="margin:12px 0 0;${font}font-size:${size}px;line-height:${size + 9}px;color:${light[tone]};">${text}</p>`;
@@ -187,6 +189,7 @@ export function mailHtml(state: Workspace, mail: BookingMail, { origin, attached
 a{text-underline-offset:3px}
 @media (max-width:480px){.pad{padding:24px 20px 28px!important}.title{font-size:28px!important;line-height:32px!important}}
 @media (prefers-color-scheme:dark){
+.logo{display:none!important}.logo-dark{display:block!important}
 .canvas{background:${dark.canvas}!important}.surface{background:${dark.surface}!important}.raised{background:${dark.raised}!important}.ink{background:${dark.ink}!important}
 .text{color:${dark.text}!important}.muted{color:${dark.muted}!important}.ink-text{color:${dark.onInk}!important}.ink-soft{color:${dark.onInkSoft}!important}.link{color:${dark.accent}!important}
 .button{background:${dark.accent}!important}.button a{color:${dark.onAccent}!important}}
@@ -196,7 +199,7 @@ a{text-underline-offset:3px}
 <table role="presentation" class="canvas" width="100%" cellpadding="0" cellspacing="0" bgcolor="${light.canvas}" style="background:${light.canvas};"><tr><td align="center" style="padding:20px 12px 32px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
 <tr><td style="padding:0 8px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td class="text" style="${font}font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.8px;color:${light.text};">stagebook<span class="link" style="color:${light.accent};">.</span></td>
+<td class="text" style="${font}font-size:20px;line-height:24px;font-weight:700;color:${light.text};"><img class="logo" src="${logo}.png" width="96" height="20" alt="Stagebook" style="display:block;border:0;"><!--[if !mso]><!--><img class="logo-dark" src="${logo}-dark.png" width="96" height="20" alt="" style="display:none;border:0;"><!--<![endif]--></td>
 <td class="muted" align="right" style="${font}font-size:14px;line-height:20px;color:${light.muted};">${escape(venue.name)}</td></tr></table></td></tr>
 ${picture ? `<tr><td style="font-size:0;line-height:0;"><img src="${escape(picture)}" width="600" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;"></td></tr>` : ""}
 <tr><td class="surface pad" bgcolor="${light.surface}" style="padding:32px 32px 36px;background:${light.surface};border-radius:${picture ? "0 0 24px 24px" : "24px"};">

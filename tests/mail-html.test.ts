@@ -49,6 +49,7 @@ test("every email has a designed version with the same links as its text", () =>
     assert.ok(html, name);
     assert.deepEqual(hrefs(html), new Set(letter.body.match(/https:\/\/\S+/g) ?? []), name);
     assert.doesNotMatch(html, /<Trio>|undefined|NaN|Invalid/, name);
+    assert.match(html, /src="https:\/\/stagebook\.example\.test\/mail\/stagebook\.png"[^>]*alt="Stagebook"/, name);
     assert.ok(html.includes(`src="https://stagebook.example.test/api/band-picture/${bandPicture(letter.bookingId === booking.id ? { id: booking.id, act: booking.act } : { id: letter.bookingId! })}"`), name);
     return html;
   };
