@@ -75,15 +75,17 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .ledger-action { justify-self: end; margin-inline-end: 12px; }
   /* The row above already says who, when and what to do. The open booking adds only its … button, where the row's own button was. */
   @media (min-width: 1180px) {
-    & .board-ledger > ul > li[data-open] > .ledger-action { visibility: hidden; }
+    & .board-ledger > ul > li[data-open] > .ledger-action { visibility: hidden; opacity: 0; }
     & .board-panel .dash-stage { position: absolute; top: 16px; right: 12px; z-index: 3; display: block; min-height: 0; padding: 0; background: none; box-shadow: none; & > .stage-frame { display: none; }
       & .stage-panel { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } & .dash-top { width: auto; } & summary { background: var(--calm-raised); color: var(--calm-text); } }
   }
-  & .board-panel { grid-column: 1 / -1; position: static; box-sizing: border-box; max-height: none; overflow: visible; margin: 0 0 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--calm-raised); --panel-you: var(--st-you-tint); }
+  & .row-fold { grid-column: 1 / -1; min-width: 0; }
+  & .board-panel { position: static; box-sizing: border-box; max-height: none; overflow: visible; margin: 0 0 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--calm-raised); --panel-you: var(--st-you-tint); }
   @media (min-width: 1180px) {
     & .board-panel .dash-body { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; gap: 12px; & > * { background: var(--calm-surface); } & > .dash-next[data-tone="you"] { background: var(--panel-you); } & > .dash-next[data-tone="problem"] { background: var(--st-problem-tint); } & > .dash-more { grid-column: auto; } }
     /* The open booking says all of this, so the row above it is only its name. */
-    & .board-ledger li[data-open] .ledger-step { visibility: hidden; }
+    & .board-ledger li[data-open] .ledger-step { visibility: hidden; opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) { & .board-ledger :is(.ledger-action, .ledger-step) { transition: opacity 200ms ease-out, visibility 200ms; } }
   }
 
   /* Payments: the amount on the dark card, what it is made of beside it */
@@ -176,7 +178,8 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .person-edit { min-height: 48px; }
 
   /* Contracts: what waits for the venue first, then the rest */
-  & .contract-copies, & .registration-links-panel { display: grid; gap: var(--calm-stack); & > .board-find { justify-self: start; } & > h2 { margin: 8px 0 0; } }
+  & .content .board-bar { margin-bottom: var(--calm-stack); } & .tabs-bar { flex-wrap: wrap; & > .page-tabs { margin: 0; } }
+  & .contract-copies, & .registration-links-panel { display: grid; gap: var(--calm-stack); & > h2 { margin: 8px 0 0; } }
   & .contract-rows { padding: 12px; & ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } & h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; } & .contract-list-month:first-child h2 { padding-top: 8px; } & > .desk-soft { justify-self: start; margin: 8px 12px; } }
   & .contract-sync-tools .contract-rows { margin-inline: -24px; } & .contracts-screen .compact-empty { padding: 20px 24px; border-radius: var(--calm-r-card); font: 400 var(--text-base)/1.5 var(--sans); }
   & .contract-row-actions { flex: none; & > details > div { display: grid; justify-items: end; } }
@@ -194,8 +197,10 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights { & > .desk-card { margin: 0; padding: 24px; } }
   & :is(.insights-total, .pay-sum) .calm-count-size { display: none; }
   & .insights-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); }
-  /* The rows share the height of the card, so there is no hole above the numbers */
-  & .insights .insights-found { align-content: stretch; & > ul { display: grid; grid-auto-rows: 1fr; } & li { padding: 8px 12px; } & li > .desk-soft { min-width: 104px; } }
+  /* One left and one right edge for everything in the card. The rows share its height, so there is no hole above the numbers. */
+  & .insights .insights-found { align-content: stretch; gap: 8px; padding: 24px; & > h2 { padding: 0; } & > ul { display: grid; grid-auto-rows: 1fr; }
+    & li { justify-content: flex-start; gap: 12px; min-height: 68px; padding: 8px 0; } & .calm-shape { width: 12px; height: 12px; } & li + li::before { inset-inline: 0; } & .row-what { flex: 1; } & li > .desk-soft { min-width: 104px; }
+    & > .insights-facts { gap: 0 24px; padding: 16px 0 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & dd { margin-top: 4px; } } }
   & .weekday-bars > [data-few] { & i { opacity: 0.35; } & b { font-weight: 400; color: var(--calm-muted); } }
   & .insights-found .row-what { min-width: 0; & strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none;
@@ -207,11 +212,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & [data-part="tickets"] { background: var(--calm-accent); } & [data-part="bar"] { background: var(--bar-second); }
   & .bars-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); & i { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; border-radius: 4px; vertical-align: -2px; } & [data-part="fees"] { height: 3px; border-radius: 0; background: var(--calm-text); vertical-align: 4px; } }
   /* The chosen month stands beside the chart, and under it on a smaller screen */
-  & .month-more { display: grid; align-content: start; gap: 16px; & .ledger-list { margin: 0; & > li { padding: 2px 0; } & .ledger-act { align-content: center; } } & > .desk-soft { justify-self: start; } }
+  & .month-more { display: grid; align-content: start; gap: 16px; & > .desk-soft { justify-self: start; }
+    & > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; & b { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; white-space: nowrap; } }
+    & .ledger-list { margin: 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & > li { gap: 12px; min-height: 56px; padding: 4px 0; } & .ledger-day { flex-basis: 60px; } & .ledger-act { align-content: center; } } }
   @media (min-width: 1101px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 32px; } & .month-more { grid-column: 2; grid-row: 1 / 3; } }
   @media (max-width: 1100px) { & .month-more { margin-top: 12px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--calm-text) 10%, transparent); } }
-  & .insights-sums { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 0; & dt, & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & dd { margin: 0; font: 700 1.375rem/1.3 var(--sans); } }
-  & .insights .insights-sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .insights-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; & dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & dd { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); white-space: nowrap; } }
   & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--calm-stack); }
   & .insights .insights-one { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; padding: 24px;
     & > div { min-width: 0; } & > div:first-child { display: grid; justify-items: start; align-content: start; gap: 8px; } & > div:first-child > p { margin: 0; color: var(--calm-muted); font: 400 var(--text-base)/1.45 var(--sans); }
@@ -237,7 +243,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & table:not(.desk-ledger-table) { border-collapse: collapse; & tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
   /* Genre rows change place, so the one on top is marked */
   & .insights-bars > li:not([data-first])::before { content: ""; position: absolute; top: -0.5px; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
-  & .insights-found > ul > [data-kind="problem"] + li::before { content: none; }
 
   @media (max-width: 1100px) {
     & .ledger-head { display: none; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) 184px; } & .ledger-step:not([data-now]) { display: none; }
@@ -246,7 +251,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   @media (min-width: 821px) { & .month-narrow { display: none; } }
   @media (max-width: 820px) {
     /* Three numbers stand side by side, so none is left alone on a row */
-    & .insights .insights-sums:not(:has(> :nth-child(4))) { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 12px; & dd { font-size: 1.125rem; white-space: nowrap; } }
     & .night-strip { grid-template-columns: repeat(14, 60px); --pad: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 8px; scrollbar-width: none; & > button { scroll-snap-align: start; } }
     /* The month and its buttons share one line */
     & .calm-month > .calm-head { flex-wrap: nowrap; align-items: center; gap: 8px; & > .head-tools { flex: none; } & .month-step button { padding: 0 8px; } }
@@ -264,8 +268,8 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & :is(.board-ledger, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
     & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & :is(.pay-total, .insights-money) { padding: 20px 16px; } & .pay-month { padding: 20px 16px; }
     & :is(.payment-history .pay-panel, .contract-split .side-stage) { padding: 20px 16px; & :is(.stage-panel, .stage-when) { padding: 0; } }
-    & .insights .insights-found { padding: 12px 4px; } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
-    & .contracts-screen .compact-empty { padding-inline: 16px; } & .contract-copies > .board-find { justify-self: stretch; }
+    & .insights .insights-found { padding: 20px 16px; & .insights-facts dt { white-space: nowrap; font-size: var(--text-sm); } & .insights-facts { column-gap: 8px; } } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
+    & .contracts-screen .compact-empty { padding-inline: 16px; }
     & .content :is(.copenhagen-reports, .desk-authority-reports) { padding: 20px 16px; }
     /* One size of tab everywhere */
     & .desk-segments { gap: 0; padding: 4px; } & .desk-segments button { padding: 0 12px; font-size: var(--text-md); }
