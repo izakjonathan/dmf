@@ -517,3 +517,15 @@ test("a booking row says its status, who has joined and the fee", async ({ page 
   }
   await expectFits(page);
 });
+
+test("the artist directory is not offered in the menu or the search", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
+  const menu = page.getByRole("navigation", { name: "More" }).filter({ visible: true });
+  await expect(menu.getByText("Musicians", { exact: true })).toBeVisible();
+  await expect(menu.getByText("Artist directory")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Search", exact: true }).first().click();
+  await page.keyboard.type("directory");
+  await expect(page.getByRole("dialog").getByText("Artist directory")).toHaveCount(0);
+});
