@@ -160,6 +160,13 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     const payTo = card.getByRole("group", { name: "Payment details for " + anna.name });
     await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
     await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
+    // Payment and general info are the same boxes, two beside each other, in two groups.
+    for (const pair of [payTo.locator(".pay-details > *"), payTo.locator(".fact-row")]) {
+      const [left, right] = [(await pair.nth(0).boundingBox())!, (await pair.nth(1).boundingBox())!];
+      expect(right.y).toBeCloseTo(left.y, 0);
+      expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+    }
+    await expect(payTo.getByRole("heading")).toHaveText(["Payment info", "General info"]);
     await expect(payTo.getByText("No, this is the first time")).toBeVisible();
     await expect(payTo.getByText("Changed since 5 Jan 2026. Call to check it before you pay.")).toBeVisible();
     // What was copied stays marked.
