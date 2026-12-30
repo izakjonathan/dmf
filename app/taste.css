@@ -91,7 +91,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .row-fold { grid-column: 1 / -1; min-width: 0; }
   & .board-panel { position: static; box-sizing: border-box; max-height: none; overflow: visible; margin: 0 0 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--calm-raised); --panel-you: var(--st-you-tint); }
   @media (min-width: 1180px) {
-    & .board-panel .dash-body { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; gap: 12px; & > * { background: var(--calm-surface); } & > .dash-next[data-tone="you"] { background: var(--panel-you); } & > .dash-next[data-tone="problem"] { background: var(--st-problem-tint); } & > .dash-more { grid-column: auto; } }
+    & .board-panel .dash-body { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; gap: 12px; & > * { background: var(--calm-surface); } & > .dash-next[data-tone="you"] { background: var(--panel-you); } & > .dash-next[data-tone="problem"] { background: var(--st-problem-tint); } & > .dash-more:not(.dash-wide) { grid-column: auto; } }
     /* The open booking says all of this, so the row above it is only its name. */
     & .board-ledger li[data-open] .ledger-step { visibility: hidden; opacity: 0; }
     @media (prefers-reduced-motion: no-preference) { & .board-ledger :is(.ledger-action, .ledger-step) { transition: opacity 200ms ease-out, visibility 200ms; } }
@@ -121,17 +121,19 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     @media (hover: hover) { &:not([data-on]):has(button:hover) { background: var(--calm-raised); } }
     & span { font: 500 var(--text-base)/1.3 var(--sans); overflow-wrap: anywhere; } & b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; }
     & svg { color: var(--calm-muted); transition: rotate 180ms var(--calm-glide); } & [aria-expanded="true"] svg { rotate: 90deg; } }
-  & .pay-more { display: grid; gap: 4px; padding: 4px 12px 20px; }
-  & .pay-details { display: grid; margin: 0 0 4px; padding: 0 4px 0 14px; border-radius: var(--calm-r-tile); background: var(--calm-raised);
-    & > button { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 44px; align-items: center; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--calm-text); text-align: start; cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } }
-    & > button + button { box-shadow: 0 -1px 0 color-mix(in srgb, var(--calm-text) 12%, transparent); }
-    @media (hover: hover) { & > button:hover svg { color: var(--calm-text); } }
-    & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & b { font: 700 1.0625rem/1.3 var(--sans); overflow-wrap: anywhere; }
-    & i { font: 700 var(--text-md)/1.4 var(--sans); color: var(--st-you-text); white-space: nowrap; } & svg { justify-self: center; color: var(--st-you-text); } & [data-done] svg { color: var(--st-done); }
-    /* The number fades in where its line already is */
-    & .pay-waiting { width: 60%; height: 1.3em; border-radius: 6px; background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
+  & .pay-more { display: grid; padding: 4px 12px 20px;
+    & h3 { margin: 0; padding: 4px 0 8px; font: 700 var(--text-base)/1.3 var(--sans); letter-spacing: 0; color: var(--calm-text); }
+    & .pay-info + .pay-info { margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
+  /* Payment and general info: the same boxes, two beside each other. A box alone on its row fills it. */
+  & :is(.pay-details, .pay-more .fact-rows) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; & > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  & :is(.pay-details > button, .pay-more .fact-row > *) { display: grid; grid-template-columns: auto minmax(0, 1fr) 18px; align-content: center; align-items: center; gap: 2px 8px; box-sizing: border-box; width: 100%; height: 100%; min-height: 64px; padding: 8px 12px; border: 0; border-radius: var(--calm-r-tile); background: var(--calm-raised); color: var(--calm-text); text-align: start; text-decoration: none;
+    & > svg { grid-area: 1 / 3 / 3 / 4; } }
+  & .pay-details > button { cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } @media (hover: hover) { &:hover { background: var(--st-you-tint); } }
+    & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & b { grid-area: 2 / 1 / 3 / 3; font: 700 var(--text-base)/1.35 var(--sans); overflow-wrap: anywhere; }
+    & i { font: 700 var(--text-md)/1.4 var(--sans); color: var(--st-you-text); white-space: nowrap; } & svg { color: var(--st-you-text); } &[data-done] svg { color: var(--st-done); }
+    /* The number fades in where its box already is */
+    & .pay-waiting { width: 60%; height: 1.35em; border-radius: 6px; background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
     & b:not(.pay-waiting) { animation: pay-in 180ms var(--calm-glide); } }
-  @media (max-width: 359px) { & .pay-details > button { grid-template-columns: 64px minmax(0, 1fr) auto 36px; } & .pay-details b { font-size: var(--text-base); } }
   & .pay-check { margin: 0 0 8px; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-text); }
   & .pay-missing { margin: 0; padding: 0 12px 12px 48px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--under); & a { color: inherit; font-weight: 700; overflow-wrap: anywhere; } }
   & div.pay-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 14px; & .desk-soft { min-height: 44px; } & p { flex-basis: 100%; margin: 0; } & [data-kind="wait"] { color: var(--calm-text); } }
@@ -161,9 +163,17 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .fact-row > :is(a, button, div) { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 400 var(--text-base)/1.3 var(--sans); text-align: start; text-decoration: none;
     & > span:first-child { flex: none; margin-inline-end: auto; } & > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); text-align: end; } }
   & .fact-row > :is(a, button) { cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); } } }
-  & .pay-more .fact-rows { gap: 0; } & .pay-more .fact-row > * { padding-inline: 0; }
+  & .pay-more .fact-row > * { & > span:first-child { grid-area: 1 / 1 / 2 / 3; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & > small { grid-area: 2 / 1 / 3 / 3; font: 700 var(--text-base)/1.35 var(--sans); color: var(--calm-text); text-align: start; white-space: normal; overflow-wrap: anywhere; } }
+  & .pay-more .fact-row > div > :is(span, small) { grid-column-end: 4; }
+  /* On a phone a date or an address is too long for half the width */
+  @media (max-width: 600px) { & .pay-more .fact-row:nth-child(n + 3) { grid-column: 1 / -1; } }
+  @media (hover: hover) { & .pay-more .fact-row > :is(a, button):hover { background: var(--st-you-tint); } }
   & .dash-next [aria-live] { display: grid; gap: 4px; }
-  & .dash-more { align-content: start; }
+  /* Cards side by side are as tall as the tallest, and each keeps its content together at the top */
+  & :is(.dash-more, .dash-next) { align-content: start; }
+  /* The band's picture: a card of its own under the others, with the choices beside the picture where there is room */
+  & .dash-body > .dash-wide { grid-column: 1 / -1; }
+  @media (min-width: 821px) { & .dash-wide .picture-editor { grid-template-columns: auto minmax(0, 1fr); gap: 24px; &:not(:has(.picture-focus)) { grid-template-columns: minmax(0, 1fr); } & .picture-previews { max-width: 520px; } } & .dash-wide .picture-focus { max-width: 460px; } }
   /* The chosen contract: beside the list its cards stand on the page, in a window on the window */
   & .contract-chosen > .desk-card { border-radius: var(--radius-lg); } & .calm-dialog .contract-chosen > .desk-card { background: var(--calm-raised); box-shadow: none; }
   /* Tonight: the act on stage is one card with its picture on top, the others are rows in one card under it */
