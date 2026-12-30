@@ -18,12 +18,12 @@ export type Guide = {
 const nav = (name: string) => `.calm-nav > button[data-page="${name}"], .control-tabbar > button[data-page="${name}"]`;
 
 export function guides(wide: boolean): Guide[] {
-  const first = wide ? "Today" : "Tonight";
+  const first = "Today";
   return [
     {
       id: "around", title: "Find your way around", about: "What each page is for",
       steps: [
-        { page: "Overview", target: ".night-line, .night-strip", title: first, text: wide ? "Start here. The title says what tonight needs, and tonight’s acts are below it." : "Start here on the night. It shows who plays now and who plays next." },
+        { page: "Overview", target: ".night-line, .night-strip", title: first, text: wide ? "Start here. The title says what tonight needs, and tonight’s acts are below it." : "Start here on the night. It shows who plays tonight, the next two weeks and the coming shows. Press a show to open its booking." },
         ...(wide ? [{ page: "Overview" as const, target: ".today-rest", title: "Also needs you", text: "Other bookings that are waiting for the venue. The button on each one does the next step, and fees to pay are on the dark card. Tonight’s acts are above." }] : []),
         { target: nav("Bookings"), title: "Bookings", text: "Every booking, from the first request to payment." },
         { target: nav("Calendar"), title: "Calendar", text: "The whole month at a glance, with who plays when." },
@@ -59,7 +59,7 @@ export function guides(wide: boolean): Guide[] {
     {
       id: "night", title: "Confirm who played", about: "What to do on the night",
       steps: wide ? [
-        { page: "Running order", target: ".run-nights", title: "Choose the night", text: "Find it under Calendar, Running order. On a phone it is the first page, Tonight." },
+        { page: "Running order", target: ".run-nights", title: "Choose the night", text: "Find it under Calendar, Running order. On a phone it is the first page, Today." },
         { page: "Running order", target: ".run-tonight, .run-acts", title: "Record attendance", text: "Once an act is on stage, open it and take the tick off anyone who did not play. Only musicians who played and signed are paid." },
         { page: "Reports", target: ".nights-report", title: "Bar sales", text: "Afterwards, open the night here and enter the bar sales. Together with tickets and fees they give the result." },
       ] : [
@@ -72,7 +72,7 @@ export function guides(wide: boolean): Guide[] {
       id: "pay", title: "Pay the musicians", about: "Pay from the bank, then record it",
       steps: [
         { page: "Payments", target: ".pay-total, .control-desk-pagehead", title: "Ready to pay", text: "The total for everyone who has played and signed. Stagebook does not move money: pay by bank transfer as usual." },
-        { page: "Payments", target: ".pay-act, .pay-list", title: "Get the payment details", text: "Press a musician to see where the money goes, what it is for and the contract. Press a number to copy it into your bank. What you copied stays marked." },
+        { page: "Payments", target: ".pay-act, .pay-list", title: "Get the payment details", text: "Press a musician to see where the money goes, what it is for and the contract. Press a number to copy it into your bank. What you copied stays marked. If bank details are missing, press Send link and the musician adds them." },
         { page: "Payments", target: ".pay-list", title: "Record what you paid", text: "Back from the bank, tick the fees you paid and press Record. Then enter the date from the bank." },
         { page: "Payments", target: ".page-tabs", title: "Find it again", text: wide ? "Payment history holds every payment. Reports and Tax reporting are beside it." : "History holds every payment. Reports and Tax are beside it." },
       ],

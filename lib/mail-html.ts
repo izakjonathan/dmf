@@ -116,6 +116,12 @@ function letterFor(state: Workspace, mail: BookingMail, origin: string, attached
     facts: facts(), action: { label: "Open my details", url: found[0].url },
     notes: ["The link is private. Please don’t forward it.", "Every musician must register before playing."],
   } : undefined;
+  if (mail.kind === "bank") return found[0] ? {
+    title: "Your bank details are missing",
+    lead: `${venue} is ready to pay you for ${act}. Add the account the money should go to.`,
+    facts: facts(), action: { label: "Add bank details", url: found[0].url },
+    notes: ["The link is only for you and works once, for 7 days.", "You are asked for an account number and nothing else, never a password or a card."],
+  } : undefined;
   if (mail.kind === "approval") return found[0] ? {
     title: `${act} is ready for you to approve`,
     lead: "The musicians have completed the booking details. Review the lineup, times and fees, then approve and sign.",

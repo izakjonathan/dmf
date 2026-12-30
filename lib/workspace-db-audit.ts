@@ -27,6 +27,8 @@ export function workspaceAuditChanges(previous: Workspace, next: Workspace) {
     if (profile.privacyAcknowledgement?.acknowledgedAt &&
         profile.privacyAcknowledgement.acknowledgedAt !== before?.privacyAcknowledgement?.acknowledgedAt)
       add("musician_submitted", "musician", undefined, profile.id);
+    else if (before && profile.bankUpdatedAt && profile.bankUpdatedAt !== before.bankUpdatedAt)
+      add("musician_submitted", "musician", undefined, profile.id);
     else if (before && profile.updatedAt !== before.updatedAt && !mergedNow.has(profile.id))
       add(profile.mergedInto && !before.mergedInto ? "musicians_merged"
         : profile.deletedAt && !before.deletedAt ? "musician_deleted"

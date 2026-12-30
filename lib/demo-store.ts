@@ -192,9 +192,12 @@ export function demoOperation(
     case "sensitiveView": {
       const { bookingId, memberId, mode } = data as { bookingId?: string; memberId?: string; mode?: string };
       const sample = (id: string) => /^00000000-0000-4000-8000-00000000000([123])$/.exec(id)?.[1];
+      const added = (id: string) => state.musicians.some((person) => person.id === id && person.bankUpdatedAt);
       const lastPaid = (id: string) => state.payments.filter((payment) => payment.musicianId === id && payment.bookingId !== bookingId).map(({ paidOn }) => paidOn).sort().at(-1);
-      return { records: (bookings.find((booking) => booking.id === bookingId)?.members ?? []).filter((member) => (!memberId || member.id === memberId) && sample(member.musicianId))
-        .map((member) => ({ id: member.id, registration: mode === "reveal" ? "0000" : "••••", account: mode === "reveal" ? "000000000" + sample(member.musicianId) : "••••000" + sample(member.musicianId),
+      return { records: (bookings.find((booking) => booking.id === bookingId)?.members ?? []).filter((member) => (!memberId || member.id === memberId) && (sample(member.musicianId) || added(member.musicianId)))
+        // An account added from the musician's own link is kept as it was typed: the test workspace is only in memory.
+        .map((member) => added(member.musicianId) ? { id: member.id, ...Object.fromEntries((["registration", "account", "iban"] as const)
+          .map((key) => [key, member.payout?.[key]]).map(([key, value]) => [key, value && mode !== "reveal" ? "••••" + value.slice(-4) : value])) } : ({ id: member.id, registration: mode === "reveal" ? "0000" : "••••", account: mode === "reveal" ? "000000000" + sample(member.musicianId) : "••••000" + sample(member.musicianId),
           ...(sample(member.musicianId) === "3" && lastPaid(member.musicianId) && { changedSince: lastPaid(member.musicianId) }) })) };
     }
     case "auditView": return {};

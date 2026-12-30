@@ -166,6 +166,7 @@ const mailKinds: Record<BookingMail["kind"], string> = {
   approval: "Venue review request",
   receipt: "Signed contract",
   tariff: "Fee reminder",
+  bank: "Request for bank details",
 };
 
 const mailErrors: Record<string, string> = {
