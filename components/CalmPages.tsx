@@ -171,7 +171,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
 export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
   bookings: readonly View[];
   onOpen: (id: string) => void;
-  /** Not on a phone, where Tonight does that job. */
+  /** Not on a phone, where the first page does that job. */
   onRunningOrder?: () => void;
 }) {
   const day = today();

@@ -8,7 +8,7 @@ import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
 import { calmStatus, StatusMark } from "./CalmBookings";
-import { RowDate, RowStatus, RowWhat } from "./ShowRow";
+import { ShowRow } from "./ShowRow";
 import { tonightHeadline } from "@/lib/headline";
 import { NightStrip, nightName } from "./NightStrip";
 import { ActStage } from "./ActStage";
@@ -21,7 +21,6 @@ type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
 type Save = (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
 type SaveTickets = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
 
-const urgency = ["problem", "you", "wait", "pencil", "done"] as const;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 const Chevron = () => <svg className="night-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
@@ -106,7 +105,7 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
       {pencilled.length > 0 && <p className="night-note">Not confirmed: {pencilled.map((act) => act.act).join(", ")}</p>}
       </>}
 
-      <Nights title="Next nights" days={upcoming} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
+      <Nights title="Coming up" days={upcoming} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
       <Nights title="Past shows" days={past} short={3} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
       <Nights title="Date not set" days={undated} now={now} focusId={focusId} onOpen={onOpen} onConfirmDate={onConfirmDate} />
     </div>
@@ -261,38 +260,26 @@ function Nights({ title, days, now, short, focusId, onOpen, onConfirmDate }: {
   const shown = short && !all ? days.filter((day, index) => index < short || day.acts.some((act) => act.id === focusId)) : days;
   const status = calmStatus(shown.flatMap((day) => day.acts));
   const headingId = "nights-" + title.replace(/\W+/g, "-");
-  const hasFocus = (day: Day) => day.acts.some((act) => act.id === focusId);
   return (
     <section className="night-list desk-card" aria-labelledby={headingId}>
       <header><h2 id={headingId}>{title} <span>{days.length}</span></h2>
         {short && days.length > short && <button type="button" className="desk-soft" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}</header>
       {shown.map((day) => {
         const plan = dateAttendancePlan(day.acts, day.date, now);
-        // A night with more than one act shows the status that matters most.
-        const { kind, text } = day.acts.map((act) => status.get(act.id)!).sort((a, b) => urgency.indexOf(a.kind) - urgency.indexOf(b.kind))[0];
-        return <details key={day.date || "undated"} open={hasFocus(day) || undefined}>
-          <summary className="show-row" id={"calendar-day-" + day.date}>
-            <RowDate date={day.date} today={now.date} />
-            <RowWhat name={day.acts.map((act) => act.act).join(", ")} date={day.date} today={now.date}
-              hours={day.activeCount ? day : showTimes(day.acts[0])} />
-            <RowStatus kind={kind}>{text}</RowStatus>
-            <Chevron />
-          </summary>
+        return <div key={day.date || "undated"} id={"calendar-day-" + day.date} tabIndex={-1}>
           <ul>{day.acts.map((booking) => {
-            const times = showTimes(booking);
-            const { reason } = calendarAttendance(booking, now);
-            return <li id={"calendar-act-" + booking.id} key={booking.id} data-cancelled={booking.cancelled || undefined}>
-              <h3 id={"calendar-title-" + booking.id} tabIndex={-1}>{booking.act}</h3>
-              <p>{[times?.start && (times.end ? `${times.start} to ${times.end}` : times.start), plural(booking.expectedMembers, "musician"), day.acts.length > 1 && status.get(booking.id)!.text].filter(Boolean).join(", ")}</p>
-              <Facts booking={booking} />
-              <div className="night-links">
-                {!reason && <button type="button" className="desk-soft" onClick={(event) => onOpen(booking, event.currentTarget)}>{booking.confirmedAt ? "Change attendance" : "Record who played"}</button>}
-                <a className="desk-soft" href={bookingDestination(booking.id)}>Open booking</a>
-              </div>
+            // The booking has everything about the act. Only what the night itself still needs is done from here.
+            const record = !booking.confirmedAt && !booking.cancelled && !calendarAttendance(booking, now).reason;
+            return <li id={"calendar-act-" + booking.id} key={booking.id}>
+              <a id={"calendar-title-" + booking.id} className="board-row show-row" href={bookingDestination(booking.id)} data-cancelled={booking.cancelled || undefined}>
+                <ShowRow booking={booking} status={status.get(booking.id)!} today={now.date} />
+              </a>
+              {record && <button type="button" className="desk-soft night-record" aria-label={"Record who played: " + booking.act}
+                onClick={(event) => onOpen(booking, event.currentTarget)}>Record who played</button>}
             </li>;
           })}</ul>
-          {plan.available && <button type="button" className="desk-soft night-all" onClick={(event) => onConfirmDate(day.date, plan.acts, event.currentTarget)}>Confirm the whole night</button>}
-        </details>;
+          {plan.available && plan.acts.length > 1 && <button type="button" className="desk-soft night-record" onClick={(event) => onConfirmDate(day.date, plan.acts, event.currentTarget)}>Confirm the whole night</button>}
+        </div>;
       })}
     </section>
   );

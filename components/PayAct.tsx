@@ -5,6 +5,7 @@ import { money } from "@/lib/model";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { request, type Account, type View } from "./BookingParts";
 import { chevron } from "./CalmBookings";
+import { RowStatus } from "./ShowRow";
 import type { SensitiveDetails } from "./RevealSensitive";
 
 type Member = View["members"][number];
@@ -103,8 +104,11 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
               <span>{member.name}</span><b>{kr(member.amount)} kr.</b>{chevron("right")}
             </button>
           </div>
-          {lacks && <p className="pay-missing">Bank details are missing. {(account?.email || member.email)
-            ? <>Ask <a href={"mailto:" + (account?.email || member.email)}>{account?.email || member.email}</a> before you pay.</> : "Ask the musician before you pay."}</p>}
+          {lacks && <MissingBank name={member.name} request={account?.request}
+            onSend={member.paymentType === "Mobilepay" ? undefined : async () => {
+              await request({ action: "requestBank", id: booking.id, data: { memberId: member.id } });
+              await load();
+            }} />}
           {account?.changedSince && <p className="pay-missing"><b>New bank account</b> since the last payment on {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call {member.name} on a number you already know before you pay.</p>}
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
             {/* The boxes are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
@@ -133,6 +137,23 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
       })}
     </ul>
   </section>;
+}
+
+/** A fee that cannot be paid yet because the account is unknown. The button emails the musician a private link where they add it. */
+function MissingBank({ name, request: last, onSend }: { name: string; request?: Account["request"]; onSend?: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const when = last && new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Copenhagen" }).format(new Date(last.at));
+  const waiting = last?.status === "sent" || last?.status === "pending";
+  const problem = error || (last && !waiting ? last.error || "The email may not have arrived." : "");
+  return <div className="pay-missing" role="group" aria-label={"Bank details for " + name}>
+    <RowStatus kind={waiting ? "wait" : "problem"}>{last?.status === "sent" ? `Link sent ${when}` : last?.status === "pending" ? "Link on its way" : "Bank details missing"}</RowStatus>
+    {onSend && <button type="button" className="desk-soft" disabled={busy} aria-label={`${last ? "Send again" : "Send link"}: ${name}`} onClick={async () => {
+      setBusy(true); setError("");
+      try { await onSend(); } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
+    }}>{busy ? "Sending…" : last ? "Send again" : "Send link"}</button>}
+    {problem && <p role="alert">{problem}</p>}
+  </div>;
 }
 
 /** Which boxes have been copied, so the place is kept after a trip to the bank. Only the names of the boxes are kept, never the numbers, and only until the tab is closed. */

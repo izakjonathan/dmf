@@ -21,6 +21,8 @@ export type Account = {
   changedSince?: string;
   payee?: string;
   cvr?: string;
+  /** The last email that asked for a missing account, while its link still works. */
+  request?: { status: string; at: string; error?: string };
 };
 export async function request(body?: object, query = "") {
   const response = await fetch(

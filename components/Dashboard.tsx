@@ -129,7 +129,7 @@ const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "s
 const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Payments", "Reports", "Tax reporting", "Dashboard", "Musicians", "Venue"];
 
 /**
- * The whole workspace, at one address for every screen. The first page is Tonight on a phone, to confirm who played,
+ * The whole workspace, at one address for every screen. The first page is Today. On a phone it is the night itself, to confirm who played,
  * and Today on a computer. The running order and the result of a night are for a computer only.
  */
 export default function Dashboard() {
@@ -661,11 +661,11 @@ export default function Dashboard() {
   // Who played tonight is recorded on the first page, on a phone and on a computer, so that page carries the number.
   const { Calendar: tonightCount, ...otherCounts } = navCounts(snapshot.bookings, today());
   const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, Overview: tonightCount };
-  // On a phone a link to a show's attendance opens it on Tonight.
+  // On a phone a link to a show's attendance opens it on its first page.
   const tonight = !wide && (page === "Overview" || (page === "Calendar" && (Boolean(focusBooking) || runningOrder)));
   const navGroup = (current: Page): Page =>
     current === "Contracts" ? "Bookings" : current === "Calendar" && tonight ? "Overview" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
-  const pageName = (item: Page) => item !== "Overview" ? item : wide ? "Today" : "Tonight";
+  const pageName = (item: Page) => item === "Overview" ? "Today" : item;
   function openBooking(id: string) {
     window.history.pushState(null, "", bookingDestination(id));
     window.dispatchEvent(new PopStateEvent("popstate"));
