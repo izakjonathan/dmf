@@ -127,6 +127,12 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
   await test.step("only the musician who played can be paid", async () => {
     await page.goto("/?view=payments");
     const card = page.getByRole("region", { name: show.act });
+    // An act is folded when the page opens. Pressing it shows who to pay.
+    const head = card.getByRole("button", { name: new RegExp("^" + show.act) });
+    await expect(head).toHaveAttribute("aria-expanded", "false");
+    await expect(card.getByText(anna.name)).toBeHidden();
+    await expect(head.getByText("Bank details missing")).toBeVisible();
+    await head.click();
     await expect(card.getByText(anna.name)).toBeVisible();
     await expect(card.getByText(bo.name)).toHaveCount(0);
     const tabs = page.getByRole("group", { name: "Views" });
@@ -146,12 +152,15 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.route("**/api/sensitive", (route) => route.fulfill({ json: { details: { registration: "0000", account: "0000006789" } } }));
     await page.reload();
     await expect(card.getByText("0000006789")).toHaveCount(0);
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await expect(head.getByText("New bank account")).toBeVisible();
+    await head.click();
+    const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
+    await name.click();
     const payTo = card.getByRole("group", { name: "Payment details for " + anna.name });
     await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
     await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
     await expect(payTo.getByText("No, this is the first time")).toBeVisible();
-    await expect(card.getByText("New bank account since the last payment on 5 Jan 2026.")).toBeVisible();
+    await expect(payTo.getByText("Changed since 5 Jan 2026. Call to check it before you pay.")).toBeVisible();
     // What was copied stays marked.
     await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.body.dataset.copied = text; }; });
     const number = payTo.getByRole("button", { name: /^Copy account: / });
@@ -167,21 +176,20 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(record).toBeHidden();
     await card.getByRole("checkbox").uncheck();
     await expectFits(page);
-    await card.getByRole("button", { name: "Hide payment details" }).click();
+    await name.click();
     await expect(payTo).toHaveCount(0);
     // While the numbers are being fetched their boxes are already in place, so nothing moves when they arrive.
     let arrive = () => {};
     const held = new Promise<void>((resolve) => { arrive = resolve; });
     await page.route("**/api/sensitive", async (route) => { await held; await route.fallback(); });
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await name.click();
     await expect(payTo.getByRole("button", { name: "Copy account: being fetched" })).toBeVisible();
     const before = await payTo.boundingBox();
     arrive();
     await expect(number).toHaveAccessibleName(/0000006789/);
     expect(await payTo.boundingBox()).toEqual(before);
-    await card.getByRole("button", { name: "Hide payment details" }).click();
+    await name.click();
     // Pressing the name opens the same, without ticking the fee. The contract is one press away.
-    const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
     await name.click();
     await expect(number).toBeVisible();
     await expect(card.getByRole("checkbox")).not.toBeChecked();
@@ -197,11 +205,12 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(payTo).toHaveCount(0);
     // An empty answer is said out loud, never shown as nothing.
     await page.route("**/api/sensitive", (route) => route.fulfill({ json: {} }));
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await name.click();
     await expect(card.getByRole("alert")).toContainText("Could not get the payment details");
     await page.unrouteAll({ behavior: "wait" });
     await page.reload();
 
+    await head.click();
     await card.getByRole("checkbox", { name: anna.name + ", paid" }).check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
