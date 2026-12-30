@@ -10,6 +10,11 @@ const icons = {
   people: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1" /></>,
   stage: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6" /></>,
   chart: <path d="M4 4v15a1 1 0 0 0 1 1h16M9 16v-4m5 4V8m5 8V5" />,
+  note: <><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18" /></>,
+  star: <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.500 9.700l5.900-.8Z" />,
+  light: <path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.500 10.900c.7.5 1 1.100 1 1.900h5c0-.8.3-1.400 1-1.900A6 6 0 0 0 12 3Z" />,
+  days: <path d="M4 20V10m5 10V6m5 14v-8m5 8V4" />,
   paid: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 } satisfies Record<string, ReactNode>;
 export type NumberIcon = keyof typeof icons;

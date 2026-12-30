@@ -9,7 +9,7 @@ import { money, today } from "@/lib/model";
 import type { DashboardNight } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
-import { MonthDots, MonthMark, NumberArrow, NumberFace, NumberRing } from "./NumberCards";
+import { MonthDots, MonthMark, NumberArrow, NumberFace, NumberRing, type NumberIcon } from "./NumberCards";
 import { useResults } from "./NightResult";
 import { dayFormat, fullDay, longDay, monthOnly, monthShort, monthYear, noon, weekdayShort } from "@/lib/day-format";
 
@@ -109,8 +109,8 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
         {!wide && <li className="number-tile" data-wide><NumberFace icon="ticket" label="Tickets per show" value={sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}
           mark={<MonthMark as="bars" months={monthly((nights) => totals(nights).soldPerShow ?? 0)} />} /></li>}
       </ul>
-      <section className="insights-found desk-card" aria-labelledby="insights-found-title">
-        <h2 id="insights-found-title">Worth knowing</h2>
+      <section className="insights-found desk-card number-panel" data-face="dusk" aria-labelledby="insights-found-title">
+        <header className="number-head"><NumberRing icon="light" /><h2 id="insights-found-title">Worth knowing</h2></header>
         {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
           <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
           <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
@@ -147,7 +147,8 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
   const list = [...month.nights].sort((a, b) => b.date.localeCompare(a.date));
   const { sums } = month;
   return (
-    <section id="insights-months" className="insights-months desk-card" aria-label="Month by month">
+    <section id="insights-months" className="insights-months desk-card number-panel" data-face="blue" aria-label="Month by month">
+      <header className="number-head"><NumberRing icon="chart" /><h2>Month by month</h2></header>
       <ol className="month-bars" data-months={period}>
         {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
           aria-label={`${monthYear.format(noon(item.month + "-15"))}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
@@ -181,9 +182,9 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
 }
 
 /** One finding: what it says on the left, the chart that shows it on the right. */
-function One({ id, title, text, tools, children }: { id: string; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
-  return <section id={id} className={"insights-one desk-card " + id} aria-labelledby={id + "-title"}>
-    <div><h2 id={id + "-title"}>{title}</h2>{text && <p>{text}</p>}{tools}</div><div>{children}</div>
+function One({ id, icon, face, title, text, tools, children }: { id: string; icon: NumberIcon; face: "blue" | "warm" | "dusk"; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
+  return <section id={id} className={"insights-one desk-card number-panel " + id} data-face={face} aria-labelledby={id + "-title"}>
+    <div><header className="number-head"><NumberRing icon={icon} /><h2 id={id + "-title"}>{title}</h2></header>{text && <p>{text}</p>}{tools}</div><div>{children}</div>
   </section>;
 }
 
@@ -193,7 +194,7 @@ function Cover({ nights }: { nights: DashboardNight[] }) {
   if (left.length < 3) return null;
   const enough = left.filter((value) => value >= 0), short = left.filter((value) => value < 0);
   const usual = (values: number[]) => money(Math.round(Math.abs(values.reduce((sum, value) => sum + value, 0)) / values.length / 100) * 100);
-  return <One id="insights-cover" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
+  return <One id="insights-cover" icon="wallet" face="blue" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
     text="Ticket income compared with the musicians’ fees. Bar sales are not counted.">
     <ul className="cover-sides">
       {[{ values: enough, label: "Tickets were enough", more: "left over" }, { values: short, label: "Tickets were not enough", more: "missing" }].map(({ values, label, more }, index) =>
@@ -214,7 +215,7 @@ function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }
   const sorted = [...groups].sort((a, b) => (value(b) ?? -Infinity) - (value(a) ?? -Infinity) || b.shows - a.shows).slice(0, 7);
   const most = Math.max(1, ...sorted.map((group) => value(group) ?? 0));
   return (
-    <One id="insights-genres" title={found?.title ?? "Genres"} text={found?.text}
+    <One id="insights-genres" icon="note" face="blue" title={found?.title ?? "Genres"} text={found?.text}
       tools={groups.length > 0 && <div className="insights-pick" role="group" aria-label="Compare genres by">
           {genreViews.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
         </div>}>
@@ -240,7 +241,7 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
   const days = byWeekday(nights);
   const most = Math.max(1, ...days.map((item) => item[view] ?? 0));
   return (
-    <One id="insights-weekdays" title={found?.title ?? "Weekdays"} text={found?.text}
+    <One id="insights-weekdays" icon="days" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
       tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
           <button type="button" aria-pressed={view === "sold"} onClick={() => setView("sold")}>Tickets</button>
           <button type="button" aria-pressed={view === "bar"} onClick={() => setView("bar")}>Bar</button>
@@ -263,7 +264,7 @@ const dayStates = { booked: "Booked", pencil: "Not confirmed", open: "Usual show
 /** Eight weeks as a small calendar: a booked day opens the booking, a free one starts a booking on that date. */
 function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onOpen: (id: string) => void; onNew: (date: string) => void }) {
   return (
-    <One id="insights-ahead" title="Next eight weeks" text="Choose a free night to book it.">
+    <One id="insights-ahead" icon="calendar" face="warm" title="Next eight weeks" text="Choose a free night to book it.">
       <div className="insights-weeks">
         <div aria-hidden="true"><span />{weekdays.map((name) => <span key={name}>{name.slice(0, 3)}</span>)}</div>
         {weeks.map((week, index) => {
@@ -288,7 +289,7 @@ function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onO
 function Best({ nights, onOpen }: { nights: DashboardNight[]; onOpen: (id: string) => void }) {
   const acts = bestActs(nights).slice(0, 5);
   return (
-    <One id="insights-best" title="Worth booking again" text="The acts that sold the most tickets.">
+    <One id="insights-best" icon="star" face="dusk" title="Worth booking again" text="The acts that sold the most tickets.">
       {acts.length ? <ol>{acts.map((act, index) => <li key={act.id}><button type="button" className="insights-row" onClick={() => onOpen(act.id)}>
         <span className="row-date"><b>{index + 1}</b></span>
         <span className="row-what"><strong>{act.name}</strong><small>{[act.genre, act.shows > 1 ? `played ${act.shows} times` : `played ${fullDay.format(noon(act.date))}`].filter(Boolean).join(", ")}</small></span>
