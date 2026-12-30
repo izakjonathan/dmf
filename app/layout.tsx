@@ -5,7 +5,7 @@ import "./control.css";
 import "./guest.css";
 import "./taste.css";
 import { fontClasses } from "./fonts/allo";
-import { homeScreenSize } from "@/lib/phone-scale";
+import { phoneSizeScript } from "@/lib/phone-scale";
 
 export const metadata: Metadata = {
   title: { default: "Stagebook", template: "%s · Stagebook" },
@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontClasses} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: homeScreenSize }} />
+        <script dangerouslySetInnerHTML={{ __html: phoneSizeScript }} />
         {children}
       </body>
     </html>
