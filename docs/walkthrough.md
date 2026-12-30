@@ -27,7 +27,7 @@ Once at 390 px and once at 1440 px:
 3. **Musician** (`/register/…`): register two musicians.
 4. **Venue:** sign, then press Send contracts.
 5. **Musician:** read the terms, open the PDF, sign.
-6. **The night:** on the phone's Tonight screen, mark one musician as played and one as absent.
+6. **The night:** on the phone's first page, Today, mark one musician as played and one as absent.
 7. **Payment:** record a payment. Only the musician who played and signed may be payable.
 8. **After:** the booking is complete before it is paid, and the payment shows in Reports.
 
