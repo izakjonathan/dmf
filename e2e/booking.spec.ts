@@ -104,16 +104,17 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.setViewportSize(phoneSize);
     await page.goto("/");
     const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
+    // The act the night is at has its picture on top and is always open. Which act that is depends on the hour the test runs.
     const head = act.getByRole("button", { name: show.act });
-    // Which act is open by itself depends on the hour the test runs.
-    if (await head.getAttribute("aria-expanded") === "false") await head.click();
+    const open = async () => { if (await head.count() && await head.getAttribute("aria-expanded") === "false") await head.click(); };
+    await open();
     await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     await act.getByLabel(bo.name).uncheck();
     await act.getByLabel("What happened?").fill("Ill");
     await act.getByRole("button", { name: "Confirm 1 of 2 played" }).click();
-    await expect(head).toContainText("Played");
+    await expect(act.getByText("Played", { exact: true })).toBeVisible();
     // Both have signed, and a mistake can still be corrected until the fee is paid.
-    await head.click();
+    await open();
     await act.getByRole("button", { name: "Change attendance" }).click();
     const change = page.getByRole("dialog", { name: "Update attendance" });
     await expect(change.getByLabel(anna.name, { exact: true })).toBeChecked();
@@ -236,6 +237,11 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     const steps = details.getByRole("list", { name: "Booking at a glance" });
     await expect(steps.locator("li[data-state=done]")).toHaveCount(4);
     await expect(steps).toContainText("1 of 1 paid");
+    // One row per musician, which opens to their contract and payment.
+    const person = details.locator(".person-row", { hasText: anna.name });
+    await expect(person.getByRole("list")).toHaveCount(0);
+    await person.getByRole("button", { expanded: false }).click();
+    await expect(person.getByRole("list", { name: "About " + anna.name })).toContainText(/Contract.*Signed.*Show.*Played.*Payment.*Paid/);
     await expectFits(page);
   });
 

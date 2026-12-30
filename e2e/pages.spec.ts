@@ -409,3 +409,15 @@ test("contract copies are the latest first, can be searched and open the contrac
   const [copy] = await Promise.all([page.waitForEvent("popup"), rows.first().click()]);
   await copy.close();
 });
+
+test("a musician opens as a profile, and the form is behind Edit musician", async ({ page }) => {
+  await page.goto("/?view=musicians");
+  await page.locator(".people-list .board-row").first().click();
+  const card = page.getByRole("dialog");
+  await expect(card.getByRole("list", { name: "Contact" })).toBeVisible();
+  await expect(card.getByText("Paid out")).toBeVisible();
+  await expect(card.getByLabel("Legal name")).toHaveCount(0);
+  await expectFits(page);
+  await card.getByRole("button", { name: "Edit musician", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Edit musician" }).getByLabel("Legal name")).toBeVisible();
+});
