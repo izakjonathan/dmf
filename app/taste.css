@@ -270,7 +270,10 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   @media (min-width: 821px) { & .month-narrow { display: none; } }
   @media (max-width: 820px) {
     /* Three numbers stand side by side, so none is left alone on a row */
-    & .night-strip { grid-template-columns: repeat(14, 60px); --pad: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 8px; scrollbar-width: none; & > button { scroll-snap-align: start; } }
+    /* Whole nights only: the tiles share the card's width, and a swipe always stops at the start of one. The edge is a see-through border, not padding, so no tile shows in it. */
+    & .night-strip { --pad: 8px; --shown: 7; grid-template-columns: repeat(14, calc((100% - (var(--shown) - 1) * 4px) / var(--shown))); padding: 0; border: var(--pad) solid transparent; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; & > button { scroll-snap-align: start; } }
+    @media (max-width: 599px) { & .night-strip { --shown: 6; } }
+    @media (max-width: 419px) { & .night-strip { --shown: 5; } }
     /* The month and its buttons share one line */
     & .calm-month > .calm-head { flex-wrap: nowrap; align-items: center; gap: 8px; & > .head-tools { flex: none; } & .month-step button { padding: 0 8px; } }
     & .month-wide { display: none; }
@@ -312,7 +315,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 @media (max-width: 19em) {
   html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .row-date { & b { font-size: 20px; } & small { font-size: 12px; } }
-    & .night-strip { grid-template-columns: repeat(14, 104px); }
+    & .night-strip { --shown: 3; }
     & .show-row, & .board-ledger .board-row { &:has(> .row-signed) > .desk-pill { max-width: 100%; } & > .row-signed { grid-area: 3 / 2 / 4 / 4; justify-self: start; } }
     & .people-list .board-row { grid-template-columns: 52px minmax(0, 1fr); height: auto; & .person-paid { grid-column: 2; grid-row: auto; justify-self: start; text-align: start; } & .person-mark { font-size: 16px; } & * { overflow-wrap: anywhere; } }
   }
