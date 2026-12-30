@@ -1,3 +1,5 @@
+import { toLight } from "./glass-ink.ts";
+
 /**
  * A soft, blurred picture for a band that has no picture of its own yet. The same seed always gives the same
  * picture, so a band keeps it on every page. It is drawn small and scaled up by the browser, which keeps it smooth.
@@ -40,7 +42,6 @@ const tones = [
 ] as const;
 export type Tone = (typeof tones)[number]["name"];
 
-const toLight = (value: number) => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 const toScreen = (value: number) => 255 * (value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055);
 /** Turns one colour in OKLab, where equal steps look equal. A colour a screen cannot show is made less strong until it can. */
 function tint([red, green, blue]: Colour, turn: number, lift: number): Colour {

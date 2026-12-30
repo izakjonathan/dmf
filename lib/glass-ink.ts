@@ -14,8 +14,9 @@ const enough = 4.9;
 // The sheen and glow lie on top of the tint and make the glass lighter. That only matters under light text.
 const sheen = { light: 0.15, dark: 0.1 } as const;
 
-const part = (value: number) => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-export const luminance = ([r, g, b]: Rgb) => 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+/** How much light one part of a screen colour gives, from 0 to 1. */
+export const toLight = (value: number) => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+export const luminance = ([r, g, b]: Rgb) => 0.2126 * toLight(r) + 0.7152 * toLight(g) + 0.0722 * toLight(b);
 export const contrast = (a: Rgb, b: Rgb) => {
   const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
   return (high + 0.05) / (low + 0.05);

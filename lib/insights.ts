@@ -1,4 +1,5 @@
 import type { DashboardNight } from "./night-result.ts";
+import { plural } from "./headline.ts";
 
 /**
  * What the dashboard says about the nights that have been and the weeks ahead. Everything here is worked out from the
@@ -58,7 +59,6 @@ export function change(now: number | undefined, before: number | undefined, nigh
 }
 
 export type Measure = "result" | "tickets" | "bar" | "fees" | "shows";
-export const measureOf = (night: DashboardNight, measure: Measure) => measure === "shows" ? night.acts.length : night[measure] ?? 0;
 
 /** Every month of the period, also the ones without a show. */
 export function byMonth(nights: readonly DashboardNight[], start: string, period: Period) {
@@ -122,7 +122,7 @@ export type Finding = { id: "missing" | "weekday" | "genre" | "open" | "pencil";
 /** The few things worth acting on, most urgent first. */
 export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Finding[] {
   const found: Finding[] = [];
-  const days = weeks.flat(), plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const days = weeks.flat();
   const unfinished = nights.filter((night) => night.missing);
   if (unfinished.length) {
     const night = unfinished.at(-1)!;

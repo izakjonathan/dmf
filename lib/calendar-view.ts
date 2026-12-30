@@ -65,13 +65,6 @@ export type CalendarCard = Pick<CalendarBooking,
   slot?: { start: string; end: string };
 };
 
-export type CalendarAction = {
-  reason: string;
-  title: string;
-  status?: { label: string; action?: string };
-  attendanceLabel?: string;
-};
-
 const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
 const toMinutes = (time?: string) =>
   time && clock.test(time)
@@ -125,19 +118,6 @@ export function calendarDays<B extends CalendarCard>(bookings: readonly B[], tod
 }
 
 export const calendarClock = copenhagenDateTime;
-
-/** Next scheduled start, not a guess about whether the act is on stage. */
-export function calendarNextSet(days: ReturnType<typeof calendarDays>, date: string, time: string) {
-  for (const day of days) {
-    if (!day.date || day.date < date) continue;
-    for (const act of day.acts) {
-      const start = showTimes(act)?.start;
-      if (act.cancelled || act.tentative || !start || toMinutes(start) === null || (day.date === date && start < time)) continue;
-      return { id: act.id, act: act.act, date: day.date, start };
-    }
-  }
-  return null;
-}
 
 export function calendarSpotlight(acts: readonly CalendarCard[], time: string) {
   const active = acts.filter((act) => !act.cancelled && !act.tentative);
