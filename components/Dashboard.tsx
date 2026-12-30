@@ -39,6 +39,7 @@ import { NightsReport } from "./NightResult";
 import Insights from "./Insights";
 import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
+import { StagebookLogo } from "./StagebookLogo";
 import { fullTour, guides } from "@/lib/guides";
 import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
 
@@ -489,7 +490,7 @@ export default function Dashboard() {
 
   if (!snapshot || !data) {
     const form = mode === "login" || mode === "setup";
-    const mark = <strong className="control-gate-mark" aria-hidden="true">stagebook<span>.</span></strong>;
+    const mark = <strong className="control-gate-mark" aria-hidden="true"><StagebookLogo /></strong>;
     const inside = <>
       {form && mark}
           <h1 id="gate-title" className="auth-title">{mode === "login" ? "Sign in" : mode === "setup" ? "Set up Stagebook" : "Venue workspace"}</h1>
@@ -697,7 +698,7 @@ export default function Dashboard() {
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
           <header className="calm-bar">
-            <strong className="calm-brand">stagebook<span>.</span></strong>
+            <strong className="calm-brand"><StagebookLogo /></strong>
             <nav className="calm-nav" aria-label="Main" ref={calmNav}>
               {topTabs.map((item) => {
                 const badge = counts[item];
