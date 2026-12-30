@@ -1540,9 +1540,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   /* Straight on the page the soft blue would hardly show. */
   & :is(.calm-head, .today-ahead > header) .desk-soft { min-height: 48px; background: var(--calm-surface); box-shadow: var(--desk-shadow); }
-  & .month-step { display: flex; padding: 4px; border-radius: var(--radius-pill); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
-  & .month-step button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
+  /* Slim to look at, but each button still answers across 44px. */
+  & .month-step { display: flex; padding: 2px; border-radius: var(--radius-pill); background: var(--calm-surface); box-shadow: var(--desk-shadow); }
+  & .month-step button { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); cursor: pointer; }
   @media (hover: hover) { & .month-step button:hover:not(:disabled) { background: var(--calm-raised); } }
+  & .month-step button::after { content: ""; position: absolute; inset: -5px 0; }
   & .month-step button:disabled { opacity: 1; color: var(--calm-muted); font-weight: 400; cursor: default; }
   & .month-card { display: grid; gap: 8px; padding: 12px; }
   & .month-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
