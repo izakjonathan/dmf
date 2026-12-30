@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { csvFile } from "@/lib/csv-file";
 import { admin, configured, fail, json, RequestError, sameOrigin } from "@/lib/server";
 import { today } from "@/lib/model";
 import { operationalDatabase } from "@/lib/workspace-db";
@@ -108,15 +109,7 @@ export async function POST(req: Request) {
       await commit();
     }
 
-    return new Response(file.csv, {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Content-Type": "text/csv; charset=iso-8859-1",
-        "Content-Disposition": `attachment; filename="eindkomst-${selection.month}-${mode === "T" ? "test" : "production"}-${file.batch}.csv"`,
-        "X-Content-Type-Options": "nosniff",
-        "X-Stagebook-Batch": file.batch,
-      },
-    });
+    return csvFile(file.csv, `eindkomst-${selection.month}-${mode === "T" ? "test" : "production"}-${file.batch}.csv`, { "X-Stagebook-Batch": file.batch }, "iso-8859-1");
   } catch (issue) {
     return reportingError(issue);
   }
