@@ -473,18 +473,23 @@ test("a booking unfolds smoothly under its row, and the pressed row stays where 
   const rows = page.locator(".board-ledger .board-row");
   await rows.first().click();
   await expect(page.locator(".row-fold")).toHaveCount(1);
-  const steps = await rows.first().evaluate(async (row) => {
-    const next = document.querySelectorAll(".board-ledger .board-row")[1], tops: number[][] = [];
+  const moved = await rows.first().evaluate(async (row) => {
+    const top = row.getBoundingClientRect().top, fold = document.querySelector(".row-fold")!;
+    while (fold.getAnimations().length) await new Promise(requestAnimationFrame);
+    const full = fold.getBoundingClientRect().height;
     (row as HTMLElement).click();
-    const end = performance.now() + 600;
-    while (performance.now() < end) {
-      await new Promise(requestAnimationFrame);
-      tops.push([row.getBoundingClientRect().top, next.getBoundingClientRect().top]);
-    }
-    return { row: Math.max(...tops.map(([top]) => Math.abs(top - tops[0][0]))), places: new Set(tops.map(([, top]) => Math.round(top))).size };
+    while (!fold.getAnimations().length) await new Promise(requestAnimationFrame);
+    const [animation] = fold.getAnimations(), time = Number(animation.effect!.getTiming().duration);
+    animation.pause();
+    animation.currentTime = time / 3;
+    const halfway = fold.getBoundingClientRect().height / full, off = Math.abs(row.getBoundingClientRect().top - top);
+    animation.play();
+    return { time, halfway, off };
   });
-  expect(steps.row).toBeLessThan(2);
-  expect(steps.places).toBeGreaterThan(3);
+  expect(moved.time).toBeGreaterThan(200);
+  expect(moved.halfway).toBeGreaterThan(0.05);
+  expect(moved.halfway).toBeLessThan(0.95);
+  expect(moved.off).toBeLessThan(2);
   await expect(page.locator(".row-fold")).toHaveCount(0);
 });
 
@@ -494,5 +499,21 @@ test("deleted musicians are a choice above the list", async ({ page }) => {
   await show.getByRole("button", { name: /^Deleted/ }).click();
   await expect(show.getByRole("button", { name: /^Deleted/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("No deleted musicians.")).toBeVisible();
+  await expectFits(page);
+});
+
+test("a booking row says its status, who has joined and the fee", async ({ page }) => {
+  await page.goto("/?view=bookings");
+  const wide = page.viewportSize()!.width >= 1180, ledger = page.locator(".board-ledger"), row = ledger.locator("li").first();
+  await expect(row.locator(".ledger-status .desk-pill")).toBeVisible();
+  // A phone keeps to the status. A computer adds the four steps, the musicians and the fee.
+  await expect(row.locator(".ledger-bar")).toBeVisible({ visible: wide });
+  await expect(row.locator(".ledger-fee")).toBeVisible({ visible: wide });
+  await expect(row.locator(".ledger-bar i")).toHaveCount(4);
+  await expect(row.locator(".ledger-fee")).toContainText(/kr\.|–/);
+  if (wide) {
+    const right = async (selector: string) => { const box = (await ledger.locator(selector).first().boundingBox())!; return box.x + box.width; };
+    expect(Math.abs(await right(".ledger-head .ledger-fee") - await right("li .ledger-fee"))).toBeLessThan(2);
+  }
   await expectFits(page);
 });

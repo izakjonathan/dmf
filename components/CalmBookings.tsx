@@ -57,7 +57,7 @@ const boardFilters: [BoardFilter, string][] = [
   ["pencil", "Not confirmed"], ["past", "Past"], ["all", "All"],
 ];
 
-/** Every booking as one row with a column for each step, a month at a time. Its details open under the row. */
+/** Every booking as one row with its status, musicians and fee, a month at a time. Its details open under the row. */
 export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
   bookings: readonly View[];
   selectedId: string;
@@ -101,19 +101,23 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
     else months.push({ title, items: [booking] });
   }
   const needing = visible.filter((booking) => matches(booking, "you")).length, active = visible.filter((booking) => matches(booking, "active")).length;
-  /** One text per step. The step it stands at says what it is waiting for. */
+  /** Where the booking is, who plays and what it costs. A finished or cancelled booking stands at no step. */
   const cells = (booking: View) => {
-    const { kind, text } = status.get(booking.id)!, times = showTimes(booking);
+    const { kind, text } = status.get(booking.id)!, joined = booking.members.length;
     const { states, current, signed, needed, total } = bookingSteps(booking);
-    const away = isDay(booking.date) ? Math.round((noon(booking.date).getTime() - noon(day).getTime()) / 86_400_000) : undefined;
-    const texts = [
-      booking.members.length ? `${booking.members.length} of ${Math.max(booking.expectedMembers, booking.members.length)} joined` : "Not joined yet",
-      needed && states[1] !== "todo" ? `${signed} of ${needed} signed` : "Not yet",
-      booking.confirmedAt ? "Played" : away === undefined ? "No date" : away === 0 ? `Tonight ${times?.start ?? ""}` : away === 1 ? "Tomorrow" : away > 1 ? `In ${away} days` : "Not confirmed",
-      total > 0 ? kr(String(total / 100)) + (states[3] === "done" ? " paid" : "") : "No fee yet",
-    ];
-    if (current >= 0) texts[current] = text;
-    return texts.map((value, index) => ({ value, now: index === current, kind: index === current ? kind : undefined }));
+    return <>
+      <span className="ledger-step ledger-status" data-now={current >= 0 || undefined}>
+        <RowStatus kind={kind}>{text}</RowStatus>
+        <span className="ledger-bar" data-tone={kind === "you" || kind === "problem" ? kind : undefined} aria-hidden="true">
+          {states.map((state, index) => <i key={stepNames[index]} data-state={state} />)}
+        </span>
+      </span>
+      <span className="ledger-step">
+        <span className="sr-only">Musicians joined: </span><b>{joined ? `${joined} of ${Math.max(booking.expectedMembers, joined)}` : "–"}</b>
+        <small>{!joined ? "Not joined yet" : !needed ? "" : signed >= needed ? needed === 1 ? "Signed" : "All signed" : signed ? `${signed} of ${needed} signed` : "Not signed"}</small>
+      </span>
+      <span className="ledger-step ledger-fee"><span className="sr-only">Fee: </span><b>{total > 0 ? money(total) : "–"}</b></span>
+    </>;
   };
 
   return (
@@ -131,7 +135,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
       </div>
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
       {shown.length ? <div className="board-ledger desk-card">
-        <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Musicians</span><span>Contract</span><span>Show</span><span>Payment</span></div>
+        <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Status</span><span>Musicians</span><span className="ledger-fee">Fee</span></div>
         {months.map(({ title, items }) => <Fragment key={title}><h2>{title}</h2><ul aria-label={title}>
           {items.map((booking) => {
             const open = Boolean(panel) && booking.id === selectedId;
@@ -141,8 +145,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
                 aria-haspopup={panel ? undefined : "dialog"} onClick={(event) => { if (panel) holdRow(event.currentTarget); if (open) onClose(); else onOpen(booking.id); }}>
                 <RowDate date={booking.date} today={day} /><RowPicture booking={booking} />
                 <RowWhat name={booking.act} date={booking.date} hours={showTimes(booking)} today={day} />
-                {cells(booking).map((cell, index) => <span key={stepNames[index]} className="ledger-step" data-now={cell.now || undefined} data-kind={cell.kind}>
-                  <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.now ? <RowStatus kind={cell.kind!}>{cell.value}</RowStatus> : cell.value}</span>)}
+                {cells(booking)}
               </button>
               <span className="ledger-action">{renderAction(booking)}</span>
               {panel && <RowFold open={open}>{open && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}</RowFold>}
