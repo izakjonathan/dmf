@@ -164,6 +164,7 @@ export default function Dashboard() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [search, setSearch] = useState("");
   const [showDeletedMusicians, setShowDeletedMusicians] = useState(false);
+  const [copiesQuery, setCopiesQuery] = useState("");
   const [musicianSort, setMusicianSort] = useState("name");
   const [musicianDir, setMusicianDir] = useState<SortDir>("asc");
   const musicianUrlReady = useRef(false);
@@ -832,18 +833,13 @@ export default function Dashboard() {
             }} />}
           {page === "Musicians" && (
             <>
-              <div className="directory-tools">
-              <SearchField label="Search musicians" placeholder="Search musician or band" value={search} onChange={setSearch} />
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={showDeletedMusicians}
-                  onChange={(event) =>
-                    setShowDeletedMusicians(event.target.checked)
-                  }
-                />
-                Show deleted musicians
-              </label>
+              <div className="board-bar">
+                <div className="desk-segments" role="group" aria-label="Show musicians">
+                  {([["Active", false, data.musicians], ["Deleted", true, data.deletedMusicians]] as const).map(([label, deleted, people]) =>
+                    <button key={label} type="button" aria-pressed={showDeletedMusicians === deleted} onClick={() => setShowDeletedMusicians(deleted)}>
+                      {label}<span>{people.length}</span></button>)}
+                </div>
+                <SearchField label="Search musicians" placeholder="Musician or band" value={search} onChange={setSearch} />
               </div>
               {matching.length > 0 && <CalmMusicians
                 rows={sortRows(matching, musicianSort, musicianDir, {
@@ -862,7 +858,7 @@ export default function Dashboard() {
               {!matching.length && (
                 <div className="compact-empty">
                   {showDeletedMusicians
-                    ? "No deleted musicians match your search."
+                    ? data.deletedMusicians.length ? "No deleted musicians match your search." : "No deleted musicians."
                     : "No matching musicians. Invite musicians using a booking link."}
                 </div>
               )}
@@ -936,18 +932,22 @@ export default function Dashboard() {
           )}
           {page === "Contracts" && !reviewId && (
             <section className="contracts-screen" aria-label="Contracts">
-              <div className="desk-segments page-tabs" role="group" aria-label="Contract sections">
-                {contractViews.map(([view, label, name]) => (
-                  <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
-                    onClick={() => setContractView(view)}>{label}</button>
-                ))}
+              <div className="board-bar tabs-bar">
+                <div className="desk-segments page-tabs" role="group" aria-label="Contract sections">
+                  {contractViews.map(([view, label, name]) => (
+                    <button key={view} type="button" aria-pressed={contractView === view} aria-label={name}
+                      onClick={() => setContractView(view)}>{label}</button>
+                  ))}
+                </div>
+                {contractView === "copies" && data.contracts.length > 0 &&
+                  <SearchField label="Search contracts" placeholder="Musician or act" value={copiesQuery} onChange={setCopiesQuery} />}
               </div>
 
               {contractView === "review" && <Bookings {...bookingProps} contracts />}
 
               {contractView === "copies" && <section aria-label="Contract copies" className="contract-copies">
                 {data.contracts.length ? (
-                  <ContractCopies contracts={data.contracts} bookings={snapshot.bookings} busy={busy} onOpen={(id) => void viewContract(id)} />
+                  <ContractCopies query={copiesQuery} contracts={data.contracts} bookings={snapshot.bookings} busy={busy} onOpen={(id) => void viewContract(id)} />
                 ) : <div className="desk-card empty-card"><h2>No contracts signed yet</h2><p>When a musician signs, the contract is kept here.</p></div>}
               </section>}
 

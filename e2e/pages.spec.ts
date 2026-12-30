@@ -388,7 +388,7 @@ test("Tax reporting starts with the period, the total and one button", async ({ 
   await expect(rule).toBeVisible();
 });
 
-test("contract copies are the latest first, can be searched and open the contract", async ({ page }) => {
+test("contract copies are the latest first, can be searched and open the contract", async ({ page, isMobile }) => {
   await page.route("**/api/workspace**", async (route) => {
     const response = await route.fetch();
     const data = await response.json();
@@ -403,7 +403,14 @@ test("contract copies are the latest first, can be searched and open the contrac
   await expect(rows.first()).toContainText("Musician 23");
   await copies.getByRole("button", { name: "Show all 24" }).click();
   await expect(rows).toHaveCount(24);
-  await copies.getByRole("searchbox", { name: "Search contracts" }).fill("asta");
+  // On a computer the search stands beside the tabs, in line with the right side of the list.
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  const search = await box(".tabs-bar .board-find"), tabs = await box(".page-tabs"), list = await box(".contract-rows");
+  if (!isMobile) {
+    expect(Math.abs(search.y - tabs.y)).toBeLessThan(2);
+    expect(Math.abs(search.x + search.width - list.x - list.width)).toBeLessThan(2);
+  }
+  await page.getByRole("searchbox", { name: "Search contracts" }).fill("asta");
   await expect(rows).toHaveCount(1);
   await expectFits(page);
   const [copy] = await Promise.all([page.waitForEvent("popup"), rows.first().click()]);
@@ -457,4 +464,35 @@ test("the size chosen on a phone stays, on every page, and a computer does not o
   await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
   await page.reload();
   await expect.poll(wide).toBe(Math.round(width / 0.75));
+});
+
+test("a booking unfolds smoothly under its row, and the pressed row stays where it is", async ({ page, isMobile }) => {
+  test.skip(isMobile, "A phone opens a booking in a window");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?view=bookings");
+  const rows = page.locator(".board-ledger .board-row");
+  await rows.first().click();
+  await expect(page.locator(".row-fold")).toHaveCount(1);
+  const steps = await rows.first().evaluate(async (row) => {
+    const next = document.querySelectorAll(".board-ledger .board-row")[1], tops: number[][] = [];
+    (row as HTMLElement).click();
+    const end = performance.now() + 600;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      tops.push([row.getBoundingClientRect().top, next.getBoundingClientRect().top]);
+    }
+    return { row: Math.max(...tops.map(([top]) => Math.abs(top - tops[0][0]))), places: new Set(tops.map(([, top]) => Math.round(top))).size };
+  });
+  expect(steps.row).toBeLessThan(2);
+  expect(steps.places).toBeGreaterThan(3);
+  await expect(page.locator(".row-fold")).toHaveCount(0);
+});
+
+test("deleted musicians are a choice above the list", async ({ page }) => {
+  await page.goto("/?view=musicians");
+  const show = page.getByRole("group", { name: "Show musicians" });
+  await show.getByRole("button", { name: /^Deleted/ }).click();
+  await expect(show.getByRole("button", { name: /^Deleted/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("No deleted musicians.")).toBeVisible();
+  await expectFits(page);
 });

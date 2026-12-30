@@ -403,7 +403,7 @@ export function MusicianEditor({
             <p>Delete {profile.name} from the active musician list?</p>
             <p className="fine">
               Bookings, contracts and payment history are retained. You can
-              restore the musician under Show deleted musicians.
+              restore the musician under Deleted on the Musicians page.
             </p>
             <div className="row">
               <button type="button" className="action-danger" disabled={busy} onClick={remove}>
