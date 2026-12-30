@@ -30,7 +30,7 @@ export default async function DirectoryPage() {
   }
   if (activeVenue) return <ControlDirectory activeVenue={activeVenue} />;
 
-  return <DirectoryFrame title="Artist directory">
+  return <DirectoryFrame>
     <article className="today-stage directory-none">
       <div className="stage-panel desk-glass">
         <div>
