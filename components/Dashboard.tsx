@@ -23,6 +23,7 @@ import { useDock } from "./useDock";
 import Toast from "./Toast";
 import { useWide } from "./useWide";
 import { deskUrl, useWorkspace } from "./useWorkspace";
+import { lastMonths, MonthMark, NumberFace, paidLabel } from "./NumberCards";
 import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
 import BookingReview from "./BookingReview";
 import { ContractCopies, ContractRow } from "./ContractRows";
@@ -41,7 +42,7 @@ import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
 import { StagebookLogo } from "./StagebookLogo";
 import { fullTour, guides } from "@/lib/guides";
-import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
+import { dayMonth, isDay, noon } from "@/lib/day-format";
 
 const emailChecks: Record<string, string> = {
   configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
@@ -876,7 +877,7 @@ export default function Dashboard() {
                   aria-label="Payment history"
                 >
                   <div className="pay-side">
-                    <article className="today-stage pay-panel" aria-labelledby="history-total">
+                    <article className="today-stage pay-panel number-card" aria-labelledby="history-total">
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
                       <div className="stage-panel desk-glass">
                         <div>
@@ -887,7 +888,7 @@ export default function Dashboard() {
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid in {monthOnly.format(noon(today()))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
+                    <p className="pay-month number-tile"><NumberFace icon="paid" label={paidLabel(today())} value={<Amount value={paid(today().slice(0, 7))} />} mark={<MonthMark as="bars" months={lastMonths(today(), 6, paid)} />} /></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
