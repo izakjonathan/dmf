@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { CalmStatus } from "./CalmBookings";
 import { RowDate, RowPicture, RowStatus } from "./ShowRow";
 import { SearchField } from "./WorkspaceChrome";
+import { isDay, monthYear, noon } from "@/lib/day-format";
 
 type Booking = { id: string; act: string } & Parameters<typeof RowPicture>[0]["booking"];
 
@@ -30,8 +31,6 @@ export function ContractRow({ title, date, detail, status, kind, booking, href, 
 
 type Contract = { id: string; performer: string; date: string; finalized: boolean };
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const firstShown = 20;
 
 /** Every signed contract, the latest show first, a month at a time. Pressing one opens it. */
@@ -51,7 +50,7 @@ export function ContractCopies({ contracts, bookings, busy, onOpen }: {
   const shown = all || needle ? matching : matching.slice(0, firstShown);
   const months: { title: string; items: typeof shown }[] = [];
   for (const contract of shown) {
-    const title = isDay(contract.date) ? monthName.format(new Date(contract.date + "T12:00:00Z")) : "Date not set";
+    const title = isDay(contract.date) ? monthYear.format(noon(contract.date)) : "Date not set";
     if (months.at(-1)?.title === title) months.at(-1)!.items.push(contract);
     else months.push({ title, items: [contract] });
   }

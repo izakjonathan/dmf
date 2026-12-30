@@ -16,6 +16,10 @@ type Booking = {
 
 export const stepNames = ["Request", "Contract", "Show", "Payment"] as const;
 
+/** What can be paid now, together. */
+export const readyToPay = ({ members }: { members: readonly { status: string; amount: number }[] }) =>
+  members.reduce((sum, member) => member.status === "Ready to pay" ? sum + member.amount : sum, 0);
+
 /** The step each next action belongs to, so that the steps and the button never point at different places. */
 const actionStep: Record<string, number> = { book: 0, sign: 1, issue: 1, send: 1, confirm: 2, pay: 3 };
 

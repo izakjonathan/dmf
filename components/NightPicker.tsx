@@ -4,10 +4,8 @@ import { useState, type KeyboardEvent } from "react";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { monthCells } from "@/lib/month";
 import type { View } from "./BookingParts";
+import { longDay, monthYear, noon } from "@/lib/day-format";
 
-const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const noon = (value: string) => new Date(value + "T12:00:00Z");
 
 /** A month that shows which nights already have a show. A taken night can still be chosen: a night often has more than one act. */
 export function NightPicker({ value, today, bookings, onPick }: { value: string; today: string; bookings: View[]; onPick: (date: string) => void }) {
@@ -46,7 +44,7 @@ export function NightPicker({ value, today, bookings, onPick }: { value: string;
         : <ul className="night-key" aria-label="What the marks mean"><li><i data-state="booked" aria-hidden="true" />Booked</li><li><i data-state="pencil" aria-hidden="true" />Not confirmed</li></ul>}
       <header>
         <button type="button" aria-label="Previous month" disabled={month <= today.slice(0, 7)} onClick={() => turn(-1)}>{arrow("m15 6-6 6 6 6")}</button>
-        <p aria-live="polite">{monthTitle.format(noon(month + "-01"))}</p>
+        <p aria-live="polite">{monthYear.format(noon(month + "-01"))}</p>
         <button type="button" aria-label="Next month" onClick={() => turn(1)}>{arrow("m9 6 6 6-6 6")}</button>
       </header>
       <div className="night-names" aria-hidden="true">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span key={name}>{name}</span>)}</div>

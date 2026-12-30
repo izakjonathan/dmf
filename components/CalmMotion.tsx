@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { money } from "@/lib/model";
 
 /** Counts from 0 to the total when it appears, and from the old total to the new one when it changes. */
-function CalmCount({ value, format, step = 1 }: { value: number; format: (value: number) => string; step?: number }) {
+function CalmCount({ value, format, step }: { value: number; format: (value: number) => string; step: number }) {
   const output = useRef<HTMLSpanElement>(null);
   const shown = useRef(0);
   const total = format(value);
@@ -43,14 +43,8 @@ function CalmCount({ value, format, step = 1 }: { value: number; format: (value:
   </span>;
 }
 
-const whole = (value: number) => value.toLocaleString("da-DK");
-
-/** A number that is not money, counted up the same way. */
-export function Count({ value }: { value: number }) {
-  return <CalmCount value={value} format={whole} />;
-}
-
-const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
+/** "3.150": the amount without kr., where that stands beside it. */
+export const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 
 /** A large amount: it counts up in whole kroner, and "kr." is small beside it. */
 export function Amount({ value }: { value: number }) {

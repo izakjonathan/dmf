@@ -11,11 +11,11 @@ import { ContractConditions, ContractTerms } from "./Contract";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";
 import { SendContracts } from "./SendContracts";
+import { fullDay, isDay, longDayYear, noon } from "@/lib/day-format";
+import { request } from "@/lib/request";
 
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const showDate = (value: string, format: Intl.DateTimeFormat) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) ? format.format(new Date(value + "T12:00:00Z")) : value;
+  isDay(value) ? format.format(noon(value)) : value;
 
 type Review = {
   act: string;
@@ -39,11 +39,9 @@ type Review = {
 };
 
 export default function BookingReview({
-  id, onSigned, calm = false,
+  id, onSigned,
 }: {
   id: string;
-  /** The Control center layout: the terms on the left, the signature beside them. */
-  calm?: boolean;
   onSigned?: () => void;
 }) {
   const [review, setReview] = useState<Review>();
@@ -128,13 +126,7 @@ export default function BookingReview({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sendContracts", id, data: { memberIds } }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error);
+      await request("/api/bookings", { action: "sendContracts", id, data: { memberIds } });
       setSending("sent");
       setWaitingFor((count) => count + memberIds.length);
       const later = people.filter((member) => !memberIds.includes(member.id));
@@ -150,7 +142,7 @@ export default function BookingReview({
     }
   }
 
-  if (calm) return (
+  return (
     <section className="calm-page sign-page" aria-labelledby="approval-heading">
       <header className="calm-head">
         <div>
@@ -178,7 +170,7 @@ export default function BookingReview({
         <div className="sign-terms">
           <article className="today-stage" aria-labelledby="sign-act">
             <BandPicture picture={picture} />
-            <StageGlass picture={picture} className="stage-when">{showDate(review.date, longDate)}</StageGlass>
+            <StageGlass picture={picture} className="stage-when">{showDate(review.date, longDayYear)}</StageGlass>
             <StageGlass picture={picture} className="stage-panel"><div>
               <h2 id="sign-act">{review.act}</h2>
               <p>On stage {review.performance.start} to {review.performance.end}, {review.performance.sets} × {review.performance.minutesPerSet} min{review.performance.genre && `, ${review.performance.genre}`}</p>
@@ -187,8 +179,8 @@ export default function BookingReview({
           <dl className="sign-facts">
             <div className="desk-card"><dt>Fee per musician</dt><dd>{money(review.fee)}</dd></div>
             <div className="sign-total"><dt>Total for {review.members.length} {review.members.length === 1 ? "musician" : "musicians"}</dt><dd>{money(review.fee * review.members.length)}</dd></div>
-            <div className="desk-card"><dt>Payment due</dt><dd>{showDate(review.dueOn, shortDate)}</dd></div>
-            <div className="desk-card"><dt>Musicians sign by</dt><dd>{showDate(review.returnBy, shortDate)}</dd></div>
+            <div className="desk-card"><dt>Payment due</dt><dd>{showDate(review.dueOn, fullDay)}</dd></div>
+            <div className="desk-card"><dt>Musicians sign by</dt><dd>{showDate(review.returnBy, fullDay)}</dd></div>
           </dl>
           {review.performance.requests && <section className="sign-card desk-card" aria-labelledby="sign-requests">
             <h2 id="sign-requests">Requests</h2><p>{review.performance.requests}</p>
@@ -199,7 +191,7 @@ export default function BookingReview({
           </section>
           {review.terms?.map((contract) => (
             <details className="sign-more desk-card" key={contract.performer.email}>
-              <summary>{contract.performer.name}<span>Signed {showDate(contract.performerSignedAt.slice(0, 10), shortDate)}</span></summary>
+              <summary>{contract.performer.name}<span>Signed {showDate(contract.performerSignedAt.slice(0, 10), fullDay)}</span></summary>
               <div>
                 <ContractTerms offer={contract.offer} />
                 <p>{contract.performer.address} · {contract.performer.email}</p>
@@ -231,110 +223,6 @@ export default function BookingReview({
           {review.companyFirst && <p>After you sign, tick who gets a contract and send. Only musicians who played are paid.</p>}
         </form>
       </div>}
-    </section>
-  );
-
-  return (
-    <section className="booking-form contract-review" aria-labelledby="approval-heading">
-      <a href={"/?booking=" + encodeURIComponent(id)}>Back to booking</a>
-      <h2 id="approval-heading">
-        {review?.countersign
-          ? "Countersign completed performance"
-          : "Review booking contracts"}
-      </h2>
-      {message && <p role="status">{message}</p>}
-      {error && (
-        <p className="error" role="alert">
-          {error}{" "}
-          {!review && (
-            <button
-              className="link"
-              onClick={() => void load()}
-              disabled={busy}
-            >
-              Load latest terms
-            </button>
-          )}
-        </p>
-      )}
-      {!review && !message && !error && <p role="status">Loading booking…</p>}
-      {review && (
-        <form onSubmit={(event) => void sign(event)}>
-          <header className="contract-review-heading">
-            <h3>{review.act}</h3>
-            <p>{review.date}</p>
-          </header>
-          <section className="contract-review-block" aria-label="Performance and fees">
-            <h4>Performance and fees</h4>
-            <dl className="contract-review-facts">
-              <div><dt>On stage</dt><dd>{review.performance.start}–{review.performance.end} · {review.performance.sets} × {review.performance.minutesPerSet} min</dd></div>
-              {review.performance.genre && <div><dt>Genre</dt><dd>{review.performance.genre}</dd></div>}
-              <div><dt>Fee per musician</dt><dd>{money(review.fee)}</dd></div>
-              <div><dt>Total</dt><dd>{money(review.fee * review.members.length)}</dd></div>
-              <div><dt>Payment due</dt><dd>{review.dueOn}</dd></div>
-              <div><dt>Musicians sign by</dt><dd>{review.returnBy}</dd></div>
-              {review.performance.requests && <div className="contract-review-wide"><dt>Requests</dt><dd>{review.performance.requests}</dd></div>}
-            </dl>
-          </section>
-          <section className="contract-review-block" aria-label="Organiser and musicians">
-            <h4>Organiser and musicians</h4>
-            <p>{review.organizer.legalName} · CVR {review.organizer.cvr} · {review.organizer.address}</p>
-            <ul className="contract-review-lineup">
-              {review.members.map((member) => (
-                <li key={member.id}>
-                  <strong>{member.name}</strong>
-                  <span>{member.email} · {member.method}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          {review.terms?.map((contract) => (
-            <details className="quiet-disclosure" key={contract.performer.email}>
-              <summary>
-                {contract.performer.name} · Signed{" "}
-                {showDate(contract.performerSignedAt.slice(0, 10), longDate)}
-              </summary>
-              <ContractTerms offer={contract.offer} />
-              <p>
-                {contract.performer.address} · {contract.performer.email}
-              </p>
-              <p>Signed by {contract.performerSigner}</p>
-            </details>
-          ))}
-          {review.template.url ? (
-            <a href={review.template.url} target="_blank" rel="noreferrer">
-              Read the DMF standard contract
-            </a>
-          ) : (
-            <details className="quiet-disclosure">
-              <summary>Read the contract conditions</summary>
-              <ContractConditions />
-            </details>
-          )}
-          <label>
-            Venue signer’s full name
-            <input
-              name="signer"
-              autoComplete="name"
-              required
-              minLength={2}
-              maxLength={300}
-            />
-          </label>
-          {review.companyFirst && <p>After you sign, tick who gets a contract and send. Only musicians who played are paid.</p>}
-          <label className="check">
-            <input type="checkbox" name="accepted" required />I confirm these
-            terms and sign on behalf of the venue.
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy
-              ? "Saving signature…"
-              : review.countersign
-                ? "Countersign and send signed copies"
-                : review.companyFirst ? "Sign for the venue" : "Confirm, sign and email musicians"}
-          </button>
-        </form>
-      )}
     </section>
   );
 }

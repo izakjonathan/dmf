@@ -1,6 +1,7 @@
 import type { BookingMail } from "./bookings.ts";
 import { calendarClock, showTimes, type VenueClock } from "./calendar-view.ts";
 import { signatureCount } from "./contract-payment-view.ts";
+import { plural } from "./headline.ts";
 
 type VenueBooking = {
   workflow: { label: string; action: string; reason?: string };
@@ -16,8 +17,6 @@ type VenueBooking = {
   mail?: ReadonlyArray<Pick<BookingMail, "kind" | "status" | "error">>;
 };
 
-const count = (value: number, word: string) => `${value} ${word}${value === 1 ? "" : "s"}`;
-
 /** What the venue sees as the state of a booking. "Confirmed" is only said about the booking, never about the show. */
 export const workflowLabel = ({ action, label }: VenueBooking["workflow"]) => (action === "confirm" ? "Who played?" : label);
 
@@ -29,7 +28,7 @@ export function contractGap(booking: VenueBooking & { cancelled?: boolean; membe
   if (action === "send") return { text: "Contracts not sent", venue: true, action: "send" as const };
   const { signed, needed } = signatureCount(booking);
   if (!booking.confirmedAt || signed >= needed) return null;
-  return { text: `${count(needed - signed, "signature")} missing`, venue: false, action: "none" as const };
+  return { text: `${plural(needed - signed, "signature")} missing`, venue: false, action: "none" as const };
 }
 
 export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarClock()) {
@@ -83,7 +82,7 @@ export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarC
     .filter((member) => !member.signed && member.attendance !== "absent" && !member.exceptionResolution).length;
   if (label === "Waiting for signatures")
     return {
-      title: unsigned ? `Waiting for ${count(unsigned, "signature")}` : "Waiting for musician signatures",
+      title: unsigned ? `Waiting for ${plural(unsigned, "signature")}` : "Waiting for musician signatures",
       detail: "Each musician has a signing link in their email." +
         (booking.confirmedAt ? "" : " Stagebook reminds them in the last week before the show."),
     };
@@ -104,7 +103,7 @@ export function venueNextStep(booking: VenueBooking, now: VenueClock = calendarC
   const missing = booking.expectedMembers - booking.members.length;
   if (missing > 0 || label === "Waiting for registrations")
     return {
-      title: missing > 0 ? `Waiting for ${count(missing, "musician")} to join` : "Waiting for the musicians to join",
+      title: missing > 0 ? `Waiting for ${plural(missing, "musician")} to join` : "Waiting for the musicians to join",
       detail: `${booking.members.length} of ${booking.expectedMembers} have joined. Everyone adds their own details with the sign-up link.`,
     };
   return null;

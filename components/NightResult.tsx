@@ -5,14 +5,11 @@ import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { money, today } from "@/lib/model";
 import type { BarSales, MonthResult, NightResult } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
+import { monthYear, noon, shortDay } from "@/lib/day-format";
+import { plural } from "@/lib/headline";
 
-const at = (day: string) => new Date(day + "T12:00:00Z");
-const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-const shortDay = format({ weekday: "short", day: "numeric", month: "short" });
-const monthYear = format({ month: "long", year: "numeric" });
 const savedAt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
 const address = "/api/night-results";
-const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? "" : "s"}`;
 
 /** Loads one night or one month, and again when something was saved elsewhere. */
 export function useResults<T>(query: string, revision: number) {
@@ -57,7 +54,7 @@ export function NightResultCard({ date, revision, onSaved }: { date: string; rev
       </div>
       <dl>
         <div><dt>Ticket income</dt><dd><b>{upcoming ? "After the show" : tickets.entered ? money(tickets.amount) : "Not entered"}</b>
-          {tickets.freeEntry ? "Free entry" : upcoming || !tickets.entered ? "Excl. VAT" : `${count(tickets.sold, "ticket")} sold, excl. VAT`}</dd></div>
+          {tickets.freeEntry ? "Free entry" : upcoming || !tickets.entered ? "Excl. VAT" : `${plural(tickets.sold, "ticket")} sold, excl. VAT`}</dd></div>
         <div><dt>Bar sales</dt><dd><b>{bar ? money(bar.amount) : upcoming ? "After the show" : "Not entered"}</b>
           {bar ? `Excl. VAT. ${bar.by}, ${savedAt.format(new Date(bar.at))}` : "Excl. VAT"}</dd></div>
         <div><dt>Musician fees</dt><dd><b>{money(fees.amount)}</b>{fees.expected ? "Expected" : "For those who played"}</dd></div>
@@ -124,7 +121,7 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
   const [open, setOpen] = useState("");
   const { value, error, load } = useResults<MonthResult>("?month=" + month, revision);
   const step = (by: number) => {
-    const next = at(month + "-15");
+    const next = noon(month + "-15");
     next.setUTCMonth(next.getUTCMonth() + by);
     setOpen("");
     setMonth(next.toISOString().slice(0, 7));
@@ -134,7 +131,7 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
   return (
     <section className="nights-report desk-card" aria-labelledby="nights-title">
       <header>
-        <h2 id="nights-title">Nights <span aria-live="polite">{monthYear.format(at(month + "-15"))}</span></h2>
+        <h2 id="nights-title">Nights <span aria-live="polite">{monthYear.format(noon(month + "-15"))}</span></h2>
         <div className="month-step">
           <button type="button" aria-label="Previous month" onClick={() => step(-1)}>{chevron("left")}</button>
           <button type="button" disabled={month === today().slice(0, 7)} onClick={() => { setOpen(""); setMonth(today().slice(0, 7)); }}>This month</button>
@@ -150,7 +147,7 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
             <tbody>{value.nights.map((night) => <Fragment key={night.date}>
               <tr>
                 <td><button type="button" className="night-open" aria-expanded={open === night.date} onClick={() => setOpen(open === night.date ? "" : night.date)}>
-                  {shortDay.format(at(night.date))}<small>{night.acts.join(", ")}</small></button></td>
+                  {shortDay.format(noon(night.date))}<small>{night.acts.join(", ")}</small></button></td>
                 <td data-label="Tickets">{night.tickets.freeEntry ? "Free entry" : night.tickets.entered ? money(night.tickets.amount) : "Not entered"}</td>
                 <td data-label="Bar">{night.bar ? money(night.bar.amount) : "Not entered"}</td>
                 <td data-label="Fees">{money(night.fees.amount)}{night.fees.expected && <small>Expected</small>}</td>
@@ -158,11 +155,11 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
               </tr>
               {open === night.date && <tr className="night-detail"><td colSpan={5}><NightResultCard date={night.date} revision={revision} onSaved={() => void load()} /></td></tr>}
             </Fragment>)}</tbody>
-            {total.nights > 0 && <tfoot><tr><th scope="row">Total for {count(total.nights, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === total.nights ? "Not entered" : money(total.bar)}</td>
+            {total.nights > 0 && <tfoot><tr><th scope="row">Total for {plural(total.nights, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === total.nights ? "Not entered" : money(total.bar)}</td>
               <td data-label="Fees">{money(total.fees)}</td><td data-label="Result">{money(total.result)}</td></tr></tfoot>}
           </table>
-          <p>{[value.nights.some((night) => night.waiting) && "Tonight is counted when you have recorded who played.", !total.nights ? "" : total.incomplete ? `${count(total.incomplete, "night")} not complete.` : value.nights.some((night) => night.waiting) ? "Every other night is complete." : "Every night is complete.",
-            total.withoutBar && `Bar sales are not entered for ${count(total.withoutBar, "night")}.`,
+          <p>{[value.nights.some((night) => night.waiting) && "Tonight is counted when you have recorded who played.", !total.nights ? "" : total.incomplete ? `${plural(total.incomplete, "night")} not complete.` : value.nights.some((night) => night.waiting) ? "Every other night is complete." : "Every night is complete.",
+            total.withoutBar && `Bar sales are not entered for ${plural(total.withoutBar, "night")}.`,
             "Tickets and bar sales are excl. VAT. Before drinks, staff and other costs."].filter(Boolean).join(" ")}</p>
         </>}
     </section>

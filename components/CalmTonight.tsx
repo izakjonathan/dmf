@@ -10,7 +10,7 @@ import { TickList } from "./TickList";
 import { calmStatus } from "./CalmBookings";
 import { RowDate, RowPicture, RowStatus, showWhen } from "./ShowRow";
 import { PlainStatus } from "./ShowCard";
-import { tonightHeadline } from "@/lib/headline";
+import { plural, tonightHeadline } from "@/lib/headline";
 import { NightStrip, nightName } from "./NightStrip";
 import { ActStage } from "./ActStage";
 import { BandPicture } from "./BandPicture";
@@ -21,8 +21,6 @@ type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 type Open = (booking: CalendarBooking, button: HTMLButtonElement) => void;
 type Save = (booking: CalendarBooking, data: AttendanceInput) => Promise<void>;
 type SaveTickets = (booking: CalendarBooking, sold: number, by: string) => Promise<void>;
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 const Chevron = () => <svg className="night-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
@@ -114,7 +112,6 @@ function TonightAct({ booking, now, live, front, by, onBy, open, onToggle, onSav
   onOpen: Open;
 }) {
   const times = showTimes(booking);
-  const schedule = booking.performance;
   const { reason, canConfirmAsAgreed } = calendarAttendance(booking, now);
   const members = booking.members.map((member) => ({ ...member, locked: calendarMemberAttendanceLocked(member) }));
   const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());

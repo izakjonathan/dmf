@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountantLedgerCsv } from "@/lib/accountant-ledger";
+import { csvFile } from "@/lib/csv-file";
 import { admin, fail, readState, RequestError } from "@/lib/server";
 
 const query = z.object({
@@ -19,14 +20,7 @@ export async function GET(req: Request) {
     const { year, month } = parsed.data;
     const csv = accountantLedgerCsv(await readState(), { year, month });
     const filename = ["stagebook-accountant-ledger", year, month].filter(Boolean).join("-") + ".csv";
-    return new Response(csv, {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${filename}"`,
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return csvFile(csv, filename);
   } catch (error) {
     return fail(error);
   }

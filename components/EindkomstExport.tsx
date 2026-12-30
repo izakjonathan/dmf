@@ -5,6 +5,7 @@ import { makeEindkomstFile, type FilingMode } from "@/lib/eindkomst";
 import { money, today } from "@/lib/model";
 import { displayDate } from "./TaxParts";
 import type { buildHonorariumReport } from "@/lib/tax-report";
+import { saveFile } from "@/lib/save-file";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Recipient = { cpr: string; start: string; end: string };
@@ -57,12 +58,7 @@ export default function EindkomstExport({
           periodEnd: selected[row.id].end, approved: checked,
         })),
       });
-      const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=iso-8859-1" }));
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `eindkomst-${period}-${mode === "T" ? "test" : "production"}.csv`;
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      saveFile(new Blob([file.csv], { type: "text/csv;charset=iso-8859-1" }), `eindkomst-${period}-${mode === "T" ? "test" : "production"}.csv`);
       setResult(`Downloaded ${file.rowCount} recipient rows from ${selection.length} selected payments. Batch ${file.batch}. Nothing was submitted.`);
     } catch (e) {
       setError((e as Error).message);

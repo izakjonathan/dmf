@@ -6,6 +6,7 @@ import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-repo
 import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
 import { displayDate, displayMonth, TaxEntries, type TaxParts } from "./TaxParts";
+import { saveFile, sentName } from "@/lib/save-file";
 
 type Row = ReturnType<typeof buildHonorariumReport>["rows"][number];
 type Batch = Omit<FilingBatch, "checksum">;
@@ -212,12 +213,7 @@ export default function PaymentReporting({ rows, scopedRows, period, venue, limi
         throw Error(error || "Could not save reporting details.");
       }
       if (download) {
-        const url = URL.createObjectURL(await response.blob());
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "eindkomst.csv";
-        anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        saveFile(await response.blob(), sentName(response) || "eindkomst.csv");
         setTask(undefined);
         setNotice("File downloaded. Upload it in TastSelv Erhverv.");
         await load();

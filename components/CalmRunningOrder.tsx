@@ -7,16 +7,14 @@ import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
 import { RowDate } from "./ShowRow";
 import { NightResultCard } from "./NightResult";
+import { dayFormat, longDay, noon } from "@/lib/day-format";
+import { plural } from "@/lib/headline";
 
 type Day = ReturnType<typeof calendarDays<CalendarBooking>>[number];
 const ranges = [["upcoming", "Upcoming"], ["past", "Past shows"], ["undated", "Date pending"]] as const;
 type Range = (typeof ranges)[number][0];
 
-const at = (day: string) => new Date(day + "T12:00:00Z");
-const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
-const weekdayLong = fmt({ weekday: "long" });
-const plural = (count: number, word: string) => count + " " + word + (count === 1 ? "" : "s");
+const weekdayLong = dayFormat({ weekday: "long" });
 
 /**
  * The running order in the new layout: the nights on the left, and the chosen night with its acts beside them.
@@ -68,7 +66,7 @@ export default function CalmRunningOrder({ days, today, time, revision, targetDa
                 aria-controls="calm-night" onClick={() => setDay(day.date)}>
                 <RowDate date={day.date} today={today} />
                 <span className="row-what">
-                  <strong>{!day.date ? "Date pending" : weekdayLong.format(at(day.date))}</strong>
+                  <strong>{!day.date ? "Date pending" : weekdayLong.format(noon(day.date))}</strong>
                   <small>{day.activeCount ? [plural(day.activeCount, "act"), day.start && "from " + day.start].filter(Boolean).join(", ")
                     : day.acts.some((act) => act.tentative) ? "Not confirmed" : "Cancelled"}</small>
                 </span>
@@ -96,9 +94,9 @@ function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
   const counted = day.acts.filter((act) => !act.cancelled && !act.tentative);
   const recorded = counted.filter((act) => act.confirmedAt).length;
   const showMeter = Boolean(day.date) && day.date <= today && counted.length > 0;
-  const title = !day.date ? "Date pending" : day.date === today ? "Tonight" : longDay.format(at(day.date));
+  const title = !day.date ? "Date pending" : day.date === today ? "Tonight" : longDay.format(noon(day.date));
   const when = !day.date ? "Set a date on the booking first."
-    : [day.date === today ? longDay.format(at(day.date)) : "",
+    : [day.date === today ? longDay.format(noon(day.date)) : "",
       day.start ? (day.end ? `${day.start} to ${day.end}${day.overnight ? " (next day)" : ""}` : `from ${day.start}`) : "times pending",
       plural(day.activeCount, "act")].filter(Boolean).join(", ");
   // One solid button per view: the whole night when that is possible, otherwise the first act still to confirm.

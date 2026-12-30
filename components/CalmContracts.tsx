@@ -12,6 +12,7 @@ import { showTimes } from "@/lib/calendar-view";
 import { bookingDestination, venueNextStep } from "@/lib/workflow-copy";
 import { FactRow, PersonRow, ShowHead, StepBar } from "./ShowCard";
 import { useBeside } from "./useWide";
+import { SortButtons } from "./SortButtons";
 
 export const signatureProblems = new Set(["Expired", "Revoked", "Email failed", "Email blocked", "Send unconfirmed"]);
 /** "6.300 kr. to 2 musicians" */
@@ -136,10 +137,7 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
       <section className="contract-list desk-card" aria-labelledby="contract-list-title">
         <header>
           <h2 id="contract-list-title">{yours.length ? "Needs you" : "Waiting"} <span>{yours.length || others.length}</span></h2>
-          <div className="contract-sort" role="group" aria-label="Sort contracts">
-            {sorts.map(([key, label]) => <button key={key} type="button" aria-pressed={sort === key} onClick={() => onSort(key)}>
-              {label}{sort === key && <><span aria-hidden="true">{descending ? " ↓" : " ↑"}</span><span className="sr-only">{descending ? ", descending" : ", ascending"}</span></>}</button>)}
-          </div>
+          <SortButtons label="Sort contracts" sorts={sorts} sort={sort} descending={descending} onSort={onSort} />
         </header>
         {issueAll}
         <div className="contract-groups" onKeyDown={(event) => {

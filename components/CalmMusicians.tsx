@@ -3,6 +3,7 @@
 import { money, type Musician } from "@/lib/model";
 import { Amount } from "./CalmMotion";
 import { initials } from "./ControlForms";
+import { SortButtons } from "./SortButtons";
 
 const sorts = [["name", "Name"], ["band", "Band"], ["paid", "Paid out"]] as const;
 
@@ -29,10 +30,7 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
       <section className="contract-list people-list desk-card" aria-labelledby="people-title">
         <header>
           <h2 id="people-title">{deleted ? "Deleted" : "All musicians"} <span>{rows.length}</span></h2>
-          <div className="contract-sort" role="group" aria-label="Sort musicians">
-            {sorts.map(([key, label]) => <button key={key} type="button" aria-pressed={sort === key} onClick={() => onSort(key)}>
-              {label}{sort === key && <><span aria-hidden="true">{descending ? " ↓" : " ↑"}</span><span className="sr-only">{descending ? ", descending" : ", ascending"}</span></>}</button>)}
-          </div>
+          <SortButtons label="Sort musicians" sorts={sorts} sort={sort} descending={descending} onSort={onSort} />
         </header>
         <ul>
           {rows.map((musician) => <li key={musician.id}><button type="button" className="board-row" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id)}>

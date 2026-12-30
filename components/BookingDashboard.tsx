@@ -11,7 +11,8 @@ import { request, type Account } from "./BookingParts";
 import type { CalmStatus } from "./CalmBookings";
 import { memberContract, signatureProblems } from "./CalmContracts";
 import { hasDetails } from "./PayAct";
-import { FactRow, isDay, PersonRow, ShowHead, StepBar } from "./ShowCard";
+import { FactRow, PersonRow, ShowHead, StepBar } from "./ShowCard";
+import { dayMonth, isDay, noon, shortDay } from "@/lib/day-format";
 
 type RecordBooking = WorkspaceView["bookings"][number];
 type Member = RecordBooking["members"][number];
@@ -19,9 +20,7 @@ type Member = RecordBooking["members"][number];
 export type DashboardPanel = { id: string; label: string; value?: string; attention?: boolean; hidden?: boolean; content: ReactNode };
 export type DashboardMenuItem = { label: string; panel?: string; href?: string };
 
-const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const day = (value: string) => new Date(value.slice(0, 10) + "T12:00:00Z");
+const day = (value: string) => noon(value.slice(0, 10));
 
 /** One booking as a small dashboard: what happens next, the four steps, musicians, notes, and the rest in a list that opens in place. */
 export function BookingDashboard({
@@ -70,7 +69,7 @@ export function BookingDashboard({
       : of(paid, booking.confirmedAt ? due : lineupKnown ? Math.max(people, booking.expectedMembers) : 0, "paid"),
   ];
   // Each musician's row says the fee. This line has what they get together, and by when.
-  const by = isDay(booking.dueOn) ? `, by ${shortDate.format(day(booking.dueOn))}` : "";
+  const by = isDay(booking.dueOn) ? `, by ${dayMonth.format(day(booking.dueOn))}` : "";
   const fees = booking.fee > 0 && !booking.cancelled && booking.workflow.action !== "pay" && states[3] !== "done" &&
     (booking.members.length ? money(total) + by : `${money(booking.fee)} per musician`);
   const ticket = ticketsSold === undefined && ticketPrice !== undefined && !panels.some((item) => item.id === "tickets") &&

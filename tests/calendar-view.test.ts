@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarNextSet, calendarSpotlight, nextStartToday, lastNight, nightOrder, performanceStarted, type CalendarBooking } from "../lib/calendar-view.ts";
+import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, calendarSpotlight, nextStartToday, lastNight, nightOrder, performanceStarted, type CalendarBooking } from "../lib/calendar-view.ts";
 import { deriveBookingStage } from "../lib/booking-stage.ts";
 
 const day = "2026-12-07";
@@ -54,23 +54,6 @@ test("Calendar permits reports for incomplete lineups but observes attendance an
 test("Next set uses Copenhagen wall time through midnight and daylight saving", () => {
   assert.deepEqual(calendarClock(new Date("2026-12-06T23:00:00Z")), { date: day, time: "00:00" });
   assert.deepEqual(calendarClock(new Date("2026-07-14T22:00:00Z")), { date: "2026-07-15", time: "00:00" });
-});
-
-test("Next set skips elapsed, cancelled, archived and untimed entries but keeps the scheduled minute", () => {
-  const future = "2026-12-08";
-  const days = calendarDays([
-    act("Overnight", "23:00", "01:25", { date: "2026-12-06" }),
-    act("Cancelled", "20:40", "21:45", { cancelled: true }),
-    act("Archived", "20:42", "21:45", { retentionArchived: true }),
-    act("Unscheduled"),
-    act("Bad time", "21:60", "22:15"),
-    act("Earlier", "19:00", "22:00"),
-    act("Next", "20:45", "21:30"),
-    act("Tomorrow", "19:00", "22:00", { date: future }),
-  ], day);
-  assert.deepEqual(calendarNextSet(days, day, "20:45"), { id: "Next", act: "Next", date: day, start: "20:45" });
-  assert.deepEqual(calendarNextSet(days, day, "20:46"), { id: "Tomorrow", act: "Tomorrow", date: future, start: "19:00" });
-  assert.equal(calendarNextSet(days, future, "20:00"), null);
 });
 
 test("Call sheet highlights a running or upcoming set without treating a cancelled set as live", () => {

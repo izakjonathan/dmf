@@ -1,9 +1,9 @@
 "use client";
 
-import { bookingSteps } from "@/lib/booking-steps";
+import { bookingSteps, readyToPay } from "@/lib/booking-steps";
 import { bookingActionLabels, bookingDestination, contractGap } from "@/lib/workflow-copy";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/model";
 import { readyFees } from "@/lib/control-nav";
@@ -13,24 +13,15 @@ import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings"
 import { ActStage } from "./ActStage";
 import { PayAct, type PayWarnings } from "./PayAct";
 import { NightStrip, nightName, stripDays } from "./NightStrip";
-import { Amount } from "./CalmMotion";
+import { Amount, kr } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
 import { monthCells } from "@/lib/month";
 import { BandPicture } from "./BandPicture";
 import { RowDate, RowPicture, RowStatus, RowWhat, ShowRow } from "./ShowRow";
 import { StageGlass } from "./StageGlass";
 import type { View } from "./BookingParts";
+import { dayFormat, dayMonth, fullDay, isDay, longDay, monthOnly, monthShort, monthYear, noon, shortDay, weekdayShort } from "@/lib/day-format";
 
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
-const noon = (value: string) => new Date(value + "T12:00:00Z");
-const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-const longDay = fmt({ weekday: "long", day: "numeric", month: "long" });
-const shortDay = fmt({ weekday: "short", day: "numeric", month: "short" });
-const dayMonth = fmt({ day: "numeric", month: "short" });
-const fullDay = fmt({ day: "numeric", month: "short", year: "numeric" });
-const monthTitle = fmt({ month: "long", year: "numeric" });
-const monthOnly = fmt({ month: "long" });
-const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 const waitingForPayment = (member: View["members"][number]) =>
   !["Paid", "Cancelled", "Ready to pay", "Artist absent", "Exception resolved"].includes(member.status);
 
@@ -64,7 +55,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
   const acts = bookings.filter((booking) => booking.date === night).sort(byNight);
   const ready = bookings.flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay"));
   const readyAmount = ready.reduce((sum, member) => sum + member.amount, 0);
-  const toPay = bookings.map((booking) => ({ booking, amount: booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0) }))
+  const toPay = bookings.map((booking) => ({ booking, amount: readyToPay(booking) }))
     .filter(({ amount }) => amount > 0).sort((a, b) => a.booking.dueOn.localeCompare(b.booking.dueOn));
   const paid = paidIn(snapshot.workspace.payments, day.slice(0, 7));
   // A fee to pay is on the payment card, so it is not listed twice.
@@ -98,7 +89,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
         <div><h1 id="calm-today-title">{title}</h1></div>
         <div className="head-tools">
           <time className="programme-date" dateTime={day} aria-label={longDay.format(noon(day))}>
-            <b>{Number(day.slice(8))}</b><span>{monthOnly.format(noon(day))}<small>{fmt({ weekday: "long" }).format(noon(day))}</small></span>
+            <b>{Number(day.slice(8))}</b><span>{monthOnly.format(noon(day))}<small>{dayFormat({ weekday: "long" }).format(noon(day))}</small></span>
           </time>
           <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>
           <button type="button" className="desk-soft" onClick={onCalendar}>Calendar</button>
@@ -142,7 +133,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
             <b><Amount value={readyAmount} /></b>
             {toPay.length ? <span className="pay-lines">
               {toPay.slice(0, 3).map(({ booking, amount }) => <span key={booking.id}>
-                <span>{booking.act}{isDay(booking.dueOn) && `, by ${fmt({ day: "numeric", month: "short" }).format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
+                <span>{booking.act}{isDay(booking.dueOn) && `, by ${dayMonth.format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
               </span>)}
               {toPay.length > 3 && <small>and {toPay.length - 3} more</small>}
             </span> : <small>Nothing to pay right now</small>}
@@ -159,7 +150,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
         <ul>{next.map((booking) => {
           const { kind, text } = status.get(booking.id)!, time = showTimes(booking)?.start;
           return <li key={booking.id}><button type="button" className="desk-card" aria-haspopup="dialog" onClick={() => onOpen(booking.id)}>
-            <span className="ahead-when"><b>{Number(booking.date.slice(8))}</b><span>{fmt({ weekday: "short" }).format(noon(booking.date))} {fmt({ month: "short" }).format(noon(booking.date))}{time && <><br />{time}</>}</span></span>
+            <span className="ahead-when"><b>{Number(booking.date.slice(8))}</b><span>{weekdayShort.format(noon(booking.date))} {monthShort.format(noon(booking.date))}{time && <><br />{time}</>}</span></span>
             <span><strong>{booking.act}</strong><span className="calm-status" data-kind={kind}><StatusMark kind={kind} />{text}</span></span>
           </button></li>;
         })}</ul>
@@ -224,8 +215,8 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
     <section className="calm-page calm-month" aria-labelledby="calm-month-title">
       <header className="calm-head">
         <div>
-          <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}>{monthTitle.format(first)}</h1>
-          <p className="sr-only" aria-live="polite">{monthTitle.format(first)}</p>
+          <h1 id="calm-month-title" key={monthKey} data-calm-month-motion={direction}>{monthYear.format(first)}</h1>
+          <p className="sr-only" aria-live="polite">{monthYear.format(first)}</p>
         </div>
         <div className="head-tools">
           <div className="month-step">
@@ -252,7 +243,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         </div>)}
       </div>
       <div className="month-list desk-card">
-        {ahead.length > 0 && <ul aria-label={"Shows in " + monthTitle.format(first)}>{ahead.flatMap(([, items]) => items.map(row))}</ul>}
+        {ahead.length > 0 && <ul aria-label={"Shows in " + monthYear.format(first)}>{ahead.flatMap(([, items]) => items.map(row))}</ul>}
         {!agenda.length ? <p className="today-none">No shows this month.</p> : !ahead.length && <p className="today-none">No more shows this month.</p>}
         {earlier.length > 0 && <details className="month-earlier quiet-disclosure">
           <summary>Earlier in {monthOnly.format(first)} <span>{earlier.length}</span></summary>

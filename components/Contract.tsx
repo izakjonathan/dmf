@@ -41,11 +41,11 @@ export function ContractConditions() {
   );
 }
 
-export function ContractPdfLink({ href, label = "Open the contract as a PDF" }: { href: string; label?: string }) {
+export function ContractPdfLink({ href }: { href: string }) {
   return (
     <p>
       <a href={href} target="_blank" rel="noreferrer">
-        {label}
+        Open the contract as a PDF
       </a>
     </p>
   );

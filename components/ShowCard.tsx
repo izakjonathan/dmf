@@ -6,16 +6,15 @@ import { initials } from "./ControlForms";
 import { StatusMark } from "./ShowRow";
 import type { CalmStatus } from "./CalmBookings";
 import { StageGlass } from "./StageGlass";
+import { isDay, longDay, noon } from "@/lib/day-format";
 
 /*
  * The parts of a card about one show or one person. The booking, the contract, the payment and the musician are all made of these,
  * so the same thing looks the same in every window: the picture, the steps, a person, and one line per fact.
  */
 
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-export const isDay = (value?: string): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 /** "Friday 1 January" */
-export const dayInWords = (value: string) => longDate.format(new Date(value + "T12:00:00Z"));
+export const dayInWords = (value: string) => longDay.format(noon(value));
 
 const Arrow = () => <svg className="fact-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 
@@ -76,16 +75,15 @@ export function PersonRow({ name, about, status, open, onPress, says, children }
 }
 
 /** One fact on one line: what it is, its value, and an arrow when it leads somewhere. */
-export function FactRow({ label, value, href, onClick, says, disabled }: {
+export function FactRow({ label, value, href, onClick, says }: {
   label: string;
   value?: ReactNode;
   href?: string;
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   /** What pressing it does, for someone who hears the page. */
   says?: string;
-  disabled?: boolean;
 }) {
   const row = <><span>{label}</span>{value ? <small>{value}</small> : null}{says && <span className="sr-only">. {says}</span>}</>;
   return <li className="fact-row">{href ? <a href={href}>{row}<Arrow /></a>
-    : onClick ? <button type="button" disabled={disabled} onClick={onClick}>{row}<Arrow /></button> : <div>{row}</div>}</li>;
+    : onClick ? <button type="button" onClick={onClick}>{row}<Arrow /></button> : <div>{row}</div>}</li>;
 }

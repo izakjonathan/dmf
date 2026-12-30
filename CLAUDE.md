@@ -48,7 +48,7 @@ Run `npm run verify` (all tests, production build), then `npm run test:browser` 
 - Confirm new variables are set in the right Vercel environments (Production, Preview, Development).
 
 ## Styling
-- Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, `app/guest.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
+- Global CSS: `app/foundation.css`, `app/screens.css`, `app/control.css`, `app/guest.css`, `app/taste.css`, imported in that order by `app/layout.tsx`. See `app/CSS.md` for the rules.
 - Use the tokens `--text-*`, `--radius-*`, `--z-*` and theme colours; add no new one-off sizes, radii or hex values.
 - Show visual changes to the owner (before/after screenshots at 1440, 768 and 390 px) before pushing.
 - There is one `Dashboard`, at `/`, with the same pages everywhere. `useWide` (`components/useWide.ts`) picks which first page someone gets. Both are called Today: the night itself (`components/CalmTonight.tsx`, class `.pocket-desk`) on a phone, the office's overview (`CalmToday`) on a computer. The running order, bar sales and Result are for a computer only. It follows the light/dark switch. The pages bands and musicians open from an email (`/b`, `/register`, `/r`, `/night`) use the same blue design through `components/GuestSurface.tsx`, `GuestStage.tsx` and `app/guest.css`: phone first, following the phone's light or dark setting.

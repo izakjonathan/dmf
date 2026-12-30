@@ -2,6 +2,9 @@ const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 /** A small number as a word, at the start of a sentence. */
 export const countWord = (count: number) => words[count] ?? String(count);
 
+/** "1 act", "2 acts" */
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
 type Act = {
   confirmedAt?: string; cancelled?: boolean; tentative?: boolean; workflow: { action: string };
 };

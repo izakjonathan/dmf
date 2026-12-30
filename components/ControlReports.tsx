@@ -1,12 +1,12 @@
 "use client";
+
 import { Amount } from "./CalmMotion";
 import { Field } from "./ControlForms";
 import { useState } from "react";
 import { isoWeek, money, net, type ClientWorkspace } from "@/lib/model";
-
 import { paymentTotalsCsv } from "@/lib/control-center";
-
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+import { monthYear, noon } from "@/lib/day-format";
+import { saveFile } from "@/lib/save-file";
 
 export function Reports({ workspace }: { workspace: ClientWorkspace }) {
   const [period, setPeriod] = useState<"month" | "week" | "year">("month");
@@ -72,10 +72,7 @@ export function Reports({ workspace }: { workspace: ClientWorkspace }) {
         </Field>
       </div>
         <button type="button" className="button secondary" disabled={!totals.size} onClick={() => {
-          const url = URL.createObjectURL(new Blob([paymentTotalsCsv(period, totals)], { type: "text/csv;charset=utf-8" }));
-          const a = document.createElement("a");
-          a.href = url; a.download = "stagebook-payment-totals-" + period + ".csv"; a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 30000);
+          saveFile(new Blob([paymentTotalsCsv(period, totals)], { type: "text/csv;charset=utf-8" }), "stagebook-payment-totals-" + period + ".csv");
         }}>Download totals CSV</button>
       </div>
       <section className="report-rows" aria-label={"By " + period}>
@@ -92,7 +89,7 @@ export function Reports({ workspace }: { workspace: ClientWorkspace }) {
               .sort(([a], [b]) => b.localeCompare(a))
               .map(([label, value]) => (
                 <tr key={label}>
-                  <td>{period === "month" ? monthYear.format(new Date(label + "-15T12:00:00Z")) : label}</td>
+                  <td>{period === "month" ? monthYear.format(noon(label + "-15")) : label}</td>
                   <td>{money(value)}</td>
                 </tr>
               ))}

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { money, today } from "@/lib/model";
 import { displayDate } from "./TaxParts";
 import type { SettlementPeriod, settlementView } from "@/lib/copenhagen-settlement";
+import { saveFile, sentName } from "@/lib/save-file";
 
 type View = ReturnType<typeof settlementView>;
 type Grant = NonNullable<View["grant"]>;
@@ -247,12 +248,7 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
         if (response.status === 409) await load();
         throw Error(error || "Could not prepare the Copenhagen workbook.");
       }
-      const file = URL.createObjectURL(await response.blob());
-      const anchor = document.createElement("a");
-      anchor.href = file;
-      anchor.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "copenhagen-settlement.xlsx";
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(file), 30_000);
+      saveFile(await response.blob(), sentName(response) || "copenhagen-settlement.xlsx");
       setNotice(periods[period] + " downloaded.");
     } catch (issue) {
       setError((issue as Error).message);

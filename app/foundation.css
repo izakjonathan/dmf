@@ -32,8 +32,6 @@
   --z-dock: 20;
   --z-dropdown: 40;
   --z-overlay: 100;
-  --z-modal: 200;
-  --z-toast: 300;
 }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -111,10 +109,6 @@ h1 {
 
 h2 {
   margin-bottom: 12px;
-  font-size: 1.375rem;
-  font-weight: 620;
-  letter-spacing: -0.0275em;
-  line-height: 1.05;
   overflow-wrap: anywhere;
 }
 
@@ -160,8 +154,6 @@ button:disabled {
 }
 
 .secondary {
-  border-color: var(--rule);
-  background: transparent;
   color: var(--ink);
 }
 
@@ -173,13 +165,6 @@ button:disabled {
   text-decoration: underline;
 }
 
-@media (hover: hover) {
-  button:not(:disabled):hover,
-  .button:hover {
-    opacity: 0.78;
-  }
-}
-
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
@@ -188,7 +173,6 @@ button:disabled {
 .shell {
   min-height: 100dvh;
   background: var(--background);
-  color-scheme: dark;
 }
 
 .main {
@@ -243,61 +227,6 @@ label, th {
 .grid,
 .filters {
   display: grid;
-  gap: 12px;
-}
-
-.section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.section-title h2 {
-  margin: 0;
-}
-
-.section-title .link {
-  flex: none;
-  font-size: var(--text-xs);
-}
-
-.payment-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.payment-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 6px 12px;
-  width: 100%;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-  overflow-wrap: anywhere;
-}
-
-.payment-list li:last-child {
-  border-bottom: 0;
-}
-
-.payment-row small, .payment-row time {
-  display: block;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.payment-value {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.payment-value .link {
-  min-height: 32px;
-  padding-inline: 3px;
-  font-size: var(--text-xs);
 }
 
 .void-amount {
@@ -414,10 +343,6 @@ label small {
   gap: 0 14px;
 }
 
-.venue-form {
-  max-width: 760px;
-}
-
 .invite-row {
   display: flex;
   align-items: center;
@@ -516,12 +441,7 @@ label small {
   width: 100%;
 }
 
-.registration {
-  color-scheme: dark;
-}
-
 .registration .gate-inner {
-  width: min(100%, 1000px);
   margin-inline: auto;
 }
 
@@ -642,15 +562,6 @@ input[type="time"]::-webkit-date-and-time-value {
     color: black;
   }
 }
-.booking-schedule {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 16px 0;
-}
-.booking-schedule p {
-  flex-basis: 100%;
-}
 .booking-form {
   border-top: 1px solid var(--rule);
   margin-top: 20px;
@@ -671,55 +582,11 @@ input[type="time"]::-webkit-date-and-time-value {
   padding: 0;
   margin: 16px 0;
 }
-
-.booking-progress {
-  border-block: 1px solid var(--rule);
-  padding-block: .65rem;
-}
-.booking-progress > p {
-  margin-block: .5rem 0;
-}
-.booking-checklist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.booking-checklist li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .75rem;
-  padding-block: .3rem;
-}
-.booking-checklist strong {
-  text-align: end;
-}
 .payment-booking h3 {
   margin-block: 0 .25rem;
 }
-.payment-booking .section-title {
-  align-items: baseline;
-}
 
 /* Bookings keeps day navigation and the next act action in one column. */
-.bookings-screen {
-  --booking-card: var(--paper);
-  --booking-edge: color-mix(in srgb, var(--ink) 12%, var(--background));
-}
-
-.bookings-screen .booking-details > summary {
-  min-height: 44px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--booking-edge);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.bookings-screen .error {
-  color: var(--danger);
-  background: var(--sb-error-panel, #4a214e);
-  border-color: var(--sb-error-line, #b46591);
-}
 
 .booking-email-copy {
   display: grid;
@@ -737,14 +604,12 @@ input[type="time"]::-webkit-date-and-time-value {
 :root {
   --background: var(--sb-canvas, #21113e);
   --paper: var(--sb-panel, #2d1951);
-  --canvas: var(--background);
   --ink: var(--sb-text, #f1ddff);
   --muted: var(--sb-muted, #c6aedc);
   --rule: var(--sb-line, #674f86);
   --field-edge: var(--sb-field, #a48aba);
   --surface: var(--sb-raised, #38235e);
   --accent: var(--sb-accent, #c7fc58);
-  --accent-tint: var(--sb-selected, #362051);
   --danger: var(--sb-danger, #ffafca);
   --success: var(--sb-success, #a8edbd);
   --warning: var(--sb-warning, #ffd593);
@@ -766,9 +631,6 @@ html,
 .shell,
 .registration {
   color-scheme: dark;
-}
-html:has(.workspace-shell) {
-  scroll-padding-bottom: var(--nav-inset);
 }
 h2 {
   font-size: var(--text-lg);
@@ -857,11 +719,6 @@ h2 {
   width: 17px;
   height: 17px;
 }
-.workspace-shell .main {
-  width: min(100%, 1240px);
-  padding: clamp(22px, 4vw, 52px) var(--app-gutter)
-    calc(var(--nav-inset) + 28px);
-}
 .workspace-shell .main:focus {
   outline: none;
 }
@@ -886,14 +743,6 @@ h2 {
   @media (hover: hover) { .workspace-nav-button:hover { color: var(--accent); } }
 }
 /* Bookings puts the next real action first. Record rows are the links. */
-.bookings-screen {
-  --booking-card: var(--paper);
-  --booking-edge: var(--rule);
-}
-.booking-queue {
-  max-width: 1050px;
-  margin-block-start: 12px;
-}
 :is(.error, .sign-in .error) {
   border-color: var(--sb-error-line, #b46591);
   border-radius: var(--control-radius);
@@ -953,7 +802,6 @@ h2 {
 
 /* Flat text tabs and full-width records replace grouped cards. */
 .workspace-shell .main { background: var(--background); }
-.booking-queue,
 .payments-page {
   max-width: none;
 }
@@ -1013,24 +861,6 @@ h2 {
 .payment-record {
   padding: clamp(16px, 3vw, 32px);
 }
-.payment-desk .payment-booking-summary {
-  width: 100%;
-  justify-items: start;
-  text-align: start;
-  padding-inline: 12px;
-  border: 0;
-  color: var(--ink);
-  background: transparent;
-  border-radius: 0;
-  overflow: hidden;
-}
-.payment-desk .payment-booking-summary + .payment-booking-summary {
-  border-top: 1px solid var(--rule);
-}
-@media (hover: hover) { .payment-desk .payment-booking-summary:hover {
-  background: var(--surface);
-  color: var(--ink);
-} }
 
 /* Phones and tablets: iOS zooms the page when a focused field's text is under 16px.
    Keep every text field at 16px or larger on touch screens and narrow windows, on both sites

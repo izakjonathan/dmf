@@ -25,17 +25,6 @@ type Booking = {
   workflow: { action: string; label: string; reason?: string };
 };
 
-const excluded = new Set([
-  "Cancelled",
-  "Artist absent",
-  "Exception resolved",
-  "Performance issue",
-]);
-
-export function excludedFromPayment(member: Pick<Member, "status">) {
-  return excluded.has(member.status);
-}
-
 /**
  * How many signatures the contract needs. Before the show that is the whole lineup the band agreed to, so a musician who
  * has not registered yet counts as missing. Until the band sends its details, and once the show is recorded, only the
@@ -120,98 +109,4 @@ export function contractProgress(booking: Booking) {
       : undefined) ||
     "Review the contract status";
   return { subtitle, attention: Boolean(booking.sourceError || failed) };
-}
-
-export function paymentProgress(
-  booking: Booking,
-  visible: readonly Member[],
-  filter: string,
-) {
-  const blocker = bookingBlocker(booking);
-  const eligible = visible.filter((member) => !excludedFromPayment(member));
-  const blocked = eligible.find(
-    (member) => !["Ready to pay", "Paid"].includes(member.status),
-  );
-  if (blocker && filter !== "Paid")
-    return { subtitle: blocker, attention: true };
-  if (
-    eligible.length &&
-    eligible.every((member) => member.status === "Paid") &&
-    filter === "Paid"
-  )
-    return { subtitle: "Recorded as paid", attention: false };
-  if (blocked) {
-    const reasons = new Set(
-      eligible
-        .filter((member) => !["Ready to pay", "Paid"].includes(member.status))
-        .map((member) => member.status),
-    );
-    return {
-      subtitle: blocked.status + (reasons.size > 1 ? " · more below" : ""),
-      attention: true,
-    };
-  }
-  if (eligible.some((member) => member.status === "Ready to pay"))
-    return { subtitle: "Ready to pay outside Stagebook", attention: false };
-  if (eligible.length && eligible.every((member) => member.status === "Paid"))
-    return { subtitle: "Recorded as paid", attention: false };
-  if (booking.cancelled) return { subtitle: "Cancelled", attention: false };
-  if (!booking.fee) return { subtitle: "Fee not confirmed", attention: true };
-  if (booking.approvedVersion !== booking.version)
-    return { subtitle: "Needs your signature", attention: true };
-  if (!booking.confirmedAt)
-    return { subtitle: "Performance confirmation needed", attention: true };
-  if (visible.some(excludedFromPayment))
-    return { subtitle: "Check attendance exceptions", attention: true };
-  return { subtitle: "No payment ready to record", attention: false };
-}
-
-const add = (members: readonly Member[]) =>
-  members.reduce(
-    (sum, member) =>
-      sum +
-      (Number.isSafeInteger(member.amount) && member.amount >= 0
-        ? member.amount
-        : 0),
-    0,
-  );
-
-export function paymentSplit(booking: Booking) {
-  const recorded = add(
-    booking.members.filter((member) => member.status === "Paid"),
-  );
-  const ready = add(
-    booking.members.filter((member) => member.status === "Ready to pay"),
-  );
-  const hasExcluded = booking.members.some(excludedFromPayment);
-  const agreed =
-    !booking.cancelled &&
-    !booking.sourceError &&
-    Boolean(booking.performance) &&
-    booking.approvedVersion === booking.version &&
-    Number.isSafeInteger(booking.fee) &&
-    booking.fee > 0 &&
-    booking.expectedMembers > 0 &&
-    booking.expectedMembers === booking.members.length &&
-    Number.isSafeInteger(booking.expectedMembers * booking.fee)
-      ? booking.expectedMembers * booking.fee
-      : null;
-  const aligned =
-    agreed !== null &&
-    !hasExcluded &&
-    booking.members.every((member) => member.amount === booking.fee);
-  return {
-    agreed,
-    recorded,
-    ready,
-    notReady: aligned ? agreed - recorded - ready : null,
-    note:
-      agreed !== null && !aligned
-        ? hasExcluded
-          ? "The agreed lineup includes attendance exceptions. The difference is not an amount due."
-          : "Individual amounts differ from the agreed lineup fee. Check them before treating the difference as due."
-        : agreed === null
-          ? "An agreed lineup total isn’t available for comparison."
-          : undefined,
-  };
 }

@@ -6,6 +6,7 @@ import ts from "typescript";
 import * as options from "../lib/workbook-report-options.ts";
 import * as reporting from "../lib/workspace-reporting.ts";
 import { openRecord, sealRecord } from "../lib/workspace-db-codec.ts";
+import { csvFile } from "../lib/csv-file.ts";
 
 const archive = reporting.reportingArchive.parse({
   version: 1,
@@ -82,6 +83,7 @@ test("workbook reports require login, keep identifiers out of summaries and audi
     }
   }
   const modules: Record<string, unknown> = {
+    "@/lib/csv-file": { csvFile },
     "@/lib/workbook-report-options": options,
     "@/lib/workspace-postgres": { postgresWorkspaceEnabled: () => true },
     "@/lib/workspace-reporting": {

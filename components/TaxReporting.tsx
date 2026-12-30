@@ -8,9 +8,10 @@ import EindkomstExport from "./EindkomstExport";
 import PaymentReporting from "./PaymentReporting";
 import { TaxEntries, type TaxParts } from "./TaxParts";
 import { WorkspaceIcon } from "./WorkspaceChrome";
+import { monthOnly } from "@/lib/day-format";
+import { saveFile } from "@/lib/save-file";
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-const monthLabel = (index: number) => monthName.format(new Date(Date.UTC(2020, index)));
+const monthLabel = (index: number) => monthOnly.format(new Date(Date.UTC(2020, index)));
 /** Enough to see the latest payments, and still reach the files under them on a phone. */
 const chunk = 12;
 
@@ -34,12 +35,7 @@ export default function TaxReporting({ payments, database }: {
   const allRows = useMemo(() => database ? buildHonorariumReport(payments, { year }).rows : [], [payments, year, database]);
 
   function download() {
-    const url = URL.createObjectURL(new Blob([honorariumReviewCsv(report)], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "stagebook-honorarium-review-" + year + (month ? "-" + month : "") + ".csv";
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    saveFile(new Blob([honorariumReviewCsv(report)], { type: "text/csv;charset=utf-8" }), "stagebook-honorarium-review-" + year + (month ? "-" + month : "") + ".csv");
   }
 
   const paidEntries = report.rows.filter((row) => row.kind === "Payment").length;
