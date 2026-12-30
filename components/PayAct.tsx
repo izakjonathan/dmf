@@ -23,10 +23,11 @@ export type PayWarnings = { missing: Member[]; changed: Member[] };
 const fullDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /**
- * One act on Payments: who to pay, and a tick for each fee that has been paid. Pressing a musician opens where the money goes and what it is for.
- * The page only knows whether bank details exist. The numbers load when someone opens them, which is logged, and are gone when the page is left.
+ * One act on Payments. It is folded until someone presses it, and then says who to pay, with a tick for each fee that has been paid.
+ * Pressing a musician opens where the money goes and what it is for.
+ * The page only knows whether bank details exist. The numbers load when someone opens a musician, which is logged, and are gone when it is closed.
  */
-export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, children }: {
+export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, played, due }: {
   booking: View;
   members: Member[];
   chosen: (member: Member) => boolean;
@@ -35,10 +36,13 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
   onChecked: (warnings: PayWarnings) => void;
   facts: (member: Member) => PayFacts;
   onViewContract?: (id: string) => void;
-  /** The act, the night and the date to pay by. */
-  children: ReactNode;
+  /** The night the act played. */
+  played: string;
+  /** The date to pay by. */
+  due: ReactNode;
 }) {
   const [accounts, setAccounts] = useState<Account[]>();
+  const [unfolded, setUnfolded] = useState(false);
   const [open, setOpen] = useState<string[]>([]);
   const [full, setFull] = useState<Record<string, SensitiveDetails>>({});
   const [error, setError] = useState("");
@@ -67,40 +71,51 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
     setFull((value) => Object.fromEntries(Object.entries(value).filter(([id]) => !closed.includes(id))));
     setError("");
   }
-  async function show(which: Member[]) {
+  async function show(member: Member) {
     setError("");
-    setOpen((value) => [...new Set([...value, ...which.map(({ id }) => id)])]);
+    setOpen((value) => [...new Set([...value, member.id])]);
     try {
       const found = accounts ?? await load();
-      const known = which.filter((member) => !full[member.id] && member.paymentType !== "Cash" && hasDetails(member, found.find((account) => account.memberId === member.id)));
-      const loaded = await Promise.all(known.map(async (member) => {
-        const response = await fetch("/api/sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, memberId: member.id }) });
-        const result = await response.json();
-        if (!response.ok) throw Error(result.error);
-        if (!Object.values(result.details ?? {}).some(Boolean)) throw Error(unavailable);
-        return [member.id, result.details as SensitiveDetails] as const;
-      }));
-      setFull((value) => ({ ...value, ...Object.fromEntries(loaded) }));
-    } catch (cause) { close(which); setAccounts(undefined); setError((cause as Error).message || unavailable); }
+      if (full[member.id] || member.paymentType === "Cash" || !hasDetails(member, found.find((account) => account.memberId === member.id))) return;
+      const response = await fetch("/api/sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, memberId: member.id }) });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      if (!Object.values(result.details ?? {}).some(Boolean)) throw Error(unavailable);
+      setFull((value) => ({ ...value, [member.id]: result.details }));
+    } catch (cause) { close([member]); setAccounts(undefined); setError((cause as Error).message || unavailable); }
   }
 
-  const everyone = members.every(({ id }) => open.includes(id));
-  return <section className="desk-card pay-act" aria-labelledby={"pay-" + booking.id}>
-    <header>
-      {children}
-      <button type="button" className="desk-soft pay-show" aria-expanded={everyone}
-        onClick={() => everyone ? close(members) : void show(members)}>{everyone ? "Hide payment details" : "Show payment details"}</button>
-      {error && <p className="error" role="alert">{error}</p>}
-    </header>
-    <ul>
+  const accountOf = (member: Member) => accounts?.find((value) => value.memberId === member.id);
+  const lacking = accounts ? members.filter((member) => !hasDetails(member, accountOf(member))).length : 0;
+  const changed = members.filter((member) => accountOf(member)?.changedSince).length;
+  const ticked = members.filter(chosen).length;
+  const several = (count: number) => count > 1 ? ` (${count})` : "";
+  return <section className="desk-card pay-act" aria-labelledby={"pay-" + booking.id} data-open={unfolded || undefined}>
+    <h2>
+      <button type="button" className="pay-act-head" aria-expanded={unfolded} aria-controls={"pay-list-" + booking.id}
+        onClick={() => { if (unfolded) close(members); setUnfolded(!unfolded); }}>
+        <span className="row-what"><strong id={"pay-" + booking.id}>{booking.act}</strong><small>{played}</small></span>
+        <b>{kr(members.reduce((sum, member) => sum + member.amount, 0))} kr.</b>{chevron("right")}
+        <span className="pay-marks">{due}
+          {/* Open, each musician's own row says this. */}
+          {!unfolded && <>
+            {lacking > 0 && <RowStatus kind="problem">Bank details missing{several(lacking)}</RowStatus>}
+            {changed > 0 && <RowStatus kind="problem">New bank account{several(changed)}</RowStatus>}
+            {ticked > 0 && <RowStatus kind="you">{ticked} of {members.length} ticked</RowStatus>}
+          </>}
+        </span>
+      </button>
+    </h2>
+    {error && <p className="error" role="alert">{error}</p>}
+    <ul id={"pay-list-" + booking.id} hidden={!unfolded}>
       {members.map((member) => {
-        const account = accounts?.find((value) => value.memberId === member.id), details = full[member.id];
+        const account = accountOf(member), details = full[member.id];
         const isOpen = open.includes(member.id), lacks = accounts && !hasDetails(member, account), more = isOpen ? facts(member) : undefined;
         const mark = (label: string) => ({ label, done: copied[member.id]?.includes(label), onCopied: () => setCopied(member.id, label) });
         return <li key={member.id} data-open={isOpen || undefined}>
           <div className="pay-row" data-on={chosen(member) || undefined}>
             <label><input type="checkbox" aria-label={member.name + ", paid"} checked={chosen(member)} onChange={() => onToggle(member)} /></label>
-            <button type="button" aria-expanded={isOpen} onClick={() => isOpen ? close([member]) : void show([member])}>
+            <button type="button" aria-expanded={isOpen} onClick={() => isOpen ? close([member]) : void show(member)}>
               <span>{member.name}</span><b>{kr(member.amount)} kr.</b>{chevron("right")}
             </button>
           </div>
@@ -109,7 +124,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
               await request({ action: "requestBank", id: booking.id, data: { memberId: member.id } });
               await load();
             }} />}
-          {account?.changedSince && <p className="pay-missing"><b>New bank account</b> since the last payment on {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call {member.name} on a number you already know before you pay.</p>}
+          {account?.changedSince && <div className="pay-missing"><RowStatus kind="problem">New bank account</RowStatus></div>}
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
             {/* The boxes are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
             {!lacks && member.paymentType !== "Cash" && <div className="pay-details">
@@ -122,6 +137,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
               <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
             </div>}
             <dl className="pay-details">
+              {account?.changedSince && <div><dt>New bank account</dt><dd>Changed since {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call to check it before you pay.</dd></div>}
               <div><dt>Payment for</dt><dd>{more.show}</dd></div>
               <div><dt>Contract</dt><dd>{member.signatureStatus}</dd></div>
               <div><dt>Paid before</dt><dd>{more.before}</dd></div>

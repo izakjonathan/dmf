@@ -229,7 +229,7 @@ export function CalmMonth({ bookings, onOpen, onRunningOrder }: {
         <div className="head-tools">
           <div className="month-step">
             <button type="button" aria-label="Previous month" onClick={() => moveMonth(-1)}>{chevron("left")}</button>
-            <button type="button" onClick={() => moveMonth(0)} disabled={offset === 0}>This month</button>
+            <button type="button" onClick={() => moveMonth(0)} disabled={offset === 0}><span className="month-wide">This month</span><span className="month-narrow">Today</span></button>
             <button type="button" aria-label="Next month" onClick={() => moveMonth(1)}>{chevron("right")}</button>
           </div>
           {onRunningOrder && <button type="button" className="desk-soft" onClick={onRunningOrder}>Running order</button>}
@@ -378,10 +378,9 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
               chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
               facts={(member) => facts(booking, member)} onViewContract={onViewContract}
-              onChecked={(found) => setWarnings((value) => ({ ...value, [booking.id]: found }))}>
-              <div><h2 id={"pay-" + booking.id}>{booking.act}</h2><p>Played {isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date"}</p></div>
-              <span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>
-            </PayAct>;
+              onChecked={(found) => setWarnings((value) => ({ ...value, [booking.id]: found }))}
+              played={"Played " + (isDay(booking.date) ? shortDay.format(noon(booking.date)) : "on an unknown date")}
+              due={<span className="desk-pill" data-kind={late ? "problem" : undefined}>{late && <StatusMark kind="problem" />}{late ? "Overdue, was due " : "Pay by "}{due(booking)}</span>} />;
           })}
         <section className="desk-card pay-later" aria-labelledby="calm-pay-waiting">
           <h2 id="calm-pay-waiting">Not ready yet</h2>

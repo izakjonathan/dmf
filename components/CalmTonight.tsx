@@ -8,7 +8,7 @@ import { money } from "@/lib/model";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
 import { calmStatus, StatusMark } from "./CalmBookings";
-import { ShowRow } from "./ShowRow";
+import { RowStatus, ShowRow } from "./ShowRow";
 import { tonightHeadline } from "@/lib/headline";
 import { NightStrip, nightName } from "./NightStrip";
 import { ActStage } from "./ActStage";
@@ -173,7 +173,7 @@ function TonightAct({ booking, now, live, by, onBy, open, onToggle, onSave, onTi
       </h3>
       <div id={bodyId} className="night-body" hidden={!open}>
         {gap && <div className="night-gap">
-          <p className="night-note">{gap.text}. {gap.venue ? "Nobody can be paid until this is done." : "Whoever has not signed cannot be paid yet."}</p>
+          <RowStatus kind={gap.venue ? "problem" : "wait"}>{gap.text}</RowStatus>
           {/* One solid button at a time: while the act can be confirmed, that is the one. */}
           <a className={gap.venue && !quick ? "calm-primary" : "desk-soft"} href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
             {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
