@@ -5,10 +5,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking, type VenueClock } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
-import { WorkspaceIcon } from "./WorkspaceChrome";
 import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
 import { CalmDialog } from "./CalmBookings";
+import { noon } from "@/lib/day-format";
+import { request } from "@/lib/request";
 
 export default function BookingCalendar({
   snapshot,
@@ -33,13 +34,7 @@ export default function BookingCalendar({
     setEmployee(deviceName());
   }, []);
   async function save(payload: object, by: string) {
-    const result = await fetch("/api/bookings?desk=1", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const incoming = await result.json();
-    if (!result.ok) throw Error(incoming.error || "Could not record this performance. Try again.");
+    const incoming = await request("/api/bookings?desk=1", payload, "Could not record this performance. Try again.");
     if (incoming.workspace && incoming.bookings) accept(incoming);
     else {
       try { await refresh(true); } catch { /* The mutation succeeded; do not invite a second confirmation. */ }
@@ -250,7 +245,7 @@ function DateConfirmation({ day, acts, employee, onSave, onClose }: {
     }
   }
   const label = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" })
-    .format(new Date(day + "T12:00:00Z"));
+    .format(noon(day));
   return <CalendarDialog title="Confirm this date" act={label} busy={busy} error={error} onClose={onClose}>
     <form className="calendar-confirm-form" onSubmit={(event) => { void submit(event); }}>
       <p>Confirm the remaining {acts.length === 1 ? "act" : `${acts.length} acts`}:</p>

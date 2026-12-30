@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { fields, request } from "./ControlForms";
+import { request } from "@/lib/request";
+import { fields } from "./ControlForms";
 
 type Account = { demo?: boolean; email?: string; backup: { at: string | null; copies: number; unavailable?: boolean } | null };
 const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });

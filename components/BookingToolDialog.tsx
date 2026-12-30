@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { CalmDialog } from "./CalmBookings";
 
 export const bookingToolLabels = {
-  details: "Booking details",
   changes: "Change or cancel booking",
   correction: "Change fee or musicians",
   email: "Email status",

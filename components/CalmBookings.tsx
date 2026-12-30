@@ -1,7 +1,7 @@
 "use client";
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { amountHint, parseKroner } from "@/lib/amount";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
@@ -16,6 +16,8 @@ import { NightPicker } from "./NightPicker";
 import { StageGlass } from "./StageGlass";
 import { SearchField } from "./WorkspaceChrome";
 import { openDialog } from "./openDialog";
+import { isDay, longDayYear, monthYear, noon } from "@/lib/day-format";
+import { readyToPay } from "@/lib/booking-steps";
 
 /** The five statuses of the calm layout. Each has its own colour and shape, so it reads without colour too. */
 export type CalmStatus = "you" | "problem" | "wait" | "pencil" | "done";
@@ -32,7 +34,7 @@ export function calmStatus(bookings: readonly View[]) {
     else if (item.group === "blockers") [kind, text] = ["problem", item.title];
     // "Review and sign" is the button. What the booking is waiting for has one name on every page.
     else if (booking.workflow.action === "pay") {
-      const ready = booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0);
+      const ready = readyToPay(booking);
       [kind, text] = ["you", ready ? money(ready) + " to pay" : item.title];
     } else if (item.group === "venue") [kind, text] = ["you", booking.workflow.action === "sign" ? booking.workflow.label : item.cta ?? item.title];
     else [kind, text] = ["wait", item.title];
@@ -45,29 +47,14 @@ export const chevron = (side: "left" | "right") => <svg width="18" height="18" v
 
 export { StatusMark };
 
-const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 /** Short enough to stay on one line with the time, so the picture on a phone never grows into the close button. */
 const pictureDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
-const noon = (value: string) => new Date(value + "T12:00:00Z");
 
 type BoardFilter = "active" | "you" | "wait" | "pencil" | "past" | "all";
 const boardFilters: [BoardFilter, string][] = [
   ["active", "Active"], ["you", "Needs you"], ["wait", "Waiting"],
   ["pencil", "Not confirmed"], ["past", "Past"], ["all", "All"],
 ];
-
-const panelWidth = "(min-width: 1180px)";
-const watchPanelWidth = (changed: () => void) => {
-  const media = matchMedia(panelWidth);
-  media.addEventListener("change", changed);
-  return () => media.removeEventListener("change", changed);
-};
-
-/** Wide enough to keep the selected booking open beside the list. Smaller screens open it in a window instead. */
-export const useBookingPanel = () => useSyncExternalStore(watchPanelWidth, () => matchMedia(panelWidth).matches, () => false);
 
 /** Every booking as one row with a column for each step, a month at a time. Its details open under the row. */
 export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
@@ -108,7 +95,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
     });
   const months: { title: string; items: View[] }[] = [];
   for (const booking of shown) {
-    const title = isDay(booking.date) ? monthName.format(noon(booking.date)) : "Date to be agreed";
+    const title = isDay(booking.date) ? monthYear.format(noon(booking.date)) : "Date to be agreed";
     if (months.at(-1)?.title === title) months.at(-1)!.items.push(booking);
     else months.push({ title, items: [booking] });
   }
@@ -388,7 +375,7 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
   const optionalEmpty = current && current.fields.every((field) => field.optional && !answers[field.name].trim());
   const fee = parseKroner(answers.fee) ?? 0;
   const feeWarning = answers.date && fee > 0 ? tariffWarning(answers.date, fee) : "";
-  const date = isDay(answers.date) ? longDay.format(noon(answers.date)) : "—";
+  const date = isDay(answers.date) ? longDayYear.format(noon(answers.date)) : "—";
   const pastDate = isDay(answers.date) && answers.date < today() ? "This date is in the past. Check the day and the year." : "";
   // The picture waits for the whole name, so it does not change with every letter.
   const band = { id, act: step > 0 ? answers.act : "" };

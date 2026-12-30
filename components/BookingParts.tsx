@@ -3,11 +3,8 @@ import { type Booking, type BookingMail } from "@/lib/bookings";
 import { bookingMailStatus } from "@/lib/workflow-copy";
 import { today } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
+import { request as askServer } from "@/lib/request";
 
-export function bookingDate(date: string) {
-  const [year, month, day] = date.split("-");
-  return `${day}/${month}/${year}`;
-}
 export type View = WorkspaceView["bookings"][number];
 export type Account = {
   memberId: string;
@@ -24,25 +21,9 @@ export type Account = {
   /** The last email that asked for a missing account, while its link still works. */
   request?: { status: string; at: string; error?: string };
 };
-export async function request(body?: object, query = "") {
-  const response = await fetch(
-    "/api/bookings" + (body ? "?desk=1" : query),
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : undefined,
-  );
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || "Please try again.");
-  return result;
-}
-
-
-
-
+/** Bookings have an address of their own. With a body it saves something, without one `query` says what to get. */
+export const request = (body?: object, query = "") =>
+  askServer("/api/bookings" + (body ? "?desk=1" : query), body, "Please try again.");
 
 
 export function needsEmailAttention(mail: View["mail"][number]) {
@@ -59,36 +40,6 @@ export function signingTask(booking: View, member: BookingMember) {
   return member.signingDeadline >= today() && member.contractId && !member.signed ? "copy" : null;
 }
 
-
-
-export function VenueNotes({
-  notes,
-  busy,
-  save,
-}: {
-  notes?: string;
-  busy: boolean;
-  save: (venueNotes: string) => void;
-}) {
-  return (
-    <details className="quiet-disclosure">
-      <summary>{notes ? "Edit notes for the band" : "Add notes for the band"}</summary>
-      <form
-        className="booking-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save(String(new FormData(event.currentTarget).get("venueNotes") ?? ""));
-        }}
-      >
-        <label>
-          Notes for the band (shown on their night sheet)
-          <textarea name="venueNotes" rows={3} maxLength={1000} defaultValue={notes} />
-        </label>
-        <button disabled={busy}>Save notes</button>
-      </form>
-    </details>
-  );
-}
 
 export function TechnicalSchedule({
   performance,
@@ -121,77 +72,6 @@ export function TechnicalSchedule({
         <button disabled={busy}>Save technical notes</button>
       </form>
     </details>
-  );
-}
-
-export function Schedule({ booking }: { booking: Booking }) {
-  const p = booking.performance;
-  return p ? (
-    <div className="booking-schedule">
-      <strong>
-        {p.start}–{p.end}
-        {p.end < p.start && " (next day)"}
-      </strong>
-      <span>
-        {p.sets} × {p.minutesPerSet} minutes
-      </span>
-      {p.genre && <span>Genre · {p.genre}</span>}
-      {p.technicalNotes && <p>Notes · {p.technicalNotes}</p>}
-      {p.requests && <p>Requests · {p.requests}</p>}
-    </div>
-  ) : (
-    <p className="fine">
-      Waiting for the band contact to complete the schedule.
-    </p>
-  );
-}
-
-export function BookingChecklist({ booking }: { booking: View }) {
-  const registered = booking.members.length;
-  const signed = booking.members.filter((m) => m.signed).length;
-  const paid = booking.members.filter((m) => m.status === "Paid").length;
-  const recorded = booking.members.filter((m) => m.attendance).length;
-  const company = booking.approvedVersion === booking.version;
-  return (
-    <div className="booking-progress">
-      <p>
-        <strong>{booking.contractStatus}</strong>
-      </p>
-      <ul className="booking-checklist">
-        <li>
-          <span>Schedule</span>
-          <strong>{booking.performance ? "Ready" : "Waiting"}</strong>
-        </li>
-        <li>
-          <span>Musicians registered</span>
-          <strong>
-            {registered}/{booking.expectedMembers}
-          </strong>
-        </li>
-        <li>
-          <span>Venue signature</span>
-          <strong>{company ? "Signed" : "Waiting"}</strong>
-        </li>
-        <li>
-          <span>Musician signatures</span>
-          <strong>
-            {signed}/{booking.expectedMembers}
-          </strong>
-        </li>
-        <li>
-          <span>Attendance recorded</span>
-          <strong>
-            {recorded}/{booking.expectedMembers}
-          </strong>
-        </li>
-        <li>
-          <span>Payments recorded</span>
-          <strong>
-            {paid}/{booking.expectedMembers}
-          </strong>
-        </li>
-      </ul>
-    </div>
   );
 }
 

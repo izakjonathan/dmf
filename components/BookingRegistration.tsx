@@ -16,6 +16,7 @@ import { useFieldMessage } from "./FieldMessage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { artistNextStep } from "@/lib/workflow-copy";
+import { plural } from "@/lib/headline";
 type Details = {
   booking: Pick<
     Booking,
@@ -59,6 +60,10 @@ type Details = {
   registered?: boolean;
   paymentType?: string;
 };
+
+/** "2 of 3 musicians registered". Until the band has said how many are playing, there is no total. */
+const registeredText = ({ performance, registered, expectedMembers }: { performance?: unknown; registered: number; expectedMembers: number }) =>
+  (performance ? `${registered} of ` : "") + plural(performance ? expectedMembers : registered, "musician") + " registered";
 
 const formatShowDate = new Intl.DateTimeFormat("en-DK", {
   weekday: "long",
@@ -207,9 +212,7 @@ function WhatsLeft({ booking, isContact, registered }: Pick<Details, "booking" |
       who: isContact ? "You" : "Band contact",
     },
     {
-      label: booking.performance
-        ? `${booking.registered} of ${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"} registered`
-        : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`,
+      label: registeredText(booking),
       detail: lineupDone || booking.approved || booking.registrationExpired ? undefined : booking.performance
         ? `${remaining} still ${remaining === 1 ? "needs" : "need"} to add their details.`
         : "Musicians can register as soon as they have the link.",
@@ -448,9 +451,7 @@ export default function BookingRegistration({ token }: { token: string }) {
   const times = booking?.performance ?? booking?.slot;
   const needsShow = Boolean(canEditAct && booking && !booking.performance);
   const canShare = Boolean(canEditAct && details?.sharedPath && !lineupFull);
-  const progress = booking && (booking.performance
-    ? `${booking.registered} of ${booking.expectedMembers} ${booking.expectedMembers === 1 ? "musician" : "musicians"} registered`
-    : `${booking.registered} ${booking.registered === 1 ? "musician" : "musicians"} registered`);
+  const progress = booking && registeredText(booking);
   const shareAction = <button type="button" ref={shareButton} className={needsShow ? "desk-soft" : "calm-primary"} onClick={() => void shareMusicianLink()}>
     Share the musician link</button>;
   const musicianForm = details && booking && (<>

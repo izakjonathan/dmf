@@ -1,4 +1,5 @@
 "use client";
+
 import { AccountSecurity } from "./AccountSecurity";
 import { CalmMusicians } from "./CalmMusicians";
 import { MusicianProfile } from "./MusicianProfile";
@@ -10,7 +11,6 @@ import { navCounts, type NavBadge } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent, useLayoutEffect } from "react";
 import { longDate, money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
-
 import Bookings from "./Bookings";
 import { CalmDialog, clearBookingDraft, startBookingOn } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
@@ -31,14 +31,15 @@ import CopenhagenReports from "./CopenhagenReports";
 import { ViewportTheme } from "./ViewportTheme";
 import { type SensitiveDetails } from "./RevealSensitive";
 import { ContractReceipt } from "./Contract";
-
-import { fields, request, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
+import { request } from "@/lib/request";
+import { fields, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
 import { Reports } from "./ControlReports";
 import { NightsReport } from "./NightResult";
 import Insights from "./Insights";
 import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
 import { fullTour, guides } from "@/lib/guides";
+import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
 
 const emailChecks: Record<string, string> = {
   configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
@@ -116,8 +117,6 @@ const pageHints: Record<Page, string> = {
   Musicians: "Details and what they were paid",
   Venue: "Details shown on contracts",
 };
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const contractViews = [
   ["review", "Review", "Review contracts"],
   ["copies", "Copies", "Contract copies"],
@@ -126,10 +125,13 @@ const contractViews = [
 ] as const;
 type ContractView = (typeof contractViews)[number][0];
 
-const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** The order pages sit in, left to right, so moving between them slides the right way. */
 const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Payments", "Reports", "Tax reporting", "Dashboard", "Musicians", "Venue"];
+
+/** How many things on a page wait for the venue. */
+const Badge = ({ badge }: { badge?: NavBadge }) => badge && <em className="nav-badge" data-tone={badge.tone}
+  aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>;
 
 /**
  * The whole workspace, at one address for every screen. The first page is Today. On a phone it is the night itself, to confirm who played,
@@ -142,16 +144,7 @@ export default function Dashboard() {
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>("Overview");
-  // On a phone tables become stacked cards; each cell names its column through data-label.
-  useEffect(() => {
-    document.querySelectorAll<HTMLTableElement>("table.desk-ledger-table").forEach((table) => {
-      const heads = Array.from(table.tHead?.rows[0]?.cells ?? [], (cell) => (cell.textContent ?? "").replace(/[▲▼↑↓]/g, "").trim());
-      table.tBodies[0]?.querySelectorAll<HTMLTableRowElement>("tr").forEach((row) =>
-        Array.from(row.cells).forEach((cell, index) => {
-          if (heads[index] && cell.dataset.label !== heads[index]) cell.dataset.label = heads[index];
-        }));
-    });
-  });
+  /** Changes when the Bookings page has to start again, such as when New booking is opened on it. */
   const [deskView, setDeskView] = useState(0);
   const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -359,10 +352,6 @@ export default function Dashboard() {
     setPage(next);
     if (next !== "Reports") setNightsMonth("");
     if (next !== page) refreshQuietly();
-    else if (
-      (next === "Bookings" || next === "Payments") &&
-      document.querySelector(".bookings-screen:is([data-desk-open='true'],[data-workbench-dates]), .payment-desk[data-desk-open='true']")
-    ) setDeskView((view) => view + 1);
     if (next === "Payments") setPaymentView("queue");
     if (next === "Contracts") setContractView("review");
     window.scrollTo(0, 0);
@@ -688,7 +677,7 @@ export default function Dashboard() {
     { id: "page:directory", group: "Pages", label: "Artist directory", hint: "Musicians and bands" },
     ...snapshot.bookings.filter((b) => !b.cancelled && !b.retentionArchived).map((b): CommandItem => ({
       id: "booking:" + b.id, group: "Bookings", label: b.act,
-      hint: [/^\d{4}-\d{2}-\d{2}$/.test(b.date) ? paletteDate.format(new Date(b.date + "T12:00:00Z")) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
+      hint: [isDay(b.date) ? dayMonth.format(noon(b.date)) : "", b.workflow.label].filter(Boolean).join(" · "), keywords: b.contactName ?? "",
     })),
     ...data.musicians.map((m): CommandItem => ({ id: "musician:" + m.id, group: "Musicians", label: m.name, hint: m.band || "Independent" })),
   ] : [];
@@ -714,8 +703,7 @@ export default function Dashboard() {
                 const badge = counts[item];
                 return <button type="button" key={item} data-page={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
                   {pageName(item)}
-                  {badge && <em className="nav-badge" data-tone={badge.tone}
-                    aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
+                  <Badge badge={badge} />
                 </button>;
               })}
               <button type="button" popoverTarget="calm-more"
@@ -752,8 +740,7 @@ export default function Dashboard() {
           return <button type="button" key={item} data-page={item} aria-current={navGroup(page) === item ? "page" : undefined} onClick={() => go(item)}>
             <WorkspaceIcon name={controlIcons[item]} />
             <span>{pageName(item)}</span>
-            {badge && <em className="nav-badge" data-tone={badge.tone}
-              aria-label={`${badge.count} ${badge.tone === "late" ? "including overdue" : "need attention"}`}>{badge.count}</em>}
+            <Badge badge={badge} />
           </button>;
         })}
         <button type="button" popoverTarget="control-more"
@@ -827,8 +814,8 @@ export default function Dashboard() {
             onSelectBooking={selectControlBooking}
             onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
-          {page === "Contracts" && reviewId && <BookingReview id={reviewId} calm onSigned={() => refreshQuietly(true)} />}
-          {page === "Overview" && wide && <Bookings key={"today-" + deskView} {...bookingProps} calmPage="today"
+          {page === "Contracts" && reviewId && <BookingReview id={reviewId} onSigned={() => refreshQuietly(true)} />}
+          {page === "Overview" && wide && <Bookings {...bookingProps} calmPage="today"
             onNavigate={(target) => {
               if (target === "Running order") showRunningOrder();
               else go(target);
@@ -883,7 +870,6 @@ export default function Dashboard() {
             <section className="payments-page" aria-label="Payments">
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
-                  key={deskView}
                   {...bookingProps}
                   payments
                   focusBooking={focusBooking}
@@ -906,7 +892,7 @@ export default function Dashboard() {
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid in {monthName.format(new Date(today() + "T12:00:00Z"))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
+                    <p className="pay-month"><span>Paid in {monthOnly.format(noon(today()))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">
@@ -941,7 +927,6 @@ export default function Dashboard() {
           {page === "Tax reporting" && <TaxReporting payments={data.payments} database={snapshot.database} />}
           {page === "Venue" && (
             <VenueForm
-              calm
               venue={data.venue}
               busy={busy}
               save={(v) => void mutate("venue", v)}
@@ -1041,7 +1026,7 @@ export default function Dashboard() {
                       return <ContractRow key={invite.id} kind={status === "Active" ? "wait" : status === "Expired" ? "problem" : "done"}
                         title={invite.performerEmail || (invite.musicianId ? "Personal update" : "Artist registration")}
                         date={invite.performanceDate} status={status}
-                        detail={status === "Active" ? "Expires " + dayMonth.format(new Date(invite.expiresAt.slice(0, 10) + "T12:00:00Z")) : undefined}>
+                        detail={status === "Active" ? "Expires " + dayMonth.format(noon(invite.expiresAt.slice(0, 10))) : undefined}>
                         {status === "Active" && <button className="action-danger-quiet" type="button" disabled={busy}
                           onClick={() => void mutate("revoke", { id: invite.id })}>Revoke</button>}
                       </ContractRow>;

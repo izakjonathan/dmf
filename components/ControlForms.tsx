@@ -1,8 +1,8 @@
 "use client";
+
 import TaxFields from "./TaxFields";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { bandKey, longDate, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
-
 import { DayCardContent } from "./DayCard";
 import { BankFields } from "./BankFields";
 import { RevealSensitive, type SensitiveDetails } from "./RevealSensitive";
@@ -11,21 +11,6 @@ import { PaymentContractFields } from "./Contract";
 export function fields(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget));
-}
-export async function request(url: string, body?: object) {
-  const response = await fetch(
-    url,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : undefined,
-  );
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || "Try again.");
-  return result;
 }
 export const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).map(part => part[0]).filter((_, index, all) => index === 0 || index === all.length - 1).join("").toUpperCase();
 
@@ -38,13 +23,6 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-export const paymentDate = new Intl.DateTimeFormat("en-DK", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 export function Payments({
   rows,
   onVoid,
@@ -53,13 +31,13 @@ export function Payments({
   busy,
 }: {
   rows: Payment[];
-  onVoid?: (payment: Payment) => void;
+  onVoid: (payment: Payment) => void;
   refundLedger?: Payment[];
   onLinkRefund?: (id: string, originalPaymentId: string) => void;
   busy?: boolean;
 }) {
   if (!rows.length) return <p className="compact-empty">No payments recorded.</p>;
-  if (onVoid) return (
+  return (
     <ul className="payment-groups payment-history-cards">
       {rows.map((payment) => (
         <li key={payment.id}>
@@ -90,32 +68,6 @@ export function Payments({
                     aria-label={"Void payment for " + payment.name}>Void payment</button>}
             </div>
           </details>
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <ul className="payment-list">
-      {rows.map((payment) => (
-        <li className="payment-row" key={payment.id}>
-          <div>
-            <strong>{payment.name}</strong>
-            {payment.band && <small>{payment.band}</small>}
-            {payment.voidReason && (
-              <small>Voided</small>
-            )}
-            {!payment.voidReason && payment.kind === "Refund" && (
-              <small>Refund</small>
-            )}
-          </div>
-          <div className="payment-value">
-            <strong className={payment.voidReason ? "void-amount" : undefined}>
-              {money(payment.voidReason ? payment.amount : net(payment))}
-            </strong>
-            <time dateTime={payment.paidOn}>
-              {paymentDate.format(new Date(payment.paidOn + "T12:00:00Z"))}
-            </time>
-          </div>
         </li>
       ))}
     </ul>
@@ -496,13 +448,10 @@ export function VenueForm({
   venue,
   busy,
   save,
-  calm = false,
 }: {
   venue: Venue;
   busy: boolean;
   save: (v: Venue) => void;
-  /** The Control center layout: the organiser on the left; what the contracts show, tax and the button beside it. */
-  calm?: boolean;
 }) {
   const details = venueFields.map(([key, label]) => (
     <Field key={key} label={label}>
@@ -530,7 +479,7 @@ export function VenueForm({
     const values = fields(event);
     save({ ...values, collectCpr: venue.collectCpr } as Venue);
   };
-  if (calm) return (
+  return (
     <form className="venue-split desk-form" onSubmit={submit}>
       <section className="desk-card" aria-labelledby="venue-details">
         <h2 id="venue-details">Organiser details</h2>
@@ -549,15 +498,6 @@ export function VenueForm({
         </section>
         <button type="submit" className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
       </div>
-    </form>
-  );
-  return (
-    <form className="panel venue-form" onSubmit={submit}>
-      <h2>Organiser details</h2>
-      <div className="grid">{details}</div>
-      <h2>Tax reporting</h2>
-      <div className="grid">{seNumber}</div>
-      <button disabled={busy}>{busy ? "Saving…" : "Save venue details"}</button>
     </form>
   );
 }

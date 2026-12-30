@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { request } from "@/lib/request";
 
 export type SensitiveDetails = Partial<
   Record<
@@ -30,13 +31,7 @@ export function RevealSensitive({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/sensitive", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(target),
-      });
-      const data = await response.json();
-      if (!response.ok) throw Error(data.error);
+      const data = await request("/api/sensitive", target);
       setDetails(data.details);
     } catch (cause) {
       setError((cause as Error).message);

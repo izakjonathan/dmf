@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { money } from "@/lib/model";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { request, type Account, type View } from "./BookingParts";
 import { chevron } from "./CalmBookings";
 import { RowStatus } from "./ShowRow";
 import { FactRow } from "./ShowCard";
 import type { SensitiveDetails } from "./RevealSensitive";
+import { fullDay, noon } from "@/lib/day-format";
+import { request as askServer } from "@/lib/request";
+import { kr } from "./CalmMotion";
 
 type Member = View["members"][number];
 const unavailable = "Could not get the payment details. Reload the page and try again.";
-const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
 export const hasDetails = (member: Member, account?: Account) => member.paymentType === "Cash" ||
   Boolean(account && (member.paymentType === "Mobilepay" ? account.mobilePayNumber : account.iban || account.registration && account.account));
 
@@ -21,7 +22,6 @@ export type PayFacts = { email: string; phone?: string; before: string };
 /** What the page must warn about before a payment is saved. */
 export type PayWarnings = { missing: Member[]; changed: Member[] };
 
-const fullDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /**
  * One act on Payments. It is folded until someone presses it, and then says who to pay, with a tick for each fee that has been paid.
@@ -79,9 +79,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
     try {
       const found = accounts ?? await load();
       if (full[member.id] || member.paymentType === "Cash" || !hasDetails(member, found.find((account) => account.memberId === member.id))) return;
-      const response = await fetch("/api/sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: booking.id, memberId: member.id }) });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error);
+      const result = await askServer("/api/sensitive", { bookingId: booking.id, memberId: member.id }, unavailable);
       if (!Object.values(result.details ?? {}).some(Boolean)) throw Error(unavailable);
       setFull((value) => ({ ...value, [member.id]: result.details }));
     } catch (cause) { close([member]); setAccounts(undefined); setError((cause as Error).message || unavailable); }
@@ -130,7 +128,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
           {account?.changedSince && <div className="pay-missing"><RowStatus kind="problem">New bank account</RowStatus></div>}
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
             {/* The lines are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
-            {account?.changedSince && <p className="pay-check">Changed since {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call to check it before you pay.</p>}
+            {account?.changedSince && <p className="pay-check">Changed since {fullDay.format(noon(account.changedSince))}. Call to check it before you pay.</p>}
             {!lacks && member.paymentType !== "Cash" && <div className="pay-details">
               {!details && <span className="sr-only" role="status">Getting the bank details…</span>}
               <Copy {...mark("Name")} value={account?.name ?? member.name} />
