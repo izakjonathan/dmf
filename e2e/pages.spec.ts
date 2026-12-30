@@ -19,7 +19,7 @@ for (const path of pages) {
   }
 }
 
-test("a phone opens on Tonight, a computer on Today, and turning a phone keeps it on Tonight", async ({ page }) => {
+test("a phone opens on the night, a computer on the office’s Today, and turning a phone keeps it on the night", async ({ page }) => {
   const first = page.getByRole("heading", { level: 1 });
   await page.setViewportSize(phoneSize);
   await page.goto("/");
@@ -152,7 +152,7 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   const middle = async (name: RegExp) => { const box = (await dock.getByRole("button", { name }).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
   const away = async (name: RegExp) => { const box = (await page.locator(".calm-tab-pill").boundingBox())!; return Math.abs(box.x + box.width / 2 - (await middle(name))[0]); };
   await expect(title).toHaveText(/tonight/i);
-  await page.mouse.move(...await middle(/Tonight/));
+  await page.mouse.move(...await middle(/Today/));
   await page.mouse.down();
   await page.mouse.move(...await middle(/Payments/), { steps: 12 });
   await expect(title).toHaveText(/tonight/i);
@@ -350,6 +350,20 @@ test("a show looks and reads the same in every list", async ({ page, isMobile })
       left: Math.round((await row.locator(".row-date").boundingBox())!.x) });
   }
   for (const place of seen) expect(place).toEqual(seen[0]);
+});
+
+test("the slim calendar shows two whole weeks on a phone, and a coming show opens its booking", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a computer has the nights on one line");
+  await page.goto("/");
+  const nights = page.getByRole("group", { name: "Choose a night" });
+  await expect(nights.getByRole("button")).toHaveCount(14);
+  expect(await nights.evaluate((strip) => strip.scrollWidth - strip.clientWidth)).toBeLessThanOrEqual(0);
+  const boxes = await Promise.all([0, 7].map((index) => nights.getByRole("button").nth(index).boundingBox()));
+  expect(Math.abs(boxes[0]!.x - boxes[1]!.x)).toBeLessThan(1);
+  const row = page.getByRole("region", { name: /Coming up/ }).getByRole("link").first();
+  const name = await row.locator("strong").innerText();
+  await row.click();
+  await expect(page.locator(".booking-dashboard, dialog").getByRole("heading", { name }).first()).toBeVisible();
 });
 
 test("Tax reporting starts with the period, the total and one button", async ({ page }) => {

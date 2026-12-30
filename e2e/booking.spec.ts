@@ -103,10 +103,11 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     // Tonight is the phone's first page, so the computer borrows a phone's size for this step.
     await page.setViewportSize(phoneSize);
     await page.goto("/");
-    await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
     const head = act.getByRole("button", { name: show.act });
+    // Which act is open by itself depends on the hour the test runs.
     if (await head.getAttribute("aria-expanded") === "false") await head.click();
+    await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     await act.getByLabel(bo.name).uncheck();
     await act.getByLabel("What happened?").fill("Ill");
     await act.getByRole("button", { name: "Confirm 1 of 2 played" }).click();
@@ -130,8 +131,12 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(card.getByText(bo.name)).toHaveCount(0);
     const tabs = page.getByRole("group", { name: "Views" });
     expect(await tabs.evaluate((row) => row.scrollWidth - row.clientWidth), "every tab fits").toBeLessThanOrEqual(0);
-    // The demo keeps no bank details for a new musician, so the card says so before anyone pays.
-    await expect(card.getByText("Bank details are missing.")).toBeVisible();
+    // The demo keeps no bank details for a new musician, so the card says so before anyone pays, and can ask for them.
+    const missing = card.getByRole("group", { name: "Bank details for " + anna.name });
+    await expect(missing).toContainText("Bank details missing");
+    await missing.getByRole("button", { name: /^Send link/ }).click();
+    await expect(missing).toContainText(/Link sent \d/);
+    await expect(missing.getByRole("button", { name: /^Send again/ })).toBeVisible();
 
     // With details on file they are shown first, only when asked for, and gone when hidden.
     await page.route("**/api/bookings?accounts=*", async (route) => {
@@ -197,7 +202,7 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.unrouteAll({ behavior: "wait" });
     await page.reload();
 
-    await card.getByLabel(anna.name).check();
+    await card.getByRole("checkbox", { name: anna.name + ", paid" }).check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
     await expect(dialog.getByRole("alert").filter({ hasText: "Bank details are missing for " + anna.name })).toBeVisible();
