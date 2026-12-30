@@ -59,7 +59,7 @@ export default function ControlDirectory({ activeVenue }: { activeVenue: VenueMe
   }
 
   return (
-    <DirectoryFrame title="Artist directory">
+    <DirectoryFrame>
       {directoryError && <p role="alert" className="error directory-error">
         {directoryError} <button type="button" className="desk-soft" onClick={() => void refreshDirectory()}>Retry</button>
       </p>}

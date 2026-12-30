@@ -3,7 +3,7 @@ import { ViewportTheme } from "@/components/ViewportTheme";
 import { signOutWorkbook } from "./workbook-actions";
 
 /** The frame for the artist directory, which is a page of its own. */
-export function DirectoryFrame({ title, children }: { title: string; children: ReactNode }) {
+export function DirectoryFrame({ children }: { children: ReactNode }) {
   return (
     <div className="shell workspace-shell control-desk calm-desk directory-desk">
       <ViewportTheme />
@@ -18,7 +18,7 @@ export function DirectoryFrame({ title, children }: { title: string; children: R
         </div>
       </header>
       <main className="main" id="workspace-content" tabIndex={-1}>
-        <div className="control-desk-pagehead"><h1>{title}</h1></div>
+        <div className="control-desk-pagehead"><h1>Artist directory</h1></div>
         <section className="content">{children}</section>
       </main>
     </div>
