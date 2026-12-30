@@ -96,8 +96,10 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     @media (prefers-reduced-motion: no-preference) { & .board-ledger :is(.ledger-action, .ledger-step) { transition: opacity 200ms ease-out, visibility 200ms; } }
   }
 
-  /* Number cards (components/NumberCards.tsx): the main amount on a blue light, what stands behind it on small warm ones. The colours are kept dark enough for white text. */
-  & .number-card, & .number-tile { --number-soft: rgb(255 255 255 / 0.86); box-sizing: border-box; min-width: 0; border: 0; color: #fff; font: 400 var(--text-base)/1.4 var(--sans); text-align: start; }
+  /* Number cards (components/NumberCards.tsx): the main amount on a blue light, what stands behind it on small warm ones.
+     In dark the cards are deep with white text, in light they are pale with dark text. Every colour is named here. */
+  & .number-card, & .number-tile { --number-ink: #fff; --number-soft: rgb(255 255 255 / 0.86); --number-line: rgb(255 255 255 / 0.42); --number-solid: #fff; --number-on-solid: #1b2a3d; --number-dot: #b4c0d8; --number-thread: rgb(255 255 255 / 0.4); --number-tick: rgb(255 255 255 / 0.7); --number-under: #35566f; --number-quiet: rgb(255 255 255 / 0.18);
+    box-sizing: border-box; min-width: 0; border: 0; color: var(--number-ink); font: 400 var(--text-base)/1.4 var(--sans); text-align: start; }
   & .number-card { display: flex; flex-direction: column; padding: 24px; border-radius: var(--calm-r-hero);
     background: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / 0.75), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.9), transparent), linear-gradient(100deg, #45617c, #2f5b8c 62%, #1b425f);
     & > header, & > .number-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
@@ -106,11 +108,11 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .number-foot { margin-top: 24px; }
     & .number-sum { font: 700 clamp(2.5rem, 4vw, 3.5rem)/1.05 var(--sans); letter-spacing: -0.025em; color: inherit; white-space: nowrap; & i { font: 400 1.25rem/1 var(--sans); letter-spacing: 0; } }
     & > .number-sum { margin: 20px 0 8px; }
-    & .number-small { margin-top: 16px; font-size: var(--text-sm); & b { color: #fff; } } }
-  & .number-card .calm-primary:not(:disabled) { background: #fff; color: #1b2a3d; }
+    & .number-small { margin-top: 16px; font-size: var(--text-sm); & b { color: var(--number-ink); } } }
+  & .number-card .calm-primary:not(:disabled) { background: var(--number-solid); color: var(--number-on-solid); }
   & .number-ring, & .number-arrow { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; border-radius: 50%; }
-  & .number-ring { border: 1px solid rgb(255 255 255 / 0.42); }
-  & .number-arrow { background: #fff; color: #1b2a3d; }
+  & .number-ring { border: 1px solid var(--number-line); }
+  & .number-arrow { background: var(--number-solid); color: var(--number-on-solid); }
   /* The cards on Today are buttons, which would centre what is on them. */
   & .today-pay :is(.number-card, .number-tile) { align-items: stretch; justify-content: flex-start; cursor: pointer; & > .number-foot { margin-top: auto; } }
   & .number-go { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
@@ -125,20 +127,24 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     &:nth-child(2) { --at: 100% 40%; } &:nth-child(3) { --at: 0% 100%; } &:nth-child(4) { --at: 90% 20%; background: radial-gradient(80% 90% at var(--at), #7d6655, transparent), linear-gradient(160deg, #7f3d1b, #74401f); } }
   & .number-mark { flex: none; width: 100px; height: 40px; }
   & .number-dots { position: relative; display: flex; gap: 4px;
-    &::before { content: ""; position: absolute; inset: 17px 18px auto; height: 1px; background: rgb(255 255 255 / 0.4); }
+    &::before { content: ""; position: absolute; inset: 17px 18px auto; height: 1px; background: var(--number-thread); }
     & > span { display: grid; grid-template-rows: 36px auto; justify-items: center; align-items: center; gap: 4px; width: 36px; }
-    & i { position: relative; box-sizing: border-box; width: calc(6px + 28px * var(--part)); aspect-ratio: 1; border-radius: 50%; background: #b4c0d8; &[data-best] { background: #fff; } &[data-under] { width: 10px; border: 1.5px solid #fff; background: #35566f; } }
+    & i { position: relative; box-sizing: border-box; width: calc(6px + 28px * var(--part)); aspect-ratio: 1; border-radius: 50%; background: var(--number-dot); &[data-best] { background: var(--number-solid); } &[data-under] { width: 10px; border: 1.5px solid var(--number-solid); background: var(--number-under); } }
     & small { font: 400 var(--text-sm)/1.2 var(--sans); color: var(--number-soft); }
     &[data-many] { gap: 0; & > span { width: 26px; } & i { width: calc(5px + 19px * var(--part)); } & small { font-size: 0; &::first-letter { font-size: var(--text-sm); } } } }
-  & .number-ticks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; & i { box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid rgb(255 255 255 / 0.7); border-radius: 50%; transition: background 160ms ease; &[data-on] { background: #fff; border-color: #fff; } } }
-  & .payment-history .pay-panel.number-card { justify-content: space-between; --calm-text: #fff; --calm-muted: var(--number-soft); --calm-ink-soft: var(--number-soft); }
+  & .number-ticks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; & i { box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid var(--number-tick); border-radius: 50%; transition: background 160ms ease; &[data-on] { background: var(--number-solid); border-color: var(--number-solid); } } }
+  & .payment-history .pay-panel.number-card { justify-content: space-between; --calm-text: var(--number-ink); --calm-muted: var(--number-soft); --calm-ink-soft: var(--number-soft); }
+  html[data-scheme="light"] & :is(.number-card, .number-tile) { --number-ink: #10131b; --number-soft: rgb(16 19 27 / 0.74); --number-line: rgb(16 19 27 / 0.26); --number-solid: #10131b; --number-on-solid: #fff; --number-dot: #7f98cf; --number-thread: rgb(16 19 27 / 0.26); --number-tick: rgb(16 19 27 / 0.7); --number-under: #e6ecf8; --number-quiet: rgb(255 255 255 / 0.6); }
+  html[data-scheme="light"] & .number-card { background: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea); }
+  html[data-scheme="light"] & .number-tile { background: radial-gradient(80% 90% at var(--at), #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2); &:nth-child(4) { background: radial-gradient(80% 90% at var(--at), #f1e8e2, transparent), linear-gradient(160deg, #f9d0b2, #f3cbb0); } }
+  html[data-scheme="light"] & .number-card .calm-primary:not(:disabled) { background: var(--calm-accent); color: var(--calm-on-accent); }
 
   /* Payments: the amount, and what it is made of beside it */
   & .pay-total {
     & > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
     & button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); } & .calm-primary { flex: 1 1 auto; padding: 0 18px; }
-    & .desk-soft { background: rgb(255 255 255 / 0.18); color: #fff; }
-    & .desk-soft[data-first] { flex: 1; padding: 0 24px; background: #fff; color: #1b2a3d; } }
+    & .desk-soft { background: var(--number-quiet); color: var(--number-ink); }
+    & .desk-soft[data-first] { flex: 1; padding: 0 24px; background: var(--number-solid); color: var(--number-on-solid); } }
   & .pay-actions button { font-size: var(--text-base); }
   & .pay-list { & section { padding: 12px; } & .ledger-list { margin: 0; & > li { padding: 0; } } & .pay-later h2 { padding: 8px 12px; } & header p { margin-top: 2px; } }
   /* Where the money goes: press a value to copy it into the bank */
