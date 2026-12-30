@@ -529,3 +529,12 @@ test("the artist directory is not offered in the menu or the search", async ({ p
   await page.keyboard.type("directory");
   await expect(page.getByRole("dialog").getByText("Artist directory")).toHaveCount(0);
 });
+
+test("the logo is on the workspace and on the guests' pages, and the emails' copies can be fetched", async ({ page }) => {
+  for (const path of ["/", "/register/demo"]) {
+    await page.goto(path);
+    const box = (await page.getByRole("img", { name: "Stagebook", exact: true }).filter({ visible: true }).first().boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(4.8, 1);
+  }
+  for (const name of ["stagebook", "stagebook-dark"]) expect((await page.request.get(`/mail/${name}.png`)).headers()["content-type"]).toBe("image/png");
+});
