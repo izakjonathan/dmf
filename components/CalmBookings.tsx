@@ -13,6 +13,7 @@ import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { RowDate, RowPicture, RowStatus, RowWhat, StatusMark } from "./ShowRow";
 import { NightPicker } from "./NightPicker";
+import { holdRow, RowFold } from "./RowFold";
 import { StageGlass } from "./StageGlass";
 import { SearchField } from "./WorkspaceChrome";
 import { openDialog } from "./openDialog";
@@ -137,14 +138,14 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
             return <li key={booking.id} data-open={open || undefined}>
               <button type="button" className="board-row" data-cancelled={booking.cancelled || undefined}
                 aria-expanded={panel ? open : undefined} aria-controls={open ? "board-panel" : undefined}
-                aria-haspopup={panel ? undefined : "dialog"} onClick={() => open ? onClose() : onOpen(booking.id)}>
+                aria-haspopup={panel ? undefined : "dialog"} onClick={(event) => { if (panel) holdRow(event.currentTarget); if (open) onClose(); else onOpen(booking.id); }}>
                 <RowDate date={booking.date} today={day} /><RowPicture booking={booking} />
                 <RowWhat name={booking.act} date={booking.date} hours={showTimes(booking)} today={day} />
                 {cells(booking).map((cell, index) => <span key={stepNames[index]} className="ledger-step" data-now={cell.now || undefined} data-kind={cell.kind}>
                   <span className="sr-only">{["Musicians", "Contract", "Show", "Payment"][index]}: </span>{cell.now ? <RowStatus kind={cell.kind!}>{cell.value}</RowStatus> : cell.value}</span>)}
               </button>
               <span className="ledger-action">{renderAction(booking)}</span>
-              {open && panel && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}
+              {panel && <RowFold open={open}>{open && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}</RowFold>}
             </li>;
           })}
         </ul></Fragment>)}

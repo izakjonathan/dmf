@@ -7,7 +7,7 @@ import {
 } from "@/lib/insights";
 import { money, today } from "@/lib/model";
 import type { DashboardNight } from "@/lib/night-result";
-import { chevron } from "./CalmBookings";
+import { chevron, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { useResults } from "./NightResult";
 import { dayFormat, fullDay, longDay, monthOnly, monthShort, monthYear, noon, weekdayShort } from "@/lib/day-format";
@@ -95,14 +95,15 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
       </section>
       <section className="insights-found desk-card" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
-        {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id} data-kind={finding.id === "missing" ? "problem" : undefined}>
+        {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
+          <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
           <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
           {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
             : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
             : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
         </li>)}</ul> : <p className="today-none">Nothing needs your attention right now.</p>}
         <dl className="insights-facts">
-          <div><dt>Shows</dt><dd><b>{number(sums.shows)}</b>{sums.nights !== sums.shows && <small>on {plural(sums.nights, "night")}</small>}</dd></div>
+          <div><dt>Shows</dt><dd><b>{number(sums.shows)}</b>{sums.nights !== sums.shows && <small> on {plural(sums.nights, "night")}</small>}</dd></div>
           <div><dt>Tickets per show</dt><dd><b>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</b></dd></div>
           <div><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</b></dd></div>
         </dl>
@@ -150,8 +151,8 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
       </ol>
       <p className="bars-key"><span><i data-part="tickets" />Tickets</span>{wide && <span><i data-part="bar" />Bar sales</span>}<span><i data-part="fees" />Musician fees{wide && ". Everything above the line is left."}</span></p>
       <div className="month-more" aria-live="polite">
+        <header><h2>{monthYear.format(noon(month.month + "-15"))}</h2><b>{wide ? `${money(sums.result)} left` : `${number(sums.shows)} ${sums.shows === 1 ? "show" : "shows"}`}</b></header>
         <dl className="insights-sums">
-          <div><dt>{monthYear.format(noon(month.month + "-15"))}</dt><dd>{wide ? `${money(sums.result)} left` : `${number(sums.shows)} ${sums.shows === 1 ? "show" : "shows"}`}</dd></div>
           <div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
           {wide && <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div>}
           <div><dt>Fees</dt><dd>{money(sums.fees)}</dd></div>

@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import type { CalmStatus } from "./CalmBookings";
 import { RowDate, RowPicture, RowStatus } from "./ShowRow";
-import { SearchField } from "./WorkspaceChrome";
 import { isDay, monthYear, noon } from "@/lib/day-format";
 
 type Booking = { id: string; act: string } & Parameters<typeof RowPicture>[0]["booking"];
@@ -34,13 +33,13 @@ type Contract = { id: string; performer: string; date: string; finalized: boolea
 const firstShown = 20;
 
 /** Every signed contract, the latest show first, a month at a time. Pressing one opens it. */
-export function ContractCopies({ contracts, bookings, busy, onOpen }: {
+export function ContractCopies({ contracts, bookings, query, busy, onOpen }: {
   contracts: readonly Contract[];
   bookings: readonly (Booking & { members: readonly { contractId?: string }[] })[];
+  query: string;
   busy: boolean;
   onOpen: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const shows = new Map(bookings.flatMap((booking) => booking.members.flatMap((member) => member.contractId ? [[member.contractId, booking] as const] : [])));
   const needle = query.trim().toLowerCase();
@@ -54,9 +53,7 @@ export function ContractCopies({ contracts, bookings, busy, onOpen }: {
     if (months.at(-1)?.title === title) months.at(-1)!.items.push(contract);
     else months.push({ title, items: [contract] });
   }
-  return <>
-    <SearchField label="Search contracts" placeholder="Musician or act" value={query} onChange={setQuery} />
-    {months.length ? <div className="contract-rows contract-groups desk-card">
+  return months.length ? <div className="contract-rows contract-groups desk-card">
       {months.map(({ title, items }) => <div key={title} className="contract-list-month">
         <h2>{title}</h2>
         <ul>{items.map(({ id, performer, date, finalized, booking }) => <li key={id}>
@@ -69,6 +66,5 @@ export function ContractCopies({ contracts, bookings, busy, onOpen }: {
         </li>)}</ul>
       </div>)}
       {shown.length < matching.length && <button type="button" className="desk-soft" onClick={() => setAll(true)}>Show all {matching.length}</button>}
-    </div> : <p className="run-none desk-card">No contracts match “{query.trim()}”.</p>}
-  </>;
+    </div> : <p className="run-none desk-card">No contracts match “{query.trim()}”.</p>;
 }
