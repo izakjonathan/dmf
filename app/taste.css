@@ -1,6 +1,6 @@
 /* The mix of the Taste look and the original (branch taste-preview). Loaded last, scoped under .taste.
    Background, bars, cards and glass come from control.css. This file only holds the parts the Taste look added. */
-html .shell.workspace-shell.control-desk.calm-desk.taste { --bar-second: #46558f; --under: #ff8a5c; }
+html .shell.workspace-shell.control-desk.calm-desk.taste { --bar-second: #46558f; --under: #ff8a5c; --main: var(--calm-accent); --on-main: var(--calm-on-accent); }
 html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk.taste { --bar-second: #a3aef0; --under: #c2410c; }
 html .shell.workspace-shell.control-desk.calm-desk.taste {
   /* Titles that say the job */
@@ -97,7 +97,37 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     @media (prefers-reduced-motion: no-preference) { & .board-ledger :is(.ledger-action, .ledger-step) { transition: opacity 200ms ease-out, visibility 200ms; } }
   }
 
-  /* Payments: the amount on the dark card, what it is made of beside it */
+  /* Coloured cards (`light-card` with `data-face`): totals on Today and Payments, and every card on the Dashboard. They look like tinted glass with
+     light behind it: deep with white text in dark, pale with dark text in light. Only colours are set here. What is inside keeps its own layout and
+     rules, and gets other values for the theme's colour names. */
+  & .light-card.light-card {
+    --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / var(--glow, 0.3)), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.8), transparent), linear-gradient(100deg, #3d5872, #2c5583 62%, #1b425f);
+    --face-warm: radial-gradient(80% 90% at 20% 0%, #7f5324, transparent), linear-gradient(160deg, #7b3d18, #713010);
+    --face-dusk: radial-gradient(50% 120% at 100% 0%, #8a4a20, transparent), radial-gradient(40% 110% at 62% 100%, #6d5648, transparent), linear-gradient(100deg, #2b5279, #3f5a77 45%, #7a3d1c);
+    --card-ink: #fff; --card-soft: rgb(255 255 255 / 0.86); --card-solid: #fff; --card-on-solid: #1b2a3d; --card-quiet: rgb(255 255 255 / 0.15); --card-fill: rgb(255 255 255 / 0.09); --card-open: 19%; --card-warn: #ffb380; --card-edge: #3b5f88;
+    --calm-text: var(--card-ink); --calm-muted: var(--card-soft); --calm-ink-soft: var(--card-soft); --calm-surface: transparent; --calm-raised: var(--card-fill); --calm-accent: var(--card-solid); --calm-on-accent: var(--card-on-solid);
+    --desk-on-ink: var(--card-ink); --desk-on-ink-soft: var(--card-soft); --desk-ink: var(--card-on-solid);
+    --bar-second: color-mix(in srgb, var(--card-solid) 42%, transparent); --under: var(--card-warn);
+    --st-you: var(--card-ink); --st-you-tint: var(--card-quiet); --st-you-text: var(--card-ink); --st-wait: var(--card-ink); --st-pencil: var(--card-ink); --st-problem: var(--card-warn);
+    background: var(--face-blue); color: var(--card-ink); box-shadow: none;
+    &[data-face="warm"] { background: var(--face-warm); } &[data-face="dusk"] { background: var(--face-dusk); }
+    /* The large amounts have no small words where the light is, so it can be brighter there. */
+    &:is(.insights-money, .pay-ready, .pay-total, .pay-panel) { --glow: 0.75; }
+    & .desk-soft:not([data-first]) { background: var(--card-quiet); color: var(--card-ink); } & .calm-primary:not(:disabled) { background: var(--card-main, #fff); color: var(--card-on-main, #1b2a3d); }
+    & .insights-pick button[aria-pressed="true"] { background: var(--card-solid); color: var(--card-on-solid); box-shadow: none; }
+    & .insights-weeks { & i { opacity: 1; } & button[data-state="open"] { background: color-mix(in srgb, var(--card-solid) var(--card-open), transparent); } }
+    & dl i { background-color: var(--card-quiet); } & .bars-key { color: var(--card-soft); }
+    /* The fees line has an edge in the card's own colour, so it is seen across a bar too. */
+    & .month-stack u { box-shadow: 0 0 0 2px var(--card-edge); } }
+  html[data-scheme="light"] & .light-card.light-card {
+    --face-blue: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea);
+    --face-warm: radial-gradient(80% 90% at 20% 0%, #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2);
+    --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
+    --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a; --card-edge: #cfdef5;
+    --card-main: var(--main); --card-on-main: var(--on-main);
+    & dl i { background-color: var(--card-fill); } }
+
+  /* Payments: the amount on the coloured card, what it is made of beside it */
   & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
     & h2 { margin: 0 0 auto; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: inherit; }
     & p { margin: 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--desk-on-ink-soft); }

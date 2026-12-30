@@ -85,7 +85,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   const incomplete = [sums.missing > 0 && `${plural(sums.missing, "night")} missing numbers`, wide && sums.withoutBar > 0 && `${plural(sums.withoutBar, "night")} without bar sales`].filter(Boolean).join(", ");
   return <>
     {now.length > 0 && <div className="insights-top">
-      <section className="insights-money" aria-labelledby="insights-money-title">
+      <section className="insights-money light-card" data-face="blue" aria-labelledby="insights-money-title">
         <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
         <p className="insights-total"><Amount value={leftOf(now, wide)} /></p>
         <p className="insights-moved">{moved === undefined ? `Since ${dayAndMonth.format(noon(start))}` : `${moreOrLess(moved)} the ${period} months before`}</p>
@@ -93,7 +93,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
           <div key={label} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
         <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
       </section>
-      <section className="insights-found desk-card" aria-labelledby="insights-found-title">
+      <section className="insights-found desk-card light-card" data-face="warm" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
         {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
           <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
@@ -135,7 +135,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
   const list = [...month.nights].sort((a, b) => b.date.localeCompare(a.date));
   const { sums } = month;
   return (
-    <section className="insights-months desk-card" aria-label="Month by month">
+    <section className="insights-months desk-card light-card" data-face="dusk" aria-label="Month by month">
       <ol className="month-bars" data-months={period}>
         {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
           aria-label={`${monthYear.format(noon(item.month + "-15"))}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
@@ -169,8 +169,8 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
 }
 
 /** One finding: what it says on the left, the chart that shows it on the right. */
-function One({ id, title, text, tools, children }: { id: string; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
-  return <section id={id} className={"insights-one desk-card " + id} aria-labelledby={id + "-title"}>
+function One({ id, face, title, text, tools, children }: { id: string; face: "blue" | "warm" | "dusk"; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
+  return <section id={id} className={"insights-one desk-card light-card " + id} data-face={face} aria-labelledby={id + "-title"}>
     <div><h2 id={id + "-title"}>{title}</h2>{text && <p>{text}</p>}{tools}</div><div>{children}</div>
   </section>;
 }
@@ -181,7 +181,7 @@ function Cover({ nights }: { nights: DashboardNight[] }) {
   if (left.length < 3) return null;
   const enough = left.filter((value) => value >= 0), short = left.filter((value) => value < 0);
   const usual = (values: number[]) => money(Math.round(Math.abs(values.reduce((sum, value) => sum + value, 0)) / values.length / 100) * 100);
-  return <One id="insights-cover" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
+  return <One id="insights-cover" face="blue" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
     text="Ticket income compared with the musicians’ fees. Bar sales are not counted.">
     <ul className="cover-sides">
       {[{ values: enough, label: "Tickets were enough", more: "left over" }, { values: short, label: "Tickets were not enough", more: "missing" }].map(({ values, label, more }, index) =>
@@ -202,7 +202,7 @@ function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }
   const sorted = [...groups].sort((a, b) => (value(b) ?? -Infinity) - (value(a) ?? -Infinity) || b.shows - a.shows).slice(0, 7);
   const most = Math.max(1, ...sorted.map((group) => value(group) ?? 0));
   return (
-    <One id="insights-genres" title={found?.title ?? "Genres"} text={found?.text}
+    <One id="insights-genres" face="blue" title={found?.title ?? "Genres"} text={found?.text}
       tools={groups.length > 0 && <div className="insights-pick" role="group" aria-label="Compare genres by">
           {genreViews.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
         </div>}>
@@ -228,7 +228,7 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
   const days = byWeekday(nights);
   const most = Math.max(1, ...days.map((item) => item[view] ?? 0));
   return (
-    <One id="insights-weekdays" title={found?.title ?? "Weekdays"} text={found?.text}
+    <One id="insights-weekdays" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
       tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
           <button type="button" aria-pressed={view === "sold"} onClick={() => setView("sold")}>Tickets</button>
           <button type="button" aria-pressed={view === "bar"} onClick={() => setView("bar")}>Bar</button>
@@ -251,7 +251,7 @@ const dayStates = { booked: "Booked", pencil: "Not confirmed", open: "Usual show
 /** Eight weeks as a small calendar: a booked day opens the booking, a free one starts a booking on that date. */
 function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onOpen: (id: string) => void; onNew: (date: string) => void }) {
   return (
-    <One id="insights-ahead" title="Next eight weeks" text="Choose a free night to book it.">
+    <One id="insights-ahead" face="warm" title="Next eight weeks" text="Choose a free night to book it.">
       <div className="insights-weeks">
         <div aria-hidden="true"><span />{weekdays.map((name) => <span key={name}>{name.slice(0, 3)}</span>)}</div>
         {weeks.map((week, index) => {
@@ -276,7 +276,7 @@ function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onO
 function Best({ nights, onOpen }: { nights: DashboardNight[]; onOpen: (id: string) => void }) {
   const acts = bestActs(nights).slice(0, 5);
   return (
-    <One id="insights-best" title="Worth booking again" text="The acts that sold the most tickets.">
+    <One id="insights-best" face="dusk" title="Worth booking again" text="The acts that sold the most tickets.">
       {acts.length ? <ol>{acts.map((act, index) => <li key={act.id}><button type="button" className="insights-row" onClick={() => onOpen(act.id)}>
         <span className="row-date"><b>{index + 1}</b></span>
         <span className="row-what"><strong>{act.name}</strong><small>{[act.genre, act.shows > 1 ? `played ${act.shows} times` : `played ${fullDay.format(noon(act.date))}`].filter(Boolean).join(", ")}</small></span>

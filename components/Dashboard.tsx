@@ -876,7 +876,7 @@ export default function Dashboard() {
                   aria-label="Payment history"
                 >
                   <div className="pay-side">
-                    <article className="today-stage pay-panel" aria-labelledby="history-total">
+                    <article className="today-stage pay-panel light-card" data-face="blue" aria-labelledby="history-total">
                       <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
                       <div className="stage-panel desk-glass">
                         <div>
@@ -887,7 +887,7 @@ export default function Dashboard() {
                           onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
                       </div>
                     </article>
-                    <p className="pay-month"><span>Paid in {monthOnly.format(noon(today()))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
+                    <p className="pay-month light-card" data-face="warm"><span>Paid in {monthOnly.format(noon(today()))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">

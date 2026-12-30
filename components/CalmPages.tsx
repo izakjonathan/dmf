@@ -128,7 +128,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
           {needs.length ? <ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul> : <p className="today-none">Nothing else needs you right now.</p>}
         </section>}
         <div className="today-pay" aria-label="Payment overview" role="group">
-          <button type="button" className="pay-ready" onClick={onPayments}>
+          <button type="button" className="pay-ready light-card" data-face="blue" onClick={onPayments}>
             <span>Ready to pay</span>
             <b><Amount value={readyAmount} /></b>
             {toPay.length ? <span className="pay-lines">
@@ -138,7 +138,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
               {toPay.length > 3 && <small>and {toPay.length - 3} more</small>}
             </span> : <small>Nothing to pay right now</small>}
           </button>
-          <button type="button" className="pay-done desk-card" onClick={onPayments}>
+          <button type="button" className="pay-done desk-card light-card" data-face="warm" onClick={onPayments}>
             <span>Paid in {monthOnly.format(noon(day))}</span>
             <b><Amount value={paid} /></b>
           </button>
@@ -349,7 +349,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
     <section className="calm-page pay-page" aria-label="To pay">
       <div className="pay-split">
       <div className="pay-side">
-        <div className="pay-total">
+        <div className="pay-total light-card" data-face="blue">
           <h2>Ready to pay</h2>
           <p className="pay-sum"><Amount value={amountOf(all)} /></p>
           {all.length > 0 && <>
@@ -361,7 +361,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             </div>
           </>}
         </div>
-        <p className="pay-month"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
+        <p className="pay-month light-card" data-face="warm"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
       </div>
       <div className="pay-list">
           {ready.map((booking) => {
