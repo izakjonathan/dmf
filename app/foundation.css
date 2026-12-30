@@ -883,7 +883,7 @@ h2 {
 
 @media (min-width: 760px) {
   :root { --nav-inset: 0px; }
-  .workspace-nav-button:hover { color: var(--accent); }
+  @media (hover: hover) { .workspace-nav-button:hover { color: var(--accent); } }
 }
 /* Bookings puts the next real action first. Record rows are the links. */
 .bookings-screen {
@@ -1005,7 +1005,7 @@ h2 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.payment-booking-summary:hover { background: var(--surface); }
+@media (hover: hover) { .payment-booking-summary:hover { background: var(--surface); } }
 .workspace-shell .content > .panel { background: transparent; }
 
 /* ===== desk ===== */
@@ -1027,10 +1027,10 @@ h2 {
 .payment-desk .payment-booking-summary + .payment-booking-summary {
   border-top: 1px solid var(--rule);
 }
-.payment-desk .payment-booking-summary:hover {
+@media (hover: hover) { .payment-desk .payment-booking-summary:hover {
   background: var(--surface);
   color: var(--ink);
-}
+} }
 
 /* Phones and tablets: iOS zooms the page when a focused field's text is under 16px.
    Keep every text field at 16px or larger on touch screens and narrow windows, on both sites
