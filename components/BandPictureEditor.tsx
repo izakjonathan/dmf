@@ -99,28 +99,32 @@ export function BandPictureEditor({ picture, note, onSave }: { picture: string; 
             onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
             onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) moveTo(event); }} />
         </div>
-        <p>Drag the point to what must stay in view, such as a face.</p>
-        <ul className="picture-previews" aria-hidden="true">
-          {["Booking", "Today", "Email"].map((name) => <li key={name}>
-            {/* Until a point is chosen, emails show the part Stagebook found by itself. */}
-            <i data-place={name} style={{ backgroundImage: `url("${address}${name === "Email" && !focus && !changed ? "-wide" : ""}")`, backgroundPosition: `${place.x}% ${place.y}%` }} />{name}</li>)}
-        </ul>
-        {changed && <div className="picture-actions">
-          <button type="button" className="calm-primary" disabled={Boolean(busy)}
-            onClick={() => void save("Saving…", "Position saved.", async () => ({ focus: { x: point.x, y: point.y } }))}>{busy || "Save position"}</button>
-          <button type="button" className="desk-soft" disabled={Boolean(busy)} onClick={() => setMoved(undefined)}>Undo</button>
-        </div>}
       </>}
-      <p>{note}</p>
-      <div className="picture-actions">
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a picture" style={{ display: "none" }} onChange={choose} />
-        <button type="button" className="desk-soft" disabled={Boolean(busy)} onClick={() => input.current?.click()}>{busy || (photo ? "Replace picture" : "Add a picture")}</button>
-        {photo && <button type="button" className="desk-soft" disabled={Boolean(busy)}
-          onClick={() => { if (confirm("Remove this picture? The page shows the gradient again.")) void save("Removing…", "Picture removed.", async () => ({ image: null })); }}>Remove</button>}
-        {photo && <a className="desk-soft" href={address} download="band-picture.jpg">Download</a>}
+      <div className="picture-side">
+        {photo && <>
+          <p>Drag the point to what must stay in view, such as a face.</p>
+          <ul className="picture-previews" aria-hidden="true">
+            {["Booking", "Today", "Email"].map((name) => <li key={name}>
+              {/* Until a point is chosen, emails show the part Stagebook found by itself. */}
+              <i data-place={name} style={{ backgroundImage: `url("${address}${name === "Email" && !focus && !changed ? "-wide" : ""}")`, backgroundPosition: `${place.x}% ${place.y}%` }} />{name}</li>)}
+          </ul>
+          {changed && <div className="picture-actions">
+            <button type="button" className="calm-primary" disabled={Boolean(busy)}
+              onClick={() => void save("Saving…", "Position saved.", async () => ({ focus: { x: point.x, y: point.y } }))}>{busy || "Save position"}</button>
+            <button type="button" className="desk-soft" disabled={Boolean(busy)} onClick={() => setMoved(undefined)}>Undo</button>
+          </div>}
+        </>}
+        <p>{note}</p>
+        <div className="picture-actions">
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a picture" style={{ display: "none" }} onChange={choose} />
+          <button type="button" className="desk-soft" disabled={Boolean(busy)} onClick={() => input.current?.click()}>{busy || (photo ? "Replace picture" : "Add a picture")}</button>
+          {photo && <button type="button" className="desk-soft" disabled={Boolean(busy)}
+            onClick={() => { if (confirm("Remove this picture? The page shows the gradient again.")) void save("Removing…", "Picture removed.", async () => ({ image: null })); }}>Remove</button>}
+          {photo && <a className="desk-soft" href={address} download="band-picture.jpg">Download</a>}
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <p role="status" className={done ? undefined : "sr-only"}>{done}</p>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <p role="status" className={done ? undefined : "sr-only"}>{done}</p>
     </div>
   );
 }

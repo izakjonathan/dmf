@@ -52,6 +52,12 @@ test("a band replaces its gradient with its own picture, and the venue can take 
   await expect(copy).toHaveCSS("background-position", "50% 8%");
   await desk.getByLabel("More booking actions").click();
   await desk.getByRole("button", { name: "Band picture" }).click();
+  // The picture has a card of its own under the others, so it never stretches them.
+  await expect(desk.getByRole("img", { name: "The band’s picture" })).toBeVisible();
+  const next = (await desk.locator(".dash-next").boundingBox())!, card = (await desk.locator(".dash-wide").boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(next.y + next.height);
+  expect(next.height).toBeLessThan(360);
+  await expectFits(page);
   // A tap on the picture moves the point. Undo puts it back.
   const point = desk.getByRole("button", { name: /^Point to keep in view/ });
   await desk.getByRole("img", { name: "The band’s picture" }).click({ position: { x: 5, y: 5 } });

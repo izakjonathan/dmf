@@ -17,7 +17,7 @@ import { dayMonth, isDay, noon, shortDay } from "@/lib/day-format";
 type RecordBooking = WorkspaceView["bookings"][number];
 type Member = RecordBooking["members"][number];
 
-export type DashboardPanel = { id: string; label: string; value?: string; attention?: boolean; hidden?: boolean; content: ReactNode };
+export type DashboardPanel = { id: string; label: string; value?: string; attention?: boolean; hidden?: boolean; /** Needs the full width, so it opens as a card of its own under the others. */ wide?: boolean; content: ReactNode };
 export type DashboardMenuItem = { label: string; panel?: string; href?: string };
 
 const day = (value: string) => noon(value.slice(0, 10));
@@ -109,6 +109,16 @@ export function BookingDashboard({
     </> }] : []),
     ...more,
   ];
+  const renderRow = (item: DashboardPanel) => <li key={item.id} id={`dash-row-${booking.id}-${item.id}`}>
+    <button type="button" className="dash-row" aria-expanded={open === item.id} aria-controls={`dash-panel-${booking.id}-${item.id}`}
+      onClick={() => setOpen((current) => (current === item.id ? "" : item.id))}>
+      <span>{item.label}</span>
+      {item.attention && <><span className="booking-mail-marker" aria-hidden="true" /><span className="sr-only">needs attention</span></>}
+      {item.value && <small>{item.value}</small>}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </button>
+    {open === item.id && <div id={`dash-panel-${booking.id}-${item.id}`} className="dash-panel">{item.content}</div>}
+  </li>;
   const needsYou = booking.workflow.action !== "none" && booking.workflow.action !== "book" && !booking.cancelled;
 
   return (
@@ -169,17 +179,9 @@ export function BookingDashboard({
       {(rows.length > 0 || fees || ticket) && <ul className="dash-more" aria-label="More about this booking">
         {fees && <FactRow label="Fees" value={fees} />}
         {ticket && <FactRow label="Ticket" value={ticket} />}
-        {rows.map((item) => <li key={item.id} id={`dash-row-${booking.id}-${item.id}`}>
-          <button type="button" className="dash-row" aria-expanded={open === item.id} aria-controls={`dash-panel-${booking.id}-${item.id}`}
-            onClick={() => setOpen((current) => (current === item.id ? "" : item.id))}>
-            <span>{item.label}</span>
-            {item.attention && <><span className="booking-mail-marker" aria-hidden="true" /><span className="sr-only">needs attention</span></>}
-            {item.value && <small>{item.value}</small>}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-          </button>
-          {open === item.id && <div id={`dash-panel-${booking.id}-${item.id}`} className="dash-panel">{item.content}</div>}
-        </li>)}
+        {rows.filter((item) => !item.wide).map(renderRow)}
       </ul>}
+      {rows.some((item) => item.wide) && <ul className="dash-more dash-wide" aria-label="Opened from the menu">{rows.filter((item) => item.wide).map(renderRow)}</ul>}
       </div>
     </article>
   );

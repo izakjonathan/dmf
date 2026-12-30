@@ -329,7 +329,7 @@ export default function Bookings({
         content: renderTicketSales(booking) });
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
-    if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, content: <BandPictureEditor picture={bandPicture(booking)}
+    if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, wide: true, content: <BandPictureEditor picture={bandPicture(booking)}
       note={booking.photo ? "Uploaded by the band or the venue. Shown on this booking, on the band’s page and in emails." : "The band can add its own picture on its page, or you can add one here. Until then the booking shows its gradient."}
       onSave={async (change) => {
         const result = await request({ action: "picture", id: booking.id, data: change });

@@ -1192,7 +1192,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .band-picture { background: center / cover no-repeat; }
   & .band-picture::after { content: ""; position: absolute; inset: 0; mix-blend-mode: overlay; background: url("/grain.svg") 0 0 / 160px; }
   & .band-picture[data-photo]::after { content: none; }
-  & .picture-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } & .picture-editor p { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
+  & :is(.picture-editor, .picture-side) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; } & .picture-editor p { margin: 0; font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
   & .picture-editor img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-md); background: var(--calm-raised); }
   & .picture-focus { position: relative; justify-self: center; max-width: 100%; cursor: crosshair; } & .picture-editor .picture-focus img { width: auto; max-width: 100%; }
   & .picture-focus > button { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; cursor: grab; touch-action: none; }

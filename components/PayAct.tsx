@@ -129,24 +129,30 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
             {/* The lines are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
             {account?.changedSince && <p className="pay-check">Changed since {fullDay.format(noon(account.changedSince))}. Call to check it before you pay.</p>}
-            {!lacks && member.paymentType !== "Cash" && <div className="pay-details">
+            {!lacks && member.paymentType !== "Cash" && <div className="pay-info">
+              <h3>Payment info</h3>
               {!details && <span className="sr-only" role="status">Getting the bank details…</span>}
-              <Copy {...mark("Name")} value={account?.name ?? member.name} />
-              {account?.cvr && <Copy {...mark("CVR")} value={account.cvr} />}
-              {member.paymentType === "Mobilepay" ? <Copy {...mark("MobilePay")} value={details?.mobilePayNumber} waiting={!details} />
-                : (details ?? account)?.iban ? <Copy {...mark("IBAN")} value={details?.iban} waiting={!details} />
-                : <><Copy {...mark("Reg. no.")} value={details?.registration} waiting={!details} /><Copy {...mark("Account")} value={details?.account} waiting={!details} /></>}
-              <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
+              <div className="pay-details">
+                <Copy {...mark("Name")} value={account?.name ?? member.name} />
+                <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
+                {member.paymentType === "Mobilepay" ? <Copy {...mark("MobilePay")} value={details?.mobilePayNumber} waiting={!details} />
+                  : (details ?? account)?.iban ? <Copy {...mark("IBAN")} value={details?.iban} waiting={!details} />
+                  : <><Copy {...mark("Reg. no.")} value={details?.registration} waiting={!details} /><Copy {...mark("Account")} value={details?.account} waiting={!details} /></>}
+                {account?.cvr && <Copy {...mark("CVR")} value={account.cvr} />}
+              </div>
             </div>}
-            <ul className="fact-rows" aria-label={"About " + member.name}>
-              <FactRow label="Paid before" value={more.before} />
-              {more.email && <FactRow label="Email" value={more.email} href={"mailto:" + more.email} />}
-              {more.phone && <FactRow label="Phone" value={more.phone} href={"tel:" + more.phone.replace(/\s/g, "")} />}
-              {member.signed && member.contractId && onViewContract
-                ? <FactRow label="Contract" value={member.signatureStatus} says="View contract" onClick={() => onViewContract(member.contractId!)} />
-                : <FactRow label="Contract" value={member.signatureStatus} />}
-              <FactRow label="Booking" value={booking.act} says="Open booking" href={bookingDestination(booking.id)} />
-            </ul>
+            <div className="pay-info">
+              <h3>General info</h3>
+              <ul className="fact-rows" aria-label={"About " + member.name}>
+                {member.signed && member.contractId && onViewContract
+                  ? <FactRow label="Contract" value={member.signatureStatus} says="View contract" onClick={() => onViewContract(member.contractId!)} />
+                  : <FactRow label="Contract" value={member.signatureStatus} />}
+                <FactRow label="Booking" value={booking.act} says="Open booking" href={bookingDestination(booking.id)} />
+                <FactRow label="Paid before" value={more.before} />
+                {more.email && <FactRow label="Email" value={more.email} href={"mailto:" + more.email} />}
+                {more.phone && <FactRow label="Phone" value={more.phone} href={"tel:" + more.phone.replace(/\s/g, "")} />}
+              </ul>
+            </div>
           </div>}
         </li>;
       })}
