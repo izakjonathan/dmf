@@ -59,10 +59,13 @@
    !important, because every "font:" shorthand would otherwise set the roundness back. */
 *, *::before, *::after { font-variation-settings: "ROND" var(--round) !important; }
 :where(h1, h2, h3, legend, summary) { --round: 70; }
-:where(button, .button, .nav-badge, .calm-brand, .guest-brand, .control-gate-mark, .calm-status, kbd) { --round: 100; }
+:where(button, .button, .nav-badge, .calm-status, kbd) { --round: 100; }
 :where(.calm-count, time, table) { --round: 60; }
 /* Digits of one width, so an amount does not shake while it counts and columns line up. */
 .calm-count, .calm-count *, table :is(td, th) { font-variant-numeric: tabular-nums !important; }
+
+/* ===== logo ===== */
+.stagebook-logo { display: block; flex: none; width: auto; height: 1em; aspect-ratio: 2242.09 / 467.71; }
 
 /* ===== style ===== */
 :root {
