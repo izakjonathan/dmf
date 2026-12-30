@@ -14,7 +14,6 @@ import { ActStage } from "./ActStage";
 import { PayAct, type PayWarnings } from "./PayAct";
 import { NightStrip, nightName, stripDays } from "./NightStrip";
 import { Amount, kr } from "./CalmMotion";
-import { lastMonths, MonthMark, NumberArrow, NumberFace, NumberRing, paidLabel } from "./NumberCards";
 import { bandPicture } from "@/lib/band-gradient";
 import { monthCells } from "@/lib/month";
 import { BandPicture } from "./BandPicture";
@@ -129,10 +128,9 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
           {needs.length ? <ul className="ledger-list">{needs.map((booking) => row(booking, renderAction(booking)))}</ul> : <p className="today-none">Nothing else needs you right now.</p>}
         </section>}
         <div className="today-pay" aria-label="Payment overview" role="group">
-          <button type="button" className="pay-ready number-card" onClick={onPayments}>
-            <span className="number-head"><NumberRing icon="wallet" /><NumberArrow /></span>
-            <span className="number-title">Ready to pay</span>
-            <b className="number-sum"><Amount value={readyAmount} /></b>
+          <button type="button" className="pay-ready light-card" data-face="blue" onClick={onPayments}>
+            <span>Ready to pay</span>
+            <b><Amount value={readyAmount} /></b>
             {toPay.length ? <span className="pay-lines">
               {toPay.slice(0, 3).map(({ booking, amount }) => <span key={booking.id}>
                 <span>{booking.act}{isDay(booking.dueOn) && `, by ${dayMonth.format(noon(booking.dueOn))}`}</span><span>{kr(amount)}</span>
@@ -140,8 +138,9 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
               {toPay.length > 3 && <small>and {toPay.length - 3} more</small>}
             </span> : <small>Nothing to pay right now</small>}
           </button>
-          <button type="button" className="pay-done number-tile" onClick={onPayments}>
-            <NumberFace icon="paid" label={paidLabel(day)} value={<Amount value={paid} />} mark={<MonthMark as="bars" months={lastMonths(day, 6, (month) => paidIn(snapshot.workspace.payments, month))} />} />
+          <button type="button" className="pay-done desk-card light-card" data-face="warm" onClick={onPayments}>
+            <span>Paid in {monthOnly.format(noon(day))}</span>
+            <b><Amount value={paid} /></b>
           </button>
         </div>
       </div>
@@ -350,13 +349,10 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
     <section className="calm-page pay-page" aria-label="To pay">
       <div className="pay-split">
       <div className="pay-side">
-        <div className="pay-total number-card">
-          <header><NumberRing icon="wallet" /></header>
+        <div className="pay-total light-card" data-face="blue">
           <h2>Ready to pay</h2>
-          <p className="number-sum"><Amount value={amountOf(all)} /></p>
+          <p className="pay-sum"><Amount value={amountOf(all)} /></p>
           {all.length > 0 && <>
-            {/* One dot for each fee, filled when it is ticked. */}
-            {all.length <= 24 && <span className="number-ticks" aria-hidden="true">{all.map((key) => <i key={key} data-on={chosen.includes(key) || undefined} />)}</span>}
             <p role="status">{chosen.length ? `${chosen.length} of ${all.length} ticked` : "Tick the fees you have paid"}</p>
             <div>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
@@ -365,7 +361,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             </div>
           </>}
         </div>
-        <p className="pay-month number-tile"><NumberFace icon="paid" label={paidLabel(day)} value={<Amount value={paid} />} mark={<MonthMark as="bars" months={lastMonths(day, 6, (month) => paidIn(payments, month))} />} /></p>
+        <p className="pay-month light-card" data-face="warm"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
       </div>
       <div className="pay-list">
           {ready.map((booking) => {
