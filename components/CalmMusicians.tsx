@@ -17,7 +17,8 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
   sort: string;
   descending: boolean;
   onSort: (key: string) => void;
-  onOpen: (id: string) => void;
+  /** `edit` goes straight to the form, for something that is missing. */
+  onOpen: (id: string, edit?: boolean) => void;
   /** The list shows deleted profiles, which can be restored. */
   deleted: boolean;
 }) {
@@ -53,7 +54,7 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
         {!deleted && missing.length > 0 && <section className="contract-people desk-card" aria-labelledby="people-missing">
           <header><h2 id="people-missing">CPR missing <span>{missing.length}</span></h2></header>
           <ul>{missing.map((musician) => <li key={musician.id}><strong>{musician.name}</strong>
-            <button type="button" className="desk-soft" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id)}>Add CPR</button></li>)}</ul>
+            <button type="button" className="desk-soft" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id, true)}>Add CPR</button></li>)}</ul>
         </section>}
       </div>
     </div>

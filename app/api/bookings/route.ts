@@ -1,4 +1,5 @@
 import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
+import { bankRequestStatus, requestBankDetails } from "@/lib/bank-request";
 import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import { copenhagenDateTime } from "@/lib/civil-date";
@@ -10,6 +11,8 @@ import {
   bookingReceiptUrl,
   dispatchBookingMail,
   fail,
+  hash,
+  token,
   RequestError,
   json,
   paymentSigningPath,
@@ -85,6 +88,7 @@ export async function GET(req: Request) {
             changedSince: masked?.changedSince,
             payee: payout?.payee,
             cvr: payout?.cvr,
+            request: bankRequestStatus(state, booking.id, member.id),
           };
         }),
       });
@@ -112,6 +116,7 @@ const actionSchema = z.object({
     "receiptLink",
     "retry",
     "resendInvitation",
+    "requestBank",
     "reissue",
     "correctBooking",
     "amendBooking",
@@ -420,6 +425,13 @@ async function handlePost(req: Request) {
           rowChecks.add(bookingId);
       markBookingsPaid(state, data);
     }
+    if (input.action === "requestBank") {
+      const { memberId } = z.object({ memberId: z.guid() }).parse(input.data);
+      const booking = activeBooking(state, input.id || ""), secret = token();
+      requestBankDetails(state, booking.id, memberId, {
+        hash: hash(secret), url: appOrigin() + "/b/" + bookingToken(bookingGuestId(booking)) + "?bank=" + secret,
+      });
+    }
     if (input.action === "resendInvitation") {
       const booking = state.bookings?.find(
         (b) => b.id === input.id && !b.cancelled && !b.retentionArchived && !b.sourceError,
@@ -494,7 +506,7 @@ async function handlePost(req: Request) {
     }
     const saved = await writeState(state);
     await deleteBandPhotos([unusedPhoto]).catch(() => undefined);
-    if (bookingNoticeQueued || ["approve", "retry", "reissue", "confirmTentative", "sendContracts"].includes(input.action) ||
+    if (bookingNoticeQueued || ["approve", "retry", "reissue", "confirmTentative", "sendContracts", "requestBank"].includes(input.action) ||
         (process.env.STAGEBOOK_STORAGE === "postgres" && ["attendance", "attendanceDate", "resendInvitation"].includes(input.action))) {
       try {
         const result = await dispatchBookingMail(input.id);

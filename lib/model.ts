@@ -279,6 +279,8 @@ export type Musician = Omit<
   iban?: string;
   mobilePayNumber?: string;
   sensitiveRef?: string;
+  /** When the musician last added a bank account from their own link. */
+  bankUpdatedAt?: string;
   /** A CPR number is stored in the encrypted payout record (the number itself never sits in the workspace). */
   cprOnFile?: boolean;
   performance?: ArtistPerformance;

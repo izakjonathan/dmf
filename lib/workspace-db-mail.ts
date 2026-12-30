@@ -3,6 +3,7 @@ import {
   bookingGuestId, bookingRegistrationClosed, bookingRegistrationExpired, bookingSigningEligible,
   contactBookingId, isCurrentBookingMail, registrationMail, type BookingMail,
 } from "./bookings.ts";
+import { bankRequestOpen } from "./bank-request.ts";
 import { sampleRecipient } from "./demo-store.ts";
 import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
 import type { ContractPdfInput } from "./contract-pdf.ts";
@@ -48,6 +49,8 @@ function checkMail(state: Workspace, mail: BookingMail) {
   if (registrationMail(mail) && (bookingRegistrationClosed(booking) || bookingRegistrationExpired(booking)))
     return { obsolete: true };
   if (mail.kind === "verification" && Date.now() - Date.parse(mail.createdAt) >= 30 * 60_000)
+    return { obsolete: true };
+  if (mail.kind === "bank" && !bankRequestOpen(state, state.bookingVerifications?.find(({ id }) => mail.id === "bank:" + id)))
     return { obsolete: true };
   if (mail.kind === "approval" &&
       (booking.approvedVersion === booking.version || !booking.performance || booking.members.length !== booking.expectedMembers))

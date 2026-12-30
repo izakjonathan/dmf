@@ -19,7 +19,7 @@ for (const path of pages) {
   }
 }
 
-test("a phone opens on Tonight, a computer on Today, and turning a phone keeps it on Tonight", async ({ page }) => {
+test("a phone opens on the night, a computer on the office’s Today, and turning a phone keeps it on the night", async ({ page }) => {
   const first = page.getByRole("heading", { level: 1 });
   await page.setViewportSize(phoneSize);
   await page.goto("/");
@@ -138,7 +138,7 @@ test("links to the old control center still open the right page", async ({ page 
 
 test("New booking fills the window exactly, and tapping a field never zooms the page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /maximum-scale=1/);
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /initial-scale=(0\.75|1), maximum-scale=\1,/);
   await page.getByRole("button", { name: "New booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New booking" });
   const edges = () => dialog.evaluate((element) => { const { top, bottom } = element.getBoundingClientRect(); return [Math.round(top), Math.round(bottom) - window.innerHeight]; });
@@ -152,7 +152,7 @@ test("the dock's capsule follows a finger and opens the page it is let go on", a
   const middle = async (name: RegExp) => { const box = (await dock.getByRole("button", { name }).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
   const away = async (name: RegExp) => { const box = (await page.locator(".calm-tab-pill").boundingBox())!; return Math.abs(box.x + box.width / 2 - (await middle(name))[0]); };
   await expect(title).toHaveText(/tonight/i);
-  await page.mouse.move(...await middle(/Tonight/));
+  await page.mouse.move(...await middle(/Today/));
   await page.mouse.down();
   await page.mouse.move(...await middle(/Payments/), { steps: 12 });
   await expect(title).toHaveText(/tonight/i);
@@ -312,7 +312,7 @@ test("a window for one task sits like every other, leaves once and opens again",
   await expect(box.getByRole("heading", { name: "Password and backup" })).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("data-calm-dialog", "open");
   await box.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)).then(() => undefined));
-  const place = (await box.boundingBox())!, view = page.viewportSize()!;
+  const place = (await box.boundingBox())!, view = await page.evaluate(() => ({ height: window.innerHeight }));
   if (isMobile) expect(Math.round(place.y + place.height)).toBe(view.height);
   else expect(Math.abs(place.y - (view.height - place.y - place.height))).toBeLessThanOrEqual(2);
   await page.keyboard.press("Escape");
@@ -352,6 +352,25 @@ test("a show looks and reads the same in every list", async ({ page, isMobile })
   for (const place of seen) expect(place).toEqual(seen[0]);
 });
 
+test("the slim calendar centres what each night says, and a coming show opens its booking", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the lists of coming and past shows are on the phone's first page");
+  await page.goto("/");
+  const nights = page.getByRole("group", { name: "Choose a night" });
+  await expect(nights.getByRole("button")).toHaveCount(14);
+  // Day, number and acts stand in the middle, and the number is at the same height in every cell.
+  const off = await nights.getByRole("button").evaluateAll((cells) => cells.map((cell) => {
+    const box = cell.getBoundingClientRect();
+    const middles = [...cell.children].map((part) => { const own = part.getBoundingClientRect(); return Math.abs(own.x + own.width / 2 - box.x - box.width / 2); });
+    const number = cell.querySelector("b")!.getBoundingClientRect();
+    return Math.max(...middles, Math.abs(number.y + number.height / 2 - box.y - box.height / 2));
+  }));
+  expect(Math.max(...off)).toBeLessThan(1);
+  const row = page.getByRole("region", { name: /Coming up/ }).getByRole("link").first();
+  const name = await row.locator("strong").innerText();
+  await row.click();
+  await expect(page.locator(".booking-dashboard, dialog").getByRole("heading", { name }).first()).toBeVisible();
+});
+
 test("Tax reporting starts with the period, the total and one button", async ({ page }) => {
   await page.goto("/?view=tax-reporting");
   const top = page.locator(".tax-top");
@@ -389,4 +408,24 @@ test("contract copies are the latest first, can be searched and open the contrac
   await expectFits(page);
   const [copy] = await Promise.all([page.waitForEvent("popup"), rows.first().click()]);
   await copy.close();
+});
+
+test("a musician opens as a profile, and the form is behind Edit musician", async ({ page }) => {
+  await page.goto("/?view=musicians");
+  await page.locator(".people-list .board-row").first().click();
+  const card = page.getByRole("dialog");
+  await expect(card.getByRole("list", { name: "Contact" })).toBeVisible();
+  await expect(card.getByText("Paid out")).toBeVisible();
+  await expect(card.getByLabel("Legal name")).toHaveCount(0);
+  await expectFits(page);
+  await card.getByRole("button", { name: "Edit musician", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Edit musician" }).getByLabel("Legal name")).toBeVisible();
+});
+
+test("a phone gets the smaller size, a tablet and a computer the normal one", async ({ request }) => {
+  const sizes = { "iPhone; CPU iPhone OS 18_0 like Mac OS X": "0.75", "Linux; Android 15; Pixel 9) Mobile Safari (": "0.75", "Linux; Android 15; SM-X910": "1", "iPad; CPU OS 18_0 like Mac OS X": "1", "Macintosh; Intel Mac OS X 10_15_7": "1" };
+  for (const [device, size] of Object.entries(sizes)) {
+    const page = await (await request.get("/", { headers: { "User-Agent": `Mozilla/5.0 (${device})` } })).text();
+    expect(page, device).toContain(`initial-scale=${size}, maximum-scale=${size},`);
+  }
 });

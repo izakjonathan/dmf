@@ -16,6 +16,7 @@ import * as privacy from "../lib/privacy.ts";
 import * as paymentReporting from "../lib/payment-reporting.ts";
 import * as bookingChanges from "../lib/booking-changes.ts";
 import * as bookingModel from "../lib/bookings.ts";
+import * as bankRequests from "../lib/bank-request.ts";
 import { bookingInvitationProgress } from "../lib/workflow-copy.ts";
 import { demoOperation } from "../lib/demo-store.ts";
 import * as calendarView from "../lib/calendar-view.ts";
@@ -186,6 +187,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/payment-reporting") return paymentReporting;
         if (name === "@/lib/workspace-db-mail" || name === "./workspace-db-mail") return workspaceMail;
         if (name === "@/lib/booking-changes") return bookingChanges;
+        if (name === "@/lib/bank-request") return bankRequests;
         if (name === "@/lib/bookings" || name === "./bookings") return bookingModel;
         if (name === "./model") return model;
         if (name === "./server") return server;
@@ -975,6 +977,25 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(state.payments.length, historyCount);
   assert.deepEqual((await (await getRegistration()).json()).booking.progress,
     { required: 1, signed: 1, paid: 0, paymentReview: true });
+  // A missing bank account is added from its own link, after registration closed and without touching the contract.
+  administrator = false;
+  assert.equal((await owner.POST(post({ action: "requestBank", id: bookingId, data: { memberId: presentMember.id } }))).status, 401);
+  administrator = true;
+  assert.equal((await owner.POST(post({ action: "requestBank", id: bookingId, data: { memberId: presentMember.id } }))).status, 200);
+  const bankSecret = state.bookingMail!.findLast((mail) => mail.kind === "bank")!.body.match(/bank=([a-f0-9]{64})/)![1];
+  const bankPage = (secret: string) => artist.GET(new Request(artistUrl + "?bank=" + secret), sharedContext);
+  const opened = await bankPage(bankSecret);
+  assert.equal(opened.status, 200);
+  assert.deepEqual(Object.keys(await opened.json()).sort(), ["act", "date", "name", "picture", "venue"]);
+  assert.equal((await bankPage("f".repeat(64))).status, 410);
+  const signedBefore = structuredClone([state.contracts, state.bookings![0].version]);
+  const bankDetails = { registration: "4321", account: "0000004321" };
+  // The link opens nothing else, and another link does not open this.
+  assert.equal((await artist.POST(post({ action: "bank", request: proofForMusician, details: bankDetails }), sharedContext)).status, 410);
+  assert.equal((await artist.POST(post({ action: "bank", request: bankSecret, details: bankDetails }), sharedContext)).status, 200);
+  assert.equal((await artist.POST(post({ action: "bank", request: bankSecret, details: bankDetails }), sharedContext)).status, 410);
+  assert.equal(state.bookings![0].members.find(({ id }) => id === presentMember.id)!.payout!.account, "0000004321");
+  assert.deepEqual([state.contracts, state.bookings![0].version], signedBefore);
   assert.equal((await owner.POST(post({
     action: "paid",
     data: { members: [{ bookingId, memberId: presentMember.id }], by: "Venue Owner", paidOn: day },

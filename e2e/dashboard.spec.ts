@@ -66,7 +66,7 @@ test("a new user is offered the tour once, and every guide runs to the end", asy
   const run = async () => {
     for (;;) {
       await expect(tour.getByRole("heading")).toBeVisible();
-      const card = (await tour.locator(".guide-card").boundingBox())!, size = page.viewportSize()!;
+      const card = (await tour.locator(".guide-card").boundingBox())!, size = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
       expect(card.width).toBeGreaterThan(200);
       expect(size.width).toBeGreaterThan(card.width);
       const next = tour.getByRole("button", { name: "Next", exact: true });

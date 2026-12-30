@@ -23,7 +23,7 @@ export default function BookingCalendar({
   accept: (view: WorkspaceView) => void;
   refresh: (force?: boolean) => Promise<void>;
   focusBooking?: string;
-  /** The running order, for a computer. Without it, the phone's Tonight screen. */
+  /** The running order, for a computer. Without it, the phone's first page. */
   desktop?: boolean;
   onBack?: () => void;
   onNew: (date: string) => void;
@@ -90,9 +90,7 @@ export default function BookingCalendar({
   function focusAct(id: string) {
     const act = document.getElementById("calendar-act-" + id);
     if (!act || !root.current?.contains(act)) return false;
-    const disclosure = act.closest("details");
-    if (disclosure) disclosure.open = true;
-    const heading = act.querySelector<HTMLElement>("h3");
+    const heading = act.querySelector<HTMLElement>("h3, a");
     heading?.focus({ preventScroll: true });
     act.scrollIntoView?.({ block: "nearest" });
     return true;

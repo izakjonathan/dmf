@@ -143,7 +143,8 @@ export type BookingMail = {
     | "amendment"
     | "cancellation"
     | "receipt"
-    | "tariff";
+    | "tariff"
+    | "bank";
   status: "pending" | "sent" | "failed" | "uncertain" | "superseded";
   createdAt: string;
   sentAt?: string;
@@ -155,6 +156,9 @@ export type BookingVerification = {
   id: string;
   bookingId: string;
   email: string;
+  /** A link that only lets one musician add a bank account. Without it the link opens registration. */
+  purpose?: "bank";
+  memberId?: string;
   hash: string;
   expiresAt: string;
   usedAt?: string;

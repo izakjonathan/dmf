@@ -1,6 +1,7 @@
 "use client";
 import { AccountSecurity } from "./AccountSecurity";
 import { CalmMusicians } from "./CalmMusicians";
+import { MusicianProfile } from "./MusicianProfile";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -67,6 +68,8 @@ type Modal =
       kind: "musician";
       profile: Omit<Musician, "cpr" | "account" | "registration">;
       masked?: SensitiveDetails;
+      /** The form is open, not the profile. */
+      edit?: boolean;
     }
   | { kind: "void"; payment: Payment }
   | { kind: "account" };
@@ -129,7 +132,7 @@ const paletteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "s
 const pageOrder: Page[] = ["Overview", "Bookings", "Contracts", "Calendar", "Payments", "Reports", "Tax reporting", "Dashboard", "Musicians", "Venue"];
 
 /**
- * The whole workspace, at one address for every screen. The first page is Tonight on a phone, to confirm who played,
+ * The whole workspace, at one address for every screen. The first page is Today. On a phone it is the night itself, to confirm who played,
  * and Today on a computer. The running order and the result of a night are for a computer only.
  */
 export default function Dashboard() {
@@ -398,7 +401,7 @@ export default function Dashboard() {
       setBusy(false);
     }
   }
-  async function editMusician(id: string) {
+  async function openMusician(id: string, edit = false) {
     setBusy(true);
     setError("");
     try {
@@ -410,6 +413,7 @@ export default function Dashboard() {
         kind: "musician",
         profile: result.profile,
         masked: result.masked,
+        edit: edit || Boolean(result.profile.deletedAt),
       });
     } catch (e) {
       setError((e as Error).message);
@@ -661,11 +665,11 @@ export default function Dashboard() {
   // Who played tonight is recorded on the first page, on a phone and on a computer, so that page carries the number.
   const { Calendar: tonightCount, ...otherCounts } = navCounts(snapshot.bookings, today());
   const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, Overview: tonightCount };
-  // On a phone a link to a show's attendance opens it on Tonight.
+  // On a phone a link to a show's attendance opens it on its first page.
   const tonight = !wide && (page === "Overview" || (page === "Calendar" && (Boolean(focusBooking) || runningOrder)));
   const navGroup = (current: Page): Page =>
     current === "Contracts" ? "Bookings" : current === "Calendar" && tonight ? "Overview" : current === "Reports" || current === "Tax reporting" ? "Payments" : current;
-  const pageName = (item: Page) => item !== "Overview" ? item : wide ? "Today" : "Tonight";
+  const pageName = (item: Page) => item === "Overview" ? "Today" : item;
   function openBooking(id: string) {
     window.history.pushState(null, "", bookingDestination(id));
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -696,7 +700,7 @@ export default function Dashboard() {
     else if (kind === "page" && value === "directory") window.location.assign("/directory");
     else if (kind === "page") go(value as Page);
     else if (kind === "booking") openBooking(value);
-    else if (kind === "musician") { go("Musicians"); void editMusician(value); }
+    else if (kind === "musician") { go("Musicians"); void openMusician(value); }
   }
   return (
     <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk")}>
@@ -865,7 +869,7 @@ export default function Dashboard() {
                   if (musicianSort === key) setMusicianDir(musicianDir === "asc" ? "desc" : "asc");
                   else { setMusicianSort(key); setMusicianDir(key === "paid" ? "desc" : "asc"); }
                 }}
-                onOpen={(id) => void editMusician(id)} />}
+                onOpen={(id, edit) => void openMusician(id, edit)} />}
               {!matching.length && (
                 <div className="compact-empty">
                   {showDeletedMusicians
@@ -1052,9 +1056,9 @@ export default function Dashboard() {
       </main>
       <Toast message={notice} />
       {modal && (
-        <CalmDialog title={modal.kind !== "contract"} narrow={modal.kind !== "contract"} busy={busy} onClose={closeModal}
+        <CalmDialog key={modal.kind === "musician" && modal.edit ? "edit" : modal.kind} title={modal.kind !== "contract" && !(modal.kind === "musician" && !modal.edit)} narrow={modal.kind !== "contract"} busy={busy} onClose={closeModal}
           label={modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup"
-            : modal.kind === "contract" ? "Signed contract" : modal.profile.deletedAt ? "Deleted musician" : "Edit musician"}>
+            : modal.kind === "contract" ? "Signed contract" : modal.profile.deletedAt ? "Deleted musician" : modal.edit ? "Edit musician" : modal.profile.name}>
           <div className="workspace-task">
             {error && (
               <p className="error" role="alert">
@@ -1073,7 +1077,10 @@ export default function Dashboard() {
                 save={(p) => void mutate("payment", p)}
               />
             )}
-            {modal.kind === "musician" && (
+            {modal.kind === "musician" && !modal.edit && <MusicianProfile profile={modal.profile} masked={modal.masked}
+              paid={data.payments.filter((payment) => payment.musicianId === modal.profile.id).reduce((sum, payment) => sum + net(payment), 0)}
+              bookings={snapshot.bookings} onEdit={() => setModal({ ...modal, edit: true })} />}
+            {modal.kind === "musician" && modal.edit && (
               <>
                 <MusicianEditor
                   profile={modal.profile}

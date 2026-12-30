@@ -103,16 +103,18 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     // Tonight is the phone's first page, so the computer borrows a phone's size for this step.
     await page.setViewportSize(phoneSize);
     await page.goto("/");
-    await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
+    // The act the night is at has its picture on top and is always open. Which act that is depends on the hour the test runs.
     const head = act.getByRole("button", { name: show.act });
-    if (await head.getAttribute("aria-expanded") === "false") await head.click();
+    const open = async () => { if (await head.count() && await head.getAttribute("aria-expanded") === "false") await head.click(); };
+    await open();
+    await page.getByRole("main").getByLabel(/Your name, for the attendance record/).fill("Sample Staff");
     await act.getByLabel(bo.name).uncheck();
     await act.getByLabel("What happened?").fill("Ill");
     await act.getByRole("button", { name: "Confirm 1 of 2 played" }).click();
-    await expect(head).toContainText("Played");
+    await expect(act.getByText("Played", { exact: true })).toBeVisible();
     // Both have signed, and a mistake can still be corrected until the fee is paid.
-    await head.click();
+    await open();
     await act.getByRole("button", { name: "Change attendance" }).click();
     const change = page.getByRole("dialog", { name: "Update attendance" });
     await expect(change.getByLabel(anna.name, { exact: true })).toBeChecked();
@@ -126,12 +128,22 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
   await test.step("only the musician who played can be paid", async () => {
     await page.goto("/?view=payments");
     const card = page.getByRole("region", { name: show.act });
+    // An act is folded when the page opens. Pressing it shows who to pay.
+    const head = card.getByRole("button", { name: new RegExp("^" + show.act) });
+    await expect(head).toHaveAttribute("aria-expanded", "false");
+    await expect(card.getByText(anna.name)).toBeHidden();
+    await expect(head.getByText("Bank details missing")).toBeVisible();
+    await head.click();
     await expect(card.getByText(anna.name)).toBeVisible();
     await expect(card.getByText(bo.name)).toHaveCount(0);
     const tabs = page.getByRole("group", { name: "Views" });
     expect(await tabs.evaluate((row) => row.scrollWidth - row.clientWidth), "every tab fits").toBeLessThanOrEqual(0);
-    // The demo keeps no bank details for a new musician, so the card says so before anyone pays.
-    await expect(card.getByText("Bank details are missing.")).toBeVisible();
+    // The demo keeps no bank details for a new musician, so the card says so before anyone pays, and can ask for them.
+    const missing = card.getByRole("group", { name: "Bank details for " + anna.name });
+    await expect(missing).toContainText("Bank details missing");
+    await missing.getByRole("button", { name: /^Send link/ }).click();
+    await expect(missing).toContainText(/Link sent \d/);
+    await expect(missing.getByRole("button", { name: /^Send again/ })).toBeVisible();
 
     // With details on file they are shown first, only when asked for, and gone when hidden.
     await page.route("**/api/bookings?accounts=*", async (route) => {
@@ -141,12 +153,15 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await page.route("**/api/sensitive", (route) => route.fulfill({ json: { details: { registration: "0000", account: "0000006789" } } }));
     await page.reload();
     await expect(card.getByText("0000006789")).toHaveCount(0);
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await expect(head.getByText("New bank account")).toBeVisible();
+    await head.click();
+    const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
+    await name.click();
     const payTo = card.getByRole("group", { name: "Payment details for " + anna.name });
     await expect(payTo.getByRole("button", { name: "Copy account: 0000006789" })).toBeVisible();
     await expect(payTo.getByRole("button", { name: "Copy amount: 3.150 kr." })).toBeVisible();
     await expect(payTo.getByText("No, this is the first time")).toBeVisible();
-    await expect(card.getByText("New bank account since the last payment on 5 Jan 2026.")).toBeVisible();
+    await expect(payTo.getByText("Changed since 5 Jan 2026. Call to check it before you pay.")).toBeVisible();
     // What was copied stays marked.
     await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { document.body.dataset.copied = text; }; });
     const number = payTo.getByRole("button", { name: /^Copy account: / });
@@ -162,21 +177,20 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(record).toBeHidden();
     await card.getByRole("checkbox").uncheck();
     await expectFits(page);
-    await card.getByRole("button", { name: "Hide payment details" }).click();
+    await name.click();
     await expect(payTo).toHaveCount(0);
     // While the numbers are being fetched their boxes are already in place, so nothing moves when they arrive.
     let arrive = () => {};
     const held = new Promise<void>((resolve) => { arrive = resolve; });
     await page.route("**/api/sensitive", async (route) => { await held; await route.fallback(); });
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await name.click();
     await expect(payTo.getByRole("button", { name: "Copy account: being fetched" })).toBeVisible();
     const before = await payTo.boundingBox();
     arrive();
     await expect(number).toHaveAccessibleName(/0000006789/);
     expect(await payTo.boundingBox()).toEqual(before);
-    await card.getByRole("button", { name: "Hide payment details" }).click();
+    await name.click();
     // Pressing the name opens the same, without ticking the fee. The contract is one press away.
-    const name = card.getByRole("button", { name: new RegExp("^" + anna.name) });
     await name.click();
     await expect(number).toBeVisible();
     await expect(card.getByRole("checkbox")).not.toBeChecked();
@@ -192,12 +206,13 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     await expect(payTo).toHaveCount(0);
     // An empty answer is said out loud, never shown as nothing.
     await page.route("**/api/sensitive", (route) => route.fulfill({ json: {} }));
-    await card.getByRole("button", { name: "Show payment details" }).click();
+    await name.click();
     await expect(card.getByRole("alert")).toContainText("Could not get the payment details");
     await page.unrouteAll({ behavior: "wait" });
     await page.reload();
 
-    await card.getByLabel(anna.name).check();
+    await head.click();
+    await card.getByRole("checkbox", { name: anna.name + ", paid" }).check();
     await page.getByRole("button", { name: "Record 3.150 kr. as paid" }).click();
     const dialog = page.getByRole("dialog", { name: "Record payment" });
     await expect(dialog.getByRole("alert").filter({ hasText: "Bank details are missing for " + anna.name })).toBeVisible();
@@ -222,6 +237,11 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     const steps = details.getByRole("list", { name: "Booking at a glance" });
     await expect(steps.locator("li[data-state=done]")).toHaveCount(4);
     await expect(steps).toContainText("1 of 1 paid");
+    // One row per musician, which opens to their contract and payment.
+    const person = details.locator(".person-row", { hasText: anna.name });
+    await expect(person.getByRole("list")).toHaveCount(0);
+    await person.getByRole("button", { expanded: false }).click();
+    await expect(person.getByRole("list", { name: "About " + anna.name })).toContainText(/Contract.*Signed.*Show.*Played.*Payment.*Paid/);
     await expectFits(page);
   });
 
