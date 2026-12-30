@@ -138,7 +138,7 @@ test("links to the old control center still open the right page", async ({ page 
 
 test("New booking fills the window exactly, and tapping a field never zooms the page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /initial-scale=(0\.75|1), maximum-scale=\1,/);
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /initial-scale=1, maximum-scale=1,/);
   await page.getByRole("button", { name: "New booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New booking" });
   const edges = () => dialog.evaluate((element) => { const { top, bottom } = element.getBoundingClientRect(); return [Math.round(top), Math.round(bottom) - window.innerHeight]; });
@@ -422,10 +422,14 @@ test("a musician opens as a profile, and the form is behind Edit musician", asyn
   await expect(page.getByRole("dialog", { name: "Edit musician" }).getByLabel("Legal name")).toBeVisible();
 });
 
-test("a phone gets the smaller size, a tablet and a computer the normal one", async ({ request }) => {
-  const sizes = { "iPhone; CPU iPhone OS 18_0 like Mac OS X": "0.75", "Linux; Android 15; Pixel 9) Mobile Safari (": "0.75", "Linux; Android 15; SM-X910": "1", "iPad; CPU OS 18_0 like Mac OS X": "1", "Macintosh; Intel Mac OS X 10_15_7": "1" };
-  for (const [device, size] of Object.entries(sizes)) {
-    const page = await (await request.get("/", { headers: { "User-Agent": `Mozilla/5.0 (${device})` } })).text();
-    expect(page, device).toContain(`initial-scale=${size}, maximum-scale=${size},`);
-  }
+test("opened from the home screen a phone shows a smaller size, in a browser the normal one", async ({ page, isMobile }) => {
+  const width = page.viewportSize()!.width;
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "New booking" }).first()).toBeVisible();
+  expect(await page.evaluate(() => window.innerWidth)).toBe(width);
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "New booking" }).first()).toBeVisible();
+  await expect(page.locator('meta[name="viewport"]')).toHaveCount(isMobile ? 2 : 1);
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(isMobile ? Math.round(width / 0.75) : width);
 });
