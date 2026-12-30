@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/model";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { request, type Account, type View } from "./BookingParts";
 import { chevron } from "./CalmBookings";
 import { RowStatus } from "./ShowRow";
+import { FactRow } from "./ShowCard";
 import type { SensitiveDetails } from "./RevealSensitive";
 
 type Member = View["members"][number];
 const unavailable = "Could not get the payment details. Reload the page and try again.";
 const kr = (minor: number) => money(minor).replace(/\s*kr\.$/u, "");
-const hasDetails = (member: Member, account?: Account) => member.paymentType === "Cash" ||
+export const hasDetails = (member: Member, account?: Account) => member.paymentType === "Cash" ||
   Boolean(account && (member.paymentType === "Mobilepay" ? account.mobilePayNumber : account.iban || account.registration && account.account));
 
 /** What else is worth knowing about one fee. */
-export type PayFacts = { show: string; email: string; phone?: string; before: string };
+export type PayFacts = { email: string; phone?: string; before: string };
 
 /** What the page must warn about before a payment is saved. */
 export type PayWarnings = { missing: Member[]; changed: Member[] };
@@ -27,7 +28,7 @@ const fullDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short
  * Pressing a musician opens where the money goes and what it is for.
  * The page only knows whether bank details exist. The numbers load when someone opens a musician, which is logged, and are gone when it is closed.
  */
-export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, played, due }: {
+export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, played, due, late }: {
   booking: View;
   members: Member[];
   chosen: (member: Member) => boolean;
@@ -38,8 +39,9 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
   onViewContract?: (id: string) => void;
   /** The night the act played. */
   played: string;
-  /** The date to pay by. */
-  due: ReactNode;
+  /** The date to pay by, and whether it has passed. */
+  due: string;
+  late: boolean;
 }) {
   const [accounts, setAccounts] = useState<Account[]>();
   const [unfolded, setUnfolded] = useState(false);
@@ -94,9 +96,10 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
     <h2>
       <button type="button" className="pay-act-head" aria-expanded={unfolded} aria-controls={"pay-list-" + booking.id}
         onClick={() => { if (unfolded) close(members); setUnfolded(!unfolded); }}>
-        <span className="row-what"><strong id={"pay-" + booking.id}>{booking.act}</strong><small>{played}</small></span>
+        <span className="row-what"><strong id={"pay-" + booking.id}>{booking.act}</strong><small>{played}{!late && `, pay by ${due}`}</small></span>
         <b>{kr(members.reduce((sum, member) => sum + member.amount, 0))} kr.</b>{chevron("right")}
-        <span className="pay-marks">{due}
+        <span className="pay-marks">
+          {late && <RowStatus kind="problem">Overdue, was due {due}</RowStatus>}
           {/* Open, each musician's own row says this. */}
           {!unfolded && <>
             {lacking > 0 && <RowStatus kind="problem">Bank details missing{several(lacking)}</RowStatus>}
@@ -126,7 +129,8 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
             }} />}
           {account?.changedSince && <div className="pay-missing"><RowStatus kind="problem">New bank account</RowStatus></div>}
           {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
-            {/* The boxes are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
+            {/* The lines are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
+            {account?.changedSince && <p className="pay-check">Changed since {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call to check it before you pay.</p>}
             {!lacks && member.paymentType !== "Cash" && <div className="pay-details">
               {!details && <span className="sr-only" role="status">Getting the bank details…</span>}
               <Copy {...mark("Name")} value={account?.name ?? member.name} />
@@ -136,18 +140,15 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
                 : <><Copy {...mark("Reg. no.")} value={details?.registration} waiting={!details} /><Copy {...mark("Account")} value={details?.account} waiting={!details} /></>}
               <Copy {...mark("Amount")} value={(member.amount / 100).toFixed(2).replace(".", ",")} shown={kr(member.amount) + " kr."} />
             </div>}
-            <dl className="pay-details">
-              {account?.changedSince && <div><dt>New bank account</dt><dd>Changed since {fullDay.format(new Date(account.changedSince + "T12:00:00Z"))}. Call to check it before you pay.</dd></div>}
-              <div><dt>Payment for</dt><dd>{more.show}</dd></div>
-              <div><dt>Contract</dt><dd>{member.signatureStatus}</dd></div>
-              <div><dt>Paid before</dt><dd>{more.before}</dd></div>
-              {more.email && <div><dt>Email</dt><dd><a href={"mailto:" + more.email}>{more.email}</a></dd></div>}
-              {more.phone && <div><dt>Phone</dt><dd><a href={"tel:" + more.phone.replace(/\s/g, "")}>{more.phone}</a></dd></div>}
-            </dl>
-            <div className="pay-links">
-              {member.signed && member.contractId && onViewContract && <button type="button" className="desk-soft" onClick={() => onViewContract(member.contractId!)}>View contract</button>}
-              <a className="desk-soft" href={bookingDestination(booking.id)}>Open booking</a>
-            </div>
+            <ul className="fact-rows" aria-label={"About " + member.name}>
+              <FactRow label="Paid before" value={more.before} />
+              {more.email && <FactRow label="Email" value={more.email} href={"mailto:" + more.email} />}
+              {more.phone && <FactRow label="Phone" value={more.phone} href={"tel:" + more.phone.replace(/\s/g, "")} />}
+              {member.signed && member.contractId && onViewContract
+                ? <FactRow label="Contract" value={member.signatureStatus} says="View contract" onClick={() => onViewContract(member.contractId!)} />
+                : <FactRow label="Contract" value={member.signatureStatus} />}
+              <FactRow label="Booking" value={booking.act} says="Open booking" href={bookingDestination(booking.id)} />
+            </ul>
           </div>}
         </li>;
       })}
@@ -194,5 +195,7 @@ function Copy({ label, value, shown = value, done, waiting, onCopied }: { label:
     if (!value) return;
     try { await navigator.clipboard.writeText(value); setSaid(done ? "Copied again" : "Copied"); onCopied(); } catch { setSaid("Not copied"); }
     clearTimeout(timer.current); timer.current = setTimeout(() => setSaid(""), 1600);
-  }}><small>{label}<i role="status">{said || (done ? "Copied" : "Copy")}</i></small>{value ? <b>{shown}</b> : <b className="pay-waiting" aria-hidden="true" />}</button>;
+  }}><small>{label}</small>{value ? <b>{shown}</b> : <b className="pay-waiting" aria-hidden="true" />}<i role="status">{said}</i>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{done
+      ? <path d="m5 12 5 5 9-10" /> : <><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5 15a2 2 0 0 1-1-1.7V6a2 2 0 0 1 2-2h7.3A2 2 0 0 1 15 5" /></>}</svg></button>;
 }

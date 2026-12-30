@@ -3,18 +3,22 @@
 import { useState, type ReactNode } from "react";
 import { countWord } from "@/lib/headline";
 import { contractProgress, readyToReviewContract, signatureCount } from "@/lib/contract-payment-view";
-import { today } from "@/lib/model";
+import { money, today } from "@/lib/model";
 import { calmStatus, type CalmStatus } from "./CalmBookings";
-import { ShowRow, StatusMark } from "./ShowRow";
+import { ShowRow } from "./ShowRow";
 import type { View } from "./BookingParts";
-import { bandPicture } from "@/lib/band-gradient";
-import { BandPicture } from "./BandPicture";
-import { StageGlass } from "./StageGlass";
+import { bookingSteps } from "@/lib/booking-steps";
+import { showTimes } from "@/lib/calendar-view";
+import { bookingDestination, venueNextStep } from "@/lib/workflow-copy";
+import { FactRow, PersonRow, ShowHead, StepBar } from "./ShowCard";
 import { useBeside } from "./useWide";
 
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
-const noon = (value: string) => new Date(value + "T12:00:00Z");
-const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+export const signatureProblems = new Set(["Expired", "Revoked", "Email failed", "Email blocked", "Send unconfirmed"]);
+/** "6.300 kr. to 2 musicians" */
+const contractSum = (booking: View) => {
+  const { total } = bookingSteps(booking), count = booking.members.length;
+  return total > 0 && `${money(total)} to ${count === 1 ? "one musician" : `${count} musicians`}`;
+};
 
 export type ContractRow = { booking: View; canIssue: boolean; canSign: boolean; signed: number; kind: CalmStatus };
 
@@ -42,7 +46,8 @@ export function contractsHeading(bookings: readonly View[]): string {
 }
 const sorts = [["date", "Date"], ["act", "Act"], ["signed", "Signed"]] as const;
 
-function memberStatus(booking: View, member: View["members"][number]) {
+/** Where one musician's contract is, in the same words on the booking and on Contracts. */
+export function memberContract(booking: View, member: View["members"][number]) {
   if (member.exceptionResolution) return "Exception resolved";
   if (booking.confirmedAt && member.attendance === "absent") return member.signed ? "Signed, artist absent" : "Absent, signing not needed";
   // The contract itself says what the venue has to do first. For the musician it only means this.
@@ -51,7 +56,7 @@ function memberStatus(booking: View, member: View["members"][number]) {
 }
 
 /** Contracts to review: the list, and the chosen contract with its next step and who has signed. */
-export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSelect, issueAll, renderActions, renderSend, dialog }: {
+export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSelect, issueAll, renderActions, renderSend, renderMore, canView, onView, dialog }: {
   rows: readonly ContractRow[];
   selectedId: string;
   sort: string;
@@ -63,6 +68,10 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
   renderActions: (row: ContractRow) => ReactNode;
   /** The list of who gets a contract, while some still have to be sent. */
   renderSend: (booking: View) => ReactNode;
+  /** More lines at the end of the chosen contract. */
+  renderMore: (booking: View) => ReactNode;
+  canView: (contractId: string) => boolean;
+  onView?: (contractId: string) => void;
   /** The window a contract opens in when there is no room beside the list. */
   dialog: (act: string, content: ReactNode, close: () => void) => ReactNode;
 }) {
@@ -84,7 +93,9 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
   const expected = Math.max(joined, selected?.booking.expectedMembers ?? 0);
 
   if (!selected) return <p className="run-none desk-card">No booking contracts to review.</p>;
-  const chosen = contractProgress(selected.booking);
+  const chosen = contractProgress(selected.booking), actions = renderActions(selected);
+  const about = selected.canSign ? contractSum(selected.booking)
+    : selected.canIssue ? "Stagebook emails each musician their own contract." : venueNextStep(selected.booking)?.detail;
   const row = ({ booking, canIssue, signed, kind }: ContractRow) => {
     const { needed } = signatureCount(booking);
     return <li key={booking.id}><button type="button" className="board-row show-row"
@@ -95,27 +106,30 @@ export function CalmContracts({ rows, selectedId, sort, descending, onSort, onSe
     </button></li>;
   };
   const detail = () => <div id="contract-chosen" className="contract-chosen">
-    <article className="today-stage" aria-labelledby="contract-chosen-title">
-      <BandPicture booking={selected.booking} />
-      <StageGlass picture={bandPicture(selected.booking)} className="stage-when">{isDay(selected.booking.date) ? longDay.format(noon(selected.booking.date)) : "Date to be agreed"}</StageGlass>
-      <StageGlass picture={bandPicture(selected.booking)} className="stage-panel">
-        <div aria-live="polite">
-          <h2 id="contract-chosen-title">{selected.booking.act}</h2>
-          {/* When the venue has to act, the button beside this says so. */}
-          {(chosen.attention || (!selected.canSign && !selected.canIssue)) && <p>{said(selected.booking)}</p>}
-        </div>
-        <div className="stage-actions">{renderActions(selected)}</div>
-      </StageGlass>
-    </article>
-    <section className="contract-people desk-card" aria-labelledby="contract-people-title">
-      <header><h2 id="contract-people-title">{send ? "Contracts to send" : "Signatures"}</h2></header>
+    <ShowHead id="contract-chosen-title" booking={selected.booking} times={showTimes(selected.booking)} />
+    <section className="dash-next" data-tone={selected.kind === "problem" || selected.kind === "you" ? selected.kind : "wait"} aria-labelledby="contract-next-title">
+      <StepBar states={bookingSteps(selected.booking).states} problem={selected.kind === "problem"} />
+      <div aria-live="polite">
+        <h3 id="contract-next-title">{chosen.attention ? said(selected.booking) : selected.canSign ? "Needs your signature" : selected.canIssue ? "Ready to issue" : said(selected.booking)}</h3>
+        {about && <p>{about}</p>}
+      </div>
+      {actions && <div className="stage-actions">{actions}</div>}
+    </section>
+    <section className="dash-people contract-signs desk-card" aria-labelledby="contract-people-title">
+      <header><h3 id="contract-people-title">{send ? "Contracts to send" : "Signatures"}</h3></header>
       {send}
-      {people.length > 0 && <ul>{people.map((member) => <li key={member.id}>
-        <strong>{member.name}</strong><span className="desk-pill" data-kind={member.signed ? "done" : undefined}>
-          <StatusMark kind={member.signed ? "done" : "wait"} />{memberStatus(selected.booking, member)}</span>
-      </li>)}</ul>}
+      {people.length > 0 && <ul>{people.map((member) => {
+        const view = onView && member.signed && member.contractId && canView(member.contractId) ? member.contractId : "";
+        return <PersonRow key={member.id} name={member.name}
+          status={{ kind: member.signed ? "done" : signatureProblems.has(member.signatureStatus) ? "problem" : "wait", text: memberContract(selected.booking, member) }}
+          onPress={view && onView ? () => onView(view) : undefined} says="View contract" />;
+      })}</ul>}
       {joined < expected && <p className="today-none">{expected - joined} {expected - joined === 1 ? "musician has" : "musicians have"} not registered yet.</p>}
     </section>
+    <ul className="dash-more desk-card" aria-label="More about this contract">
+      <FactRow label="Booking" value={selected.booking.act} says="Open booking" href={bookingDestination(selected.booking.id)} />
+      {renderMore(selected.booking)}
+    </ul>
   </div>;
   return (
     <div className="contract-split">

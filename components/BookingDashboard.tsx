@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { bookingSteps, stepNames, type StepState } from "@/lib/booking-steps";
-import { workflowLabel } from "@/lib/workflow-copy";
+import { useEffect, useState, type ReactNode } from "react";
+import { bookingSteps } from "@/lib/booking-steps";
+import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
 import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import type { WorkspaceView } from "@/lib/workspace-view";
-import { bandPicture } from "@/lib/band-gradient";
-import { BandPicture } from "./BandPicture";
-import { StageGlass } from "./StageGlass";
+import { request, type Account } from "./BookingParts";
+import type { CalmStatus } from "./CalmBookings";
+import { memberContract, signatureProblems } from "./CalmContracts";
+import { hasDetails } from "./PayAct";
+import { FactRow, isDay, PersonRow, ShowHead, StepBar } from "./ShowCard";
 
 type RecordBooking = WorkspaceView["bookings"][number];
 type Member = RecordBooking["members"][number];
@@ -18,33 +20,12 @@ export type DashboardPanel = { id: string; label: string; value?: string; attent
 export type DashboardMenuItem = { label: string; panel?: string; href?: string };
 
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const isDay = (value?: string): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 const day = (value: string) => new Date(value.slice(0, 10) + "T12:00:00Z");
-
-const stateNames = { done: "Done", current: "Now", todo: "To do", missing: "Not finished", off: "Cancelled" } as const;
-
-function StepMark({ state }: { state: StepState }) {
-  return <span className="dash-step-mark"><span className="sr-only">{stateNames[state]}: </span>
-    {state === "done" && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
-    {state === "missing" && <span aria-hidden="true">!</span>}
-  </span>;
-}
-
-function Mark({ value, label }: { value: "yes" | "no" | "warn"; label: string }) {
-  if (value === "yes") return <span className="dash-mark" role="img" aria-label={label}>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-  </span>;
-  if (value === "warn") return <span className="dash-mark" data-tone="warn">{label}</span>;
-  return <span className="dash-mark" data-tone="open" role="img" aria-label={label}><span className="dash-dot" aria-hidden="true" /></span>;
-}
-
-const signatureProblems = new Set(["Expired", "Revoked", "Email failed", "Email blocked", "Send unconfirmed"]);
 
 /** One booking as a small dashboard: what happens next, the four steps, musicians, notes, and the rest in a list that opens in place. */
 export function BookingDashboard({
-  booking, today, next, attention, problem = false, cprMissing, notesEditor, canEditNotes, panels, menu,
+  booking, today, next, attention, problem = false, cprMissing, notesEditor, canEditNotes, panels, menu, canView, onView,
 }: {
   booking: RecordBooking;
   today: string;
@@ -57,11 +38,15 @@ export function BookingDashboard({
   canEditNotes: boolean;
   panels: DashboardPanel[];
   menu: DashboardMenuItem[];
+  /** The musician's signed contract can be opened. */
+  canView: (member: Member) => boolean;
+  onView: (member: Member) => void;
 }) {
   const [open, setOpen] = useState("");
   const [editingNotes, setEditingNotes] = useState(false);
   const { states, signed, needed, paid, due, total } = bookingSteps(booking);
   const times = showTimes(booking);
+  const [who, setWho] = useState("");
   const performance = booking.performance;
   const ticketPrice = bookingTicketPrice(booking);
   const ticketsSold = booking.operations?.ticketsSold;
@@ -84,12 +69,34 @@ export function BookingDashboard({
     booking.confirmedAt && !due ? "No fee due" : !(booking.fee > 0) ? "No fee yet"
       : of(paid, booking.confirmedAt ? due : lineupKnown ? Math.max(people, booking.expectedMembers) : 0, "paid"),
   ];
-  const facts = [
-    booking.fee > 0 && `${money(booking.fee)} per musician`,
-    people > 1 && total > 0 && `${money(total)} in all`,
-    booking.fee > 0 && states[3] !== "done" && isDay(booking.dueOn) && `pay by ${shortDate.format(day(booking.dueOn))}`,
-    ticketsSold === undefined && (ticketPrice === 0 ? "free entry" : ticketPrice !== undefined && `${money(Math.round(ticketPrice * 100))} ticket`),
-  ].filter(Boolean).join(", ");
+  // Each musician's row says the fee. This line has what they get together, and by when.
+  const by = isDay(booking.dueOn) ? `, by ${shortDate.format(day(booking.dueOn))}` : "";
+  const fees = booking.fee > 0 && !booking.cancelled && booking.workflow.action !== "pay" && states[3] !== "done" &&
+    (booking.members.length ? money(total) + by : `${money(booking.fee)} per musician`);
+  const ticket = ticketsSold === undefined && ticketPrice !== undefined && !panels.some((item) => item.id === "tickets") &&
+    (ticketPrice === 0 ? "Free entry" : money(Math.round(ticketPrice * 100)));
+  // Whether the bank details are there is only worth asking about when a fee is ready to be paid.
+  const waitingForMoney = booking.members.filter((member) => member.status === "Ready to pay").map(({ id }) => id).join(":");
+  const [accounts, setAccounts] = useState<Account[]>();
+  useEffect(() => {
+    setAccounts(undefined);
+    if (!waitingForMoney) return;
+    let left = false;
+    request(undefined, "?accounts=" + encodeURIComponent(booking.id)).then((found) => { if (!left) setAccounts(found.accounts); }).catch(() => {});
+    return () => { left = true; };
+  }, [booking.id, waitingForMoney]);
+  const noBank = (member: Member) => Boolean(accounts && member.status === "Ready to pay" && !hasDetails(member, accounts.find((account) => account.memberId === member.id)));
+  /** The one thing worth knowing about a musician now: what is wrong, or how far they have come. */
+  const memberStatus = (member: Member): { kind: CalmStatus; text: string } => {
+    if (member.status === "Paid") return { kind: "done", text: "Paid" };
+    if (member.exceptionResolution) return { kind: "done", text: "No fee due" };
+    if (member.attendance === "absent") return { kind: "problem", text: "Did not play" };
+    if (member.attendance === "issue") return { kind: "problem", text: "Attendance issue" };
+    if (signatureProblems.has(member.signatureStatus)) return { kind: "problem", text: "Contract: " + member.signatureStatus.toLowerCase() };
+    if (cprMissing(member)) return { kind: "problem", text: "CPR missing" };
+    if (member.status === "Ready to pay") return noBank(member) ? { kind: "problem", text: "No bank details" } : { kind: "wait", text: "Not paid" };
+    return member.signed ? { kind: "done", text: "Signed" } : { kind: "wait", text: memberContract(booking, member) };
+  };
   const notes = [booking.venueNotes, fromBand].filter(Boolean).join(" ");
   const noteList = notes && <dl className="dash-notes-list">
     {booking.venueNotes && <div><dt>To the band</dt><dd>{booking.venueNotes}</dd></div>}
@@ -107,9 +114,7 @@ export function BookingDashboard({
 
   return (
     <article className="booking-dashboard" aria-labelledby={"dash-title-" + booking.id}>
-      <header className="today-stage dash-stage">
-        <BandPicture booking={booking} />
-        <div className="dash-top">
+      <ShowHead id={"dash-title-" + booking.id} booking={booking} times={times} tools={<>
           {menu.length > 0 && <details className="dash-menu">
             <summary className="glass" aria-label="More booking actions">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
@@ -125,17 +130,11 @@ export function BookingDashboard({
               </li>)}
             </ul>
           </details>}
-        </div>
-        <StageGlass picture={bandPicture(booking)} className="stage-panel"><div>
-          <h2 id={"dash-title-" + booking.id}>{booking.act}</h2>
-          <p>{isDay(booking.date) ? longDate.format(day(booking.date)) : "Date to be agreed"}
-            {times?.start && <>, {times.start}{times.end && times.end !== times.start && ` to ${times.end}`}</>}</p>
-        </div></StageGlass>
-      </header>
+      </>} />
 
       <div className="dash-body">
-      <div className="dash-column">
       <section className="dash-next" data-tone={problem ? "problem" : needsYou ? "you" : "wait"} aria-labelledby={"dash-next-" + booking.id}>
+        <StepBar states={states} values={values} problem={problem} />
         <h3 id={"dash-next-" + booking.id}>{next.label || nextStep}</h3>
         {next.text && <p className="dash-next-text">{next.text}</p>}
         {attention}
@@ -148,61 +147,40 @@ export function BookingDashboard({
         </div>}
       </section>
 
-      <div className="dash-progress">
-        <ol className="dash-steps" aria-label="Booking at a glance">
-          {stepNames.map((name, index) => <li key={name} data-state={states[index]} data-tone={problem ? "problem" : undefined}>
-            <StepMark state={states[index]} />
-            <strong>{name}</strong><small>{values[index]}</small>
-          </li>)}
-        </ol>
-        {facts && <p className="dash-facts">{facts}</p>}
-      </div>
-      </div>
-
-      <div className="dash-column">
-      <section className="dash-card dash-musicians" aria-labelledby={"dash-musicians-" + booking.id}>
-        <div className="dash-card-head">
+      {(booking.members.length > 0 || !booking.cancelled) && <section className="dash-people" aria-labelledby={"dash-musicians-" + booking.id}>
+        <header>
           <h3 id={"dash-musicians-" + booking.id}>Musicians</h3>
-          {!booking.tentative && booking.members.length < (booking.expectedMembers || 1) && !booking.members.length && <small>Nobody has joined yet</small>}
-        </div>
-        {booking.members.length ? <table>
-          <thead><tr>
-            <th scope="col">Name</th><th scope="col">Joined</th><th scope="col">Signed</th><th scope="col">Played</th><th scope="col">Paid</th>
-          </tr></thead>
-          <tbody>
-            {booking.members.map((member) => {
-              const problem = signatureProblems.has(member.signatureStatus) ? member.signatureStatus : undefined;
-              return <tr key={member.id}>
-                <th scope="row">{member.name}
-                  {cprMissing(member) && <small data-tone="warn">CPR missing</small>}
-                  {problem && <small data-tone="warn">Contract: {problem.toLowerCase()}</small>}
-                </th>
-                <td><Mark value="yes" label="Joined" /></td>
-                <td><Mark value={member.signed ? "yes" : "no"} label={member.signed ? "Signed" : member.signatureStatus} /></td>
-                <td>{member.attendance === "played" ? <Mark value="yes" label="Played" />
-                  : member.attendance === "absent" ? <Mark value="warn" label="Absent" />
-                  : member.attendance === "issue" ? <Mark value="warn" label="Issue" />
-                  : <Mark value="no" label="Not recorded" />}</td>
-                <td><Mark value={member.status === "Paid" ? "yes" : "no"} label={member.status === "Paid" ? "Paid" : member.status} /></td>
-              </tr>;
-            })}
-          </tbody>
-        </table> : booking.tentative && <p className="dash-empty">The band is invited once you confirm the booking.</p>}
-      </section>
+          {booking.members.length > 0 && booking.members.length < booking.expectedMembers && <small>{booking.members.length} of {booking.expectedMembers} joined</small>}
+        </header>
+        {booking.members.length ? <ul>
+          {booking.members.map((member) => <PersonRow key={member.id} name={member.name} about={member.amount > 0 ? money(member.amount) : undefined}
+            status={memberStatus(member)} open={who === member.id} onPress={() => setWho((current) => current === member.id ? "" : member.id)}>
+            <ul className="fact-rows" aria-label={"About " + member.name}>
+              {canView(member) ? <FactRow label="Contract" value={member.signatureStatus} says="View contract" onClick={() => onView(member)} />
+                : <FactRow label="Contract" value={memberContract(booking, member)} />}
+              {booking.confirmedAt && <FactRow label="Show" value={member.attendance === "played" ? "Played" : member.attendance === "absent" ? "Did not play" : member.attendance === "issue" ? "Attendance issue" : "Not recorded"} />}
+              {member.status === "Ready to pay" ? <FactRow label="Payment" value={noBank(member) ? "Bank details missing" : "Not paid"} says="Open in Payments" href={bookingDestination(booking.id, "pay")} />
+                : booking.confirmedAt && <FactRow label="Payment" value={member.status} />}
+              {member.email && <FactRow label="Email" value={member.email} href={"mailto:" + member.email} />}
+            </ul>
+          </PersonRow>)}
+        </ul> : <p className="dash-empty">{booking.tentative ? "The band is invited once you confirm the booking." : "Nobody has joined yet."}</p>}
+      </section>}
 
-      {rows.length > 0 && <ul className="dash-more" aria-label="More about this booking">
+      {(rows.length > 0 || fees || ticket) && <ul className="dash-more" aria-label="More about this booking">
+        {fees && <FactRow label="Fees" value={fees} />}
+        {ticket && <FactRow label="Ticket" value={ticket} />}
         {rows.map((item) => <li key={item.id} id={`dash-row-${booking.id}-${item.id}`}>
           <button type="button" className="dash-row" aria-expanded={open === item.id} aria-controls={`dash-panel-${booking.id}-${item.id}`}
             onClick={() => setOpen((current) => (current === item.id ? "" : item.id))}>
             <span>{item.label}</span>
             {item.attention && <><span className="booking-mail-marker" aria-hidden="true" /><span className="sr-only">needs attention</span></>}
             {item.value && <small>{item.value}</small>}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
           </button>
           {open === item.id && <div id={`dash-panel-${booking.id}-${item.id}`} className="dash-panel">{item.content}</div>}
         </li>)}
       </ul>}
-      </div>
       </div>
     </article>
   );

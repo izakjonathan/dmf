@@ -21,6 +21,7 @@ import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/t
 import { attendanceReview, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
 import { SendContracts } from "./SendContracts";
+import { dayInWords, FactRow, isDay } from "./ShowCard";
 import { BookingChecklist, BookingEmailCopy, Schedule, TechnicalSchedule, VenueNotes, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
 
 export default function Bookings({
@@ -343,7 +344,7 @@ export default function Bookings({
     </> : undefined;
     const musicians = new Map(snapshot.workspace.musicians.map((musician) => [musician.id, musician]));
     const finalized = new Set(snapshot.workspace.contracts.filter((contract) => contract.finalized).map((contract) => contract.id));
-    const signedMembers = booking.members.filter((member) => member.signed && member.contractId && finalized.has(member.contractId));
+    const toPay = booking.members.filter((member) => member.status === "Ready to pay").reduce((sum, member) => sum + member.amount, 0);
     const contact = <dl className="dash-contact">
       <div><dt>Band contact</dt><dd>{booking.contactName || "Not given"}</dd></div>
       {booking.contactEmail && <div><dt>Email</dt><dd><a href={`mailto:${booking.contactEmail}`}>{booking.contactEmail}</a></dd></div>}
@@ -354,11 +355,6 @@ export default function Bookings({
       { id: "email", label: "Emails", value: booking.mail.length ? String(booking.mail.length) : "None",
         attention: booking.mail.some(needsEmailAttention), content: renderBookingTool(booking, "email", true) },
     ];
-    if (signedMembers.length && onViewContract) panels.push({ id: "contracts", label: "Signed contracts", value: String(signedMembers.length), content: <ul className="booking-links">
-      {signedMembers.map((member) => <li key={member.id}><span><strong>{member.name}</strong></span>
-        <button type="button" className="secondary" aria-haspopup="dialog" disabled={viewingContract}
-          onClick={() => onViewContract(member.contractId!)}>View</button></li>)}
-    </ul> });
     if (live && booking.date <= today() && booking.artistFirst)
       panels.push({ id: "tickets", label: "Tickets", value: booking.operations?.ticketsSold !== undefined ? `${booking.operations.ticketsSold} sold` : "Not entered",
         content: renderTicketSales(booking) });
@@ -389,7 +385,8 @@ export default function Bookings({
       menu.push({ label: booking.confirmedAt ? "Correct attendance in Calendar" : "Record changes in Calendar",
         href: bookingDestination(booking.id, "confirm") });
     return <BookingDashboard key={booking.id} booking={booking} today={today()}
-      next={{ label: reviewing ? attendance?.title : booking.workflow.action === "pay" ? "Ready to pay" : booking.workflow.action === "confirm" ? "Who played?" : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null : next.text, panel: next.tool === "email" ? "email" : undefined,
+      next={{ label: reviewing ? attendance?.title : booking.workflow.action === "pay" ? "Ready to pay" : booking.workflow.action === "confirm" ? "Who played?" : waiting?.title, text: waiting ? waiting.detail : reviewing && attendance?.note ? null
+          : booking.workflow.action === "pay" && !next.tool && toPay ? money(toPay) + (isDay(booking.dueOn) ? ` by ${dayInWords(booking.dueOn)}` : "") : next.text, panel: next.tool === "email" ? "email" : undefined,
         primary: sendAgain || (next.tool !== "details" ? next.primary : reviewing && booking.workflow.action === "pay" ? nextAction(booking, true) : reviewing && !hasTasks && canCorrectAttendance ? correctAttendance : null) }}
       attention={attention} problem={Boolean(booking.sourceError || attendance?.needsAttention || mustFix)}
       cprMissing={(member) => { const musician = musicians.get(member.musicianId); return Boolean(musician && needsCpr(musician) && !hasCpr(musician)); }}
@@ -402,6 +399,8 @@ export default function Bookings({
           <textarea name="venueNotes" rows={4} maxLength={1000} defaultValue={booking.venueNotes} /></label>
         <button disabled={busy}>Save notes</button>
       </form>}
+      canView={(member) => Boolean(onViewContract && !viewingContract && member.signed && member.contractId && finalized.has(member.contractId))}
+      onView={(member) => onViewContract?.(member.contractId!)}
       panels={panels} menu={menu} />;
   }
 
@@ -872,14 +871,15 @@ export default function Bookings({
             <button type="button" className="desk-soft" disabled={busy} onClick={() => void issueAll()}>Issue all {issuable.length}</button>
           </div>}
           renderSend={(booking) => booking.workflow.action === "send" ? sendList(booking) : null}
-          renderActions={({ booking, canSign, canIssue }) => <>
-            {snapshot.database && !booking.retentionArchived && <button type="button" className="desk-soft" aria-haspopup="dialog"
-              onClick={(event) => openBookingTool(booking.id, "changes", event.currentTarget)}>Change history</button>}
+          renderActions={({ booking, canSign, canIssue }) => canSign || canIssue ? <>
             {canSign && <a className="button action-primary" href={bookingDestination(booking.id, "sign")}>{bookingActionLabels.sign}</a>}
             {canIssue && <button type="button" className={canSign ? "desk-soft" : "action-primary"} disabled={busy}
               onClick={() => void act("issueContracts", booking.id)}>Issue signing requests</button>}
-            {!canSign && !canIssue && <a className={booking.workflow.action === "send" ? "desk-soft" : "button action-primary"} href={bookingDestination(booking.id)}>Open booking</a>}
-          </>} />
+          </> : null}
+          onView={onViewContract && ((id) => onViewContract(id))}
+          canView={(id) => !viewingContract && snapshot.workspace.contracts.some((contract) => contract.id === id && contract.finalized)}
+          renderMore={(booking) => snapshot.database && !booking.retentionArchived && <FactRow label="Change history"
+            onClick={(event) => openBookingTool(booking.id, "changes", event.currentTarget)} />} />
         {activeBookingTool && toolBooking && renderBookingTool(toolBooking, activeBookingTool.tool)}
       </section>
     );
