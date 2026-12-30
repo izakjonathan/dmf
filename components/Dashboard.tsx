@@ -3,6 +3,7 @@
 import { AccountSecurity } from "./AccountSecurity";
 import { CalmMusicians } from "./CalmMusicians";
 import { MusicianProfile } from "./MusicianProfile";
+import { PhoneSizeRow } from "./PhoneSizeRow";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -763,6 +764,7 @@ export default function Dashboard() {
           {!snapshot.demo && signOut}
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
+        <PhoneSizeRow />
       </section>
       <Guides open={guide} wide={wide} onOpen={setGuide} onClose={() => setGuide("")} onNew={() => openBookingDesk({ create: true })}
         onGo={(target) => target === "Running order" ? showRunningOrder() : go(target)} />

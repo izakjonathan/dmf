@@ -14,7 +14,7 @@ Other CSS: `components/*.css` (imported by the component).
 
 Stagebook has one address, `/`, for every screen. Lay out every page for a phone and for a computer: staff confirm the night on a phone, and the office work is done on a computer. `useWide` decides which first page someone gets.
 
-Opened from the home screen of a phone, every page is shown at three quarters of its written size (`lib/phone-scale.ts`, run in `app/layout.tsx`): a 390 px phone lays out as 520 px. In a browser pages keep their written size. Check a phone page both ways.
+On a phone, More has a Size choice: Small (three quarters of the written size, a 390 px phone lays out as 520 px), Medium (seven eighths, 446 px) and Large (as written). See `lib/phone-scale.ts`, run in `app/layout.tsx`. Until someone chooses, a browser is Large and the home screen Small, and each remembers its own. Check a phone page at all three.
 
 The base palette is blue on cool grey, in light and dark (`html[data-scheme]` in `control.css`). The earlier green and black look is retired: do not bring it back.
 
