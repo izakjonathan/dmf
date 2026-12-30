@@ -352,14 +352,19 @@ test("a show looks and reads the same in every list", async ({ page, isMobile })
   for (const place of seen) expect(place).toEqual(seen[0]);
 });
 
-test("the slim calendar shows two whole weeks on a phone, and a coming show opens its booking", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a computer has the nights on one line");
+test("the slim calendar centres what each night says, and a coming show opens its booking", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the lists of coming and past shows are on the phone's first page");
   await page.goto("/");
   const nights = page.getByRole("group", { name: "Choose a night" });
   await expect(nights.getByRole("button")).toHaveCount(14);
-  expect(await nights.evaluate((strip) => strip.scrollWidth - strip.clientWidth)).toBeLessThanOrEqual(0);
-  const boxes = await Promise.all([0, 7].map((index) => nights.getByRole("button").nth(index).boundingBox()));
-  expect(Math.abs(boxes[0]!.x - boxes[1]!.x)).toBeLessThan(1);
+  // Day, number and acts stand in the middle, and the number is at the same height in every cell.
+  const off = await nights.getByRole("button").evaluateAll((cells) => cells.map((cell) => {
+    const box = cell.getBoundingClientRect();
+    const middles = [...cell.children].map((part) => { const own = part.getBoundingClientRect(); return Math.abs(own.x + own.width / 2 - box.x - box.width / 2); });
+    const number = cell.querySelector("b")!.getBoundingClientRect();
+    return Math.max(...middles, Math.abs(number.y + number.height / 2 - box.y - box.height / 2));
+  }));
+  expect(Math.max(...off)).toBeLessThan(1);
   const row = page.getByRole("region", { name: /Coming up/ }).getByRole("link").first();
   const name = await row.locator("strong").innerText();
   await row.click();
