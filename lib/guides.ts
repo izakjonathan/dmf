@@ -45,7 +45,7 @@ export function guides(wide: boolean): Guide[] {
       steps: [
         { page: "Bookings", target: ".calm-board .desk-segments", title: "Pick what to see", text: "“Needs you” is the venue’s own list. “Waiting” means the band, a musician or the show itself comes next." },
         { page: "Bookings", target: ".board-row", title: "One row per booking", text: "The row says what happens next. A booking goes through four steps: Request, Contract, Show and Payment." },
-        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top, with the four steps under it. If someone has not signed or joined, you can copy their link there, or show the band a code to scan." },
+        { page: "Bookings", target: ".board-panel, .board-row", title: "Open a booking", text: "The next step is always at the top, with the four steps above it. Press a musician to see their contract and payment. If someone has not signed or joined, you can copy their link there, or show the band a code to scan." },
       ],
     },
     {
@@ -53,7 +53,7 @@ export function guides(wide: boolean): Guide[] {
       steps: [
         { page: "Contracts", target: ".contract-list, .page-tabs", title: "Contracts to sign", text: "A contract is ready when the band has added the show details and every musician has registered." },
         { page: "Contracts", target: ".contract-chosen, .contract-list", title: "Sign, then send", text: (wide ? "" : "Tap a contract to open it. ") + "Read it through and sign for the venue. Then tick who gets a contract and send. Each of them gets a link to sign." },
-        { page: "Contracts", target: ".contract-people, .contract-list", title: "Who has signed", text: "A musician who has not signed cannot be paid, so check this before the show." },
+        { page: "Contracts", target: ".contract-signs, .contract-list", title: "Who has signed", text: "A musician who has not signed cannot be paid, so check this before the show." },
       ],
     },
     {
