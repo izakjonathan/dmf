@@ -1855,7 +1855,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
   & .dash-row:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); }
   /* A wide row answers a press with colour: shrinking it would look like the page moves. */
-  & :is(.dash-row, .night-head, .night-list summary):active { background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
+  & :is(.dash-row, .night-head):active { background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
   & .dash-row > span:first-child { margin-inline-end: auto; }
   & .dash-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; }
   & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -2066,14 +2066,11 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .calm-tonight :is(input:not([type="checkbox"]), textarea) { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 12px 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-lg)/1.3 var(--sans); }
   & .night-acts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
   & .calm-tonight h3 { margin: 0; }
-  & :is(.night-head, .night-list summary) { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 76px; margin: 0; padding: 12px 16px; border: 0; border-radius: var(--calm-r-card); background: transparent; color: var(--calm-text); text-align: start; list-style: none; cursor: pointer; }
-  & .night-list summary::-webkit-details-marker { display: none; } & .night-list summary::before { content: none; }
-  & :is(.night-head, .night-list summary) .row-what { flex: 1; } & .night-head .lineup-time { flex: none; width: 68px; }
-  & .night-list summary { padding: 12px; border-radius: var(--calm-r-tile); }
-  & .night-list summary .row-what strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  & .night-list summary .row-date, & .night-chevron { flex: none; } & .night-chevron { color: var(--calm-muted); }
-  & :is(.night-head[aria-expanded="true"], .night-list details[open] > summary) .night-chevron { transform: rotate(180deg); }
-  & .night-act[data-cancelled] strong, & .night-list li[data-cancelled] h3 { text-decoration: line-through; }
+  & .night-head { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 76px; margin: 0; padding: 12px 16px; border: 0; border-radius: var(--calm-r-card); background: transparent; color: var(--calm-text); text-align: start; list-style: none; cursor: pointer; }
+  & .night-head .row-what { flex: 1; } & .night-head .lineup-time { flex: none; width: 68px; }
+  & .night-chevron { flex: none; color: var(--calm-muted); }
+  & .night-head[aria-expanded="true"] .night-chevron { transform: rotate(180deg); }
+  & .night-act[data-cancelled] strong { text-decoration: line-through; }
   & .night-body:not([hidden]) { display: grid; gap: 12px; padding: 0 16px 16px; }
   & .night-body > .desk-soft { width: 100%; min-height: 52px; }
   & .night-body form { display: grid; gap: 12px; margin: 0; }
@@ -2086,12 +2083,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .night-list { display: grid; gap: 4px; padding: 12px 4px; }
   & .night-list > header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; }
   & .night-list h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); } & .night-list h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
-  & .night-list details[open] { border-radius: var(--calm-r-tile); background: var(--calm-raised); } & .night-list details[open] .row-date { background: var(--calm-surface); }
-  & .night-list ul { display: grid; gap: 20px; margin: 0; padding: 4px 12px 16px; list-style: none; }
-  & .night-list li { display: grid; gap: 8px; } & .night-list h3 { font: 700 var(--text-lg)/1.25 var(--sans); color: var(--calm-text); } & .night-list li > p { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  & .night-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  /* Under the name, so it reads as part of the show above it */
+  & .night-record { min-height: 44px; margin: 0 12px 12px 76px; }
   & .night-gap { display: grid; justify-items: start; gap: 8px; }
-  & .night-links { display: flex; flex-wrap: wrap; gap: 8px; } & .night-list details .desk-soft { background: var(--calm-surface); min-height: 48px; }
-  & .night-all { width: calc(100% - 24px); margin: 0 12px 12px; }
   &.pocket-desk .control-more .workspace-nav-button { min-height: 52px; font: 700 var(--text-base)/1.3 var(--sans); }
 
   /* Windows for one task: edit musician, add payment, confirm a date, change history */
