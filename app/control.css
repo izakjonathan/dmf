@@ -917,7 +917,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .desk-ledger-table :is(strong, b) { font-weight: 700; color: var(--calm-text); }
   & .desk-ledger-table :is(small) { color: var(--calm-soft); }
   & .night-head h2 { font: 800 var(--calm-card-title)/1.1 var(--sans); letter-spacing: -0.0125em; }
-  & :is(.night-meter p) { color: var(--calm-soft); font-family: var(--sans); }
   & .content :is(.secondary, .button.secondary, .desk-ledger-table .button):not(.calm-dialog *) { display: inline-flex; align-items: center; justify-content: center;
     min-height: var(--calm-btn-sm); padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text);
     font: 600 var(--text-md)/1 var(--sans); box-shadow: none; text-decoration: none; cursor: pointer; }
@@ -1824,43 +1823,28 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .today-stage.dash-stage { z-index: 1; min-height: 148px; gap: 12px; padding: 12px; border-radius: var(--radius-lg); }
   & .dash-stage .stage-panel { padding: 12px 16px; border-radius: var(--radius-md); }
   & .dash-top { position: relative; z-index: 1; display: flex; justify-content: flex-end; width: 100%; min-height: 44px; }
-  & :is(.dash-body, .dash-column) { display: grid; align-content: start; gap: 12px; min-width: 0; }
+  & .dash-body { display: grid; align-content: start; gap: 12px; min-width: 0; }
   /* What happens next. Orange only when something went wrong. */
   & .dash-next { display: grid; gap: 4px; padding: 12px 16px 16px; border-radius: var(--radius-lg); background: var(--calm-raised); font: 400 var(--text-md)/1.45 var(--sans); }
   & .dash-next[data-tone="you"] { background: var(--st-you-tint); } & .dash-next[data-tone="problem"] { background: var(--st-problem-tint); }
-  & .dash-next > h3 { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
-  & .dash-next :is(p, small, strong, h3, h4) { color: var(--calm-text); } & .dash-next p { font: 400 var(--text-md)/1.45 var(--sans); }
+  & .dash-next h3 { margin: 0; font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
+  & .dash-next :is(p, small, strong, h3, h4) { color: var(--calm-text); } & .dash-next p { margin: 0; font: 400 var(--text-md)/1.45 var(--sans); }
   & .dash-next .booking-attendance-report { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; background: transparent; }
   & .dash-next .stage-actions { margin-top: 8px; }
   & .dash-chase { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
   & .dash-chase li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; min-height: 48px; }
   /* The four steps, one line each: where it stands on the left, how far it is on the right. */
-  & .dash-progress { display: grid; gap: 12px; padding: 4px 12px; }
-  & .dash-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-  & .dash-steps li { position: relative; display: grid; align-content: start; min-width: 0; }
-  & .dash-steps li:not(:last-child)::after { content: ""; position: absolute; top: 11px; inset-inline: 30px -2px; height: 2px; border-radius: 1px; background: var(--calm-line); }
-  & .dash-steps li[data-state="done"]:not(:last-child)::after { background: var(--st-done); }
-  & .dash-steps li[data-state="off"] { opacity: 0.6; }
-  & .dash-steps strong { margin-top: 6px; font: 700 var(--text-md)/1.35 var(--sans); }
-  & .dash-steps small { font: 400 var(--text-sm)/1.35 var(--sans); color: var(--calm-muted); }
-  & .dash-facts { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-text); }
-  & .dash-facts::first-letter { text-transform: uppercase; }
-  & .dash-step-mark { display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--calm-faint); border-radius: 50%; }
-  & li[data-state="done"] > .dash-step-mark { border: 0; background: var(--st-done-tint); color: var(--st-done); }
-  & li[data-state="missing"] > .dash-step-mark { border: 0; background: var(--st-problem-tint); color: var(--calm-text); font: 700 var(--text-md)/1 var(--sans); }
-  & li[data-state="current"] > .dash-step-mark { border: 7px solid var(--st-you); background: var(--calm-surface); }
-  & .dash-steps li[data-state="current"][data-tone="problem"] > .dash-step-mark { border-color: var(--st-problem); }
   & .dash-notes-list { display: grid; gap: 12px; margin: 0; } & .dash-notes-list dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .dash-notes-list dd { margin: 0; font: 400 var(--text-base)/1.45 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
   /* Everything else, as a list that opens in place. */
   & .dash-more { display: grid; margin: 0; padding: 4px; list-style: none; border-radius: var(--radius-lg); background: var(--calm-raised); }
-  & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 600 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
+  & .dash-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); font: 400 var(--text-base)/1.3 var(--sans); text-align: start; cursor: pointer; }
   @media (hover: hover) { & .dash-row:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); } }
   /* A wide row answers a press with colour: shrinking it would look like the page moves. */
   & :is(.dash-row, .night-head):active { background: color-mix(in srgb, var(--calm-text) 9%, transparent); }
   & .dash-row > span:first-child { margin-inline-end: auto; }
   & .dash-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); text-align: end; }
-  & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(180deg); }
+  & .dash-row svg { flex: none; color: var(--calm-muted); transition: transform 200ms var(--calm-glide); } & .dash-row[aria-expanded="true"] svg { transform: rotate(90deg); }
   & .dash-row .booking-mail-marker { position: static; flex: none; }
   & .dash-panel { display: grid; gap: 12px; min-width: 0; padding: 8px 12px 16px; }
   & .dash-menu { position: relative; flex: none; align-self: flex-start; }
@@ -1870,25 +1854,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .dash-menu :is(a, button) { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: transparent; color: var(--calm-text); font: 500 var(--text-md)/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; }
   @media (hover: hover) { & .dash-menu :is(a, button):hover { background: var(--calm-raised); } }
 
-  & .dash-dot { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
 
-  & .dash-card { display: grid; gap: 8px; min-width: 0; padding: 8px 12px 0; }
-  & .dash-card h3 { font: 700 var(--text-base)/1.4 var(--sans); }
-  & .dash-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  & .dash-card-head small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-  & .dash-card-head .link { min-height: 32px; padding: 0; border: 0; background: none; color: var(--st-you-text); font: 700 var(--text-md)/1.4 var(--sans); text-decoration: none; cursor: pointer; }
-  @media (hover: hover) { & .dash-card-head .link:hover { text-decoration: underline; text-underline-offset: 3px; } }
-  & .dash-musicians table { width: 100%; border-collapse: collapse; }
-  & .dash-musicians :is(th, td) { border: 0; background: transparent; text-transform: none; letter-spacing: 0; color: var(--calm-text); }
-  & .dash-musicians thead th { position: static; width: 54px; padding: 0 0 4px; font: 400 var(--text-sm)/1.4 var(--sans); color: var(--calm-muted); text-align: center; }
-  & .dash-musicians thead th:first-child { width: auto; text-align: start; }
-  & .dash-musicians tbody th { padding: 10px 8px 10px 0; font: 500 var(--text-base)/1.3 var(--sans); text-align: start; overflow-wrap: anywhere; }
-  & .dash-musicians tbody th small { display: block; font: 500 var(--text-sm)/1.4 var(--sans); }
-  & .dash-musicians td { padding: 0; text-align: center; }
-  & .dash-mark { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--st-done-tint); color: var(--st-done); }
-  & .dash-mark[data-tone="open"] { background: transparent; color: var(--calm-faint); }
-  & .dash-mark[data-tone="warn"] { padding: 0 8px; border-radius: var(--radius-pill); background: var(--st-problem-tint); font: 700 var(--text-xs)/1 var(--sans); }
-  & .dash-mark[data-tone="warn"], & .dash-musicians small[data-tone="warn"] { color: var(--calm-text); }
   & .booking-dashboard .dash-empty { font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); }
   & .dash-panel .control-booking-section { padding: 0; border: 0; } & .dash-panel .control-booking-section > h3 { display: none; }
   & .booking-dashboard .invite-row { padding: 12px 16px; border: 0; border-radius: var(--calm-r-tile); background: var(--calm-surface); }
@@ -2063,8 +2029,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & :is(.calm-tonight, .calm-today) > .calm-head { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 0; }
   & .calm-tonight .night-stage { min-height: 216px; gap: 32px; }
   & .calm-tonight .stage-panel > div { width: 100%; }
-  & .night-meter { display: flex; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
-  & .night-meter li { flex: 1; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 18%, transparent); } & .night-meter li[data-done] { background: var(--st-done); }
   & .calm-tonight :is(input:not([type="checkbox"]), textarea) { box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 12px 16px; border: 1px solid var(--calm-line); border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 700 var(--text-lg)/1.3 var(--sans); }
   & .night-acts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
   & .calm-tonight h3 { margin: 0; }
@@ -2117,7 +2081,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .account-security > section { padding: 16px 20px; border-radius: var(--radius-lg); background: var(--calm-raised); } & .account-security h3 { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); color: var(--calm-text); } & .account-security section p { margin: 4px 0 0; font: 400 var(--text-md)/1.45 var(--sans); color: var(--calm-muted); }
 
   @container (min-width: 620px) {
-    & .dash-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    & .dash-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } & .dash-body > .dash-more { grid-column: 1 / -1; }
   }
 
   @media (max-width: 960px) {
@@ -2486,10 +2450,10 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .tick-why button[aria-pressed="true"] { background: var(--calm-text); color: var(--calm-surface); }
   & .tick-note { display: grid; gap: 6px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .tick-form .calm-primary { width: 100%; min-height: var(--main-button); border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); }
-  & .contract-people .tick-form { padding: 0 12px; }
+  & .contract-signs .tick-form { padding: 0 12px; }
   & .sign-send { padding: 20px 24px; }
   /* The heading above already asks the question. */
-  & :is(.dash-next, .contract-people) .tick-list legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  & :is(.dash-next, .contract-signs) .tick-list legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
   /* Tick boxes: drawn here, so they look the same in every browser and in both colour schemes */
   & input[type="checkbox"]:is([type]) { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; box-sizing: border-box; min-height: 0; height: auto; aspect-ratio: 1; padding: 0; border: 1.5px solid color-mix(in srgb, var(--calm-text) 55%, transparent); border-radius: 6px; background: var(--calm-surface); cursor: pointer; }
