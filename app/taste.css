@@ -297,7 +297,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 }
 @media (min-width: 1100px) and (max-width: 68em) {
   html .shell.workspace-shell.control-desk.calm-desk.taste {
-    & .calm-bar { & :is(.calm-nav > button, .calm-new, .calm-search, .calm-search-label) { font-size: 16px; } & .calm-brand { font-size: 20px; } & .nav-badge { font-size: 13px; } }
+    & .calm-bar { & :is(.calm-nav > button, .calm-new, .calm-search-label) { font-size: 16px; } & .calm-brand { font-size: 20px; } & .nav-badge { font-size: 13px; } }
     & .row-date { & b { font-size: 20px; } & small { font-size: 12px; } }
     & .ledger-head, & .ledger-step:not([data-now]) { display: none; }
     & .board-ledger > ul > li { grid-template-columns: minmax(0, 1fr) max-content; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) max-content; }

@@ -1,15 +1,4 @@
 /* ===== performance ===== */
-/* A booking is a reading surface, not a nested dashboard card. */
-.workspace-shell:has(.bookings-screen[data-record-link]) .main {
-  width: min(100%, 950px);
-  padding-block: max(12px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
-}
-.bookings-screen[data-record-link] { gap: 0; }
-@media (max-width: 899px) {
-  .workspace-shell:has(.bookings-screen[data-desk-open="true"]) .main {
-    padding-block: max(12px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
-  }
-}
 
 /* ===== actions ===== */
 /* Actions in the venue workspace. Tabs and record rows keep their own styles.
@@ -94,7 +83,6 @@
 /* Running Order: an editorial index and an open, full-width booking record. */
 html:has(.workspace-shell),
 .workspace-shell {
-  --dock-width: min(480px, calc(100% - 2 * max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   --dock-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   --nav-inset: calc(var(--dock-bottom) + 60px);
   --running-gutter: max(16px, var(--app-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -107,14 +95,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .workspace-shell .main {
   width: min(100%, 1170px);
   padding: clamp(18px, 3vw, 36px) var(--running-gutter) calc(var(--nav-inset) + 22px);
-}
-
-/* Index and detail are separate views at every width, not nested dashboard cards. */
-.workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .main {
-  width: min(100%, 1010px);
-  padding-top: 0;
-  padding-bottom: calc(var(--nav-inset) + 22px);
-  background: transparent;
 }
 
 /* Detail uses the date and artist as the poster, the rest as a ledger. */
@@ -156,9 +136,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   text-align: start;
   cursor: pointer;
 }
-.workspace-shell .calendar-day[data-dated="false"] .calendar-day-title {
-  grid-template-columns: minmax(0, 1fr) auto 15px;
-}
 .calendar-day-title::-webkit-details-marker { display: none; }
 .calendar-day-title:focus-visible { outline-offset: -3px; }
 @media (hover: hover) {
@@ -177,18 +154,15 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 .calendar-day-copy { display: grid; gap: 3px; min-width: 0; }
 .calendar-day-name { font: 700 clamp(0.875rem, 3.8vw, 1.1875rem)/1.15 var(--sans); overflow-wrap: anywhere; }
 .calendar-day-meta { color: var(--muted); font: 450 0.75rem/1.3 var(--sans); font-variant-numeric: tabular-nums; }
-.calendar-date-pending { color: var(--warning); font: 650 0.75rem/1.2 var(--sans); text-align: end; grid-column: -3; }
 .calendar-disclosure { display: grid; place-items: center; grid-column: -2; color: var(--muted); }
 .calendar-chevron {
   inline-size: 8px; block-size: 8px;
   border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
 }
-.day-card-forward { transform: rotate(-45deg); }
 .calendar-day[open] > summary .calendar-chevron, .calendar-day > .calendar-day-title[aria-expanded="true"] .calendar-chevron { transform: translateY(2px) rotate(225deg); }
 @media (max-width: 360px) {
   .workspace-shell .calendar-day-title { grid-template-columns: 37px minmax(0, 1fr) auto 12px; }
-  .calendar-date-pending { max-width: 7ch; }
 }
 
 .calendar-confirm-form { margin-block: 24px 0; }
@@ -279,11 +253,9 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   html:has(.workspace-shell),
   .workspace-shell {
-    --stage-dock-edge: max(14px, calc(var(--stage-safe-sides) + 10px));
     --stage-dock-target: 52px;
     --stage-dock-py: 5px;
     --stage-dock-height: calc(var(--stage-dock-target) + 2 * var(--stage-dock-py) + 2px);
-    --dock-width: min(480px, calc(100% - 2 * var(--stage-dock-edge)));
     --dock-bottom: max(12px, calc(var(--stage-safe-bottom) + 8px));
     --nav-inset: calc(var(--dock-bottom) + var(--stage-dock-height) + 10px);
     --running-gutter: max(16px, var(--app-gutter), calc(var(--stage-safe-sides) + 8px));
@@ -291,14 +263,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
   html:has(.workspace-shell) {
     scroll-padding-block: calc(var(--stage-safe-top) + 6px) var(--nav-inset);
-  }
-
-  .workspace-shell .main {
-    padding-top: max(clamp(18px, 3vw, 36px), calc(var(--stage-safe-top) + 10px));
-  }
-
-  .workspace-shell:has(.bookings-screen:is([data-desk-open="true"], [data-record-link])) .main {
-    padding-top: var(--stage-safe-top);
   }
 
   .workspace-shell .workspace-skip {
@@ -424,7 +388,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --rule: var(--sb-line, #37353f);
     --field-edge: var(--sb-field, #827f8b);
     --accent: var(--sb-accent, #d6fd3e);
-    --accent-tint: var(--sb-selected, #303725);
     --signal-ink: var(--sb-action-text, #0c0b10);
     --signal-hover: var(--sb-action-hover, #e2ff75);
     --danger: var(--sb-danger, #ffb1ba);
@@ -432,15 +395,12 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     --warning: var(--sb-warning, #efb775);
     --poster: var(--sb-poster, #d6fd3e);
     --poster-type: var(--sb-poster-text, #0c0b10);
-    --running-stock: var(--sb-detail, #d6fd3e);
-    --running-print: var(--sb-detail-text, #0c0b10);
     --show-lime: var(--poster);
     --show-ink: var(--poster-type);
     --show-display: var(--sans);
     --show-dark: var(--paper);
     --show-dark-raised: var(--surface);
     --show-dark-ink: var(--card-ink);
-    --show-dark-muted: var(--card-muted);
     --tile-gap: clamp(8px, 1.4vw, 14px);
     --tile-radius: clamp(18px, 2.8vw, 28px);
     --tile-pad: clamp(14px, 2.6vw, 26px);
@@ -449,7 +409,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
 
   .workspace-shell .main {
-    width: min(100%, 1320px);
     padding-inline: var(--running-gutter);
   }
   /* Card interiors share one contrast context across staff and private routes. */
@@ -482,7 +441,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
 
   /* A compact date strip: stamp, schedule summary and disclosure all share one row. */
-  .workspace-shell .payment-history .payment-value strong:not(.void-amount) { color: var(--ink); }
 
   .workspace-shell .content > .panel,
   .workspace-shell .payment-booking,
@@ -493,10 +451,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     border-radius: var(--tile-radius);
   }
   .payment-history-tools { margin-block-end: var(--tile-gap); }
-  .workspace-shell .payment-history .payment-list { display: grid; gap: 8px; }
-  .workspace-shell .payment-history .payment-row {
-    background: var(--paper); padding: 14px var(--tile-pad); border: 0; border-radius: var(--radius-lg);
-  }
 
   .honorarium-report { max-width: none; gap: var(--tile-gap); }
   .honorarium-filters {
@@ -531,34 +485,13 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 /* ===== show-workspace ===== */
 @media screen {
 
-  /* Bookings adopts the Calendar stack, leaving the workflow in each linked act. */
-  .workspace-shell .bookings-screen {
-    width: 100%; max-width: 940px; min-width: 0; margin-inline: auto;
-    --calendar-lime: var(--show-lime);
-  }
-  .workspace-shell .booking-strip {
-    display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content;
-    align-items: center; gap: clamp(6px, 2vw, 12px); min-width: 0;
-  }
-  @media (max-width: 599px) {
-    .workspace-shell:has(.bookings-screen:not([data-desk-open], [data-record-link])) .main {
-      padding-block-start: max(18px, calc(env(safe-area-inset-top, 0px) + 10px));
-    }
-  }
-
   .booking-mail-marker { width: 6px; height: 6px; flex: 0 0 auto; border-radius: var(--radius-pill); background: #efb775; }
-
-
-  .workspace-shell .bookings-screen :is(
-    input:not([type="checkbox"], [type="radio"], [type="submit"]), textarea, select
-  ) { color-scheme: dark; }
 
   .booking-tool-content {
     display: grid; gap: 12px; min-width: 0; min-height: 0;
-    padding: 14px var(--dialog-pad) var(--dialog-pad);
     overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
   }
-  .booking-tool-content > :is(p, .booking-form, .booking-member-list, .booking-progress) { margin: 0; }
+  .booking-tool-content > :is(p, .booking-form, .booking-member-list) { margin: 0; }
   .booking-tool-summary { color: var(--muted); font-size: var(--text-sm); }
   .booking-tool-secondary {
     border-block-start: 1px solid var(--rule);
@@ -588,7 +521,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .booking-tool-content .booking-form > summary { margin: 0; padding: 11px 0; min-height: 44px; }
   .booking-tool-content .booking-correction-form { border: 0; padding: 0; }
   .booking-correction-form > p:first-child { margin-block-start: 0; }
-  .booking-tool-next { display: grid; gap: 10px; justify-items: start; }
 }
 
 /* ===== stagebook ===== */
@@ -596,9 +528,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 @media screen {
   .workspace-shell .main {
     width: min(100%, calc(940px + 2 * var(--running-gutter)));
-  }
-  .workspace-shell .main:has(.payment-desk) {
-    width: min(100%, calc(1120px + 2 * var(--running-gutter)));
   }
   .sign-in .auth-title {
     font: 400 clamp(2.375rem, 9.5vw, 4.25rem)/1.03 var(--show-display);
@@ -610,47 +539,29 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   /* Same five stops, same selected state and hit areas on every workspace screen. */
 
   .workspace-shell :is(button, a, summary):focus-visible { outline-color: var(--ink); }
-  .workspace-shell .contract-review-heading {
-    border-radius: var(--tile-radius);
-    background: var(--running-stock); color: var(--running-print);
-    --muted: var(--running-print);
-  }
-
-  .workspace-shell .contract-review-heading h3 {
-    color: inherit;
-    font: 400 clamp(1.5rem, 6vw, 2.6875rem)/1.08 var(--show-display);
-    letter-spacing: -0.0075em;
-    overflow-wrap: anywhere;
-  }
-  .workspace-shell .contract-review-heading h3 { text-transform: uppercase; margin: 0; }
-  .workspace-shell .payment-groups { border: 0; display: grid; gap: 7px; }
+  .workspace-shell .payment-groups { border: 0; display: grid; }
   .workspace-shell .payment-groups:empty { display: none; }
-  .workspace-shell .payment-groups .payment-booking-summary {
-    background: var(--paper); color: var(--card-ink); border: 0;
-    border-radius: var(--radius-md); min-height: 62px; padding: 10px 12px;
+  .workspace-shell .payment-groups .payment-booking-summary { color: var(--card-ink); border: 0; padding: 10px 12px;
   }
   .workspace-shell .payment-groups .payment-booking-summary[aria-current="true"] {
     background: var(--surface); box-shadow: inset 3px 0 var(--accent);
   }
   .workspace-shell .payment-record { padding: 0; }
-  .contract-review-heading { padding: var(--tile-pad); margin-block-end: 10px; }
   .workspace-shell .payment-history-tools { background: transparent; padding: 0; }
   .workspace-shell .payment-history-tools .search { margin: 0; }
 
   .directory-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; }
   .workspace-shell .directory-tools .search { flex: 1 1 225px; width: auto; margin: 0; }
   .directory-tools .check { margin: 0; min-height: 44px; }
-  .workspace-shell .section-title { flex-wrap: wrap; }
-  .workspace-shell :is(.section-title h2, .honorarium-report h2, .report-rows h2, .contract-review > h2) {
+  .workspace-shell :is(.honorarium-report h2, .report-rows h2) {
     font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display); text-transform: uppercase; letter-spacing: -0.005em;
   }
   .workspace-shell .contracts-screen { display: grid; gap: var(--tile-gap); min-width: 0; }
-  .workspace-shell .contract-review, .workspace-shell .report-rows {
+  .workspace-shell .report-rows {
     padding: var(--tile-pad); background: var(--paper); color: var(--card-ink); border-radius: var(--tile-radius);
     min-width: 0; overflow-wrap: anywhere;
   }
-  .workspace-shell .contract-review-heading p { color: inherit; }
-  .report-tools { display: flex; flex-wrap: wrap; gap: 8px 13px; align-items: end; }
+  .report-tools { flex-wrap: wrap; gap: 8px 13px; align-items: end; }
   .report-tools .filters { flex: 1 1 460px; margin: 0; }
   .report-tools .filters > label { min-width: 0; }
   .report-tools select { width: 100%; margin-bottom: 0; }
@@ -684,7 +595,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     padding-top: max(clamp(18px, 3vw, 29px), calc(var(--stage-safe-top) + 10px));
   }
   .workspace-shell .payment-history-tools { margin-top: 0; }
-  .workspace-shell .payment-groups .payment-booking-summary { border-radius: var(--radius-lg); }
   .workspace-shell :is(.compact-empty) {
     padding: 13px 15px;
     background: var(--paper);
@@ -695,8 +605,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   .contract-sync-tools { margin-top: 10px; padding-inline: 12px; border-radius: var(--radius-md); background: var(--paper); }
   .contract-sync-tools .fine { overflow-wrap: anywhere; }
   .contract-link-fallback { display: block; margin-top: 9px; }
-  .workspace-shell .contract-review { margin-top: 0; }
-  .workspace-shell .contract-review > h2 { font-size: clamp(1.25rem, 5vw, 1.75rem); }
   .sign-in .auth-title {
     font-size: clamp(1.6875rem, 7vw, 2.5rem);
   }
@@ -720,9 +628,6 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
 
 /* Payments uses the same compact disclosure stack as Calendar and Bookings. */
 @media screen {
-  .workspace-shell .main:has(.payment-desk) {
-    width: min(100%, calc(940px + 2 * var(--running-gutter)));
-  }
   .workspace-shell .payment-groups {
     list-style: none;
     padding: 0;
@@ -799,55 +704,11 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
   }
   .quiet-disclosure[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .contract-sync-tools.quiet-disclosure > summary { width: 100%; color: var(--card-ink); }
-
-  .workspace-shell :is(.venue-form h2) {
-    font: 400 clamp(1.25rem, 4.5vw, 1.75rem)/1.12 var(--show-display);
-    text-transform: uppercase;
-  }
   .sign-in.compact-sign-in { background: var(--sb-canvas, #000000); }
   .sign-in.compact-sign-in .gate-inner {
     align-self: start;
     color: var(--card-ink);
     padding: clamp(19px, 5vw, 32px);
-  }
-  .workspace-shell .payment-desk .payment-groups .payment-record {
-    border-radius: var(--tile-radius);
-    background: transparent;
-    padding: 0;
-  }
-  .workspace-shell .contract-review {
-    background: transparent;
-    border: 0;
-    padding: 0;
-  }
-  .contract-review-block {
-    margin-block: 8px;
-    padding: clamp(12px, 3vw, 18px);
-    border-radius: var(--radius-md);
-    background: var(--paper);
-    min-width: 0;
-  }
-  .contract-review-block h4 {
-    margin: 0 0 9px;
-    font: 400 1.25rem/1.15 var(--show-display);
-    text-transform: uppercase;
-  }
-  .contract-review-facts,
-  .contract-review-lineup {
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 10px 14px;
-  }
-  .contract-review-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .contract-review-wide { grid-column: 1 / -1; }
-  .contract-review-facts dt,
-  .contract-review-lineup span { font-size: var(--text-xs); color: var(--card-muted); }
-  .contract-review-facts dd { margin: 2px 0 0; font-weight: 650; }
-  .contract-review-lineup { margin-block-start: 9px; list-style: none; }
-  .contract-review-lineup li { display: grid; gap: 2px; }
-  @media (min-width: 760px) {
-    .contract-review-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 }
 

@@ -1,19 +1,10 @@
-/* ===== control-center ===== */
-.control-center { display: grid; gap: clamp(18px, 3vw, 30px); }
-.control-center h2, .control-center p { margin: 0; }
-.control-center svg { flex: 0 0 17px; width: 17px; height: 17px; }
-
 /* The desktop workspace uses the shared booking screens with a persistent desk navigation. */
 .control-desk {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
   align-items: start;
   --nav-inset: 0px;
 }
-.control-desk .main { min-width: 0; width: 100%; }
-@media (max-width: 800px) {
-  .control-desk { grid-template-columns: minmax(0, 1fr); }
-}
+.control-desk .main { min-width: 0; }
 
 /* Control Center has its own desktop density and layout. */
 .control-desk {
@@ -53,11 +44,11 @@
 @media (max-width: 630px) { .copenhagen-concert { grid-template-columns: repeat(2, minmax(0, 1fr)); } .copenhagen-concert > :last-child { grid-column: 1 / -1; } }
 
 /* ===== desktop-ledger ===== */
-.workspace-shell.control-desk:has([data-desktop-bookings], .desk-calendar) .main {
+.workspace-shell.control-desk:has(.desk-calendar) .main {
   width: 100%;
   max-width: 1680px;
 }
-.control-desk :is([data-desktop-bookings], .desk-calendar) {
+.control-desk :is(.desk-calendar) {
   display: grid;
   gap: 14px;
   max-width: none;
@@ -65,40 +56,6 @@
   width: 100%;
   margin: 0;
 }
-.control-desk [data-desktop-bookings] .booking-strip {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  max-width: none;
-}
-.desk-ledger-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  min-width: 480px;
-  text-align: start;
-}
-.desk-ledger-table :is(th, td) {
-  min-height: 46px;
-  padding: 10px 12px;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-  font: 500 .81rem/1.35 var(--sans);
-  vertical-align: middle;
-}
-.desk-ledger-table thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background: var(--surface);
-  color: var(--card-muted);
-  font-weight: 680;
-}
-.desk-ledger-table tbody tr:last-child > * { border-block-end: 0; }
-.desk-ledger-table tbody tr:is([data-selected]) > * { background: var(--accent-tint); } @media (hover: hover) { .desk-ledger-table tbody tr:is(:hover, [data-selected]) > * { background: var(--accent-tint); } }
-.desk-ledger-table tbody th { border-inline-start: 2px solid transparent; }
-.desk-ledger-table tbody tr[data-selected] th { border-inline-start-color: var(--accent); }
-.desk-ledger-table small { display: block; color: var(--card-muted); margin-block-start: 2px; }
 
 /* ===== control-desk ===== */
 /* Control Center desktop design. Scoped to .shell.workspace-shell.control-desk so the phone workspace is unchanged.
@@ -110,9 +67,6 @@
   --cd-max: 1480px;
   --cd-ink: var(--ink);
   --cd-muted: var(--muted);
-  --cd-radius: 12px;
-  --cd-radius-sm: 8px;
-  --cd-line: color-mix(in srgb, var(--rule) 80%, transparent);
   --cd-card: var(--paper);
   --cd-hover: color-mix(in srgb, var(--surface) 70%, transparent);
   display: grid;
@@ -176,25 +130,6 @@
 & .desk-portal-card > header h2 { font: 650 1rem/1.25 var(--sans); }
 & .desk-portal-card > header p { font-size: var(--text-xs); margin: 2px 0 0; color: var(--muted); }
 
-/* ---------- Tables ---------- */
-& :is(.desk-ledger-table) { width: 100%; border-collapse: collapse; }
-& :is(.desk-ledger-table) :is(th, td) {
-  padding: 12px 14px; text-align: start; font-size: var(--text-sm); vertical-align: middle;
-  border-block-start: 1px solid var(--cd-line);
-}
-& :is(.desk-ledger-table) th {
-  position: sticky; top: 0; padding-block: 9px; border-block-start: 0;
-  font: 650 0.75rem/1.2 var(--sans); letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--muted); background: color-mix(in srgb, var(--surface) 55%, var(--paper));
-  border-bottom: 1px solid var(--cd-line);
-}
-& :is(.desk-ledger-table) tbody tr { transition: background-color 0.1s; }
-@media (hover: hover) { & :is(.desk-ledger-table) tbody tr:hover { background: var(--cd-hover); } }
-& :is(.desk-ledger-table) tr[data-selected], & .desk-ledger-table tr[aria-selected="true"] {
-  background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent);
-}
-& .desk-ledger-table strong { font-weight: 650; color: var(--ink); }
-
 /* ---------- Ledger (Bookings, Calendar) ---------- */
 
 /* ---------- Payments, Contracts, Reports, Musicians, Venue ---------- */
@@ -213,7 +148,7 @@
 & .directory-tools { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 & .directory-tools .search { width: 340px; max-width: 100%; }
 
-& form.venue-form, & .content > form { max-width: 760px; }
+& .content > form { max-width: 760px; }
 & :is(.content > section, .content > form) h2 { font: 650 1.0625rem/1.25 var(--sans); }
 
 /* Narrower desktops: keep the sidebar, stack the detail panes. */ }
@@ -222,17 +157,6 @@
 }
 
 /* Alignment and contrast fixes found while reviewing each page. */
-.shell.workspace-shell.control-desk {
-/* Legacy phone rules repaint some cards with a light stock and a dark --muted; keep the desktop palette. */
-& :is(.contract-review-heading) {
-  --muted: var(--cd-muted); --ink: var(--cd-ink); color: var(--cd-ink);
-  background: var(--cd-card); border-radius: var(--cd-radius);
-}
-
-/* New booking form and booking toolbar */
-& .booking-strip { display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-bottom: 14px; }
-
-/* ---------- Control sign-in ---------- */ }
 .control-gate.gate.sign-in {
   display: grid; grid-template-columns: minmax(0, 440px); align-content: center; justify-content: center; gap: 24px;
   font-family: var(--sans);
@@ -319,18 +243,7 @@ kbd {
 /* Dialogs opened from the Control Center (edit musician, contract review, payments). */
 
 /* ── Run 2: sortable tables with inspector ───────────────────────── */
-& .desk-ledger-table th small { display: block; margin-top: 2px; font-weight: 450; color: var(--cd-muted); font-size: var(--text-xs); }
-& .desk-ledger-table tbody th[scope="row"] { text-align: left; }
-& .desk-ledger-table tfoot :is(th, td) { border-top: 1px solid var(--cd-line); background: var(--cd-hover); font-weight: 650; color: var(--ink); }
-& .desk-ledger-table tr[data-payment-row], & .desk-ledger-table tr[data-row-id] { cursor: pointer; }
-& .desk-ledger-table tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 & kbd { font: 600 0.6875rem/1 var(--mono, monospace); padding: 2px 5px; border: 1px solid var(--cd-line); border-radius: var(--radius-xs); color: var(--cd-muted); }
-& .desk-ledger-table :is(tbody, tfoot) th[scope="row"] {
-  text-transform: none; letter-spacing: normal; font-size: var(--text-md); color: var(--ink); background: transparent; font-weight: 600;
-}
-& .desk-ledger-table tbody th small { text-transform: none; letter-spacing: normal; }
-& .desk-ledger-table tbody :is(th, td) { vertical-align: middle; }
-& .desk-ledger-table tr[aria-selected="true"] :is(th, td) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
 /* ── Run 3 ───────────────────────────────────────────────────────── */ }
 
@@ -352,66 +265,20 @@ kbd {
   --cd-radius: 8px; --cd-radius-sm: 6px;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-variant-numeric: tabular-nums;
 
-& .desk-ledger-table tbody :is(th, td) { background: transparent; }
-& .desk-ledger-table tr[data-selected] :is(th, td), & .desk-ledger-table tr[aria-selected="true"] :is(th, td) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-& .desk-ledger-table tr[data-selected] > :first-child,
-& .desk-ledger-table tr[aria-selected="true"] > :first-child { box-shadow: inset 3px 0 0 var(--accent); }
-& .desk-ledger-table tr[data-selected], & .desk-ledger-table tr[aria-selected="true"] { outline: 0; }
-& .desk-ledger-table td small { display: block; color: var(--cd-muted); font-size: var(--text-xs); margin-top: 2px; }
-
 /* detail panel: header, facts and actions breathe less and shout less */
-
-/* filter pills and page tools: quieter */
-& .desk-ledger-table tbody tr[data-selected] :is(th, td) { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
-& table.desk-ledger-table tbody tr > :is(th, td) { background: transparent; }
-& table.desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 
 /* ── Row actions ─────────────────────────────────────────────────── */
 
 /* ── Crisper surfaces ────────────────────────────────────────────── */
 & :is(.desk-portal-card) { box-shadow: none; border-color: var(--cd-line); }
-& .desk-ledger-table th { font-size: var(--text-xs); letter-spacing: 0.08em; color: var(--cd-muted); }
-& .desk-ledger-table tbody tr { height: 52px; }
-& .desk-ledger-table tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--cd-line); }
-& .desk-ledger-table :is(td, th) { padding-block: 10px; }
 & h1 { letter-spacing: -0.01em; }
 & .inbox { padding: 0; overflow: hidden; --muted: var(--cd-muted); --ink: var(--cd-ink); }
 & .inbox > header { padding: 18px 20px 6px; } }
-.shell.workspace-shell.control-desk {
-
-/* Selected table rows: the theme's --accent-tint is a strong olive, so it only shows as the left bar.
-   The row itself gets the same quiet tint everywhere (Calendar, Payments, Contracts, Musicians). */
-& .desk-ledger-table tbody tr[data-selected],
-& .desk-ledger-table tbody tr[aria-selected="true"] { background: transparent; box-shadow: none; }
-
-/* ── Phones and small tablets: the sidebar becomes a top bar with one scrolling row of pages ── */ }
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk { --cd-pad: 16px; grid-template-columns: minmax(0, 1fr);
-
-  & .content { padding-bottom: 48px; }
-  & .desk-ledger-table { min-width: 560px; }
   & .inbox > header { padding-inline: 16px; }
-  & form.venue-form, & .content > form { max-width: none; }
+  & .content > form { max-width: none; }
   & dialog { width: calc(100vw - 16px); max-width: none; max-height: calc(100% - 16px); } }
-}
-
-/* Phones: every ledger table becomes a list of stacked cards (no sideways scrolling). */
-@media (max-width: 820px) {
-  .shell.workspace-shell.control-desk {
-  & table.desk-ledger-table, & table.desk-ledger-table tbody { display: block; min-width: 0; width: 100%; }
-  & table.desk-ledger-table thead { display: none; }
-  & table.desk-ledger-table tbody tr { display: grid; gap: 4px; height: auto; padding: 12px 16px; border-bottom: 1px solid var(--cd-line); }
-  & table.desk-ledger-table tbody tr:last-child { border-bottom: 0; }
-  & table.desk-ledger-table tbody tr > * { border: 0; padding: 0; width: auto; }
-  & table.desk-ledger-table tbody tr:not(:last-child) > * { border: 0; }
-  & table.desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :first-child { box-shadow: none; }
-  & table.desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: transparent; }
-  & table.desk-ledger-table tbody tr > :is(th, td) { background: transparent; }
-  & table.desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-  & table.desk-ledger-table tbody tr > th { font-size: var(--text-base); padding-bottom: 4px; }
-  & table.desk-ledger-table tbody tr > td { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; text-align: right; min-height: 28px; }
-  & table.desk-ledger-table tbody tr > td::before { content: attr(data-label); flex: none; color: var(--cd-muted); font-size: var(--text-xs); text-align: left; }
-  & table.desk-ledger-table tbody tr > td:not([data-label])::before, & table.desk-ledger-table tbody tr > td[data-label=""]::before { content: none; } }
 }
 
 /* ── Show night, booking progress and to-do filters (redesign, Dec 2026) ──
@@ -467,11 +334,6 @@ kbd {
     & .control-desk-pagehead { padding-top: 8px; }
   }
 }
-@media (max-width: 820px) {
-  .shell.workspace-shell.control-desk {
-    & .payment-desk, & .payment-desk > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
-  }
-}
 
 /* ── Payments on phones: one compact row per booking ── */
 
@@ -481,7 +343,6 @@ kbd {
     & .control-desk-pagehead { display: none; }
     & .content { padding-top: 12px; }
     & .workspace-refresh-note { margin: 0 0 12px; padding: 8px 12px; font-size: var(--text-xs); border-radius: var(--radius-sm); }
-    & .booking-strip { display: none; }
   }
 }
 @media (max-width: 820px) {
@@ -495,15 +356,12 @@ kbd {
    Blue on cool grey, light and dark. components/SchemeSwitch.tsx sets html[data-scheme], only while /control is open,
    so sign-in, loading, the artist directory and every page share these colours, and the mobile Stagebook keeps its own.
    Every text colour passes 4.5:1 on both page and card. */
-html[data-scheme="dark"] {
-  --sb-chrome: #0c0f18; --sb-canvas: #0c0f18; --sb-panel: #171b27; --sb-raised: #232938;
+html[data-scheme="dark"] { --sb-canvas: #0c0f18; --sb-panel: #171b27; --sb-raised: #232938;
   --sb-canvas-text: #f2f4fa; --sb-canvas-muted: #a7afc1; --sb-text: #f2f4fa; --sb-muted: #a7afc1;
   --sb-line: #2f3546; --sb-field: #7f889d;
   --sb-accent: #86a2ff; --sb-action-text: #0a1030; --sb-action-hover: #9db4ff; --sb-selected: #222c52;
   --sb-danger: #ff9d8a; --sb-error-panel: #452416; --sb-error-line: #8a4a30;
-  --sb-success: #55cf90; --sb-success-panel: #153b29; --sb-success-line: #2f6b4d; --sb-warning: #ffb08a;
-  --sb-detail: #86a2ff; --sb-detail-text: #0a1030; --sb-poster: #86a2ff; --sb-poster-text: #0a1030;
-  --sb-overlay: #04060e; --sb-shadow: #000000;
+  --sb-success: #55cf90; --sb-success-panel: #153b29; --sb-success-line: #2f6b4d; --sb-warning: #ffb08a; --sb-poster: #86a2ff; --sb-poster-text: #0a1030;
   /* Glass and the stage picture, shared by the sign-in page and every page inside */
   --glass-tint-picture: rgb(16 20 32 / 0.56);
   --bar-tint: rgb(30 34 48 / 0.62); --bar-pick: rgb(255 255 255 / 0.15); --dock-tint: rgb(28 32 46 / 0.36); --dock-solid: rgb(28 32 46 / 0.86);
@@ -512,15 +370,12 @@ html[data-scheme="dark"] {
   color-scheme: dark;
   background: var(--sb-canvas);
 }
-html[data-scheme="light"] {
-  --sb-chrome: #e4e8f1; --sb-canvas: #e4e8f1; --sb-panel: #ffffff; --sb-raised: #eef1f8;
+html[data-scheme="light"] { --sb-canvas: #e4e8f1; --sb-panel: #ffffff; --sb-raised: #eef1f8;
   --sb-canvas-text: #10131b; --sb-canvas-muted: #4d5464; --sb-text: #10131b; --sb-muted: #4d5464;
   --sb-line: #d5dbe8; --sb-field: #727b8e;
   --sb-accent: #1c36d8; --sb-action-text: #ffffff; --sb-action-hover: #152bb4; --sb-selected: #e6ebfb;
   --sb-danger: #b3260c; --sb-error-panel: #ffe3d6; --sb-error-line: #eba98c;
-  --sb-success: #0d5a30; --sb-success-panel: #d5f0df; --sb-success-line: #93cfaa; --sb-warning: #8a2f0b;
-  --sb-detail: #1c36d8; --sb-detail-text: #ffffff; --sb-poster: #1c36d8; --sb-poster-text: #ffffff;
-  --sb-overlay: #0c1232; --sb-shadow: #10141e;
+  --sb-success: #0d5a30; --sb-success-panel: #d5f0df; --sb-success-line: #93cfaa; --sb-warning: #8a2f0b; --sb-poster: #1c36d8; --sb-poster-text: #ffffff;
   --glass-tint-picture: rgb(246 251 242 / 0.56);
   --bar-tint: rgb(255 255 255 / 0.66); --bar-pick: rgb(16 19 27 / 0.09); --dock-tint: rgb(255 255 255 / 0.36); --dock-solid: rgb(255 255 255 / 0.86);
   --bar-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(16 19 27 / 0.05), 0 10px 30px rgb(16 19 27 / 0.13);
@@ -585,7 +440,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk {
     & .payments-page { grid-template-columns: minmax(0, 1fr); }
-    & .payments-page > *, & .payment-desk > * { min-width: 0; max-width: 100%; }
+    & .payments-page > * { min-width: 0; max-width: 100%; }
   }
 }
 
@@ -594,13 +449,8 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
 /* ══ /control layout (components/CalmPages.tsx, CalmBookings.tsx, CalmRunningOrder.tsx) ══
    Colour tokens, dark first, light below. Each status has a colour and a shape. */
 .shell.workspace-shell.control-desk.calm-desk {
-  /* One system for the whole layout: column, rhythm, corners, controls and type */
-  --calm-col: 1120px; --calm-gutter: clamp(16px, 3.4vw, 48px);
-  --calm-section: 52px; --calm-stack: 24px; --calm-card-pad: clamp(18px, 1.8vw, 22px);
-  --calm-r-hero: var(--radius-md); --calm-r-card: var(--radius-sm); --calm-r-tile: var(--radius-xs); --calm-r-field: var(--radius-xs);
-  --calm-btn-lg: 44px; --calm-btn: 40px; --calm-btn-sm: 36px;
-  --calm-soft: color-mix(in srgb, var(--calm-text) 60%, var(--calm-surface));
-  --calm-title: clamp(1.875rem, 2.6vw, 2.125rem); --calm-display: clamp(1.875rem, 3vw, 2.375rem); --calm-card-title: 1.125rem;
+  /* One system for the whole layout: column, rhythm, corners, controls and type */ --calm-gutter: clamp(16px, 3.4vw, 48px); --calm-card-pad: clamp(18px, 1.8vw, 22px); --calm-btn: 40px; --calm-btn-sm: 36px;
+  --calm-soft: color-mix(in srgb, var(--calm-text) 60%, var(--calm-surface)); --calm-card-title: 1.125rem;
   font-family: var(--sans);
   font-variant-numeric: normal;
   grid-template-columns: minmax(0, 1fr); align-content: start;
@@ -610,23 +460,19 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk {
 html:has(.calm-desk) body { background: var(--sb-canvas); }
 .shell.workspace-shell.control-desk.calm-desk {
   & .content { margin-inline: auto; }
-  & .calm-bar { position: sticky; top: 0; z-index: var(--z-sticky); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
-    height: 76px; padding: 0 clamp(16px, 3.4vw, 48px); background: color-mix(in srgb, var(--calm-bg) 86%, transparent);
+  & .calm-bar { position: sticky; z-index: var(--z-sticky); display: grid; align-items: center;
     }
-  & .calm-brand { font: 650 1.5rem var(--display); letter-spacing: -0.005em; color: var(--calm-text); }
+  & .calm-brand { color: var(--calm-text); }
   & .calm-brand span { color: var(--calm-accent); }
   html[data-scheme="light"] & .calm-brand span { color: var(--st-you-text); }
-  & .calm-nav { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill); background: var(--calm-surface); }
-  & .calm-nav > button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-pill);
-    background: transparent; color: var(--calm-muted); font: 500 var(--text-base) var(--sans); cursor: pointer; }
+  & .calm-nav { display: flex; border-radius: var(--radius-pill); }
+  & .calm-nav > button { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; border: 0;
+    background: transparent; cursor: pointer; }
   @media (hover: hover) { & .calm-nav > button:hover { color: var(--calm-text); } }
-  & .calm-nav > button[aria-current="page"] { background: var(--calm-raised); color: var(--calm-text); }
-  html[data-scheme="light"] & .calm-nav > button[aria-current="page"] { background: var(--calm-text); color: var(--calm-surface); }
   & .calm-nav .nav-badge { position: static; }
-  & .calm-bar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
-  & .calm-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--calm-surface); color: var(--calm-text); cursor: pointer; }
-  & :is(.calm-primary, .calm-secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: var(--radius-pill);
-    font: 600 var(--text-base) var(--sans); cursor: pointer; white-space: nowrap; }
+  & .calm-bar-actions { display: flex; justify-content: flex-end; align-items: center; }
+  & .calm-icon { place-items: center; border: 0; cursor: pointer; }
+  & :is(.calm-primary, .calm-secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; border-radius: var(--radius-pill); cursor: pointer; white-space: nowrap; }
   & .calm-primary { border: 0; background: var(--calm-accent); color: var(--calm-on-accent); }
   html[data-scheme="light"] & .calm-primary { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
   @media (hover: hover) { & .calm-primary:hover:not(:disabled) { filter: brightness(1.05); } }
@@ -635,7 +481,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-new-plus { display: none; font-size: 1.5rem; line-height: 1; }
   & .calm-link { padding: 0; border: 0; background: none; color: var(--calm-muted); font: 500 var(--text-md) var(--sans); text-decoration: underline; cursor: pointer; }
 }
-.calm-more[popover] { position: fixed; inset: 76px clamp(16px, 3.4vw, 48px) auto auto; margin: 0; width: 280px; padding: 8px; border: 1px solid var(--calm-line, #2a2931); border-radius: var(--radius-lg);
+.calm-more[popover] { position: fixed; inset: 76px clamp(16px, 3.4vw, 48px) auto auto; margin: 0; width: 280px; padding: 8px; border: 1px solid var(--calm-line, #2a2931);
   background: var(--calm-surface, #17161c); color: var(--calm-text, #f5f5f7); box-shadow: 0 24px 64px rgb(0 0 0 / 0.35); }
 .calm-more > p { margin: 0; padding: 10px 12px 6px; font-size: var(--text-sm); color: var(--calm-muted, #a1a0ab); }
 .calm-more nav { display: grid; }
@@ -647,11 +493,10 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* Status: colour plus shape */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-shape { display: inline-block; flex: none; width: 12px; height: 12px; box-sizing: border-box; }
+  & .calm-shape { display: inline-block; flex: none; box-sizing: border-box; }
   & .calm-shape[data-kind="you"] { border-radius: 50%; background: var(--st-you); }
-  html[data-scheme="light"] & .calm-shape[data-kind="you"] { box-shadow: 0 0 0 1.5px var(--st-you-text); }
   & .calm-shape[data-kind="wait"] { border-radius: 50%; border: 2.5px solid var(--st-wait); }
-  & .calm-shape[data-kind="problem"] { width: 14px; background: var(--st-problem); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  & .calm-shape[data-kind="problem"] { background: var(--st-problem); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   & .calm-shape[data-kind="done"] { border-radius: 3px; background: var(--st-done); }
   & .calm-shape[data-kind="pencil"] { border-radius: 50%; border: 2px dashed var(--st-pencil); }
   & .calm-status { display: inline-flex; align-items: center; gap: 10px; font: 600 var(--text-md) var(--sans); }
@@ -662,7 +507,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-status[data-kind="pencil"] { color: var(--calm-muted); }
 
   /* Home */
-  & .calm-bookings { width: min(1040px, 100%); margin: 0 auto; padding-top: 24px; }
+  & .calm-bookings { margin: 0 auto; }
 }
 
 /* Dialogs sit above a fixed dim layer. */
@@ -674,9 +519,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-close { position: absolute; top: 24px; right: 24px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
     background: var(--calm-raised); color: var(--calm-text); cursor: pointer; }
   /* 100% and not 100svh: in an app on the Home Screen, svh also counts the strip behind the clock. */
-  &[data-bare] { width: 100%; height: 100%; margin: 0; max-height: none; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
+  &[data-bare] { width: 100%; height: 100%; margin: 0; max-height: none; border-radius: 0; box-shadow: none; overflow: hidden; }
   &[data-bare] .calm-dialog-body { height: 100%; box-sizing: border-box; padding: 0; }
-  &[data-bare] .calm-close { top: 18px; right: clamp(16px, 3.4vw, 48px); }
   &[data-bare]::backdrop { background: transparent; }
   & > .calm-dialog-body > :is(.error, .banner) { margin: 0 64px 12px 0; }
 
@@ -685,37 +529,32 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* New booking, one question at a time */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-flow { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--calm-text); }
-  & .calm-flow-top { display: grid; gap: 12px; width: min(680px, calc(100% - 32px)); margin: 0 auto; padding-top: 32px; }
-  & .calm-flow-top > p { margin: 0; font: 600 var(--text-md) var(--sans); color: var(--calm-muted); }
+  & .calm-flow { position: relative; flex-direction: column; height: 100%; color: var(--calm-text); }
+  & .calm-flow-top { display: grid; gap: 12px; width: min(680px, calc(100% - 32px)); margin: 0 auto; }
+  & .calm-flow-top > p { margin: 0; color: var(--calm-muted); }
   & .calm-progress { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-  & .calm-progress li { height: 4px; border-radius: 2px; background: var(--calm-line); }
-  & .calm-progress li[data-state="done"] { background: var(--st-you); }
-  html[data-scheme="light"] & .calm-progress li[data-state="done"] { background: var(--st-you-text); }
+  & .calm-progress li { background: var(--calm-line); }
   & .calm-progress li[data-state="now"] { background: var(--calm-text); }
   & .calm-flow-count { margin: 0; font-size: var(--text-md); color: var(--calm-muted); }
   & .calm-flow-stage { flex: 1; display: grid; align-content: safe center; width: min(680px, calc(100% - 32px)); margin: 0 auto; padding-bottom: 96px; overflow: auto; }
-  & .calm-question { display: grid; gap: 28px; }
-  & .calm-question h2 { margin: 0; font: 650 clamp(2rem, 4.4vw, 2.75rem)/1.1 var(--display); letter-spacing: -0.01em; color: var(--calm-text); }
-  & .calm-question h2 > span { margin-right: 14px; font-size: 1.25rem; vertical-align: middle; color: var(--st-you-text); }
-  & .calm-help { margin: -16px 0 0; font-size: var(--text-lg); color: var(--calm-muted); }
-  & .calm-fields { display: grid; gap: 24px 32px; }
+  & .calm-question { display: grid; }
+  & .calm-question h2 { margin: 0; color: var(--calm-text); }
+  & .calm-question h2 > span { font-size: 1.25rem; vertical-align: middle; }
+  & .calm-help { font-size: var(--text-lg); color: var(--calm-muted); }
+  & .calm-fields { display: grid; }
   & .calm-fields[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   & .calm-fields label { display: grid; gap: 6px; font: 500 var(--text-md) var(--sans); color: var(--calm-muted); }
   & .calm-fields label i { font-style: normal; color: var(--calm-faint); }
-  & .calm-field { width: 100%; min-height: 0; box-sizing: border-box; padding: 8px 0 14px; border: 0; border-bottom: 2px solid var(--calm-line); border-radius: 0;
-    background: transparent; color: var(--calm-text); font: 500 clamp(1.5rem, 3vw, 2.125rem)/1.2 var(--display); caret-color: var(--st-you-text); outline: none; box-shadow: none; resize: none; }
+  & .calm-field { width: 100%; box-sizing: border-box; border-bottom: 2px solid var(--calm-line); caret-color: var(--st-you-text); outline: none; box-shadow: none; resize: none; }
   & .calm-fields[data-count="3"] .calm-field, & textarea.calm-field { font-size: 1.5rem; }
   & .calm-field:focus { border-bottom-color: var(--st-you-text); }
-  & .calm-field::placeholder { color: var(--calm-faint); }
   & .calm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   & .calm-hint { margin: 0; font-size: var(--text-md); color: var(--calm-muted); }
   & .calm-hint kbd { padding: 2px 7px; border-radius: var(--radius-xs); background: var(--calm-raised); color: var(--calm-text); font: 600 var(--text-sm) var(--sans); }
   & .calm-error { min-height: 1.5em; margin: 16px 0 0; font: 500 var(--text-md) var(--sans); color: var(--st-problem); }
-  & .calm-back { position: absolute; left: clamp(16px, 3.4vw, 48px); bottom: 32px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
-    border: 1px solid var(--calm-line); border-radius: var(--radius-pill); background: transparent; color: var(--calm-text); font: 500 var(--text-md) var(--sans); cursor: pointer; }
+  & .calm-back { left: clamp(16px, 3.4vw, 48px); bottom: 32px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; cursor: pointer; }
   & .calm-summary { display: grid; margin: 0; }
-  & .calm-summary > div { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--calm-line); }
+  & .calm-summary > div { display: grid; gap: 16px; padding: 10px 0; border-top: 1px solid var(--calm-line); }
   & .calm-summary :is(dt, dd) { margin: 0; padding: 0; line-height: 1.4; }
   & .calm-summary dt { font-size: var(--text-md); color: var(--calm-muted); }
   & .calm-summary dd { margin: 0; font-size: var(--text-base); overflow-wrap: anywhere; }
@@ -725,20 +564,16 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 /* Phone: the bar keeps the brand and New booking; the main pages move to the bottom tab bar. */
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk.calm-desk {
-    & .calm-bar { grid-template-columns: 1fr auto; height: 64px; }
     & .calm-nav { display: none; }
-    & .calm-new { width: 48px; padding: 0; }
     & .calm-new-label { display: none; }
     & .calm-new-plus { display: block; }
     & .calm-bookings { padding-top: 8px; }
-    & .calm-dialog:not([data-bare]) { width: 100vw; max-height: calc(100% - 40px); margin: auto 0 0; border-radius: var(--calm-r-card) var(--calm-r-card) 0 0; }
-    & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 20px 16px 32px; }
+    & .calm-dialog:not([data-bare]) { max-height: calc(100% - 40px); margin: auto 0 0; }
     & .calm-dialog .calm-close { top: 16px; right: 16px; }
     & .calm-sheet-grip { position: absolute; top: 0; left: calc(50% - 60px); z-index: 1; display: grid; place-items: start center; width: 120px; height: 44px; padding-top: 8px; box-sizing: border-box; touch-action: none; }
     & .calm-sheet-grip::before { content: ""; width: 36px; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--calm-text) 35%, transparent); }
     & .calm-fields[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
     & .calm-flow-top { padding-top: 76px; }
-    & .calm-summary > div { grid-template-columns: minmax(0, 1fr) auto; }
     & .calm-summary dt { grid-column: 1 / -1; }
   }
   .calm-more[popover] { inset: auto 8px 96px 8px; width: auto; }
@@ -748,7 +583,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* New layout pages: Today, the month calendar and Payments, built from cards rather than tables */
 .shell.workspace-shell.control-desk.calm-desk {
-  & :is(.calm-page) { display: grid; gap: 28px; width: min(1180px, 100%); margin: 0 auto; }
+  & :is(.calm-page) { width: min(1180px, 100%); margin: 0 auto; }
 
   /* Month */
 
@@ -762,10 +597,10 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* Reports and Tax reporting in the new layout */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .control-desk-pagehead { width: min(1180px, calc(100% - 2 * clamp(16px, 3.4vw, 48px))); margin: 8px auto 20px; padding: 0; box-sizing: border-box; border: 0; background: none; }
+  & .control-desk-pagehead { border: 0; background: none; }
   & .control-desk-pagehead h1 { margin: 0; font: 800 clamp(2.5rem, 6vw, 4.5rem)/0.95 var(--sans); letter-spacing: -0.0225em; color: var(--calm-text); }
-  & .control-desk-pagehead p { margin: 10px 0 0; font: 500 var(--text-lg) var(--sans); color: var(--calm-text); opacity: 0.75; }
-  & .content > section:has(> .report-tools), & .content > :is(.desk-portal-card, .honorarium-report) { width: min(1180px, 100%); margin-inline: auto; box-sizing: border-box; }
+  & .control-desk-pagehead p { opacity: 0.75; }
+  & .content > section:has(> .report-tools), & .content > :is(.desk-portal-card, .honorarium-report) { box-sizing: border-box; }
   & .content > section:has(> .report-tools) { display: grid; gap: 16px; margin-bottom: 16px; }
 
   /* Selects, fields and buttons */
@@ -780,8 +615,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & :is(.report-tools, .honorarium-filters) select:is(select):is(select) { background-color: var(--calm-surface); min-width: 160px; }
   & :is(.report-tools, .honorarium-filters, .desk-portal-card, .honorarium-report) label { font: 600 var(--text-sm) var(--sans); color: var(--calm-text); }
   & :is(.report-tools, .desk-portal-card, .honorarium-report) :is(.button.secondary, button.secondary, .action-primary, button:not([class]):not([type="button"]), .desk-portal-card form > button) {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius-pill);
-    background: var(--calm-accent); color: var(--calm-on-accent); font: 600 var(--text-md) var(--sans); box-shadow: none; text-decoration: none; cursor: pointer; }
+    display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-pill);
+    background: var(--calm-accent); color: var(--calm-on-accent); box-shadow: none; text-decoration: none; cursor: pointer; }
   & :is(.report-tools, .desk-portal-card, .honorarium-report) :is(.button.secondary, button.secondary) { background: var(--calm-surface); color: var(--calm-text); }
   & :is(.desk-portal-card, .honorarium-report) :is(.button.secondary, button.secondary) { background: var(--calm-raised); }
   & :is(.report-tools, .desk-portal-card, .honorarium-report) :is(button, .button):disabled { opacity: 0.4; cursor: default; }
@@ -793,7 +628,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .report-tools .filters label { display: grid; gap: 6px; }
 
   /* Copenhagen grant case and the historical reports */
-  & .desk-portal-card { display: grid; gap: 18px; margin-top: 16px; margin-bottom: 16px; padding: clamp(20px, 3vw, 36px); border: 0; border-radius: var(--calm-r-hero); background: var(--calm-surface); color: var(--calm-text); box-shadow: none; }
+  & .desk-portal-card { display: grid; gap: 18px; margin-top: 16px; margin-bottom: 16px; border: 0; background: var(--calm-surface); color: var(--calm-text); box-shadow: none; }
   & .desk-portal-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; }
   & .desk-portal-card h2 { margin: 0; font: 800 clamp(1.5rem, 2.6vw, 2rem)/1.05 var(--sans); letter-spacing: -0.015em; color: var(--calm-text); }
   & .desk-portal-card :is(h3, legend) { font: 700 var(--text-lg) var(--sans); color: var(--calm-text); }
@@ -801,7 +636,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .desk-portal-card header p, & .desk-portal-card .fine { opacity: 0.7; }
   & .desk-portal-card label { display: grid; gap: 6px; }
   & .desk-portal-card :is(details, .quiet-disclosure) { border: 0; border-radius: var(--calm-r-tile); background: var(--calm-raised); padding: 4px 20px; }
-  & .desk-portal-card summary { min-height: 52px; display: flex; align-items: center; font: 700 var(--text-base) var(--sans); cursor: pointer; }
+  & .desk-portal-card summary { display: flex; align-items: center; cursor: pointer; }
   & .desk-portal-card details :is(input, select, textarea) { background-color: var(--calm-surface); }
   & .desk-portal-card a:not(.button) { color: var(--calm-text); font-weight: 600; text-underline-offset: 4px; }
   & .desk-workbook-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -853,9 +688,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* The booking itself, in the new layout */
 .shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare]) {
-  width: min(900px, calc(100vw - 32px)); border-radius: var(--calm-r-hero);
-  & .calm-dialog-body { padding: clamp(20px, 3.4vw, 40px); }
-  & .calm-close { top: clamp(16px, 3vw, 32px); right: clamp(16px, 3vw, 32px); }
+  width: min(900px, calc(100vw - 32px))
 
   /* Musicians as rows of steps instead of a table */
 }
@@ -871,19 +704,16 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & :is(.payment-booking-amount) { font-family: var(--sans); letter-spacing: 0; }
 
   /* The page frame */
-  & .content { width: 100%; max-width: calc(var(--calm-col) + 2 * var(--calm-gutter)); margin: 0 auto; padding: 32px var(--calm-gutter) 120px; box-sizing: border-box; }
-  & .main:has(> .control-desk-pagehead) > .content { padding-top: 0; }
+  & .content { width: 100%; margin: 0 auto; }
   & :is(.calm-page, .calm-bookings, .payments-page, .honorarium-report, .desk-portal-card), & .content > section:has(> .report-tools), & .content > :is(.desk-portal-card, .honorarium-report) { width: 100%; max-width: none; margin-inline: 0; }
-  & .calm-bookings { padding-top: 0; }
   & .workspace-refresh-note { display: flex; width: fit-content; max-width: 100%; margin: 0 0 20px; padding: 6px 12px; border: 0; border-radius: var(--radius-pill);
     background: var(--calm-tile); color: var(--calm-text); font: 500 var(--text-sm)/1.4 var(--sans); }
 
   /* One page header: title, one line under it, actions on the right */
   & :is(.calm-head, .control-desk-pagehead) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 24px; }
-  & .control-desk-pagehead { display: block; width: 100%; max-width: calc(var(--calm-col) + 2 * var(--calm-gutter)); margin: 0 auto; padding: 32px var(--calm-gutter) 32px; box-sizing: border-box; }
-  & :is(.calm-head, .control-desk-pagehead) h1 { margin: 0; font: 800 var(--calm-title)/1 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); overflow-wrap: anywhere; }
-  & :is(.calm-head, .control-desk-pagehead) p { margin: 10px 0 0; max-width: 62ch; font: 500 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); opacity: 1; }
-  & .calm-head { margin-bottom: 16px; }
+  & .control-desk-pagehead { display: block; width: 100%; max-width: calc(var(--calm-col) + 2 * var(--calm-gutter)); margin: 0 auto; box-sizing: border-box; }
+  & :is(.calm-head, .control-desk-pagehead) h1 { margin: 0; color: var(--calm-text); }
+  & :is(.calm-head, .control-desk-pagehead) p { margin: 10px 0 0; max-width: 62ch; }
 
   /* Rhythm: 16 between cards that belong together, 40 before a new section */
   & :is(.calm-page) { display: grid; gap: var(--calm-stack); }
@@ -912,12 +742,9 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   /* Payments */
 
   /* Pages that keep their working tools: the running order, contracts, musicians, payment history and venue */
-  & :is(.venue-form, .panel) { border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); color: var(--calm-text); box-shadow: none; }
-  & .desk-ledger-table { border: 0; background: transparent; font: 500 var(--text-md)/1.35 var(--sans); color: var(--calm-text); }
-  & .desk-ledger-table :is(strong, b) { font-weight: 700; color: var(--calm-text); }
-  & .desk-ledger-table :is(small) { color: var(--calm-soft); }
+  & :is(.panel) { border: 0; border-radius: var(--calm-r-card); background: var(--calm-surface); color: var(--calm-text); box-shadow: none; }
   & .night-head h2 { font: 800 var(--calm-card-title)/1.1 var(--sans); letter-spacing: -0.0125em; }
-  & .content :is(.secondary, .button.secondary, .desk-ledger-table .button):not(.calm-dialog *) { display: inline-flex; align-items: center; justify-content: center;
+  & .content :is(.secondary, .button.secondary):not(.calm-dialog *) { display: inline-flex; align-items: center; justify-content: center;
     min-height: var(--calm-btn-sm); padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--calm-raised); color: var(--calm-text);
     font: 600 var(--text-md)/1 var(--sans); box-shadow: none; text-decoration: none; cursor: pointer; }
   @media (hover: hover) { & .content :is(.secondary, .button.secondary):not(.calm-dialog *):hover { background: var(--calm-accent); color: var(--calm-on-accent); } }
@@ -928,14 +755,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     background: var(--calm-surface); color: var(--calm-text); font: 500 var(--text-md) var(--sans); box-shadow: none; }
   & :is(.directory-tools) .search::placeholder { color: var(--calm-soft); }
   & .directory-tools .check { display: inline-flex; align-items: center; gap: 8px; color: var(--calm-text); font: 500 var(--text-md) var(--sans); }
-  & .venue-form { display: grid; gap: 16px; max-width: 760px; padding: var(--calm-card-pad); }
-  & .venue-form h2 { margin: 8px 0 0; font: 800 var(--calm-card-title)/1.1 var(--sans); letter-spacing: -0.0125em; color: var(--calm-text); }
-  & .venue-form h2:first-child { margin-top: 0; }
-  & .venue-form .grid { gap: 16px; }
-  & .venue-form label { display: grid; gap: 6px; font: 600 var(--text-sm)/1.2 var(--sans); color: var(--calm-muted); }
-  & .venue-form input { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--calm-r-field); background: var(--calm-raised); color: var(--calm-text); font: 500 var(--text-base) var(--sans); box-shadow: none; }
-  & .venue-form .field-hint { color: var(--calm-soft); font: 500 var(--text-sm)/1.4 var(--sans); }
-  & .venue-form > button { justify-self: start; min-height: var(--calm-btn); padding: 0 24px; border: 0; border-radius: var(--radius-pill); background: var(--calm-accent); color: var(--calm-on-accent); font: 600 var(--text-base) var(--sans); }
 
   /* Payment history */
 
@@ -944,7 +763,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-dialog:not([data-bare]) .calm-close { top: clamp(20px, 3.4vw, 40px); right: clamp(20px, 3.4vw, 40px); }
 
   /* New booking */
-  & .calm-question h2 { font: 800 clamp(2rem, 4.2vw, 2.75rem)/1.08 var(--sans); letter-spacing: -0.0175em; }
   & .calm-question h2 > span { margin-right: 12px; font: 600 var(--text-lg) var(--sans); color: var(--calm-muted); }
   & .calm-flow-top > p, & .calm-flow-count { font: 600 var(--text-md) var(--sans); }
 }
@@ -953,40 +771,15 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 @media (max-width: 820px) {
   .shell.workspace-shell.control-desk.calm-desk {
-    --calm-section: 32px;
-    & .content { padding-top: 16px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-    & .control-desk-pagehead { display: block; padding-top: 16px; padding-bottom: 24px; }
+    & .content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+    & .control-desk-pagehead { display: block; padding-bottom: 24px; }
     & .control-desk-pagehead p { display: block; font-size: var(--text-md); }
-    & :is(.calm-head, .control-desk-pagehead) h1 { font-size: 2.25rem; }
     & .calm-head { align-items: flex-start; flex-direction: column; margin-bottom: 8px; }
     & .calm-head p { font-size: var(--text-md); }
     & .directory-tools .search { max-width: none; }
-    & .venue-form .grid { grid-template-columns: minmax(0, 1fr); }
 
     /* The tab bar uses the page colour and highlights the current tab. */
-    html & .control-tabbar { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 0; background: var(--calm-bg);
-      backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 -1px 0 var(--calm-line); }
-    & .control-tabbar > button { min-height: 52px; gap: 4px; color: var(--calm-muted); font: 600 var(--text-xs)/1 var(--sans); border-radius: var(--calm-r-field); }
-    & .control-tabbar > button[aria-current="page"] { color: var(--calm-text); background: var(--calm-surface); }
-    & .control-tabbar > button svg { width: 22px; height: 22px; }
-    & .control-tabbar .nav-badge { top: 4px; }
-  }
-}
-
-@media (min-width: 821px) {
-  .shell.workspace-shell.control-desk.calm-desk {
-    & .desk-ledger-table thead th { padding: 16px 20px 12px; border: 0; border-bottom: 1px solid var(--calm-line); background: transparent; color: var(--calm-soft);
-      font: 600 var(--text-sm)/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
-    & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding: 16px 20px; border: 0; border-top: 1px solid var(--calm-line); background: transparent; color: var(--calm-text); font: inherit; }
-    & .desk-ledger-table tbody tr:first-child :is(th, td) { border-top: 0; }
-    & .desk-ledger-table tbody tr[aria-selected="true"] :is(th, td) { background: var(--calm-raised); } @media (hover: hover) { & .desk-ledger-table tbody tr:hover :is(th, td) { background: var(--calm-raised); } }
-    & .desk-ledger-table tfoot :is(th, td) { background: var(--calm-raised); font-weight: 700; }
-  }
-}
-@media (max-width: 820px) {
-  .shell.workspace-shell.control-desk.calm-desk {
-    & .desk-ledger-table :is(th, td) { color: var(--calm-text); font-family: var(--sans); }
-    & .desk-ledger-table tfoot :is(th, td) { background: var(--calm-raised); }
+    html & .control-tabbar { border-top: 0; }
   }
 }
 
@@ -1011,8 +804,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     transform: translate(var(--pill-x, 0px), var(--pill-y, 0px));
     opacity: 0; pointer-events: none;
   }
-  & .calm-nav-pill { border-radius: var(--radius-pill); background: var(--calm-raised); }
-  html[data-scheme="light"] & .calm-nav-pill { background: var(--calm-text); }
   & .calm-tab-pill { border-radius: var(--calm-r-field); background: var(--calm-surface); }
   & :is(.calm-nav, .control-tabbar)[data-pill="on"] > :is(.calm-nav-pill, .calm-tab-pill) { opacity: 1; }
   & :is(.calm-nav, .control-tabbar)[data-pill="on"] > button[aria-current="page"],
@@ -1129,12 +920,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   html:has(.calm-desk) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
 }
 
-/* The booking window sits on the page colour, with white cards, like the pages behind it */
-.shell.workspace-shell.control-desk.calm-desk .calm-dialog:not([data-bare]) {
-  background: var(--calm-bg);
-  & .calm-close { background: var(--calm-surface); }
-}
-
 /* Confirming a performance or a night, in the shared window */
 .shell.workspace-shell.control-desk.calm-desk .calendar-window {
   display: grid; gap: 18px;
@@ -1150,7 +935,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 /* ══ Visual audit, December 2026: one grid, one header pattern. ══ */
 .shell.workspace-shell.control-desk.calm-desk {
   /* The top bar is solid and shares the page column, so its edges line up with the content below. */
-  & .calm-bar { background: var(--calm-bg); padding-inline: max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); }
+  & .calm-bar { padding-inline: max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); }
 
   /* Today: both columns end together, so no dead block opens up under the task card. */
 
@@ -1164,10 +949,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
   /* The demo note sits above the title on every page. */
   & .calm-demo-note { width: fit-content; max-width: calc(100% - 2 * var(--calm-gutter)); margin: 16px 0 0 max(var(--calm-gutter), calc((100% - var(--calm-col)) / 2)); box-sizing: border-box; }
-
-  /* On a light page, white cards get a hairline so they read as cards. */
-  html[data-scheme="light"] & :is(.calm-nav) {
-    box-shadow: 0 0 0 1px var(--calm-line); }
 
   /* New booking covers the page completely: one question, nothing behind it. */
   @media (min-width: 821px) { html[data-calm-dialog="bare"] &::after { background: var(--calm-bg); } }
@@ -1194,21 +975,11 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
    Compact type and controls leave the larger gaps for separation, not outlines.
    Semantic colour stays on status marks, primary actions, Tonight and today. */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-bar { height: 64px; }
-  & .calm-brand { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.0175em; }
-  & .calm-nav { gap: 4px; padding: 3px; background: transparent; }
-  & .calm-nav > button { height: 36px; padding-inline: 14px; font-size: var(--text-md); }
-  & .calm-icon { width: 40px; height: 40px; }
+  & .calm-nav { background: transparent; }
   & .calm-bar-actions { gap: 8px; }
   & .calm-new { font-size: var(--text-md); }
-  & :is(.calm-head, .control-desk-pagehead) h1 {
-    font-weight: 650; line-height: 1.12; letter-spacing: -0.0175em;
-  }
-  & :is(.calm-head, .control-desk-pagehead) p { margin-top: 6px; font: 450 var(--text-md)/1.5 var(--sans); }
   & .calm-head { margin-bottom: 16px; }
   & .control-desk-pagehead { padding-block: 40px 32px; }
-  & .content { padding-top: 40px; }
-  & .main:has(> .control-desk-pagehead) > .content { padding-top: 0; }
   & :is(.calm-primary, .calm-secondary) { font-size: var(--text-md); padding-inline: 18px; }
   & :is(.calm-secondary) { border: 0; background: transparent; color: var(--calm-text); }
   @media (hover: hover) { & :is(.calm-secondary):hover:not(:disabled) { background: color-mix(in srgb, var(--calm-raised) 85%, var(--calm-text)); } }
@@ -1217,52 +988,23 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-shape[data-kind="problem"] { width: 12px; }
   & .calm-shape[data-kind="wait"] { border-width: 2px; }
   & .desk-portal-card h2, & .honorarium-report h2 { font-weight: 650; }
-  & .calm-question h2 { font: 650 clamp(1.625rem, 3vw, 2.125rem)/1.18 var(--sans); }
   & .desk-portal-card summary { min-height: 44px; font: 600 var(--text-md)/1.3 var(--sans); }
-  & .honorarium-months button.action-quiet strong { font-size: 1.375rem; font-weight: 650; }
-  & .venue-form h2 { font-weight: 650; }
-  & .venue-form input { min-height: 44px; }
-  & .venue-form .grid { gap: 18px 24px; }
-  & .venue-form > button { font-size: var(--text-md); }
-  /* A row selection still reads as selected without a second accent stripe. */
-  & .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :first-child { box-shadow: none; }
-  & .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--calm-raised); }
-  & .desk-ledger-table tbody tr:focus-visible { outline: 2px solid var(--calm-text); outline-offset: -2px; }
+  & .honorarium-months button.action-quiet strong { font-size: 1.375rem; }
   /* White cards already contrast with the canvas; don't outline them. */
   html[data-scheme="light"] & :is(.calm-nav) { box-shadow: none; }
-  @media (min-width: 821px) {
-    & .desk-ledger-table :is(tbody, tfoot) :is(th, td) { padding: 11px 16px; border-top-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
-    & .desk-ledger-table thead th { padding: 12px 16px; border-bottom-color: color-mix(in srgb, var(--calm-line) 55%, transparent); }
-    & .desk-ledger-table tbody tr:not(:last-child) > * { border-bottom: 0; }
-    & .desk-ledger-table tfoot :is(th, td) { background: var(--calm-surface); }
-  }
-  @media (min-width: 821px) and (pointer: fine) {
-    & .venue-form input { font-size: var(--text-md); }
-  }
   @media (max-width: 820px) {
-    --calm-btn: 44px; --calm-btn-sm: 44px; --calm-btn-lg: 48px;
+    --calm-btn: 44px; --calm-btn-sm: 44px;
     --calm-stack: 16px; --calm-card-pad: 18px;
-    & .calm-bar { height: 64px; }
     & .calm-icon { width: 44px; height: 44px; }
     & .calm-new { padding-inline: 0; }
-    & .content { padding-top: 24px; }
     & .control-desk-pagehead { padding-block: 24px; }
-    & :is(.calm-head, .control-desk-pagehead) h1 { font-size: 1.875rem; }
-    & .control-tabbar > button { min-height: 48px; }
-    & .control-tabbar > button svg { width: 20px; height: 20px; }
     /* Keep the phone search and stacked contract rows within their columns. */
     & .calm-dialog:not([data-bare]) .calm-dialog-body { padding: 24px 16px 32px; }
   }
   @media (pointer: coarse) {
-    --calm-btn: 44px; --calm-btn-sm: 44px; --calm-btn-lg: 48px;
+    --calm-btn: 44px; --calm-btn-sm: 44px;
     & .calm-icon, & .calm-nav > button { min-height: 44px; }
     & .calm-icon { width: 44px; }
-  }
-}
-@media (min-width: 821px) {
-  .calm-more[popover] { inset-block-start: 64px; }
-  @supports (anchor-name: --calm-more-trigger) {
-    .calm-more[popover] { inset-block-start: calc(anchor(bottom) + 8px); }
   }
 }
 
@@ -1271,15 +1013,11 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 /* Editorial Control — typography, quieter surfaces and a single performance highlight.
    Leaves the shared mobile Stagebook untouched. */
 .shell.workspace-shell.control-desk.calm-desk {
-  & .calm-brand { font-weight: 850; letter-spacing: -0.0325em; text-transform: uppercase; }
-  & :is(.calm-head, .control-desk-pagehead) h1 {
-    font-weight: 850; line-height: 1.03; letter-spacing: -0.0275em; overflow-wrap: anywhere;
+  & :is(.calm-head, .control-desk-pagehead) h1 { overflow-wrap: anywhere;
   }
   & :is(.calm-head, .control-desk-pagehead) p { color: var(--calm-muted); opacity: 1; }
   & .calm-nav > button, & :is(.calm-primary, .calm-secondary, .calm-icon) { border-radius: var(--calm-r-field); }
   & .calm-nav > button { font-weight: 600; }
-  & .calm-nav > button[aria-current="page"] { color: var(--calm-text); background: var(--calm-raised); }
-  html[data-scheme="light"] & .calm-nav > button[aria-current="page"] { color: var(--calm-surface); background: var(--calm-text); }
   @media (hover: hover) { & .calm-nav > button:hover:not([aria-current="page"]) { background: var(--calm-tile); } }
   & .calm-icon { background: transparent; }
   @media (hover: hover) { & .calm-icon:hover { background: var(--calm-tile); } }
@@ -1294,10 +1032,6 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     & .control-desk-pagehead { padding-block: 48px 32px; }
     & .content { padding-top: 44px; }
     & .main:has(> .control-desk-pagehead) > .content { padding-top: 0; }
-    & .desk-ledger-table :is(th, td) { font-variant-numeric: tabular-nums; }
-  }
-  @media (max-width: 820px) {
-    & :is(.calm-head, .control-desk-pagehead) h1 { font-size: var(--calm-display); }
   }
 }
 
@@ -1306,44 +1040,27 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
    register and fee ledger. High-chroma stock, ink rules, strong date hierarchy.
    Only Control inherits these rules; dialogs retain their established surfaces. */
 .shell.workspace-shell.control-desk.calm-desk {
-  --programme-rule: color-mix(in srgb, var(--calm-text) 28%, transparent);
-  --programme-hover: color-mix(in srgb, var(--calm-text) 7%, transparent);
-  --calm-col: 1280px;
-  --calm-r-hero: 3px; --calm-r-card: 3px; --calm-r-tile: 2px; --calm-r-field: 2px;
-  --calm-stack: 24px;
-  & .calm-bar { height: 66px; border-bottom: 1px solid var(--programme-rule); }
-  & .calm-brand { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.0375em; }
+  & .calm-bar { border-bottom: 1px solid var(--programme-rule); }
+  & .calm-brand { font-size: 1.35rem; font-weight: 900; }
   & .calm-nav { gap: 5px; }
-  & .calm-nav > button { border-radius: 2px; font-size: .875rem; }
-  & .calm-nav-pill { border-radius: 2px; }
-  & .calm-new { border-radius: 2px; }
-  & .calm-page { width: 100%; gap: var(--calm-stack); }
+  & .calm-nav > button { font-size: .875rem; }
+  & .calm-page { gap: var(--calm-stack); }
   & .content { padding-top: 24px; }
-  & :is(.calm-head, .control-desk-pagehead) { padding-bottom: 18px; border-bottom: 1px solid var(--programme-rule); margin-bottom: 0; }
+  & :is(.calm-head, .control-desk-pagehead) { margin-bottom: 0; }
   & :is(.calm-head, .control-desk-pagehead) h1 {
-    font-size: clamp(2.6rem, 6vw, 6.25rem); line-height: .96; letter-spacing: -0.0225em; font-weight: 830;
+    font-size: clamp(2.6rem, 6vw, 6.25rem); line-height: .96; font-weight: 830;
   }
   & :is(.calm-head, .control-desk-pagehead) p { font: 550 .875rem/1.35 var(--sans); margin-top: 10px; }
   & .calm-head { min-width: 0; }
-  & .programme-date { display: flex; align-items: flex-end; gap: 12px; line-height: 1; text-align: left; }
-  & .programme-date b { font-size: clamp(3rem, 7vw, 7rem); font-weight: 830; letter-spacing: -0.0275em; line-height: .8; font-variant-numeric: tabular-nums; }
-  & .programme-date > span { display: grid; gap: 4px; font-weight: 700; font-size: clamp(.85rem, 1.6vw, 1.25rem); }
+  & .programme-date { display: flex; line-height: 1; text-align: left; }
+  & .programme-date b { font-size: clamp(3rem, 7vw, 7rem); font-weight: 830; line-height: .8; }
+  & .programme-date > span { display: grid; font-weight: 700; font-size: clamp(.85rem, 1.6vw, 1.25rem); }
   & .programme-date small { font-size: .8em; font-weight: 500; }
-  & .desk-ledger-table { border-radius: 0; }
   /* Registers remain on the working stock. The selected row is a light
      ink wash; the totals are ruled off like the programme's money strip. */
-  & .content .desk-ledger-table :is(th, td) { border-color: var(--programme-rule); }
-  & .content .desk-ledger-table :is(small) { color: var(--calm-muted); }
-  & .content .desk-ledger-table tbody tr:is([data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--programme-hover); } @media (hover: hover) { & .content .desk-ledger-table tbody tr:is(:hover, [data-selected], [aria-selected="true"]) > :is(th, td) { background: var(--programme-hover); } }
-  & .content .desk-ledger-table tfoot :is(th, td) { background: transparent; border-top: 2px solid var(--calm-text); }
   & .content :is(.directory-tools) .search { border: 1px solid var(--programme-rule); background: transparent; border-radius: 2px; }
-  & .content .venue-form { background: transparent; border-radius: 0; padding: 22px 0; }
-  & .venue-form h2 { font-size: 1.4rem; letter-spacing: -0.02em; }
-  & .venue-form input { background: var(--programme-hover); border-bottom: 1px solid var(--programme-rule); border-radius: 0; }
-  & .venue-form > button { border-radius: 2px; }
   @media (max-width: 820px) {
     --calm-stack: 20px;
-    & .calm-bar { height: 62px; }
     & .content { padding-top: 18px; }
     & .calm-head { padding-bottom: 16px; }
     & :is(.calm-head, .control-desk-pagehead) h1 { font-size: clamp(2.4rem, 8vw, 4rem); }
@@ -1368,10 +1085,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   --desk-ink: #2a3350; --desk-on-ink: #f2f4fa; --desk-on-ink-soft: #c0c8da;
   --desk-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 20px rgb(0 0 0 / 0.16); --desk-float: 0 12px 40px rgb(0 0 0 / 0.4);
   --calm-r-hero: var(--radius-xl); --calm-r-card: var(--radius-xl); --calm-r-tile: var(--radius-md); --calm-r-field: var(--radius-md);
-  --calm-col: 1376px; --calm-stack: 16px;
-  --programme-stock: var(--calm-on-accent); --programme-rule: var(--calm-line);
-  --programme-stage: var(--calm-accent); --programme-stage-text: var(--calm-on-accent);
-  --accent: var(--calm-accent); --signal-ink: var(--calm-on-accent); --accent-tint: var(--st-you-tint);
+  --calm-col: 1376px; --calm-stack: 16px; --programme-rule: var(--calm-line);
+  --accent: var(--calm-accent); --signal-ink: var(--calm-on-accent);
 }
 html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   --calm-bg: #e4e8f1; --calm-surface: #ffffff; --calm-raised: #eef1f8; --calm-line: rgb(16 19 27 / 0.14);
@@ -1507,7 +1222,6 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .lineup-time b { font: 700 1.25rem/1.2 var(--sans); letter-spacing: -0.01em; }
   & .lineup-time small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   /* One tile per booking: picture, words, button. The rows are shared, so the tiles line up, and the pictures take the spare height. */
-  & .tile-picture { position: relative; display: flex; align-items: flex-start; box-sizing: border-box; width: 100%; height: 100%; min-height: 120px; padding: 12px; border-radius: var(--radius-lg); isolation: isolate; }
   /* With nothing to list, the list and the money each get the full width, so no card stands empty. */
 
   & .today-pay { display: flex; flex-direction: column; gap: var(--calm-stack); }
