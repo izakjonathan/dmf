@@ -4,7 +4,7 @@ Stagebook runs one venue's live-music bookings from request to payment: the book
 
 It is one site, at `/`, for every screen:
 
-- **On a phone** it opens on Tonight: the running order, confirming who played, and how many tickets were sold.
+- **On a phone** it opens on Today: tonight's running order, confirming who played, how many tickets were sold, and the coming shows.
 - **On a computer** it opens on Today: what needs the venue, tonight's acts and payments. The running order with bar sales and the result of a night is only here.
 
 Bookings, calendar, payments, contracts, musicians, venue settings and reports are the same pages on both. `/control` forwards old links.
