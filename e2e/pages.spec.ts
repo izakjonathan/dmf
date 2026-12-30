@@ -538,3 +538,21 @@ test("the logo is on the workspace and on the guests' pages, and the emails' cop
   }
   for (const name of ["stagebook", "stagebook-dark"]) expect((await page.request.get(`/mail/${name}.png`)).headers()["content-type"]).toBe("image/png");
 });
+
+test("the nights on a phone fit their card: no tile is cut off, at the start, after a swipe or at the end", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "A computer shows all fourteen at once.");
+  await page.goto("/");
+  const strip = page.getByRole("group", { name: "Choose a night" });
+  await strip.waitFor();
+  for (const [width, shown] of [[375, 5], [393, 5], [430, 6], [524, 6]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const to of [0, 100, 9999]) {
+      await strip.evaluate((element, left) => element.scrollTo({ left, behavior: "instant" }), to);
+      await expect.poll(() => strip.evaluate((element) => {
+        const edge = element.getBoundingClientRect(), left = edge.left + element.clientLeft, right = left + element.clientWidth;
+        const seen = [...element.children].map((tile) => tile.getBoundingClientRect()).filter((tile) => tile.right > left + 1 && tile.left < right - 1);
+        return [seen.length, seen.every((tile) => tile.left > left - 1 && tile.right < right + 1)];
+      })).toEqual([shown, true]);
+    }
+  }
+});
