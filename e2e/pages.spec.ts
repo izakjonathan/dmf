@@ -614,3 +614,24 @@ test("the nights on a phone fit their card: no tile is cut off, at the start, af
     }
   }
 });
+
+test("a long list of bookings draws more rows on the way down", async ({ page }) => {
+  await page.route("**/api/workspace**", async (route) => {
+    const response = await route.fetch(), view = await response.json();
+    if (view.bookings) view.bookings = Array.from({ length: 200 }, (_, index) => ({ ...view.bookings[0], id: `long-${index}`, act: `Long list ${index}` }));
+    await route.fulfill({ response, json: view });
+  });
+  await page.goto("/?view=bookings");
+  const rows = page.locator(".board-ledger .board-row");
+  await page.getByRole("group", { name: "Show bookings" }).getByRole("button", { name: /^All/ }).click();
+  await expect(page.locator(".calm-board [role=status]").first()).toHaveText("200 bookings shown");
+  expect(await rows.count()).toBeLessThan(200);
+  // Down to the end, without a stop on the way
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await rows.count()).toBe(200);
+  }).toPass();
+  // A search looks through all of them, also the ones not drawn.
+  await page.getByRole("searchbox", { name: "Find a booking" }).fill("Long list 199");
+  await expect(rows).toHaveCount(1);
+});
