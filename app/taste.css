@@ -125,16 +125,16 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
     & dl i { background-color: var(--card-fill); } }
 
-  /* The glass of every card: flat, with no outline, highlight or shadow. In dark it is a soft grey that is lighter than the page, because that step
-     in tone is all that shows where a card ends. */
-  &:is(.on-picture, .on-glass) { --card-glass: rgb(44 48 60 / 0.7); }
-  html[data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: rgb(255 255 255 / 0.56); }
+  /* The glass of every card, made like components/glass but without its rim, glow and shadow, so nothing is drawn around a card. Dark is true black
+     and has no sheen: a sheen makes the corner as light as the page, and the edge disappears. The picture is soft, so a bend would not show. */
+  &:is(.on-picture, .on-glass) { --card-glass: rgb(0 0 0 / 0.72); --card-clear: blur(8px) saturate(180%); }
+  html[data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(165deg, rgb(255 255 255 / 0.3), transparent 42%), rgb(255 255 255 / 0.5); }
 
   /* Dashboard and Payments: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
      (or lightens it, in light), as much as the text needs for 4.5:1 over both the light top and the dark bottom. */
   &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(255 255 255 / 0.93); --card-quiet: rgb(255 255 255 / 0.17); --card-fill: rgb(255 255 255 / 0.12);
     background: var(--card-glass); box-shadow: none;
-    -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: var(--card-clear); backdrop-filter: var(--card-clear);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   html[data-scheme="light"] &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(16 19 27 / 0.88); --card-quiet: rgb(255 255 255 / 0.5); --card-fill: rgb(16 19 27 / 0.12);
     background: var(--card-glass);
@@ -156,7 +156,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   &.on-glass.on-glass .content :is(.light-card, .desk-card, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *)):not(dialog *) {
     --calm-surface: rgb(255 255 255 / 0.08); --calm-raised: rgb(255 255 255 / 0.08); --st-you-tint: #313e72; --st-you-text: #c3d0ff; --calm-muted: rgb(255 255 255 / 0.9); --calm-ink-soft: rgb(255 255 255 / 0.9); --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
     background: var(--card-glass); box-shadow: none;
-    -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: var(--card-clear); backdrop-filter: var(--card-clear);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   html[data-scheme="light"] &.on-glass.on-glass .content :is(.light-card, .desk-card, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *)):not(dialog *) {
     --calm-surface: rgb(255 255 255 / 0.5); --calm-raised: rgb(255 255 255 / 0.5); --st-you-tint: #e6ebfb; --st-you-text: #152bb4; --calm-muted: rgb(16 19 27 / 0.86); --calm-ink-soft: rgb(16 19 27 / 0.86); --st-wait: #3f4656; --st-pencil: #3f4656; --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
