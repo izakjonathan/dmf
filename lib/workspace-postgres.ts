@@ -1,6 +1,7 @@
 import { queueBookingInvitation, type Booking } from "./bookings.ts";
-import { nextPaymentDay } from "./booking-changes.ts";
-import { today, type Workspace } from "./model.ts";
+import { nextPaymentDay } from "./booking-change-rules.ts";
+import { today } from "./basics.ts";
+import type { Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { dispatchDatabaseMail, queueDatabaseInvitations } from "./workspace-db-mail.ts";
 

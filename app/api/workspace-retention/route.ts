@@ -3,7 +3,8 @@ import { anonymizeWorkspace, workspaceRetentionPlan } from "@/lib/workspace-rete
 import { workspaceDatabase } from "@/lib/workspace-db-http";
 import { openRecord, sealRecord, stateContext, workspaceEncryptionKeys } from "@/lib/workspace-db-codec";
 import { deleteBandPhotos } from "@/lib/band-photo";
-import { today, type Workspace } from "@/lib/model";
+import { today } from "@/lib/basics";
+import type { Workspace } from "@/lib/model";
 
 export const maxDuration = 60;
 

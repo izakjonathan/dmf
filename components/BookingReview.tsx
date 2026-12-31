@@ -1,12 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  money,
-  type ArtistPerformance,
-  type ContractOffer,
-  type SignedContract,
-} from "@/lib/model";
+import { money } from "@/lib/basics";
+import type { ArtistPerformance, ContractOffer, SignedContract } from "@/lib/model";
 import { ContractConditions, ContractTerms } from "./Contract";
 import { BandPicture } from "./BandPicture";
 import { StageGlass } from "./StageGlass";

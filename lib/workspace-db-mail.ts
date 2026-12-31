@@ -8,7 +8,8 @@ import { sampleRecipient } from "./demo-store.ts";
 import { contractFile, hasContractPdf, inviteDocument } from "./contract-document.ts";
 import type { ContractPdfInput } from "./contract-pdf.ts";
 import { mailHtml } from "./mail-html.ts";
-import { longDate, today, type Invite, type Workspace } from "./model.ts";
+import { longDate, today } from "./basics.ts";
+import type { Invite, Workspace } from "./model.ts";
 import { operationalDatabase, WorkspaceDatabaseError } from "./workspace-db.ts";
 import { icloudMailConfig, sendIcloudMail } from "./workspace-icloud-mail.ts";
 

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { BookingMail } from "../lib/bookings.ts";
 import { venueConditionsVersion, venueTemplate } from "../lib/contract-conditions.ts";
-import { empty, today, type Workspace } from "../lib/model.ts";
+import { today } from "../lib/basics.ts";
+import { empty, type Workspace } from "../lib/model.ts";
 import { openRecord, sealRecord, stateContext } from "../lib/workspace-db-codec.ts";
 import { databaseMailSummary, dispatchDatabaseMail } from "../lib/workspace-db-mail.ts";
 

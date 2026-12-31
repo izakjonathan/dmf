@@ -1,20 +1,21 @@
 "use client";
 
-import { AccountSecurity } from "./AccountSecurity";
-import { CalmMusicians } from "./CalmMusicians";
-import { MusicianProfile } from "./MusicianProfile";
 import { PhoneSizeRow } from "./PhoneSizeRow";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
-import CommandPalette from "./CommandPalette";
+import { copenhagenDateTime } from "@/lib/civil-date";
 import { navCounts, type NavBadge } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent, useLayoutEffect } from "react";
-import { longDate, money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
+import { longDate, money, net, today, hasCpr, needsCpr } from "@/lib/basics";
+import type { Musician, Payment, SignedContract } from "@/lib/model";
 import Bookings from "./Bookings";
-import { CalmDialog, clearBookingDraft, startBookingOn } from "./CalmBookings";
-import { NewBooking } from "./NewBooking";
+import { CalmDialog } from "./CalmBookings";
+import { clearBookingDraft, startBookingOn } from "@/lib/booking-draft";
+import { GuideWelcome } from "./GuideWelcome";
+import { Field, fields } from "./form-parts";
+import { fetchTheRest, later } from "./later";
 import { Amount } from "./CalmMotion";
 import { CalmMonth, payHeading } from "./CalmPages";
 import { contractsHeading } from "./CalmContracts";
@@ -23,26 +24,44 @@ import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/
 import { useDock } from "./useDock";
 import Toast from "./Toast";
 import { useWide } from "./useWide";
-import { deskUrl, useWorkspace } from "./useWorkspace";
+import { deskUrl } from "@/lib/desk-request";
+import { forgetResults } from "@/lib/kept-results";
+import { useWorkspace } from "./useWorkspace";
 import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
-import BookingReview from "./BookingReview";
 import { ContractCopies, ContractRow } from "./ContractRows";
-import TaxReporting from "./TaxReporting";
-import WorkbookReports from "./WorkbookReports";
-import CopenhagenReports from "./CopenhagenReports";
 import { ViewportTheme } from "./ViewportTheme";
 import { type SensitiveDetails } from "./RevealSensitive";
-import { ContractReceipt } from "./Contract";
 import { request } from "@/lib/request";
-import { fields, Field, Payments, PaymentForm, MusicianEditor, VenueForm } from "./ControlForms";
-import { Reports } from "./ControlReports";
-import { NightsReport } from "./NightResult";
-import Insights from "./Insights";
-import { Guides, GuideWelcome } from "./Guide";
 import { SignInStage } from "./SignInStage";
 import { StagebookLogo } from "./StagebookLogo";
 import { fullTour, guides } from "@/lib/guides";
 import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
+
+// Only Today, Bookings and the calendar are in the first download. The rest follows as soon as the first page is up.
+const AccountSecurity = later(() => import("./AccountSecurity").then((part) => part.AccountSecurity));
+const CalmMusicians = later(() => import("./CalmMusicians").then((part) => part.CalmMusicians));
+const MusicianProfile = later(() => import("./MusicianProfile").then((part) => part.MusicianProfile));
+const CommandPalette = later(() => import("./CommandPalette").then((part) => part.default));
+const NewBooking = later(() => import("./NewBooking").then((part) => part.NewBooking));
+const BookingReview = later(() => import("./BookingReview").then((part) => part.default));
+const TaxReporting = later(() => import("./TaxReporting").then((part) => part.default));
+const ContractReceipt = later(() => import("./Contract").then((part) => part.ContractReceipt));
+const Payments = later(() => import("./ControlForms").then((part) => part.Payments));
+const PaymentForm = later(() => import("./ControlForms").then((part) => part.PaymentForm));
+const MusicianEditor = later(() => import("./ControlForms").then((part) => part.MusicianEditor));
+const VenueForm = later(() => import("./ControlForms").then((part) => part.VenueForm));
+const ReportsPage = later(() => import("./ReportsPage").then((part) => part.ReportsPage));
+const Insights = later(() => import("./Insights").then((part) => part.default));
+const Guides = later(() => import("./Guide").then((part) => part.Guides));
+
+// A page opened by its address or loaded again fetches its own part at once, beside its data.
+const partOf: Partial<Record<Page, { get: () => unknown }>> = {
+  Dashboard: Insights, Reports: ReportsPage, "Tax reporting": TaxReporting, Musicians: CalmMusicians, Venue: VenueForm,
+};
+if (typeof window !== "undefined") {
+  const { page, review } = workspaceLocation(location.search, location.hash);
+  void (review ? BookingReview : partOf[page])?.get();
+}
 
 const emailChecks: Record<string, string> = {
   configured: "The email sender is set up. Check a booking’s delivery status to see what was sent.",
@@ -200,6 +219,7 @@ export default function Dashboard() {
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "setup" | "login") => {
     clearBookingDraft();
+    forgetResults();
     setModal(null);
     setSigningUrl("");
     setEmailCheck(undefined);
@@ -244,8 +264,18 @@ export default function Dashboard() {
   }, [refresh]);
 
   const signedIn = Boolean(data);
+  // The numbers in the menu only change with the bookings and the clock, not with every key that is typed.
+  const { date: clockDay, time: clockTime } = copenhagenDateTime(), allBookings = snapshot?.bookings;
+  const navigationCounts = useMemo(() => navCounts(allBookings ?? [], clockDay, { date: clockDay, time: clockTime }), [allBookings, clockDay, clockTime]);
   const tabTitle = !signedIn ? "Sign in" : reviewId ? "Sign contract" : page === "Overview" ? "Today" : page;
-  useEffect(() => { document.title = tabTitle + " · Stagebook"; }, [tabTitle]);
+  useEffect(() => {
+    // Next puts its own title back when it finishes starting, which can be after the data is here.
+    const wanted = tabTitle + " · Stagebook", keep = () => { if (document.title !== wanted) document.title = wanted; };
+    keep();
+    const watch = new MutationObserver(keep);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [tabTitle]);
   useLayoutEffect(() => {
     if (!signedIn) return;
     const bars = [calmNav.current].filter((bar) => bar !== null);
@@ -288,6 +318,7 @@ export default function Dashboard() {
     };
   }, [page, signedIn]);
   useDock(calmTabs, page, signedIn);
+  useEffect(() => { if (signedIn) return fetchTheRest(); }, [signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {
@@ -659,7 +690,7 @@ export default function Dashboard() {
     setFocusBooking("");
   }
   // Who played tonight is recorded on the first page, on a phone and on a computer, so that page carries the number.
-  const { Calendar: tonightCount, ...otherCounts } = navCounts(snapshot.bookings, today());
+  const { Calendar: tonightCount, ...otherCounts } = navigationCounts;
   const counts: Partial<Record<Page, NavBadge>> = { ...otherCounts, Overview: tonightCount };
   // On a phone a link to a show's attendance opens it on its first page.
   const tonight = !wide && (page === "Overview" || (page === "Calendar" && (Boolean(focusBooking) || runningOrder)));
@@ -911,16 +942,7 @@ export default function Dashboard() {
               )}
             </section>
           )}
-          {page === "Reports" && <>
-            {wide && <NightsReport key={nightsMonth} revision={data.revision} initialMonth={nightsMonth} />}
-            <Reports workspace={data} />
-            {snapshot.database && <CopenhagenReports years={snapshot.bookings.map(booking => booking.date.slice(0, 4))} />}
-            {snapshot.database && <WorkbookReports />}
-            {!snapshot.database && <section className="desk-portal-card desk-authority-reports" aria-labelledby="desk-authority-title">
-              <header><div><h2 id="desk-authority-title">Copenhagen honorarium support</h2></div></header>
-              <a href="https://www.kk.dk/brug-byen/kultur-og-projektstoette/musik/soeg-tilskud-til-musikeres-loen-honorarstoette" target="_blank" rel="noreferrer" className="desk-soft">Get the workbooks ↗</a>
-            </section>}
-          </>}
+          {page === "Reports" && <ReportsPage snapshot={snapshot} wide={wide} month={nightsMonth} />}
           {page === "Tax reporting" && <TaxReporting payments={data.payments} database={snapshot.database} />}
           {page === "Venue" && (
             <VenueForm

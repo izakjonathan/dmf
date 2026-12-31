@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import { displayDate } from "./TaxParts";
 import type { SettlementPeriod, settlementView } from "@/lib/copenhagen-settlement";
 import { saveFile, sentName } from "@/lib/save-file";

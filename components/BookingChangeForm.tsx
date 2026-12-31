@@ -3,9 +3,11 @@
 import { amountHint, parseKroner } from "@/lib/amount";
 import { deviceName } from "@/lib/device-name";
 import { useState, type FormEvent } from "react";
-import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-changes";
-import { date, longDate, today } from "@/lib/model";
-import { bookingSlot, type Booking } from "@/lib/bookings";
+import { bookingChangeBlocker, bookingHasTicketSales, bookingTicketPrice, nextPaymentDay } from "@/lib/booking-change-rules";
+import { longDate, today } from "@/lib/basics";
+import { isIsoDate } from "@/lib/civil-date";
+import { bookingSlot } from "@/lib/booking-basics";
+import type { Booking } from "@/lib/bookings";
 
 /** A kroner amount written the Danish way. The browser holds the form back while it can't be read. */
 function AmountInput({ min, defaultValue, ...props }: { name: string; min: number; required?: boolean; readOnly?: boolean; defaultValue: number | string }) {
@@ -38,7 +40,7 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
   const ticketSales = bookingHasTicketSales(booking);
   const ticketPrice = bookingTicketPrice(booking);
   const performance = bookingSlot(booking);
-  const originalDay = date.safeParse(booking.date).success ? booking.date : today();
+  const originalDay = isIsoDate(booking.date) ? booking.date : today();
   const earliest = originalDay < today() ? originalDay : today();
 
   function submit(event: FormEvent<HTMLFormElement>, action: "amendBooking" | "cancelBooking") {
@@ -71,7 +73,7 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
             const next = event.target.value;
             setDay(next);
             if (next === booking.date) setDue(booking.dueOn);
-            else if (date.safeParse(next).success) setDue(nextPaymentDay(next));
+            else if (isIsoDate(next)) setDue(nextPaymentDay(next));
           }} /></label>
           <label>Payment due<input type="date" name="dueOn" required min={day} value={due} onChange={event => setDue(event.target.value)} /></label>
           {performance && <>

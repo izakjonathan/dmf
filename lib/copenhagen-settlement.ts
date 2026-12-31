@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { isIsoDate } from "./civil-date.ts";
 import type { Booking } from "./bookings.ts";
-import { bandKey, tariff, type Workspace } from "./model.ts";
+import { bandKey, tariff } from "./basics.ts";
+import type { Workspace } from "./model.ts";
 
 export const settlementYear = z.string().regex(/^20\d{2}$/, "Choose a reporting year.");
 export const settlementPeriod = z.enum(["first-half", "annual"]);

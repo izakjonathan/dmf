@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { money, today } from "@/lib/model";
-import { treatments, type FilingBatch, type TaxReview } from "@/lib/payment-reporting";
+import { money, today } from "@/lib/basics";
+import { treatments } from "@/lib/tax-treatments";
+import type { FilingBatch, TaxReview } from "@/lib/payment-reporting";
 import type { SuggestedTreatment } from "@/lib/reporting-deadlines";
 import type { buildHonorariumReport } from "@/lib/tax-report";
 import { displayDate, displayMonth, TaxEntries, type TaxParts } from "./TaxParts";

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { showTimes } from "@/lib/calendar-view";
-import { hasCpr, money, needsCpr, today, type Musician } from "@/lib/model";
+import { hasCpr, money, needsCpr, today } from "@/lib/basics";
+import type { Musician } from "@/lib/model";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { bookingDestination } from "@/lib/workflow-copy";
 import type { CalmStatus } from "./CalmBookings";
-import { initials } from "./ControlForms";
+import { initials } from "./form-parts";
 import type { SensitiveDetails } from "./RevealSensitive";
 import { FactRow, PlainStatus } from "./ShowCard";
 import { RowDate, RowWhat } from "./ShowRow";

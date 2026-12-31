@@ -2,18 +2,23 @@
 
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import type { BarSales, MonthResult, NightResult } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
 import { monthYear, noon, shortDay } from "@/lib/day-format";
 import { plural } from "@/lib/headline";
+import { keepResult, keptResult } from "@/lib/kept-results";
+import type { View } from "./BookingParts";
 
 const savedAt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
 const address = "/api/night-results";
 
 /** Loads one night or one month, and again when something was saved elsewhere. */
 export function useResults<T>(query: string, revision: number) {
-  const [loaded, setLoaded] = useState<{ query: string; value: T }>();
+  const [loaded, setLoaded] = useState<{ query: string; value: T } | undefined>(() => {
+    const value = keptResult(query);
+    return value === undefined ? undefined : { query, value: value as T };
+  });
   const [error, setError] = useState("");
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -22,6 +27,7 @@ export function useResults<T>(query: string, revision: number) {
       if (!response.ok) throw Error(value.error || "Could not load the result. Try again.");
       if (signal?.aborted) return;
       setError("");
+      keepResult(query, value);
       setLoaded({ query, value });
     } catch (issue) {
       if (!signal?.aborted) setError((issue as Error).message);
@@ -115,8 +121,10 @@ function BarSalesForm({ date, bar, onCancel, onSaved }: {
   );
 }
 
+const heads = <thead><tr><th scope="col">Night</th><th scope="col">Tickets</th><th scope="col">Bar</th><th scope="col">Fees</th><th scope="col">Result</th></tr></thead>;
+
 /** Every night of a month that has been, newest first, with what it brought in. */
-export function NightsReport({ revision, initialMonth }: { revision: number; initialMonth?: string }) {
+export function NightsReport({ revision, initialMonth, bookings }: { revision: number; initialMonth?: string; bookings: readonly View[] }) {
   const [month, setMonth] = useState(() => initialMonth || today().slice(0, 7));
   const [open, setOpen] = useState("");
   const { value, error, load } = useResults<MonthResult>("?month=" + month, revision);
@@ -127,6 +135,9 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
     setMonth(next.toISOString().slice(0, 7));
   };
   const total = value?.total;
+  const played = bookings.filter((booking) => booking.date.startsWith(month + "-") && booking.date <= today() && !booking.cancelled && !booking.tentative && !booking.retentionArchived);
+  // The nights are known before their numbers are, so the table has its full height from the start.
+  const known = value ? [] : [...new Set(played.map((booking) => booking.date))].sort().reverse();
 
   return (
     <section className="nights-report desk-card" aria-labelledby="nights-title">
@@ -139,11 +150,18 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
         </div>
       </header>
       {error ? <p role="alert">{error} <button type="button" className="desk-soft" onClick={() => void load()}>Try again</button></p>
-        : !value || !total ? <p role="status">Loading the nights…</p>
+        : !value || !total ? <>
+          {known.length > 0 && <table aria-hidden="true">
+            {heads}
+            <tbody>{known.map((date) => <tr key={date}><td><span className="night-open">{shortDay.format(noon(date))}<small>{played.filter((booking) => booking.date === date).map((booking) => booking.act).join(", ")}</small></span></td>
+              <td data-label="Tickets">…</td><td data-label="Bar">…</td><td data-label="Fees">…</td><td data-label="Result">…</td></tr>)}</tbody>
+            <tfoot><tr><th scope="row">Total</th><td data-label="Tickets">…</td><td data-label="Bar">…</td><td data-label="Fees">…</td><td data-label="Result">…</td></tr></tfoot>
+          </table>}
+          <p role="status">Loading the nights…</p></>
         : !value.nights.length ? <p>No shows have taken place in this month.</p>
         : <>
           <table>
-            <thead><tr><th scope="col">Night</th><th scope="col">Tickets</th><th scope="col">Bar</th><th scope="col">Fees</th><th scope="col">Result</th></tr></thead>
+            {heads}
             <tbody>{value.nights.map((night) => <Fragment key={night.date}>
               <tr>
                 <td><button type="button" className="night-open" aria-expanded={open === night.date} onClick={() => setOpen(open === night.date ? "" : night.date)}>

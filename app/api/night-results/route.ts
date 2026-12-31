@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fail, json, manager, readState, RequestError, sameOrigin, withConflictRetry, writeState } from "@/lib/server";
-import { date, today } from "@/lib/model";
+import { today } from "@/lib/basics";
+import { date } from "@/lib/model";
 import { BarSalesError, barSalesInput, nightsSince, resultOfNight, resultsOfMonth, saveBarSales } from "@/lib/night-result";
 
 export const maxDuration = 60;

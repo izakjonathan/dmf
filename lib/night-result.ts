@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { bookingTicketPrice } from "./booking-changes.ts";
+import { bookingTicketPrice } from "./booking-change-rules.ts";
 import type { Booking, BookingMember } from "./bookings.ts";
-import { date, net, type Workspace } from "./model.ts";
+import { net } from "./basics.ts";
+import { date, type Workspace } from "./model.ts";
 
 /**
  * What one night brought in: ticket income plus bar sales, minus musician fees. All acts on the same date count

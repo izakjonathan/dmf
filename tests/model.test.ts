@@ -1,19 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  clientWorkspace,
-  paymentContractSchema,
-  dmfTemplate,
-  demoWorkspace,
-  isoWeek,
-  musicianEditSchema,
-  musicianSchema,
-  paymentRecord,
-  paymentRecords,
-  performerSignatureSchema,
-  tariff,
-  updateMusician,
-} from "../lib/model.ts";
+import { isoWeek, tariff } from "../lib/basics.ts";
+import { clientWorkspace, paymentContractSchema, dmfTemplate, demoWorkspace, musicianEditSchema, musicianSchema, paymentRecord, paymentRecords, performerSignatureSchema, updateMusician } from "../lib/model.ts";
 test("a payment attaches directly to a registered musician and keeps its band and venue", () => {
   const state = demoWorkspace();
   const musician = state.musicians[0];
@@ -362,7 +350,7 @@ test("technical schedule validates same-day get-in and conditional soundcheck ti
 });
 
 test("booking tariff warning follows every rate boundary", async () => {
-  const { tariffWarning } = await import("../lib/model.ts");
+  const { tariffWarning } = await import("../lib/basics.ts");
   for (const [date, fee, expected] of [
     ["2026-03-31", 300000, ""],
     [

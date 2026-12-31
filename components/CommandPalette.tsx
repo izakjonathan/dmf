@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { rankCommands, type CommandItem } from "@/lib/command-search";
-import { WorkspaceIcon } from "./WorkspaceChrome";
+import { enterArrow, WorkspaceIcon } from "./WorkspaceChrome";
 import { openDialog } from "./openDialog";
 
 export default function CommandPalette({ open, items, onRun, onClose }: {
@@ -79,6 +79,6 @@ export default function CommandPalette({ open, items, onRun, onClose }: {
         })}
       </ul>
       {!results.length && <p className="command-empty" role="status">No matches for “{query}”.</p>}
-      <footer className="command-foot" aria-hidden="true"><span>↑↓ to move</span><span>↵ to open</span><span>esc to close</span></footer>
+      <footer className="command-foot" aria-hidden="true"><span>↑↓ to move</span><span>{enterArrow} to open</span><span>esc to close</span></footer>
   </dialog>;
 }

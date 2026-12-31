@@ -1,19 +1,20 @@
 "use client";
 
-import { money, type Musician } from "@/lib/model";
+import { money } from "@/lib/basics";
+import type { Musician } from "@/lib/model";
 import { Amount } from "./CalmMotion";
-import { initials } from "./ControlForms";
+import { initials } from "./form-parts";
 import { SortButtons } from "./SortButtons";
 
 const sorts = [["name", "Name"], ["band", "Band"], ["paid", "Paid out"]] as const;
 
-type Person = Pick<Musician, "id" | "name" | "band" | "email"> & { deletedAt?: string };
+type Person = Pick<Musician, "id" | "name" | "band" | "email" | "payee" | "residence"> & { deletedAt?: string; cprOnFile?: boolean };
 
 /** Musicians: the list with what each has been paid, and the totals beside it. */
-export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, sort, descending, onSort, onOpen, deleted }: {
-  rows: readonly T[];
+export function CalmMusicians({ rows, paid, missingCpr, busy, sort, descending, onSort, onOpen, deleted }: {
+  rows: readonly Person[];
   paid: ReadonlyMap<string, number>;
-  missingCpr: (musician: T) => boolean;
+  missingCpr: (musician: Person) => boolean;
   busy: boolean;
   sort: string;
   descending: boolean;

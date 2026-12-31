@@ -13,6 +13,10 @@ import * as bandPhotos from "../lib/band-photo.ts";
 import sharp from "sharp";
 import * as bandPictures from "../lib/band-gradient.ts";
 import * as privacy from "../lib/privacy.ts";
+import * as basics from "../lib/basics.ts";
+import * as bookingBasics from "../lib/booking-basics.ts";
+import * as changeRules from "../lib/booking-change-rules.ts";
+import { privacyNoticeVersion } from "../lib/privacy-notice.ts";
 import * as paymentReporting from "../lib/payment-reporting.ts";
 import * as bookingChanges from "../lib/booking-changes.ts";
 import * as bookingModel from "../lib/bookings.ts";
@@ -44,12 +48,12 @@ test("booking API completes registration, signatures, attendance and payment wit
   state.bookings = [
     {
       id: bookingId,
-      date: model.today(),
+      date: basics.today(),
       act: "Sofie Lund Trio",
       contactEmail: contact.email,
       expectedMembers: 2,
       fee: 315000,
-      dueOn: model.today(),
+      dueOn: basics.today(),
       paymentType: "Bank transfer",
       version: 1,
       members: [],
@@ -178,6 +182,9 @@ test("booking API completes registration, signatures, attendance and payment wit
       require: (name: string) => {
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
+        if (name === "@/lib/basics" || name === "./basics") return basics;
+        if (name === "@/lib/booking-basics" || name === "./booking-basics") return bookingBasics;
+        if (name === "@/lib/booking-change-rules" || name === "./booking-change-rules") return changeRules;
         if (name === "@/lib/band-gradient") return bandPictures;
         if (name === "@/lib/band-photo") return bandPhotos;
         if (name === "@/lib/privacy") return privacy;
@@ -271,7 +278,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     data: { by: "Night Employee", note: "", members: state.bookings![0].members.map(({ id }) => ({ id, status: "played" })) },
   }));
   const pay = (memberIds: string[]) => owner.POST(post({
-    action: "paid", data: { members: memberIds.map((memberId) => ({ bookingId, memberId })), by: "Venue Owner", paidOn: model.today() },
+    action: "paid", data: { members: memberIds.map((memberId) => ({ bookingId, memberId })), by: "Venue Owner", paidOn: basics.today() },
   }));
   // Nobody who played can be paid before both signatures are in.
   const assertNotPayable = async () => {
@@ -282,7 +289,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   };
   const overview = () => bookingModel.bookingOverview(state)[0];
   const relativeDay = (days: number) => {
-    const day = new Date(model.today() + "T12:00:00Z");
+    const day = new Date(basics.today() + "T12:00:00Z");
     day.setUTCDate(day.getUTCDate() + days);
     return day.toISOString().slice(0, 10);
   };
@@ -531,7 +538,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     401,
   );
   // Even a previously valid staff credential returns no data and performs no writes.
-  const day = model.today();
+  const day = basics.today();
   const oldAccess = { id: crypto.randomUUID(), name: "Former Shift Lead", until: "2099-12-31" };
   state.nightAccess = { [day]: oldAccess };
   const staffEndpoint = "https://example.com/api/bookings?night=" + day + "." + hash("night:" + oldAccess.id);
@@ -623,7 +630,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   state.bookings![0].dueOn = "2099-02-10";
   assert.equal((await webSign()).status, 409);
   assert.equal(state.invites.length, 0);
-  state.bookings![0].dueOn = model.today();
+  state.bookings![0].dueOn = basics.today();
   const approved = await webSign();
   assert.equal(approved.status, 200);
   assert.match((await approved.json()).message, /2 of 2/);
@@ -705,7 +712,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       data: {
         members,
         by: "Venue Owner",
-        paidOn: model.today(),
+        paidOn: basics.today(),
         reference: "Bank batch 19",
       },
     }, "https://example.com/api/bookings?desk=1"),
@@ -721,7 +728,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       await owner.POST(
         post({
           action: "paid",
-          data: { members, by: "Owner", paidOn: model.today() },
+          data: { members, by: "Owner", paidOn: basics.today() },
         }),
       )
     ).status,
@@ -738,7 +745,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         action: "createBooking",
         data: {
           requestId: bookingId,
-          date: model.today(),
+          date: basics.today(),
           act: "Synthetic artist-first duo",
           contactName: contact.name,
           contactEmail: contact.email,
@@ -751,7 +758,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       }),
     );
   const sameTimes = await owner.POST(post({ action: "createBooking", data: {
-    requestId: crypto.randomUUID(), date: model.today(), act: "Same times", contactName: contact.name,
+    requestId: crypto.randomUUID(), date: basics.today(), act: "Same times", contactName: contact.name,
     contactEmail: contact.email, booker: "Venue Owner", start: "20:43", end: "20:43", fee: 315000, ticketPrice: 0 } }));
   assert.equal(sameTimes.status, 400);
   assert.match((await sameTimes.json()).error, /end time must differ/);
@@ -826,7 +833,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   assert.equal(
     (state.bookings![0] as bookingModel.Booking).contactPrivacyAcknowledgement
       ?.version,
-    privacy.privacyNoticeVersion,
+    privacyNoticeVersion,
   );
   assert.equal(state.invites.length, 0);
   const savedPromotion = { bio: "A synthetic duo", photoUrl: "https://example.test/photo.jpg", website: "" };
@@ -1027,7 +1034,7 @@ test("booking API completes registration, signatures, attendance and payment wit
     assert.equal(state.invites.length, index === 0 ? 0 : 2);
     assert.equal(
       state.bookings![0].members[index].privacyAcknowledgement?.version,
-      privacy.privacyNoticeVersion,
+      privacyNoticeVersion,
     );
     assert.ok(
       state.bookings![0].members[index].privacyAcknowledgement?.acknowledgedAt,

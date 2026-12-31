@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { countWord } from "@/lib/headline";
 import { contractProgress, readyToReviewContract, signatureCount } from "@/lib/contract-payment-view";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import { calmStatus, type CalmStatus } from "./CalmBookings";
 import { ShowRow } from "./ShowRow";
 import type { View } from "./BookingParts";

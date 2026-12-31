@@ -2,30 +2,32 @@
 import { deviceName } from "@/lib/device-name";
 import { signatureCount } from "@/lib/contract-payment-view";
 import { useEffect, useRef, useState } from "react";
-import { signingDeadline } from "@/lib/bookings";
+import { signingDeadline } from "@/lib/booking-basics";
 import { bookingToolLabels, BookingToolDialog, type BookingTool } from "./BookingToolDialog";
-import { BookingChangeForm } from "./BookingChangeForm";
 import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from "./BookingDashboard";
-import { BandPictureEditor } from "./BandPictureEditor";
 import { bandPicture } from "@/lib/band-gradient";
-import { SignUpCode } from "./SignUpCode";
 import { CalmBookingBoard, CalmDialog } from "./CalmBookings";
 import { CalmContracts, contractRows as unfinishedContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
 import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
 import { isDay } from "@/lib/day-format";
 import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
-import { hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/model";
+import { hasCpr, money, needsCpr, tariffWarning, today } from "@/lib/basics";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import { attendanceReview, canResolveMember } from "@/lib/booking-workbench";
 import "./booking-queue.css";
-import { fields } from "./ControlForms";
+import { fields } from "./form-parts";
 import { SendContracts } from "./SendContracts";
 import { dayInWords, FactRow } from "./ShowCard";
 import { BookingEmailCopy, TechnicalSchedule, type View, needsEmailAttention, request, signingTask } from "./BookingParts";
 import { readyToPay } from "@/lib/booking-steps";
 import { useBookingPanel } from "./useWide";
+import { later } from "./later";
+
+const BookingChangeForm = later(() => import("./BookingChangeForm").then((part) => part.BookingChangeForm));
+const BandPictureEditor = later(() => import("./BandPictureEditor").then((part) => part.BandPictureEditor));
+const SignUpCode = later(() => import("./SignUpCode").then((part) => part.SignUpCode));
 
 export default function Bookings({
   payments = false,

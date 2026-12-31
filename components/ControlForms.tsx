@@ -1,27 +1,14 @@
 "use client";
 
 import TaxFields from "./TaxFields";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { bandKey, longDate, money, net, tariff, today, type ClientWorkspace, type Musician, type Payment, type Venue } from "@/lib/model";
+import { useState, type FormEvent } from "react";
+import { bandKey, longDate, money, net, tariff, today } from "@/lib/basics";
+import type { ClientWorkspace, Musician, Payment, Venue } from "@/lib/model";
 import { DayCardContent } from "./DayCard";
 import { BankFields } from "./BankFields";
 import { RevealSensitive, type SensitiveDetails } from "./RevealSensitive";
 import { PaymentContractFields } from "./Contract";
-
-export function fields(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  return Object.fromEntries(new FormData(event.currentTarget));
-}
-export const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).map(part => part[0]).filter((_, index, all) => index === 0 || index === all.length - 1).join("").toUpperCase();
-
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label>
-      {label}
-      {children}
-    </label>
-  );
-}
+import { Field, fields } from "./form-parts";
 
 export function Payments({
   rows,

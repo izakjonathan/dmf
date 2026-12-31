@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { money } from "@/lib/model";
+import { money } from "@/lib/basics";
 
 /** Counts from 0 to the total when it appears, and from the old total to the new one when it changes. */
 function CalmCount({ value, format, step }: { value: number; format: (value: number) => string; step: number }) {

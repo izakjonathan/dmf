@@ -5,7 +5,7 @@ import { bookingActionLabels, bookingDestination, contractGap } from "@/lib/work
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
 import { useState, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import { readyFees } from "@/lib/control-nav";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";

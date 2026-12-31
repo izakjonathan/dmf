@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { activeBooking, type Booking, type BookingVerification } from "./bookings.ts";
-import { longDate, validIban, type Workspace } from "./model.ts";
+import { longDate, validIban } from "./basics.ts";
+import type { Workspace } from "./model.ts";
 
 /*
  * A private link that lets one musician fill in a missing bank account after the contract is signed, when the booking's own

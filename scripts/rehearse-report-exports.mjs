@@ -5,7 +5,7 @@ import { paymentTotalsCsv } from "../lib/control-center.ts";
 import { makeEindkomstFile } from "../lib/eindkomst.ts";
 import { accountantWorkbookCsv, honorariumClipsWorkbookCsv } from "../lib/finance-workbook-reports.ts";
 import { kkWorkbookCsv } from "../lib/kk-workbook-reports.ts";
-import { isoWeek } from "../lib/model.ts";
+import { isoWeek } from "../lib/basics.ts";
 import { skatWorkbookCsv } from "../lib/skat-workbook-reports.ts";
 import { buildHonorariumReport, honorariumReviewCsv } from "../lib/tax-report.ts";
 

@@ -2,16 +2,8 @@
 
 
 import { venueConditions, venueConditionsVersion, venueDataProtection } from "@/lib/contract-conditions";
-import {
-  dmfConditionsVersion,
-  longDate,
-  originalDmfPdf,
-  money,
-  today,
-  type ArtistPerformance,
-  type ContractOffer,
-  type SignedContract,
-} from "@/lib/model";
+import { dmfConditionsVersion, longDate, originalDmfPdf, money, today } from "@/lib/basics";
+import type { ArtistPerformance, ContractOffer, SignedContract } from "@/lib/model";
 
 export function ContractLink() {
   return (
