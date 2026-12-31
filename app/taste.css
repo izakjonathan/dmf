@@ -98,15 +98,16 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   /* Coloured cards (`light-card` with `data-face`): totals on Today and Payments, and every card on the Dashboard. They look like tinted glass with
      light behind it: deep with white text in dark, pale with dark text in light. Only colours are set here. What is inside keeps its own layout and
      rules, and gets other values for the theme's colour names. */
-  & .light-card.light-card {
-    --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / var(--glow, 0.3)), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.8), transparent), linear-gradient(100deg, #3d5872, #2c5583 62%, #1b425f);
-    --face-warm: radial-gradient(80% 90% at 20% 0%, #7f5324, transparent), linear-gradient(160deg, #7b3d18, #713010);
-    --face-dusk: radial-gradient(50% 120% at 100% 0%, #8a4a20, transparent), radial-gradient(40% 110% at 62% 100%, #6d5648, transparent), linear-gradient(100deg, #2b5279, #3f5a77 45%, #7a3d1c);
+  & .light-card.light-card, &.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) {
     --card-ink: #fff; --card-soft: rgb(255 255 255 / 0.86); --card-solid: #fff; --card-on-solid: #1b2a3d; --card-quiet: rgb(255 255 255 / 0.15); --card-fill: rgb(255 255 255 / 0.09); --card-open: 19%; --card-warn: #ffb380;
     --calm-text: var(--card-ink); --calm-muted: var(--card-soft); --calm-ink-soft: var(--card-soft); --calm-surface: transparent; --calm-raised: var(--card-fill); --calm-accent: var(--card-solid); --calm-on-accent: var(--card-on-solid);
     --desk-on-ink: var(--card-ink); --desk-on-ink-soft: var(--card-soft); --desk-ink: var(--card-on-solid);
     --under: var(--card-warn);
-    --st-you: var(--card-ink); --st-you-tint: var(--card-quiet); --st-you-text: var(--card-ink); --st-wait: var(--card-ink); --st-pencil: var(--card-ink); --st-problem: var(--card-warn);
+    --st-you: var(--card-ink); --st-you-tint: var(--card-quiet); --st-you-text: var(--card-ink); --st-wait: var(--card-ink); --st-pencil: var(--card-ink); --st-problem: var(--card-warn); }
+  & .light-card.light-card {
+    --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / var(--glow, 0.3)), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.8), transparent), linear-gradient(100deg, #3d5872, #2c5583 62%, #1b425f);
+    --face-warm: radial-gradient(80% 90% at 20% 0%, #7f5324, transparent), linear-gradient(160deg, #7b3d18, #713010);
+    --face-dusk: radial-gradient(50% 120% at 100% 0%, #8a4a20, transparent), radial-gradient(40% 110% at 62% 100%, #6d5648, transparent), linear-gradient(100deg, #2b5279, #3f5a77 45%, #7a3d1c);
     background: var(--face-blue); color: var(--card-ink); box-shadow: none;
     &[data-face="warm"] { background: var(--face-warm); } &[data-face="dusk"] { background: var(--face-dusk); }
     /* The large amounts have no small words where the light is, so it can be brighter there. */
@@ -115,25 +116,37 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .insights-pick button[aria-pressed="true"] { background: var(--card-solid); color: var(--card-on-solid); box-shadow: none; }
     & .insights-weeks { & i { opacity: 1; } & button[data-state="open"] { background: color-mix(in srgb, var(--card-solid) var(--card-open), transparent); } }
     & dl i { background-color: var(--card-quiet); } }
+  html[data-scheme="light"] & .light-card.light-card, html[data-scheme="light"] &.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) {
+    --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a;
+    --card-main: var(--main); --card-on-main: var(--on-main); }
   html[data-scheme="light"] & .light-card.light-card {
     --face-blue: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea);
     --face-warm: radial-gradient(80% 90% at 20% 0%, #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2);
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
-    --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a;
-    --card-main: var(--main); --card-on-main: var(--on-main);
     & dl i { background-color: var(--card-fill); } }
 
-  /* Dashboard: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
+  /* Dashboard and Payments: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
      (or lightens it, in light), as much as the text needs for 4.5:1 over both the light top and the dark bottom. */
-  & .insights .light-card.light-card { --card-soft: rgb(255 255 255 / 0.93); --card-quiet: rgb(255 255 255 / 0.17); --card-fill: rgb(255 255 255 / 0.12);
+  &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(255 255 255 / 0.93); --card-quiet: rgb(255 255 255 / 0.17); --card-fill: rgb(255 255 255 / 0.12);
     background: rgb(10 11 11 / 0.58); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.6), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.34);
     -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  html[data-scheme="light"] & .insights .light-card.light-card { --card-soft: rgb(16 19 27 / 0.88); --card-quiet: rgb(255 255 255 / 0.5); --card-fill: rgb(16 19 27 / 0.12);
+  html[data-scheme="light"] &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(16 19 27 / 0.88); --card-quiet: rgb(255 255 255 / 0.5); --card-fill: rgb(16 19 27 / 0.12);
     background: rgb(255 255 255 / 0.54); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.6), inset 1px 1px 0.5px -0.5px #fff, inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.9);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
+  &.on-picture .content :is(.desk-card, .desk-portal-card):not(dialog *, .insights *) { & :is(.desk-soft, .button.secondary, button.secondary) { background: var(--card-quiet); color: var(--card-ink); }
+    & :is(.calm-primary, .action-primary):not(:disabled) { background: var(--card-main, #fff); color: var(--card-on-main, #1b2a3d); } }
+  /* Payments has text on tiles inside the glass, so in dark they lift the glass a little less than the Dashboard's bars do. */
+  &.on-picture.on-picture .content :is(.desk-card, .desk-portal-card, .payment-history-cards):not(dialog *, .insights *) {
+    --sb-text: var(--card-ink); --sb-muted: var(--card-soft); --cd-muted: var(--card-soft); --muted: var(--card-soft); --sb-danger: var(--card-warn); --danger: var(--card-warn); --card-warn: #ffc9a6;
+    --card-soft: rgb(255 255 255 / 0.96); --card-fill: rgb(255 255 255 / 0.06); --card-quiet: rgb(255 255 255 / 0.1); background: rgb(10 11 11 / 0.62);
+    & .honorarium-fine { opacity: 1; } & .eindkomst-form { --calm-surface: var(--card-quiet); } & .action-danger-quiet.action-danger-quiet { color: var(--card-warn); } & .payment-record, & .payment-record :is(p, strong, .action-danger-quiet.action-danger-quiet) { color: var(--card-ink); } & .payment-record .action-danger-quiet { text-decoration: underline; text-underline-offset: 4px; }
+    @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
+  html[data-scheme="light"] &.on-picture.on-picture .content :is(.desk-card, .desk-portal-card, .payment-history-cards):not(dialog *, .insights *) {
+    --card-warn: #8a2806; --card-soft: rgb(16 19 27 / 0.92); --card-fill: rgb(16 19 27 / 0.08); --card-quiet: rgb(255 255 255 / 0.5); background: rgb(255 255 255 / 0.54);
+    @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
   /* The top of the picture is light in both schemes, and that is where the title stands. */
-  & .insights .calm-head h1 { color: #10131b; }
+  &.on-picture :is(.calm-head, .control-desk-pagehead) h1 { color: #10131b; }
 
   /* Payments: the amount on the coloured card, what it is made of beside it */
   & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
@@ -300,6 +313,14 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
     & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
     & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
+  /* The Dashboard's own colours, on the clear glass: Stagebook blue for the bars and booked nights, a lighter blue for the rest, orange only for what fell short. */
+  &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #46558f; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
+    html[data-scheme="light"] & { --calm-accent: #1c36d8; --calm-on-accent: #fff; --second: #a3aef0; --solid: #fff; --under: #c2410c; --st-problem: #d14a16; --st-wait: #5c6474; --st-pencil: #5c6474; }
+    & .desk-soft { background: #222c52; color: #a9bdff; html[data-scheme="light"] & { background: #e6ebfb; color: #152bb4; } }
+    & .insights-pick button[aria-pressed="true"] { background: color-mix(in srgb, #f2f4fa 24%, var(--solid)); color: #f2f4fa; html[data-scheme="light"] & { background: #fff; color: #10131b; box-shadow: var(--desk-shadow); } }
+    & .month-column i { opacity: 1; background: var(--second); } & .month-bars button[aria-pressed="true"] i { background: var(--calm-accent); }
+    & .weekday-bars li:not([data-best]) > div > i { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); }
+    & :is(.insights-weeks button, .insights-key i)[data-state="open"] { background: color-mix(in srgb, var(--calm-accent) 26%, var(--solid)); } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
   & :is(.board-ledger > section, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
   & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-people > ul, & .dash-chase, & .honorarium-months {
@@ -392,11 +413,11 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   }
 }
 
-/* The Dashboard's picture: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
-html:has(.insights) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
-html:has(.insights) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
+/* The picture behind the Dashboard and Payments: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
+html:has(.on-picture) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
+html:has(.on-picture) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
   background: url("/backgrounds/grain.png") 0 0 / 192px, url("/backgrounds/dashboard-wide.webp") 0 0 / 100% 100%; }
-html[data-scheme="dark"]:has(.insights) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
-@media (max-aspect-ratio: 1) { html:has(.insights) body::before { background-image: url("/backgrounds/grain.png"), url("/backgrounds/dashboard-tall.webp"); } }
+html[data-scheme="dark"]:has(.on-picture) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
+@media (max-aspect-ratio: 1) { html:has(.on-picture) body::before { background-image: url("/backgrounds/grain.png"), url("/backgrounds/dashboard-tall.webp"); } }
 @keyframes dashboard-picture { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { html:has(.insights) body::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:has(.on-picture) body::before { animation: none; } }
