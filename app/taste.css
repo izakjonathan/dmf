@@ -454,7 +454,7 @@ html:has(:is(.on-picture, .on-glass)) body::before { content: ""; position: fixe
   background: url("/backgrounds/light-wide.webp") 0 0 / 100% 100%; }
 html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background-image: url("/backgrounds/dark-wide.webp"); }
 /* The picture is blue where the dock floats, so the chosen name is white there: its pill already says it is chosen. */
-html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) .shell.workspace-shell.control-desk.calm-desk.taste .control-tabbar.control-tabbar { --dock-now: var(--calm-text); }
+html:has(:is(.on-picture, .on-glass)) .shell.workspace-shell.control-desk.calm-desk.taste .control-tabbar.control-tabbar.control-tabbar { --dock-now: var(--calm-text); }
 html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
 @media (max-aspect-ratio: 1) {
   html:has(:is(.on-picture, .on-glass)) body::before { background-image: url("/backgrounds/light-tall.webp"); }
