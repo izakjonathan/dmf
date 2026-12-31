@@ -8,8 +8,9 @@ import {
 import { money, today } from "@/lib/model";
 import type { DashboardNight } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
-import { Amount } from "./CalmMotion";
+import { Amount, kr } from "./CalmMotion";
 import { useResults } from "./NightResult";
+import { FigureCard } from "./FigureCard";
 import { RowFold } from "./RowFold";
 import { dayFormat, fullDay, longDay, monthOnly, monthShort, monthYear, noon, weekdayShort } from "@/lib/day-format";
 
@@ -17,6 +18,7 @@ const number = (value: number) => value.toLocaleString("da-DK");
 const plural = (count: number, word: string) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
 /** Short enough for an axis: 12.500 kr. is “13k”. */
 const short = (value: number) => Math.abs(value) >= 100_000 ? number(Math.round(value / 100_000)) + "k" : number(Math.round(value / 100));
+const percent = (part: number, whole: number) => `${number(Math.round(part / whole * 100))}%`;
 const share = (part: number, whole: number) => `${whole > 0 ? Math.max(0, part) / whole * 100 : 0}%`;
 
 const dayAndMonth = dayFormat({ day: "numeric", month: "long" });
@@ -82,19 +84,23 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
   // Two results can only be compared when both are complete.
   const comparable = !wide || !sums.missing && !sums.withoutBar && !earlier.missing && !earlier.withoutBar;
   const moved = comparable ? change(leftOf(now, wide), leftOf(before, wide), earlier.nights) : undefined;
-  const whole = Math.max(sums.tickets, sums.bar, sums.fees, 1);
+  const income = Math.max(1, sums.tickets + sums.bar), withBar = sums.nights - sums.withoutBar;
+  const shows = { label: "Shows", value: number(sums.shows), unit: sums.nights !== sums.shows ? `on ${plural(sums.nights, "night")}` : undefined };
   const incomplete = [sums.missing > 0 && `${plural(sums.missing, "night")} missing numbers`, wide && sums.withoutBar > 0 && `${plural(sums.withoutBar, "night")} without bar sales`].filter(Boolean).join(", ");
   return <>
     {now.length > 0 && <div className="insights-top">
-      <section className="insights-money light-card" data-face="blue" aria-labelledby="insights-money-title">
-        <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
-        <p className="insights-total"><Amount value={leftOf(now, wide)} /></p>
-        <p className="insights-moved">{moved === undefined ? `Since ${dayAndMonth.format(noon(start))}` : `${moreOrLess(moved)} the ${period} months before`}</p>
-        <dl>{([...(wide ? [["Tickets", sums.tickets], ["Bar sales", sums.bar]] : []), ["Musician fees", sums.fees]] as [string, number][]).map(([label, amount], index) =>
-          <div key={label} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
-        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
-      </section>
-      <section className="insights-found desk-card light-card" data-face="warm" aria-labelledby="insights-found-title">
+      <div className="insights-figures">
+        {wide && <FigureCard face="blue" icon="left" part={sums.result / income} title="Result" text={moved === undefined ? `${percent(sums.result, income)} of income` : `${moreOrLess(moved)} the ${period} months before`}
+          figures={[{ label: "Left after fees", value: <Amount value={sums.result} /> }, shows]} />}
+        <FigureCard face={wide ? "dusk" : "blue"} icon="ticket" part={wide ? sums.tickets / income : 1} title="Tickets"
+          text={wide ? `${percent(sums.tickets, income)} of income` : moved === undefined ? `Since ${dayAndMonth.format(noon(start))}` : `${moreOrLess(moved)} the ${period} months before`}
+          figures={[{ label: "Income", value: <Amount value={sums.tickets} /> }, { label: "Per show", value: sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow), unit: "sold" }]} />
+        {wide && <FigureCard face="warm" icon="bar" part={sums.bar / income} title="Bar sales" text={`${percent(sums.bar, income)} of income`}
+          figures={[{ label: "Income", value: <Amount value={sums.bar} /> }, { label: "Per night", value: withBar ? <Amount value={Math.round(sums.bar / withBar / 100) * 100} /> : "–" }]} />}
+        <FigureCard face={wide ? "blue" : "warm"} icon="musician" part={sums.fees / income} title="Musician fees" text={`${percent(sums.fees, income)} of ${wide ? "income" : "ticket income"}`}
+          figures={[{ label: "Fees", value: <Amount value={sums.fees} /> }, { label: "Per show", value: sums.feePerShow === undefined ? "–" : <Amount value={Math.round(sums.feePerShow) * 100} /> }]} />
+      </div>
+      <section className="insights-found desk-card light-card" data-face="plain" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
         {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
           <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
@@ -103,11 +109,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
             : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
             : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
         </li>)}</ul> : <p className="today-none">Nothing needs your attention right now.</p>}
-        <dl className="insights-facts">
-          <div><dt>Shows</dt><dd><b>{number(sums.shows)}</b>{sums.nights !== sums.shows && <small> on {plural(sums.nights, "night")}</small>}</dd></div>
-          <div><dt>Tickets per show</dt><dd><b>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</b></dd></div>
-          <div><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</b></dd></div>
-        </dl>
+        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
       </section>
     </div>}
     {now.length > 0 && <Months key={period} nights={now} start={start} period={period} wide={wide} onOpen={onOpen} />}
@@ -136,8 +138,8 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
   const list = [...month.nights].sort((a, b) => b.date.localeCompare(a.date));
   const { sums } = month, name = (value: string) => monthYear.format(noon(value + "-15"));
   return (
-    <section className="insights-months desk-card light-card" data-face="dusk" aria-label="Month by month">
-      <div className="month-chart">
+    <section className="insights-months" aria-label="Month by month">
+      <div className="month-chart light-card" data-face="dusk">
         <h2>{wide ? "Left after fees each month" : "Ticket income each month"}</h2>
         <ol className="month-bars" data-months={period}>
           {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
@@ -151,9 +153,8 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
           </button></li>)}
         </ol>
       </div>
-      <div className="month-more" aria-live="polite">
+      <div className="month-more light-card" data-face="solid" aria-live="polite">
         <h2>{name(month.month)}</h2>
-        <p className="month-left"><b>{money(main(sums))}</b>{wide ? "left after fees" : "from tickets"}</p>
         <dl>
           {wide && <><div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
             <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div></>}
@@ -161,8 +162,9 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
         </dl>
         {list.length ? <button type="button" className="desk-soft" aria-expanded={listed} onClick={() => setListed(!listed)}>
           {listed ? "Hide nights" : `Show ${plural(list.length, "night")}`}{chevron("down")}</button> : <p className="today-none">No shows this month.</p>}
+        <p className="month-left"><b>{kr(main(sums))}</b><i>kr. {wide ? "left after fees" : "from tickets"}</i></p>
       </div>
-      <RowFold open={listed && list.length > 0}><ul className="month-nights" aria-label={"Nights in " + name(month.month)}>{list.map((night) => <li key={night.date}>
+      <RowFold open={listed && list.length > 0}><ul className="month-nights light-card" data-face="plain" aria-label={"Nights in " + name(month.month)}>{list.map((night) => <li key={night.date}>
         <button type="button" onClick={() => onOpen(night.acts[0].id)}>
           <span>{weekdayShort.format(noon(night.date))} {Number(night.date.slice(8))}</span>
           <span className="row-what"><strong>{night.acts.map((act) => act.act).join(", ")}</strong>{night.missing > 0 && <small>Not complete</small>}</span>
@@ -232,6 +234,7 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
   const [view, setView] = useState<"sold" | "bar">("sold");
   const days = byWeekday(nights);
   const most = Math.max(1, ...days.map((item) => item[view] ?? 0));
+  const best = Math.max(1, ...days.filter((item) => item.nights >= 3).map((item) => item[view] ?? 0));
   return (
     <One id="insights-weekdays" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
       tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
@@ -241,8 +244,8 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
       <ol className="weekday-bars">
         {days.map((item, index) => {
           const amount = item[view];
-          return <li key={item.name} data-best={amount === most && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
-            <div><b>{amount === undefined ? "" : view === "bar" ? short(amount) : number(amount)}</b><i aria-hidden="true" /></div>
+          return <li key={item.name} data-best={amount === best && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
+            <div><b>{amount === undefined ? "" : view === "bar" ? short(amount) : number(amount)}</b>{amount !== undefined && <i aria-hidden="true" />}</div>
             <span><abbr title={item.name}>{item.name.slice(0, 3)}</abbr><small title={plural(item.nights, "night")}>{item.nights}</small></span>
           </li>;
         })}
