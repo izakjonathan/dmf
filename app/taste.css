@@ -1,7 +1,7 @@
 /* The mix of the Taste look and the original (branch taste-preview). Loaded last, scoped under .taste.
    Background, bars, cards and glass come from control.css. This file only holds the parts the Taste look added. */
-html .shell.workspace-shell.control-desk.calm-desk.taste { --bar-second: #46558f; --under: #ff8a5c; --main: var(--calm-accent); --on-main: var(--calm-on-accent); }
-html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk.taste { --bar-second: #a3aef0; --under: #c2410c; }
+html .shell.workspace-shell.control-desk.calm-desk.taste { --under: #ff8a5c; --main: var(--calm-accent); --on-main: var(--calm-on-accent); }
+html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk.taste { --under: #c2410c; }
 html .shell.workspace-shell.control-desk.calm-desk.taste {
   /* Titles that say the job */
   & :is(.calm-head h1, .control-desk-pagehead h1) { margin: 0; max-width: 40ch; font: 700 clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem)/1.2 var(--sans); letter-spacing: -0.02em; text-wrap: balance; }
@@ -34,7 +34,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; } & > div + div { border-top: 1px solid color-mix(in srgb, var(--calm-text) 10%, transparent); }
     & dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & dd { margin: 0; font: 700 var(--text-md)/1.4 var(--sans); text-align: end; } & dd[data-you] { color: var(--st-you-text); } }
   & .line-actions { display: flex; flex-wrap: wrap; gap: 8px; & > * { flex: 1 1 auto; } }
-  & .line-free { display: grid; justify-items: start; gap: 14px; padding: 24px; & h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); } }
   & .night-other { display: grid; justify-items: start; gap: 12px; & > h2 { margin: 0; } & article { display: grid; gap: 12px; box-sizing: border-box; width: 100%; padding: 12px; & a { text-decoration: none; } } }
 
   /* Lists in cards */
@@ -63,13 +62,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   @media (hover: hover) { & .show-row .ledger-act:hover strong { color: var(--calm-accent); } }
   & .ledger-list:has(.show-row) { display: grid; gap: 4px; margin: 8px -12px 0; & > .show-row { padding: 12px; } }
 
-  /* Bookings: one card, a month at a time: the status with its four steps, the musicians and the fee */
-  & .board-ledger { padding: 12px; & > ul { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; } }
-  & .board-ledger > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) 172px; align-items: center; border-radius: var(--calm-r-tile); @media (hover: hover) { &:hover { background: var(--calm-raised); } } }
-  & .ledger-head, & .board-ledger .board-row { display: grid; grid-template-columns: 52px 48px minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 0.7fr) 110px; gap: 16px; align-items: center; }
-  & .ledger-head > :nth-child(2) { grid-column: span 2; } & .ledger-head { padding: 8px 184px 8px 12px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
+  /* Bookings: a card for each month. A row has the status with its four steps, the musicians and the fee */
+  & .board-ledger { display: grid; gap: var(--calm-stack); & > section { min-width: 0; padding: 12px; } & > section > ul { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; } }
+  & .board-ledger > section > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) 172px; align-items: center; border-radius: var(--calm-r-tile); @media (hover: hover) { &:hover { background: var(--calm-raised); } } }
+  & .board-ledger .board-row { display: grid; grid-template-columns: 52px 48px minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 0.7fr) 110px; gap: 16px; align-items: center; }
   @media (hover: hover) { & .board-ledger .board-row:hover { background: none; } } @media (hover: hover) { & .board-ledger li:hover .row-date:not([data-today]) { background: var(--calm-surface); } }
-  & .board-ledger > h2 { margin: 0; padding: 20px 12px 6px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; }
+  & .board-ledger h2 { margin: 0; padding: 8px 12px 8px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; }
   & .ledger-step { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
   & .ledger-step .desk-pill { box-sizing: border-box; max-width: calc(100% + 12px); margin-inline-start: -12px; border-radius: 14px; color: var(--calm-text); &[data-kind="you"] { color: var(--st-you-text); } &:not([data-kind="problem"]) { max-width: 100%; margin: 0; } }
   & .ledger-step { & > b { display: block; font: 700 var(--text-base)/1.3 var(--sans); color: var(--calm-text); } & > small { font: 400 var(--text-md)/1.4 var(--sans); } } & .ledger-fee { text-align: end; }
@@ -84,14 +82,14 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .ledger-action { justify-self: end; margin-inline-end: 12px; }
   /* The row above already says who, when and what to do. The open booking adds only its … button, where the row's own button was. */
   @media (min-width: 1180px) {
-    & .board-ledger > ul > li[data-open] > .ledger-action { visibility: hidden; opacity: 0; }
+    & .board-ledger > section > ul > li[data-open] > .ledger-action { visibility: hidden; opacity: 0; }
     & .board-panel .dash-stage { position: absolute; top: 16px; right: 12px; z-index: 3; display: block; min-height: 0; padding: 0; background: none; box-shadow: none; & > .stage-frame { display: none; }
       & .stage-panel { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } & .dash-top { width: auto; } & summary { background: var(--calm-raised); color: var(--calm-text); } }
   }
   & .row-fold { grid-column: 1 / -1; min-width: 0; }
   & .board-panel { position: static; box-sizing: border-box; max-height: none; overflow: visible; margin: 0 0 12px; padding: 12px; border-radius: var(--radius-lg); background: var(--calm-raised); --panel-you: var(--st-you-tint); }
   @media (min-width: 1180px) {
-    & .board-panel .dash-body { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; gap: 12px; & > * { background: var(--calm-surface); } & > .dash-next[data-tone="you"] { background: var(--panel-you); } & > .dash-next[data-tone="problem"] { background: var(--st-problem-tint); } & > .dash-more:not(.dash-wide) { grid-column: auto; } }
+    & .board-panel .dash-body { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; gap: 12px; & > * { background: var(--calm-surface); } & > .dash-next[data-tone="you"] { background: var(--panel-you); } & > .dash-next[data-tone="problem"] { background: var(--st-problem-tint); } & > .dash-boxes { background: none; } & > .dash-boxes:not(.dash-wide) { grid-column: auto; } & .dash-boxes > li > button, & .dash-boxes > .fact-row > * { background: var(--calm-surface); } }
     /* The open booking says all of this, so the row above it is only its name. */
     & .board-ledger li[data-open] .ledger-step { visibility: hidden; opacity: 0; }
     @media (prefers-reduced-motion: no-preference) { & .board-ledger :is(.ledger-action, .ledger-step) { transition: opacity 200ms ease-out, visibility 200ms; } }
@@ -104,10 +102,10 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     --face-blue: radial-gradient(60% 70% at 78% 0%, rgb(116 146 190 / var(--glow, 0.3)), transparent), radial-gradient(70% 80% at 0% 62%, #4a3527, transparent 78%), radial-gradient(60% 60% at 46% 105%, rgb(122 88 74 / 0.8), transparent), linear-gradient(100deg, #3d5872, #2c5583 62%, #1b425f);
     --face-warm: radial-gradient(80% 90% at 20% 0%, #7f5324, transparent), linear-gradient(160deg, #7b3d18, #713010);
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #8a4a20, transparent), radial-gradient(40% 110% at 62% 100%, #6d5648, transparent), linear-gradient(100deg, #2b5279, #3f5a77 45%, #7a3d1c);
-    --card-ink: #fff; --card-soft: rgb(255 255 255 / 0.86); --card-solid: #fff; --card-on-solid: #1b2a3d; --card-quiet: rgb(255 255 255 / 0.15); --card-fill: rgb(255 255 255 / 0.09); --card-open: 19%; --card-warn: #ffb380; --card-edge: #3b5f88;
+    --card-ink: #fff; --card-soft: rgb(255 255 255 / 0.86); --card-solid: #fff; --card-on-solid: #1b2a3d; --card-quiet: rgb(255 255 255 / 0.15); --card-fill: rgb(255 255 255 / 0.09); --card-open: 19%; --card-warn: #ffb380;
     --calm-text: var(--card-ink); --calm-muted: var(--card-soft); --calm-ink-soft: var(--card-soft); --calm-surface: transparent; --calm-raised: var(--card-fill); --calm-accent: var(--card-solid); --calm-on-accent: var(--card-on-solid);
     --desk-on-ink: var(--card-ink); --desk-on-ink-soft: var(--card-soft); --desk-ink: var(--card-on-solid);
-    --bar-second: color-mix(in srgb, var(--card-solid) 42%, transparent); --under: var(--card-warn);
+    --under: var(--card-warn);
     --st-you: var(--card-ink); --st-you-tint: var(--card-quiet); --st-you-text: var(--card-ink); --st-wait: var(--card-ink); --st-pencil: var(--card-ink); --st-problem: var(--card-warn);
     background: var(--face-blue); color: var(--card-ink); box-shadow: none;
     &[data-face="warm"] { background: var(--face-warm); } &[data-face="dusk"] { background: var(--face-dusk); }
@@ -116,14 +114,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .desk-soft:not([data-first]) { background: var(--card-quiet); color: var(--card-ink); } & .calm-primary:not(:disabled) { background: var(--card-main, #fff); color: var(--card-on-main, #1b2a3d); }
     & .insights-pick button[aria-pressed="true"] { background: var(--card-solid); color: var(--card-on-solid); box-shadow: none; }
     & .insights-weeks { & i { opacity: 1; } & button[data-state="open"] { background: color-mix(in srgb, var(--card-solid) var(--card-open), transparent); } }
-    & dl i { background-color: var(--card-quiet); } & .bars-key { color: var(--card-soft); }
-    /* The fees line has an edge in the card's own colour, so it is seen across a bar too. */
-    & .month-stack u { box-shadow: 0 0 0 2px var(--card-edge); } }
+    & dl i { background-color: var(--card-quiet); } }
   html[data-scheme="light"] & .light-card.light-card {
     --face-blue: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea);
     --face-warm: radial-gradient(80% 90% at 20% 0%, #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2);
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
-    --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a; --card-edge: #cfdef5;
+    --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a;
     --card-main: var(--main); --card-on-main: var(--on-main);
     & dl i { background-color: var(--card-fill); } }
 
@@ -139,10 +135,10 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .pay-actions button { font-size: var(--text-base); }
   & .pay-list { & section { padding: 12px; } & .ledger-list { margin: 0; & > li { padding: 0; } } & .pay-later h2 { padding: 8px 12px; } & header p { margin-top: 2px; } }
   /* Where the money goes: press a value to copy it into the bank */
-  & .pay-act { & > h2 { margin: 0; } & > .error { margin: 0; padding: 4px 12px 12px; } & > ul:not([hidden]) { margin-top: 4px; animation: pay-in 180ms var(--calm-glide); } & > ul[hidden] { display: none; } }
+  & .pay-act { & > h2 { margin: 0; } & > .error { margin: 0; padding: 4px 12px 12px; } & > .row-fold > ul { padding-top: 4px; } }
   & .pay-act-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 10px 12px; width: 100%; padding: 12px; border: 0; border-radius: var(--calm-r-tile); background: none; color: var(--calm-text); text-align: start; letter-spacing: 0; cursor: pointer;
     & strong { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; overflow-wrap: anywhere; } & small { display: block; margin: 2px 0 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); }
-    & > b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; } & > svg { color: var(--calm-muted); transition: rotate 180ms var(--calm-glide); } &[aria-expanded="true"] > svg { rotate: 90deg; }
+    & > b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; } & > svg { color: var(--calm-muted); transition: rotate 320ms var(--calm-glide); } &[aria-expanded="true"] > svg { rotate: 180deg; }
     & > .pay-marks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; &:empty { display: none; } }
     @media (hover: hover) { &:hover { background: var(--calm-raised); } } @media (hover: hover) { &:hover .desk-pill:not([data-kind]) { background: var(--calm-surface); } } &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } }
   & .pay-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); border-radius: var(--calm-r-tile); &[data-on] { background: var(--st-you-tint); }
@@ -150,7 +146,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & button { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px 0 2px; border: 0; border-radius: var(--calm-r-tile); background: none; color: var(--calm-text); text-align: start; cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } }
     @media (hover: hover) { &:not([data-on]):has(button:hover) { background: var(--calm-raised); } }
     & span { font: 500 var(--text-base)/1.3 var(--sans); overflow-wrap: anywhere; } & b { font: 700 var(--text-base)/1.3 var(--sans); white-space: nowrap; }
-    & svg { color: var(--calm-muted); transition: rotate 180ms var(--calm-glide); } & [aria-expanded="true"] svg { rotate: 90deg; } }
+    & svg { color: var(--calm-muted); transition: rotate 320ms var(--calm-glide); } & [aria-expanded="true"] svg { rotate: 180deg; } }
   & .pay-more { display: grid; padding: 4px 12px 20px;
     & h3 { margin: 0; padding: 4px 0 8px; font: 700 var(--text-base)/1.3 var(--sans); letter-spacing: 0; color: var(--calm-text); }
     & .pay-info + .pay-info { margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
@@ -185,7 +181,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & h3 { margin: 0; font: 700 1.125rem/1.3 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); } & > ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } & > .dash-empty, & > .today-none { margin: 0; padding: 0 12px 12px; } }
   & .person-row { & > :is(button, div) { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--calm-text); text-align: start; }
     & > button { cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } } @media (hover: hover) { & > button:hover { background: color-mix(in srgb, var(--calm-text) 5%, transparent); } }
-    & .row-what { flex: 1; } & .plain-status { flex: 0 1 auto; } & > button[aria-expanded="true"] > .fact-arrow { rotate: 90deg; } & > .fact-rows { padding: 0 0 8px 48px; } }
+    & .row-what { flex: 1; } & .plain-status { flex: 0 1 auto; } & > button[aria-expanded] > svg { flex: none; color: var(--calm-muted); transition: rotate 320ms var(--calm-glide); } & > button[aria-expanded="true"] > svg { rotate: 180deg; } & > .row-fold > .fact-rows { padding: 0 0 8px 48px; } }
   @media (max-width: 359px) { & .person-row > :is(button, div) { flex-wrap: wrap; row-gap: 2px; & > .plain-status { order: 1; flex: 1 0 100%; box-sizing: border-box; padding-left: 48px; } } }
   & .person-initials { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--st-you-tint); color: var(--st-you-text); font: 700 var(--text-sm)/1 var(--sans); }
   & .fact-arrow { flex: none; color: var(--calm-muted); transition: rotate 200ms var(--calm-glide); }
@@ -198,9 +194,19 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   /* On a phone a date or an address is too long for half the width */
   @media (max-width: 600px) { & .pay-more .fact-row:nth-child(n + 3) { grid-column: 1 / -1; } }
   @media (hover: hover) { & .pay-more .fact-row > :is(a, button):hover { background: var(--st-you-tint); } }
+  /* What else there is about a booking: boxes two beside each other, like the payment info. What a box opens lies under its row, in the full width */
+  & .dash-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 0 4px; margin: 0; padding: 0; list-style: none;
+    & > li:not(.dash-fold) { min-width: 0; padding-bottom: 4px; } & > :is([data-alone], .dash-fold, :only-child) { grid-column: 1 / -1; } & > .dash-fold:empty { display: none; }
+    & > li > button, & > .fact-row > * { display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-content: center; align-items: center; gap: 2px 8px; box-sizing: border-box; width: 100%; height: 100%; min-height: 64px; padding: 8px 12px; border: 0; border-radius: var(--calm-r-tile); background: var(--calm-raised); color: var(--calm-text); text-align: start;
+      & > span:first-child { margin: 0; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & > small { grid-area: 2 / 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 var(--text-base)/1.35 var(--sans); color: var(--calm-text); text-align: start; white-space: normal; overflow-wrap: anywhere; }
+      & > svg { grid-area: 1 / 2 / span 2 / 3; color: var(--calm-muted); transition: rotate 320ms var(--calm-glide); } }
+    & > li > button:not(:has(> small)) > svg { grid-row: 1; } & > .fact-row > div > :is(span, small) { grid-column-end: 3; }
+    & > li > button { cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: -2px; } &[aria-expanded="true"] > svg { rotate: 180deg; } @media (hover: hover) { &:hover { background: var(--st-you-tint); } } }
+    & .booking-mail-marker { position: static; display: inline-block; margin-inline-start: 8px; } & .dash-panel { padding: 8px 12px 20px; } }
+  & .dash-body > .dash-boxes { grid-column: 1 / -1; }
   & .dash-next [aria-live] { display: grid; gap: 4px; }
   /* Cards side by side are as tall as the tallest, and each keeps its content together at the top */
-  & :is(.dash-more, .dash-next) { align-content: start; }
+  & :is(.dash-more, .dash-boxes, .dash-next) { align-content: start; }
   /* The band's picture: a card of its own under the others, with the choices beside the picture where there is room */
   & .dash-body > .dash-wide { grid-column: 1 / -1; }
   @media (min-width: 821px) { & .dash-wide .picture-editor { grid-template-columns: auto minmax(0, 1fr); gap: 24px; &:not(:has(.picture-focus)) { grid-template-columns: minmax(0, 1fr); } & .picture-previews { max-width: 520px; } } & .dash-wide .picture-focus { max-width: 460px; } }
@@ -233,6 +239,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .contract-sync-tools .contract-rows { margin-inline: -24px; } & .contracts-screen .compact-empty { padding: 20px 24px; border-radius: var(--calm-r-card); font: 400 var(--text-base)/1.5 var(--sans); }
   & .contract-row-actions { flex: none; & > details > div { display: grid; justify-items: end; } }
   & .contract-groups { display: grid; gap: 4px; & h2 { padding: 16px 12px 4px; } }
+  /* Contract copies: two beside each other. Where that makes a row narrow, the status goes under the name */
+  @media (min-width: 600px) { & .contract-copies .contract-groups ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; & > li:nth-child(2)::before { display: none; } } }
+  @media (min-width: 600px) and (max-width: 1100px) { & .contract-copies .contract-groups .show-row { display: grid; grid-template-columns: 52px 48px minmax(0, 1fr); gap: 2px 12px; & > :is(.row-date, .row-picture) { grid-row: 1 / 3; } & > .desk-pill { grid-area: 2 / 3; justify-self: start; } } }
   & .calm-dialog .contract-chosen { position: static; }
   /* The shows of this month that have been */
   & .month-earlier { & > summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: var(--calm-text); cursor: pointer; & span { margin-inline-end: auto; font-weight: 400; color: var(--calm-muted); } } }
@@ -252,21 +261,21 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & > .insights-facts { gap: 0 24px; padding: 16px 0 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & dd { margin-top: 4px; } } }
   & .weekday-bars > [data-few] { & i { opacity: 0.35; } & b { font-weight: 400; color: var(--calm-muted); } }
   & .insights-found .row-what { min-width: 0; & strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
-  & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none;
-    & button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; padding: 12px 0; border: 0; border-radius: var(--calm-r-tile); background: none; color: var(--calm-text); font: 400 var(--text-base)/1.3 var(--sans); text-align: center; cursor: pointer; &:is([aria-pressed="true"]) { background: var(--calm-raised); } @media (hover: hover) { &:is(:hover, [aria-pressed="true"]) { background: var(--calm-raised); } } } }
-  & .month-stack { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: min(96px, 64%); height: 236px; margin: 34px auto 0;
-    & i { display: block; } & i:first-of-type { border-radius: 8px 8px 0 0; }
-    & b { position: absolute; inset-inline: -40px; padding-bottom: 6px; font: 700 .9375rem/1.3 var(--sans); }
-    & u { position: absolute; inset-inline: -10px; height: 3px; background: var(--calm-text); box-shadow: 0 0 0 2px var(--calm-surface); } }
-  & [data-part="tickets"] { background: var(--calm-accent); } & [data-part="bar"] { background: var(--bar-second); }
-  & .bars-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; font: 400 var(--text-md)/1.4 var(--sans); & i { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; border-radius: 4px; vertical-align: -2px; } & [data-part="fees"] { height: 3px; border-radius: 0; background: var(--calm-text); vertical-align: 4px; } }
-  /* The chosen month stands beside the chart, and under it on a smaller screen */
-  & .month-more { display: grid; align-content: start; gap: 16px; & > .desk-soft { justify-self: start; }
-    & > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; & b { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; white-space: nowrap; } }
-    & .ledger-list { margin: 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & > li { gap: 12px; min-height: 56px; padding: 4px 0; } & .ledger-day { flex-basis: 60px; } & .ledger-act { align-content: center; } } }
-  @media (min-width: 1101px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 32px; } & .month-more { grid-column: 2; grid-row: 1 / 3; } }
-  @media (max-width: 1100px) { & .month-more { margin-top: 12px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--calm-text) 10%, transparent); } }
-  & .insights-sums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0; & dt { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } & dd { margin: 0; font: 700 var(--text-base)/1.4 var(--sans); white-space: nowrap; } }
+  /* Month by month: one quiet bar a month, and only the chosen one is strong. Its sum is beside the bars, its nights open under both */
+  & .insights .insights-months { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  @media (min-width: 821px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 48px; } }
+  & .month-chart { display: grid; grid-template-rows: auto 1fr; gap: 20px; min-width: 0; }
+  & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+    & button { display: grid; grid-template: 1fr auto / minmax(0, 1fr); gap: 10px; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--calm-muted); font: 400 var(--text-md)/1.3 var(--sans); text-align: center; cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
+      @media (hover: hover) { &:hover i { opacity: 0.45; } } &[aria-pressed="true"] { color: var(--calm-text); font-weight: 700; & i { opacity: 1; } } } }
+  & .month-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 220px; & small { font: inherit; color: inherit; opacity: 1; } & i { flex: 0 1 auto; width: min(56px, 72%); min-height: 3px; border-radius: 8px; background: var(--calm-accent); opacity: 0.24; transition: opacity 200ms ease; } }
+  & .month-more { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; & p { margin: 0; }
+    & .month-left { margin: 12px 0 20px; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); & b { display: block; font: 700 2.25rem/1.1 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); white-space: nowrap; } }
+    & dl { width: 100%; & > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font: 400 var(--text-base)/1.4 var(--sans); } & > div + div { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } & dd { font-weight: 700; white-space: nowrap; } }
+    & > .desk-soft { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; & svg { transition: rotate 320ms var(--calm-glide); } &[aria-expanded="true"] svg { rotate: 180deg; } } & dl { margin-bottom: 16px; } }
+  & .month-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 0 32px; padding-top: 24px;
+    & > li { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); }
+    & button { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; color: var(--calm-text); font: 400 var(--text-base)/1.35 var(--sans); text-align: start; cursor: pointer; & b { white-space: nowrap; } } }
   & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--calm-stack); }
   & .insights .insights-one { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; padding: 24px;
     & > div { min-width: 0; } & > div:first-child { display: grid; justify-items: start; align-content: start; gap: 8px; } & > div:first-child > p { margin: 0; color: var(--calm-muted); font: 400 var(--text-base)/1.45 var(--sans); }
@@ -280,13 +289,13 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
     & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
-  & :is(.board-ledger, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
+  & :is(.board-ledger > section, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
   & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-people > ul, & .dash-chase, & .honorarium-months {
     & > li { position: relative; }
     & > li + li::before { content: ""; position: absolute; top: calc(var(--line-gap, 4px) / -2 - 0.5px); inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; }
   }
-  & :is(.insights-best > div > ol, .dash-more, .dash-people > ul, .dash-chase, .cover-sides, .month-more .ledger-list, .insights-found > ul) { --line-gap: 0px; }
-  & :is(.dash-chase, .cover-sides, .month-more .ledger-list) > li + li::before { inset-inline: 0; }
+  & :is(.insights-best > div > ol, .dash-more, .dash-people > ul, .dash-chase, .cover-sides, .insights-found > ul) { --line-gap: 0px; }
+  & :is(.dash-chase, .cover-sides) > li + li::before { inset-inline: 0; }
   & .insights-best > div > ol { margin-inline: -8px; & > li + li::before { inset-inline: 8px; } }
   & .night-day + .night-day { position: relative; &::before { content: ""; position: absolute; top: -0.5px; inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; } }
   & table:not(.desk-ledger-table) { border-collapse: collapse; & tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
@@ -294,7 +303,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights-bars > li:not([data-first])::before { content: ""; position: absolute; top: -0.5px; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); }
 
   @media (max-width: 1100px) {
-    & .ledger-head { display: none; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) 184px; } & .ledger-step:not([data-now]) { display: none; }
+    & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) 184px; } & .ledger-step:not([data-now]) { display: none; }
     & .insights-cards { grid-template-columns: minmax(0, 1fr); }
   }
   @media (min-width: 821px) { & .month-narrow { display: none; } }
@@ -311,13 +320,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .calm-month .month-side > .today-stage { display: none; }
     & :is(.insights-top, .today-rest .today-pay) { grid-template-columns: minmax(0, 1fr); }
     & .insights { & > .desk-card, & .insights-one { padding: 20px 16px; } }
-    & .month-bars { gap: 2px; } & .month-stack { width: 58%; height: 190px; & b { inset-inline: -10px; font-size: var(--text-sm); } & u { inset-inline: -5px; } }
-    & .month-bars[data-months="12"] b { display: none; }
+    & .month-column { height: 170px; & i { border-radius: 6px; } } & .month-bars[data-months="12"] { gap: 2px; & button { font-size: var(--text-xs); } & small { display: none; } }
     & .head-tools .programme-date { width: 100%; margin: 0; } 
     /* The list comes right after the amount. What is already paid is last. */
     & .pay-side { display: contents; } & .pay-month { order: 1; }
     /* Lists start at the same edge on every page, 16 px into the card */
-    & :is(.board-ledger, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
+    & :is(.board-ledger > section, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
     & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & :is(.pay-total, .insights-money) { padding: 20px 16px; } & .pay-month { padding: 20px 16px; }
     & :is(.payment-history .pay-panel, .contract-split .side-stage) { padding: 20px 16px; & :is(.stage-panel, .stage-when) { padding: 0; } }
     & .insights .insights-found { padding: 20px 16px; & .insights-facts dt { white-space: nowrap; font-size: var(--text-sm); } & .insights-facts { column-gap: 8px; } } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
@@ -329,7 +337,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   }
   /* On a phone a booking is one short row. Pressing it opens the booking, where its button is. */
   @media (max-width: 599px) {
-    & .board-ledger > ul > li { grid-template-columns: minmax(0, 1fr); } & .ledger-action { display: none; }
+    & .board-ledger > section > ul > li { grid-template-columns: minmax(0, 1fr); } & .ledger-action { display: none; }
     & .show-row, & .board-ledger .board-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center;
       & > .row-date { grid-area: 1 / 1 / 3 / 2; align-self: start; }
       & > .row-what { grid-area: 1 / 2; } & > :is(.row-picture, .night-chevron) { grid-area: 1 / 3; } & > .row-picture { width: 44px; height: 44px; }
@@ -355,8 +363,8 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .calm-bar { & :is(.calm-nav > button, .calm-new, .calm-search-label) { font-size: 16px; } & .calm-brand { font-size: 20px; } & .nav-badge { font-size: 13px; } }
     & .row-date { & b { font-size: 20px; } & small { font-size: 12px; } }
-    & .ledger-head, & .ledger-step:not([data-now]) { display: none; }
-    & .board-ledger > ul > li { grid-template-columns: minmax(0, 1fr) max-content; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) max-content; }
+    & .ledger-step:not([data-now]) { display: none; }
+    & .board-ledger > section > ul > li { grid-template-columns: minmax(0, 1fr) max-content; } & .board-ledger .board-row { grid-template-columns: 52px 48px minmax(0, 1fr) max-content; }
   }
 }
 

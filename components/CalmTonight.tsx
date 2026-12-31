@@ -26,7 +26,7 @@ const Chevron = () => <svg className="night-chevron" width="20" height="20" view
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
 
 /** The mobile Stagebook's first screen: tonight's acts with a one-tap check-off of who played, then the other nights. */
-export default function CalmTonight({ days, today, time, employee, focusId, onSave, onTickets, onOpen, onConfirmDate, onNew }: {
+export default function CalmTonight({ days, today, time, employee, focusId, onSave, onTickets, onOpen, onConfirmDate }: {
   days: Day[];
   today: string;
   time: string;
@@ -36,7 +36,6 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
   onTickets: SaveTickets;
   onOpen: Open;
   onConfirmDate: (day: string, acts: CalendarBooking[], button: HTMLButtonElement) => void;
-  onNew: (date: string) => void;
 }) {
   const now: VenueClock = { date: today, time };
   const [kept, setKept] = useState<string>();
@@ -70,13 +69,12 @@ export default function CalmTonight({ days, today, time, employee, focusId, onSa
     <div className="calm-page calm-tonight">
       <header className="calm-head"><div><h1>{headline}</h1></div></header>
       <NightStrip shows={shows} today={today} picked={other || nightDate} onPick={setPicked} />
-      {other ? <section className="night-other" aria-label={nightName(other)}>
-        <h2>{nightName(other)}{shows.some((act) => act.date === other) ? "" : " is free"}</h2>
+      {other ? shows.some((act) => act.date === other) && <section className="night-other" aria-label={nightName(other)}>
+        <h2>{nightName(other)}</h2>
         {shows.filter((act) => act.date === other).map((act) => <article key={act.id} className="desk-card">
           <ActStage booking={act} note={act.tentative ? "Not confirmed" : workflowLabel(act.workflow)} />
           <a className="desk-soft" href={bookingDestination(act.id)}>Open booking</a>
         </article>)}
-        {!shows.some((act) => act.date === other) && <button type="button" className="desk-soft" onClick={() => onNew(other)}>Book this night</button>}
       </section> : <>
       {acts.length > 0 && <ol className="night-acts" aria-label="Tonight’s acts">
         {/* One list, also when another act comes to the front, so what is typed on an act stays with it. */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { amountHint, parseKroner } from "@/lib/amount";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
@@ -43,8 +43,8 @@ export function calmStatus(bookings: readonly View[]) {
   }));
 }
 
-export const chevron = (side: "left" | "right") => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>;
+export const chevron = (side: "left" | "right" | "down") => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={{ left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", down: "M5 9l7 7 7-7" }[side]} /></svg>;
 
 export { StatusMark };
 
@@ -57,7 +57,7 @@ const boardFilters: [BoardFilter, string][] = [
   ["pencil", "Not confirmed"], ["past", "Past"], ["all", "All"],
 ];
 
-/** Every booking as one row with its status, musicians and fee, a month at a time. Its details open under the row. */
+/** Every booking as one row with its status, musicians and fee, a card for each month. Its details open under the row. */
 export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
   bookings: readonly View[];
   selectedId: string;
@@ -134,9 +134,8 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
         <SearchField label="Find a booking" placeholder="Act or contact" value={query} onChange={setQuery} />
       </div>
       <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "booking" : "bookings"} shown</p>
-      {shown.length ? <div className="board-ledger desk-card">
-        <div className="ledger-head" aria-hidden="true"><span>Night</span><span>Act</span><span>Status</span><span>Musicians</span><span className="ledger-fee">Fee</span></div>
-        {months.map(({ title, items }) => <Fragment key={title}><h2>{title}</h2><ul aria-label={title}>
+      {shown.length ? <div className="board-ledger">
+        {months.map(({ title, items }) => <section key={title} className="desk-card"><h2>{title}</h2><ul aria-label={title}>
           {items.map((booking) => {
             const open = Boolean(panel) && booking.id === selectedId;
             return <li key={booking.id} data-open={open || undefined}>
@@ -151,7 +150,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
               {panel && <RowFold open={open}>{open && <div id="board-panel" className="board-panel" role="region" aria-label="Selected booking">{panel(booking)}</div>}</RowFold>}
             </li>;
           })}
-        </ul></Fragment>)}
+        </ul></section>)}
       </div> : <div className="board-none desk-card">
         <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
         {needle && filter !== "all" && counts.all > 0
@@ -204,10 +203,11 @@ export function CalmDialog({ label, about, title = false, onClose, children, wid
     dialog.inert = true;
     // The page behind comes back while the window leaves.
     markDialog(dialog, false);
-    const phone = window.matchMedia("(max-width: 820px)").matches;
+    // New booking covers the whole screen, so it slides away like a sheet on every screen.
+    const phone = bare || window.matchMedia("(max-width: 820px)").matches;
     const animation = dialog.animate(
       [from, phone ? { opacity: 1, translate: "0 100%" } : { opacity: 0, translate: "0 12px" }],
-      { duration: phone ? 280 : 180, easing: style.getPropertyValue(phone ? "--calm-sheet" : "--calm-glide").trim() || "ease-out", fill: "forwards" },
+      { duration: bare ? 380 : phone ? 280 : 180, easing: style.getPropertyValue(phone ? "--calm-sheet" : "--calm-glide").trim() || "ease-out", fill: "forwards" },
     );
     exit.current = animation;
     animation.onfinish = () => close.current();

@@ -5,6 +5,7 @@ import { bookingDestination } from "@/lib/workflow-copy";
 import { request, type Account, type View } from "./BookingParts";
 import { chevron } from "./CalmBookings";
 import { RowStatus } from "./ShowRow";
+import { RowFold } from "./RowFold";
 import { FactRow } from "./ShowCard";
 import type { SensitiveDetails } from "./RevealSensitive";
 import { fullDay, noon } from "@/lib/day-format";
@@ -92,10 +93,10 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
   const several = (count: number) => count > 1 ? ` (${count})` : "";
   return <section className="desk-card pay-act" aria-labelledby={"pay-" + booking.id} data-open={unfolded || undefined}>
     <h2>
-      <button type="button" className="pay-act-head" aria-expanded={unfolded} aria-controls={"pay-list-" + booking.id}
+      <button type="button" className="pay-act-head" aria-expanded={unfolded} aria-controls={unfolded ? "pay-list-" + booking.id : undefined}
         onClick={() => { if (unfolded) close(members); setUnfolded(!unfolded); }}>
         <span className="row-what"><strong id={"pay-" + booking.id}>{booking.act}</strong><small>{played}{!late && `, pay by ${due}`}</small></span>
-        <b>{kr(members.reduce((sum, member) => sum + member.amount, 0))} kr.</b>{chevron("right")}
+        <b>{kr(members.reduce((sum, member) => sum + member.amount, 0))} kr.</b>{chevron("down")}
         <span className="pay-marks">
           {late && <RowStatus kind="problem">Overdue, was due {due}</RowStatus>}
           {/* Open, each musician's own row says this. */}
@@ -108,7 +109,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
       </button>
     </h2>
     {error && <p className="error" role="alert">{error}</p>}
-    <ul id={"pay-list-" + booking.id} hidden={!unfolded}>
+    <RowFold open={unfolded}><ul id={"pay-list-" + booking.id}>
       {members.map((member) => {
         const account = accountOf(member), details = full[member.id];
         const isOpen = open.includes(member.id), lacks = accounts && !hasDetails(member, account), more = isOpen ? facts(member) : undefined;
@@ -117,7 +118,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
           <div className="pay-row" data-on={chosen(member) || undefined}>
             <label><input type="checkbox" aria-label={member.name + ", paid"} checked={chosen(member)} onChange={() => onToggle(member)} /></label>
             <button type="button" aria-expanded={isOpen} onClick={() => isOpen ? close([member]) : void show(member)}>
-              <span>{member.name}</span><b>{kr(member.amount)} kr.</b>{chevron("right")}
+              <span>{member.name}</span><b>{kr(member.amount)} kr.</b>{chevron("down")}
             </button>
           </div>
           {lacks && <MissingBank name={member.name} request={account?.request}
@@ -126,7 +127,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
               await load();
             }} />}
           {account?.changedSince && <div className="pay-missing"><RowStatus kind="problem">New bank account</RowStatus></div>}
-          {more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
+          <RowFold open={isOpen}>{more && <div className="pay-more" role="group" aria-label={"Payment details for " + member.name}>
             {/* The lines are there from the start, so only the numbers appear when they have been fetched and nothing moves. */}
             {account?.changedSince && <p className="pay-check">Changed since {fullDay.format(noon(account.changedSince))}. Call to check it before you pay.</p>}
             {!lacks && member.paymentType !== "Cash" && <div className="pay-info">
@@ -153,10 +154,10 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
                 {more.phone && <FactRow label="Phone" value={more.phone} href={"tel:" + more.phone.replace(/\s/g, "")} />}
               </ul>
             </div>
-          </div>}
+          </div>}</RowFold>
         </li>;
       })}
-    </ul>
+    </ul></RowFold>
   </section>;
 }
 

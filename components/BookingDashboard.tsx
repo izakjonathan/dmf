@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { bookingSteps } from "@/lib/booking-steps";
 import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { money } from "@/lib/model";
@@ -8,7 +8,8 @@ import { showTimes } from "@/lib/calendar-view";
 import { bookingTicketPrice } from "@/lib/booking-changes";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { request, type Account } from "./BookingParts";
-import type { CalmStatus } from "./CalmBookings";
+import { chevron, type CalmStatus } from "./CalmBookings";
+import { RowFold } from "./RowFold";
 import { memberContract, signatureProblems } from "./CalmContracts";
 import { hasDetails } from "./PayAct";
 import { FactRow, PersonRow, ShowHead, StepBar } from "./ShowCard";
@@ -22,7 +23,7 @@ export type DashboardMenuItem = { label: string; panel?: string; href?: string }
 
 const day = (value: string) => noon(value.slice(0, 10));
 
-/** One booking as a small dashboard: what happens next, the four steps, musicians, notes, and the rest in a list that opens in place. */
+/** One booking as a small dashboard: what happens next, the four steps, musicians, notes, and the rest in boxes that open in place. */
 export function BookingDashboard({
   booking, today, next, attention, problem = false, cprMissing, notesEditor, canEditNotes, panels, menu, canView, onView,
 }: {
@@ -109,16 +110,17 @@ export function BookingDashboard({
     </> }] : []),
     ...more,
   ];
-  const renderRow = (item: DashboardPanel) => <li key={item.id} id={`dash-row-${booking.id}-${item.id}`}>
-    <button type="button" className="dash-row" aria-expanded={open === item.id} aria-controls={`dash-panel-${booking.id}-${item.id}`}
+  /** A box, and after it what it opens, in the full width under its row of boxes. A box alone on its row fills it. */
+  const renderRow = (item: DashboardPanel, alone: boolean) => <Fragment key={item.id}><li id={`dash-row-${booking.id}-${item.id}`} data-alone={alone || undefined}>
+    <button type="button" aria-expanded={open === item.id} aria-controls={open === item.id ? `dash-panel-${booking.id}-${item.id}` : undefined}
       onClick={() => setOpen((current) => (current === item.id ? "" : item.id))}>
-      <span>{item.label}</span>
-      {item.attention && <><span className="booking-mail-marker" aria-hidden="true" /><span className="sr-only">needs attention</span></>}
+      <span>{item.label}{item.attention && <><span className="booking-mail-marker" aria-hidden="true" /><span className="sr-only"> needs attention</span></>}</span>
       {item.value && <small>{item.value}</small>}
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-    </button>
-    {open === item.id && <div id={`dash-panel-${booking.id}-${item.id}`} className="dash-panel">{item.content}</div>}
-  </li>;
+      {chevron("down")}
+    </button></li>
+    <li className="dash-fold"><RowFold open={open === item.id}>{open === item.id && <div id={`dash-panel-${booking.id}-${item.id}`} className="dash-panel">{item.content}</div>}</RowFold></li>
+  </Fragment>;
+  const boxes = rows.filter((item) => !item.wide), facts = (fees ? 1 : 0) + (ticket ? 1 : 0), odd = (facts + boxes.length) % 2 === 1;
   const needsYou = booking.workflow.action !== "none" && booking.workflow.action !== "book" && !booking.cancelled;
 
   return (
@@ -176,12 +178,12 @@ export function BookingDashboard({
         </ul> : <p className="dash-empty">{booking.tentative ? "The band is invited once you confirm the booking." : "Nobody has joined yet."}</p>}
       </section>}
 
-      {(rows.length > 0 || fees || ticket) && <ul className="dash-more" aria-label="More about this booking">
+      {(rows.length > 0 || fees || ticket) && <ul className="dash-boxes" aria-label="More about this booking">
         {fees && <FactRow label="Fees" value={fees} />}
         {ticket && <FactRow label="Ticket" value={ticket} />}
-        {rows.filter((item) => !item.wide).map(renderRow)}
+        {boxes.map((item, index) => renderRow(item, odd && index === boxes.length - 1))}
       </ul>}
-      {rows.some((item) => item.wide) && <ul className="dash-more dash-wide" aria-label="Opened from the menu">{rows.filter((item) => item.wide).map(renderRow)}</ul>}
+      {rows.some((item) => item.wide) && <ul className="dash-boxes dash-wide" aria-label="Opened from the menu">{rows.filter((item) => item.wide).map((item) => renderRow(item, true))}</ul>}
       </div>
     </article>
   );

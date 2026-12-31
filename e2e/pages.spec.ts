@@ -114,18 +114,29 @@ test("a musician's details are asked in steps, and going back keeps what was typ
   expect(problems).toEqual([]);
 });
 
-test("closing New booking goes back to the page and button it was opened from", async ({ page }) => {
+test("New booking lies over the page it was opened from, and closing it leaves that page as it was", async ({ page }) => {
   await page.goto("/?view=payments");
   await expect(page).toHaveTitle("Payments · Stagebook");
+  const history = page.getByRole("button", { name: "Payment history" }).first();
+  await history.click();
   const button = page.getByRole("button", { name: "New booking" }).first();
   await button.click();
   const dialog = page.getByRole("dialog", { name: "New booking" });
   await expect(dialog).toBeVisible();
+  await expect(page).toHaveTitle("Payments · Stagebook");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/view=payments/);
   await expect(page).toHaveTitle("Payments · Stagebook");
+  await expect(history).toHaveAttribute("aria-pressed", "true");
   await expect(button).toBeFocused();
+  // The browser's Back closes it too, and does not leave the page.
+  await button.click();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveTitle("Payments · Stagebook");
+  await expect(history).toHaveAttribute("aria-pressed", "true");
 });
 
 test("links to the old control center still open the right page", async ({ page }) => {
@@ -208,12 +219,12 @@ test("Today opens the chosen act with its facts, and lists what else needs the v
     await expect(act.getByRole("link", { name: "Review and sign" })).toBeVisible();
     await expect(needs.getByRole("button", { name })).toHaveCount(0);
   }
-  // Choosing another night shows that night, and a free one can be booked at once.
+  // Choosing another night shows that night, and a free one shows nothing.
   const nights = page.getByRole("group", { name: "Choose a night" });
   await nights.getByRole("button", { name: new RegExp(show.act) }).click();
   await expect(page.locator(".night-line").getByRole("heading", { name: show.act })).toBeVisible();
   await nights.getByRole("button", { name: /: free$/ }).last().click();
-  await expect(page.locator(".night-line").getByRole("button", { name: "Book this night" })).toBeVisible();
+  await expect(page.locator(".night-line")).toHaveCount(0);
   await nights.getByRole("button", { name: /^Tonight/ }).click();
   await expectFits(page);
   const row = needs.getByRole("listitem").filter({ hasText: show.act });
@@ -511,10 +522,8 @@ test("a booking row says its status, who has joined and the fee", async ({ page 
   await expect(row.locator(".ledger-fee")).toBeVisible({ visible: wide });
   await expect(row.locator(".ledger-bar i")).toHaveCount(4);
   await expect(row.locator(".ledger-fee")).toContainText(/kr\.|–/);
-  if (wide) {
-    const right = async (selector: string) => { const box = (await ledger.locator(selector).first().boundingBox())!; return box.x + box.width; };
-    expect(Math.abs(await right(".ledger-head .ledger-fee") - await right("li .ledger-fee"))).toBeLessThan(2);
-  }
+  // Every month is a card of its own.
+  await expect(ledger.locator("> .desk-card")).toHaveCount(await ledger.getByRole("heading", { level: 2 }).count());
   await expectFits(page);
 });
 

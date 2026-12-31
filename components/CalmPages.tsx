@@ -9,7 +9,7 @@ import { money, today } from "@/lib/model";
 import { readyFees } from "@/lib/control-nav";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
-import { chevron, calmStatus, startBookingOn, StatusMark } from "./CalmBookings";
+import { chevron, calmStatus, StatusMark } from "./CalmBookings";
 import { ActStage } from "./ActStage";
 import { PayAct, type PayWarnings } from "./PayAct";
 import { NightStrip, nightName, stripDays } from "./NightStrip";
@@ -37,7 +37,7 @@ const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
 const ofTotal = (count: number, total: number) => total ? `${count} of ${total}` : String(count);
 
 /** Today: the job as the title, the next two weeks, the chosen night on its line of hours, then the rest. */
-export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunningOrder, onCalendar, onNew }: {
+export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunningOrder, onCalendar }: {
   snapshot: Snapshot;
   /** The button that does the next step for a booking, or null when the step needs the booking open. */
   renderAction: (booking: View) => ReactNode;
@@ -45,7 +45,6 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
   onPayments: () => void;
   onRunningOrder: () => void;
   onCalendar: () => void;
-  onNew: () => void;
 }) {
   const day = today();
   const [night, setNight] = useState(day);
@@ -97,9 +96,9 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
       </header>
       <NightStrip shows={bookings} today={day} picked={night} onPick={setNight} />
 
-      <section className="night-line" aria-label={night === day ? "Tonight" : nightName(night)}>
-        {night !== day && acts.length > 0 && <h2>{nightName(night)}</h2>}
-        {acts.length ? <>
+      {/* A night without acts shows nothing here: the strip already says that it is free. */}
+      {acts.length > 0 && <section className="night-line" aria-label={night === day ? "Tonight" : nightName(night)}>
+        {night !== day && <h2>{nightName(night)}</h2>}
           <ol className="line-acts">
             {acts.map((booking) => {
               const { total, states } = bookingSteps(booking), agreed = contract(booking);
@@ -117,11 +116,7 @@ export function CalmToday({ snapshot, renderAction, onOpen, onPayments, onRunnin
               </li>;
             })}
           </ol>
-        </> : <div className="line-free desk-card">
-          <h2>{night === day ? "Nothing is booked tonight" : `${nightName(night)} is free`}</h2>
-          <button type="button" className="desk-soft" onClick={() => { startBookingOn(night); onNew(); }}>Book this night</button>
-        </div>}
-      </section>
+      </section>}
 
       <div className="today-rest">
         {(needs.length > 0 || !toPay.length) && <section className="desk-card" aria-labelledby="calm-needs"><h2 id="calm-needs">Also needs you</h2>

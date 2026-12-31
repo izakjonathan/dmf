@@ -18,7 +18,6 @@ export default function BookingCalendar({
   focusBooking,
   desktop = false,
   onBack,
-  onNew,
 }: {
   snapshot: WorkspaceView & { checkedAt: number };
   accept: (view: WorkspaceView) => void;
@@ -27,7 +26,6 @@ export default function BookingCalendar({
   /** The running order, for a computer. Without it, the phone's first page. */
   desktop?: boolean;
   onBack?: () => void;
-  onNew: (date: string) => void;
 }) {
   const [employee, setEmployee] = useState("");
   useEffect(() => {
@@ -117,7 +115,7 @@ export default function BookingCalendar({
           openingButton.current = button;
           setNotice("");
           setDateReview({ date, acts });
-        }} /> : <CalmTonight days={days} today={date} time={time} employee={employee} focusId={focusBooking} onNew={onNew}
+        }} /> : <CalmTonight days={days} today={date} time={time} employee={employee} focusId={focusBooking}
           onSave={async (booking, data) => {
             await save({ action: "attendance", id: booking.id, data }, data.by);
             setNotice("Performance recorded for " + booking.act + ".");
