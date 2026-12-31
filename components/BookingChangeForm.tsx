@@ -63,7 +63,7 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
   }
 
   const editor = <>
-      <p className="fine">Saving changes reopens approval and replaces the registration links. Previously signed contracts remain available in the records.</p>
+      <p className="fine">Saving reopens approval and replaces the registration links.</p>
       <form className="booking-change-form" onSubmit={event => submit(event, "amendBooking")}>
         <label>Artist or band<input name="act" defaultValue={booking.act} required maxLength={300} /></label>
         <div className="booking-change-grid">
@@ -101,7 +101,7 @@ export function BookingChangeForm({ booking, busy, onChange, inline = false }: {
         : <details className="booking-tool-secondary quiet-disclosure">
           <summary>Cancel this booking</summary>
           <form className="booking-change-form" onSubmit={event => submit(event, "cancelBooking")}>
-            <p className="fine">Cancellation closes registration and outstanding signing requests.</p>
+            <p className="fine">This closes registration and open signing requests.</p>
             <ChangeReason notice="Email the cancellation to the current contact and registered musicians" />
             <label className="booking-change-check"><input type="checkbox" name="confirmed" required />Confirm cancellation</label>
             <button type="submit" className="secondary" disabled={busy}>Cancel booking</button>

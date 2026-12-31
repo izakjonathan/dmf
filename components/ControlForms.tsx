@@ -472,7 +472,7 @@ export function VenueForm({
       pattern="[0-9]{8}"
     />
     <small className="field-hint">
-      Used as the payer on the monthly eIndkomst file. Leave empty to use the CVR.
+      Leave empty to use the CVR
     </small>
   </Field>;
   const submit = (event: FormEvent<HTMLFormElement>) => {

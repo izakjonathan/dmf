@@ -947,7 +947,7 @@ export default function Dashboard() {
               {contractView === "copies" && <section aria-label="Contract copies" className="contract-copies">
                 {data.contracts.length ? (
                   <ContractCopies query={copiesQuery} contracts={data.contracts} bookings={snapshot.bookings} busy={busy} onOpen={(id) => void viewContract(id)} />
-                ) : <div className="desk-card empty-card"><h2>No contracts signed yet</h2><p>When a musician signs, the contract is kept here.</p></div>}
+                ) : <div className="desk-card empty-card"><h2>No contracts signed yet</h2></div>}
               </section>}
 
               {contractView === "signing" && <section aria-label="Signing requests">
@@ -973,7 +973,7 @@ export default function Dashboard() {
                       </ContractRow>;
                     })}
                   </ul></div>
-                ) : <div className="desk-card empty-card"><h2>No signing requests yet</h2><p>When you send contracts, you can follow each one here.</p></div>}
+                ) : <div className="desk-card empty-card"><h2>No signing requests yet</h2></div>}
               <details className="workspace-utilities contract-sync-tools quiet-disclosure">
                 <summary>Delivery and sync tools</summary>
                 <button

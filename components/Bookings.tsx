@@ -321,7 +321,7 @@ export default function Bookings({
     if (booking.promotion && (booking.promotion.bio || booking.promotion.photoUrl || booking.promotion.website))
       panels.push({ id: "promotion", label: "Promotion", content: renderPromotion(booking) });
     if (live) panels.push({ id: "picture", label: "Band picture", hidden: true, wide: true, content: <BandPictureEditor picture={bandPicture(booking)}
-      note={booking.photo ? "Uploaded by the band or the venue. Shown on this booking, on the band’s page and in emails." : "The band can add its own picture on its page, or you can add one here. Until then the booking shows its gradient."}
+      note={booking.photo ? "Also shown on the band’s page and in emails" : "The band can also add one on its page"}
       onSave={async (change) => {
         const result = await request({ action: "picture", id: booking.id, data: change });
         if (result.workspace && result.bookings) accept(result);
@@ -454,7 +454,7 @@ export default function Bookings({
                   </button>
                 </form>
               )}
-              {signingTask(booking, member) === "copy" && <p className="fine">Has not signed, so this fee cannot be paid yet.</p>}
+              {signingTask(booking, member) === "copy" && <p className="fine">Cannot be paid until signed</p>}
               {signingTask(booking, member) === "copy" && (
                 <button
                   className="link"
@@ -482,9 +482,9 @@ export default function Bookings({
     return <section className="control-booking-section" aria-labelledby={"band-links-" + booking.id}>
       <h3 id={"band-links-" + booking.id}>Links for the band</h3>
       <ul className="booking-links">
-        <li><span><strong>Band contact page</strong><small>Private page for {booking.contactName || "the band contact"}</small></span>
+        <li><span><strong>Band contact page</strong><small>Only for {booking.contactName || "the band contact"}</small></span>
           <button type="button" className="secondary" disabled={busy} onClick={() => void act("contactLink", booking.id)}>Copy</button></li>
-        <li><span><strong>Musician sign-up link</strong><small>Anyone in the band can join with it</small></span>
+        <li><span><strong>Musician sign-up link</strong><small>For the whole band</small></span>
           <button type="button" className="secondary" disabled={busy} onClick={() => void act("link", booking.id)}>Copy</button></li>
       </ul>
       {booking.link && <SignUpCode path={booking.link} />}
@@ -613,7 +613,7 @@ export default function Bookings({
               });
             }}
           >
-            <p className="fine">Reopens registration and requires a new venue signature. Recorded attendance is kept.</p>
+            <p className="fine">The venue must sign again. Attendance is kept.</p>
             {booking.members.length > 0 && <label>
               Remove musician
               <select name="memberId" defaultValue="">

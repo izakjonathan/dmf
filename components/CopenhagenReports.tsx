@@ -260,7 +260,7 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
   const rows = view?.concerts.filter(row => showAll || row.review) ?? [];
   return <section className="desk-portal-card desk-authority-reports copenhagen-reports" aria-labelledby="copenhagen-title">
     <header>
-      <div><h2 id="copenhagen-title">Copenhagen honorarium support</h2><p>Review concerts and prepare the municipality’s Excel workbooks. <a href={guidance} target="_blank" rel="noreferrer">Read the guidance ↗</a></p></div>
+      <div><h2 id="copenhagen-title">Copenhagen honorarium support</h2><p><a href={guidance} target="_blank" rel="noreferrer">Read the guidance ↗</a></p></div>
       <label className="desk-workbook-year">Year
         <select value={year} disabled={busy} onChange={(event) => { setYear(event.target.value); setCaseId(""); }}>
           {yearOptions.map(value => <option key={value}>{value}</option>)}
@@ -298,7 +298,7 @@ export default function CopenhagenReports({ years }: { years: readonly string[] 
               </button>
             ))}
           </div>
-          <p>Attach the concert programme to the half-year return. It lists every concert held from January to June, from the booking register; print it or save it as a PDF. Check the award letter for the final declarations, signatures and any auditor requirements.</p>
+          <p>Attach the concert programme to the half-year return. Check the award letter for signatures and auditor requirements.</p>
           <div className="copenhagen-downloads">
             <a className="button secondary" target="_blank" rel="noreferrer"
               href={endpoint + "?" + new URLSearchParams({ year, case: grant.id, programme: "first-half" })}>Concert programme, January–June</a>

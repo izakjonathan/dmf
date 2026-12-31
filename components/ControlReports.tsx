@@ -33,7 +33,7 @@ export function Reports({ workspace }: { workspace: ClientWorkspace }) {
       <header className="report-net">
         <h2 id="report-net">Net paid</h2>
         <p><Amount value={netPaid} /></p>
-        <small>{[chosen || "All musicians", band || "all bands"].join(", ")}</small>
+        {(chosen || band) && <small>{[chosen, band].filter(Boolean).join(", ")}</small>}
       </header>
       <div className="report-tools">
       <div className="filters">

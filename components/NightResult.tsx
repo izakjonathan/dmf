@@ -50,7 +50,7 @@ export function NightResultCard({ date, revision, onSaved }: { date: string; rev
       <div className="night-sum">
         <h3 id={"night-result-" + date}>Result{missing.length > 0 && <span className="desk-pill" data-kind="problem"><StatusMark kind="problem" />Not complete</span>}</h3>
         <p className="night-total">{result === undefined ? "After the show" : waiting ? "Not ready yet" : money(result)}</p>
-        <p>Before drinks, staff and other costs.</p>
+        <p>After musician fees</p>
       </div>
       <dl>
         <div><dt>Ticket income</dt><dd><b>{upcoming ? "After the show" : tickets.entered ? money(tickets.amount) : "Not entered"}</b>
@@ -110,7 +110,7 @@ function BarSalesForm({ date, bar, onCancel, onSaved }: {
         <input name="by" autoComplete="name" required minLength={2} maxLength={300} defaultValue={deviceName()} /></label>
       <button type="submit" className="calm-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
       <button type="button" className="desk-soft" onClick={onCancel}>Cancel</button>
-      {problem ? <p className="night-problem" role="alert">{problem}</p> : <p>One amount for the whole night. Leave it empty if you don’t know it; 0 means nothing was sold.</p>}
+      {problem ? <p className="night-problem" role="alert">{problem}</p> : <p>Leave empty if you don’t know it</p>}
     </form>
   );
 }
@@ -158,9 +158,9 @@ export function NightsReport({ revision, initialMonth }: { revision: number; ini
             {total.nights > 0 && <tfoot><tr><th scope="row">Total for {plural(total.nights, "night")}</th><td data-label="Tickets">{money(total.tickets)}</td><td data-label="Bar">{total.withoutBar === total.nights ? "Not entered" : money(total.bar)}</td>
               <td data-label="Fees">{money(total.fees)}</td><td data-label="Result">{money(total.result)}</td></tr></tfoot>}
           </table>
-          <p>{[value.nights.some((night) => night.waiting) && "Tonight is counted when you have recorded who played.", !total.nights ? "" : total.incomplete ? `${plural(total.incomplete, "night")} not complete.` : value.nights.some((night) => night.waiting) ? "Every other night is complete." : "Every night is complete.",
+          <p>{[value.nights.some((night) => night.waiting) && "Tonight counts once you record who played.", !total.nights ? "" : total.incomplete ? `${plural(total.incomplete, "night")} not complete.` : "",
             total.withoutBar && `Bar sales are not entered for ${plural(total.withoutBar, "night")}.`,
-            "Tickets and bar sales are excl. VAT. Before drinks, staff and other costs."].filter(Boolean).join(" ")}</p>
+            "Tickets and bar sales excl. VAT. Result is after musician fees."].filter(Boolean).join(" ")}</p>
         </>}
     </section>
   );

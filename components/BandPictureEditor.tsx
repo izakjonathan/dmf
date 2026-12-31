@@ -102,7 +102,7 @@ export function BandPictureEditor({ picture, note, onSave }: { picture: string; 
       </>}
       <div className="picture-side">
         {photo && <>
-          <p>Drag the point to what must stay in view, such as a face.</p>
+          <p>Drag the point to keep a face in view</p>
           <ul className="picture-previews" aria-hidden="true">
             {["Booking", "Today", "Email"].map((name) => <li key={name}>
               {/* Until a point is chosen, emails show the part Stagebook found by itself. */}

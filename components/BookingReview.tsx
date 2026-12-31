@@ -220,7 +220,6 @@ export default function BookingReview({
             {busy ? "Saving signature…" : review.countersign ? "Countersign and send signed copies"
               : review.companyFirst ? "Sign for the venue" : "Confirm, sign and email musicians"}
           </button>
-          {review.companyFirst && <p>After you sign, tick who gets a contract and send. Only musicians who played are paid.</p>}
         </form>
       </div>}
     </section>
