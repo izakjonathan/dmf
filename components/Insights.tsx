@@ -31,6 +31,10 @@ type Props = {
   onNew: (date?: string) => void;
 };
 
+/** One colour for each kind of money, the same on every card (taste.css). Green is what is left, red is less than nothing. */
+type Money = "tickets" | "bar" | "fees" | "left" | "under";
+const leftMoney = (value: number, wide: boolean): Money => !wide ? "tickets" : value < 0 ? "under" : "left";
+
 /** What a month left after fees. On a phone, only its ticket income. */
 const leftOf = (nights: readonly DashboardNight[], wide: boolean) => wide ? totals(nights).result : totals(nights).tickets;
 
@@ -88,15 +92,15 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
     {now.length > 0 && <div className="insights-top">
       <section className="insights-money light-card" data-face="blue" aria-labelledby="insights-money-title">
         <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
-        <p className="insights-total"><Amount value={leftOf(now, wide)} /></p>
+        <p className="insights-total" data-money={leftMoney(leftOf(now, wide), wide)}><Amount value={leftOf(now, wide)} /></p>
         <p className="insights-moved">{moved === undefined ? `Since ${dayAndMonth.format(noon(start))}` : `${moreOrLess(moved)} the ${period} months before`}</p>
-        <dl>{([...(wide ? [["Tickets", sums.tickets], ["Bar sales", sums.bar]] : []), ["Musician fees", sums.fees]] as [string, number][]).map(([label, amount], index) =>
-          <div key={label} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
+        <dl>{([...(wide ? [["Tickets", sums.tickets, "tickets"], ["Bar sales", sums.bar, "bar"]] : []), ["Musician fees", sums.fees, "fees"]] as [string, number, Money][]).map(([label, amount, kind], index) =>
+          <div key={label} data-money={kind} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
         <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
       </section>
       <section className="insights-found desk-card light-card" data-face="warm" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
-        {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
+        {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id} data-finding={finding.id}>
           <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
           <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
           {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
@@ -105,8 +109,8 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
         </li>)}</ul> : <p className="today-none">Nothing needs your attention right now.</p>}
         <dl className="insights-facts">
           <div><dt>Shows</dt><dd><b>{number(sums.shows)}</b>{sums.nights !== sums.shows && <small> on {plural(sums.nights, "night")}</small>}</dd></div>
-          <div><dt>Tickets per show</dt><dd><b>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</b></dd></div>
-          <div><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</b></dd></div>
+          <div data-money="tickets"><dt>Tickets per show</dt><dd><b>{sums.soldPerShow === undefined ? "–" : number(sums.soldPerShow)}</b></dd></div>
+          <div data-money="fees"><dt>Fees per show</dt><dd><b>{sums.feePerShow === undefined ? "–" : money(sums.feePerShow * 100)}</b></dd></div>
         </dl>
       </section>
     </div>}
@@ -139,7 +143,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
     <section className="insights-months desk-card light-card" data-face="dusk" aria-label="Month by month">
       <div className="month-chart">
         <h2>{wide ? "Left after fees each month" : "Ticket income each month"}</h2>
-        <ol className="month-bars" data-months={period}>
+        <ol className="month-bars" data-months={period} data-money={wide ? "left" : "tickets"}>
           {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
             aria-label={`${name(item.month)}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
             onClick={() => setChosen(item.month)}>
@@ -153,11 +157,11 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
       </div>
       <div className="month-more" aria-live="polite">
         <h2>{name(month.month)}</h2>
-        <p className="month-left"><b>{money(main(sums))}</b>{wide ? "left after fees" : "from tickets"}</p>
+        <p className="month-left" data-money={leftMoney(main(sums), wide)}><b>{money(main(sums))}</b>{wide ? "left after fees" : "from tickets"}</p>
         <dl>
-          {wide && <><div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
-            <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div></>}
-          <div><dt>Musician fees</dt><dd>{wide && sums.fees > 0 ? "− " : ""}{money(sums.fees)}</dd></div>
+          {wide && <><div data-money="tickets"><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
+            <div data-money="bar"><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div></>}
+          <div data-money="fees"><dt>Musician fees</dt><dd>{wide && sums.fees > 0 ? "− " : ""}{money(sums.fees)}</dd></div>
         </dl>
         {list.length ? <button type="button" className="desk-soft" aria-expanded={listed} onClick={() => setListed(!listed)}>
           {listed ? "Hide nights" : `Show ${plural(list.length, "night")}`}{chevron("down")}</button> : <p className="today-none">No shows this month.</p>}
@@ -190,7 +194,7 @@ function Cover({ nights }: { nights: DashboardNight[] }) {
     text="Ticket income compared with the musicians’ fees. Bar sales are not counted.">
     <ul className="cover-sides">
       {[{ values: enough, label: "Tickets were enough", more: "left over" }, { values: short, label: "Tickets were not enough", more: "missing" }].map(({ values, label, more }, index) =>
-        <li key={label} data-under={index === 1 || undefined} style={{ "--part": share(values.length, left.length), "--turn": index } as CSSProperties}>
+        <li key={label} data-money={index === 1 ? "under" : "left"} style={{ "--part": share(values.length, left.length), "--turn": index } as CSSProperties}>
           <b>{plural(values.length, "night")}</b><span>{label}</span><i aria-hidden="true" />
           {values.length > 0 && <small>On average {usual(values)} {more} per night</small>}
         </li>)}
@@ -199,6 +203,7 @@ function Cover({ nights }: { nights: DashboardNight[] }) {
 }
 
 const genreViews = [["sold", "Tickets per show"], ["left", "Left after fees"], ["shows", "Shows"]] as const;
+const genreMoney = { sold: "tickets", left: "left", shows: undefined } as const;
 function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }) {
   const [view, setView] = useState<(typeof genreViews)[number][0]>("sold");
   const groups = byGenre(nights);
@@ -208,10 +213,10 @@ function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }
   const most = Math.max(1, ...sorted.map((group) => value(group) ?? 0));
   return (
     <One id="insights-genres" face="blue" title={found?.title ?? "Genres"} text={found?.text}
-      tools={groups.length > 0 && <div className="insights-pick" role="group" aria-label="Compare genres by">
+      tools={groups.length > 0 && <div className="insights-pick" data-money={genreMoney[view]} role="group" aria-label="Compare genres by">
           {genreViews.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
         </div>}>
-      {groups.length ? <ol className="insights-bars" style={{ "--rows": sorted.length } as CSSProperties}>
+      {groups.length ? <ol className="insights-bars" data-money={genreMoney[view]} style={{ "--rows": sorted.length } as CSSProperties}>
         {/* Rows keep their place in the list and slide to their new rank. */}
         {[...groups].filter((group) => sorted.includes(group)).map((group) => {
           const amount = value(group), rank = sorted.indexOf(group);
@@ -235,11 +240,11 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
   const best = Math.max(1, ...days.filter((item) => item.nights >= 3).map((item) => item[view] ?? 0));
   return (
     <One id="insights-weekdays" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
-      tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
+      tools={wide && <div className="insights-pick" data-money={view === "bar" ? "bar" : "tickets"} role="group" aria-label="Compare weekdays by">
           <button type="button" aria-pressed={view === "sold"} onClick={() => setView("sold")}>Tickets</button>
           <button type="button" aria-pressed={view === "bar"} onClick={() => setView("bar")}>Bar</button>
         </div>}>
-      <ol className="weekday-bars">
+      <ol className="weekday-bars" data-money={view === "bar" ? "bar" : "tickets"}>
         {days.map((item, index) => {
           const amount = item[view];
           return <li key={item.name} data-best={amount === best && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
@@ -283,7 +288,7 @@ function Best({ nights, onOpen }: { nights: DashboardNight[]; onOpen: (id: strin
   const acts = bestActs(nights).slice(0, 5);
   return (
     <One id="insights-best" face="dusk" title="Worth booking again" text="The acts that sold the most tickets.">
-      {acts.length ? <ol>{acts.map((act, index) => <li key={act.id}><button type="button" className="insights-row" onClick={() => onOpen(act.id)}>
+      {acts.length ? <ol data-money="tickets">{acts.map((act, index) => <li key={act.id}><button type="button" className="insights-row" onClick={() => onOpen(act.id)}>
         <span className="row-date"><b>{index + 1}</b></span>
         <span className="row-what"><strong>{act.name}</strong><small>{[act.genre, act.shows > 1 ? `played ${act.shows} times` : `played ${fullDay.format(noon(act.date))}`].filter(Boolean).join(", ")}</small></span>
         <span className="insights-value"><b>{plural(act.sold!, "ticket")}</b>{act.shows > 1 && <small>per show</small>}</span>{chevron("right")}
