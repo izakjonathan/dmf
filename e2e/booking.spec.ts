@@ -56,6 +56,16 @@ test("a booking goes from request to payment", async ({ page, browser }) => {
     }
   });
 
+  await test.step("the phone's Today asks for the venue's signature, in the same words as every other page", async () => {
+    await page.setViewportSize(phoneSize);
+    await page.goto("/");
+    const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
+    const status = act.locator('[data-kind="you"]').filter({ hasText: "Needs your signature" });
+    await expect(status.first()).toBeVisible();
+    await expect(act.getByText("Contract not signed")).toHaveCount(0);
+    await page.setViewportSize(size);
+  });
+
   await test.step("the venue signs and sends the contracts", async () => {
     await page.goto("/?review=" + id);
     await expect(page.getByRole("heading", { name: show.act })).toBeVisible();
@@ -259,6 +269,7 @@ test("an unconfirmed booking emails nobody until it is confirmed", async ({ page
   const show = newShow("Low Tide");
   await page.goto("/");
   const dialog = await fillNewBooking(page, show);
+  await expect(dialog.getByText("Not confirmed: nothing is emailed until you confirm.")).toBeVisible();
   await dialog.getByRole("button", { name: "Save as not confirmed" }).click();
   await expect(dialog).toBeHidden();
   const { id } = await booking(page, show);
