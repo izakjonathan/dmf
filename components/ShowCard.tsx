@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { stepNames, type StepState } from "@/lib/booking-steps";
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
-import { initials } from "./ControlForms";
+import { initials } from "./form-parts";
 import { StatusMark } from "./ShowRow";
 import { chevron, type CalmStatus } from "./CalmBookings";
 import { RowFold } from "./RowFold";

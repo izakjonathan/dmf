@@ -1,4 +1,4 @@
-import { privacyNotice } from "@/lib/privacy";
+import { privacyNotice } from "@/lib/privacy-notice";
 
 export function PrivacyNotice({
   venue,

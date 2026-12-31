@@ -120,4 +120,8 @@ export function WorkspaceIcon({ name }: { name: keyof typeof icons }) {
   );
 }
 
-
+/** Drawn, because Allo keeps these two arrows in its second file, 288 KB that nothing else on the page needs. */
+const drawnArrow = (path: string, size: string, gap: string, weight: number) => <svg style={{ marginInline: gap }} width={size} height={size} viewBox="5 5 14 14"
+  fill="none" stroke="currentColor" strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>;
+export const outArrow = drawnArrow("M7 17 17 7M9 7h8v8", "0.65em", "0.35em 0", 2.2);
+export const enterArrow = drawnArrow("M18 6v7H6m4-4-4 4 4 4", "0.85em", "0", 1.5);

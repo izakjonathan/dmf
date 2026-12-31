@@ -1,9 +1,10 @@
 "use client";
 
 import { Amount } from "./CalmMotion";
-import { Field } from "./ControlForms";
+import { Field } from "./form-parts";
 import { useState } from "react";
-import { isoWeek, money, net, type ClientWorkspace } from "@/lib/model";
+import { isoWeek, money, net } from "@/lib/basics";
+import type { ClientWorkspace } from "@/lib/model";
 import { paymentTotalsCsv } from "@/lib/control-center";
 import { monthYear, noon } from "@/lib/day-format";
 import { saveFile } from "@/lib/save-file";

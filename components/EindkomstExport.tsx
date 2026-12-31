@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { makeEindkomstFile, type FilingMode } from "@/lib/eindkomst";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import { displayDate } from "./TaxParts";
 import type { buildHonorariumReport } from "@/lib/tax-report";
 import { saveFile } from "@/lib/save-file";

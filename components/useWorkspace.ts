@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { deskUrl, takeDeskAnswer } from "@/lib/desk-request";
 import type { WorkspaceView } from "@/lib/workspace-view";
 
-export const deskUrl = "/api/workspace?desk=1";
 type Gate = "setup" | "login";
 type DeskResponse = ({ mode: "app" } & WorkspaceView) | { mode: Gate };
 type Snapshot = WorkspaceView & { checkedAt: number };
@@ -48,7 +48,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
       try {
         for (let attempt = 0; attempt < 2; attempt++) {
           const tag = !force && latest.current ? etag.current : null;
-          const response = await fetch(deskUrl, {
+          const response = await takeDeskAnswer() ?? await fetch(deskUrl, {
             cache: "no-store",
             headers: tag ? { "If-None-Match": tag } : undefined,
           });

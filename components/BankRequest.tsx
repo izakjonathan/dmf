@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { longDate } from "@/lib/model";
+import { longDate } from "@/lib/basics";
 import { BankFields } from "./BankFields";
 import { useFieldMessage } from "./FieldMessage";
 import { GuestStage } from "./GuestStage";

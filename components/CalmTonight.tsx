@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarSpotlight, lastNight, nightOrder, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
-import { dateAttendancePlan } from "@/lib/bookings";
+import { dateAttendancePlan } from "@/lib/booking-basics";
 import { bookingActionLabels, bookingDestination, contractGap, workflowLabel } from "@/lib/workflow-copy";
-import { money } from "@/lib/model";
+import { money } from "@/lib/basics";
 import type { AttendanceInput } from "./AttendanceEditor";
 import { TickList } from "./TickList";
 import { calmStatus } from "./CalmBookings";

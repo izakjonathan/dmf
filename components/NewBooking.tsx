@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { parseKroner } from "@/lib/amount";
 import { request, type View } from "./BookingParts";
-import { CalmDialog, CalmNewBooking } from "./CalmBookings";
+import { CalmDialog } from "./CalmBookings";
+import { CalmNewBooking } from "./CalmNewBooking";
 
 type Saved = Awaited<ReturnType<typeof request>>;
 

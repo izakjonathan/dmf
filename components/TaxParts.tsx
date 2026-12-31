@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { money } from "@/lib/model";
+import { money } from "@/lib/basics";
 import { RowDate } from "./ShowRow";
 import { dayMonth, fullDay, isDay, monthYear, noon } from "@/lib/day-format";
 

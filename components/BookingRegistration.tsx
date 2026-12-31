@@ -3,7 +3,7 @@ import TaxFields from "./TaxFields";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Booking } from "@/lib/bookings";
 import type { Musician } from "@/lib/model";
-import { money } from "@/lib/model";
+import { money } from "@/lib/basics";
 import { ArtistPerformanceFields } from "./Contract";
 import { BankFields } from "./BankFields";
 import type { SensitiveDetails } from "./RevealSensitive";

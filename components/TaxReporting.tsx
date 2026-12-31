@@ -2,7 +2,8 @@
 
 import { Amount } from "./CalmMotion";
 import { useMemo, useState } from "react";
-import { money, today, type Payment } from "@/lib/model";
+import { money, today } from "@/lib/basics";
+import type { Payment } from "@/lib/model";
 import { buildHonorariumReport, honorariumReviewCsv } from "@/lib/tax-report";
 import EindkomstExport from "./EindkomstExport";
 import PaymentReporting from "./PaymentReporting";

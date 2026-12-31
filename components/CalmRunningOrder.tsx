@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { calendarAttendance, showTimes, type CalendarBooking, type calendarDays, type VenueClock } from "@/lib/calendar-view";
-import { dateAttendancePlan } from "@/lib/bookings";
+import { dateAttendancePlan } from "@/lib/booking-basics";
 import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
 import { StatusMark } from "./CalmBookings";
 import { RowDate } from "./ShowRow";

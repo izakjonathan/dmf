@@ -5,7 +5,7 @@ import {
   actsOf, addDays, bestActs, byGenre, byMonth, byWeekday, change, findings, monthsBack, periods, split, totals, weekdays, weeksAhead,
   type Ahead, type Day, type Finding, type Group, type Period,
 } from "@/lib/insights";
-import { money, today } from "@/lib/model";
+import { money, today } from "@/lib/basics";
 import type { DashboardNight } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";

@@ -3,9 +3,9 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { bookingSteps } from "@/lib/booking-steps";
 import { bookingDestination, workflowLabel } from "@/lib/workflow-copy";
-import { money } from "@/lib/model";
+import { money } from "@/lib/basics";
 import { showTimes } from "@/lib/calendar-view";
-import { bookingTicketPrice } from "@/lib/booking-changes";
+import { bookingTicketPrice } from "@/lib/booking-change-rules";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { request, type Account } from "./BookingParts";
 import { chevron, type CalmStatus } from "./CalmBookings";

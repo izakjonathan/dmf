@@ -1,20 +1,8 @@
 "use client";
 import { venueConditionsVersion, venueTemplate } from "@/lib/contract-conditions";
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  artistPerformanceSchema,
-  musicianSchema,
-  performerSignatureSchema,
-  signatureNameError,
-  signsAs,
-  today,
-  type ArtistPerformance,
-  type ContractOffer,
-  type Musician,
-  type SignedContract,
-  money,
-  longDate,
-} from "@/lib/model";
+import { signatureNameError, signsAs, today, money, longDate } from "@/lib/basics";
+import type { ArtistPerformance, ContractOffer, Musician, SignedContract } from "@/lib/model";
 import { BankFields } from "./BankFields";
 import TaxFields from "./TaxFields";
 import type { SensitiveDetails } from "./RevealSensitive";
@@ -30,6 +18,9 @@ import { GuestSteps, reviewPayment, reviewPerson, reviewShow } from "./GuestStep
 import { useFieldMessage } from "./FieldMessage";
 import { ViewportTheme } from "./ViewportTheme";
 import { PrivacyNotice } from "./PrivacyNotice";
+
+/** The same checks the server makes. They are large, so they arrive while the form is being filled in. */
+const checks = () => import("@/lib/model");
 type Details = {
   venue: {
     name: string;
@@ -94,6 +85,7 @@ export default function Registration({ token }: { token: string }) {
   const { onInvalid, message: fieldMessage } = useFieldMessage();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { void checks().catch(() => {}); }, []);
   useEffect(() => {
     if (saved) window.scrollTo(0, 0);
   }, [saved]);
@@ -145,6 +137,7 @@ export default function Registration({ token }: { token: string }) {
     setBusy(true);
     setError("");
     try {
+      const { artistPerformanceSchema, musicianSchema, performerSignatureSchema } = await checks();
       const performance =
         !details?.offer || details.offer.artistPerformance
           ? artistPerformanceSchema.parse(fields)

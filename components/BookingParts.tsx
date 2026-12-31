@@ -1,7 +1,7 @@
 "use client";
 import { type Booking, type BookingMail } from "@/lib/bookings";
 import { bookingMailStatus } from "@/lib/workflow-copy";
-import { today } from "@/lib/model";
+import { today } from "@/lib/basics";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { request as askServer } from "@/lib/request";
 

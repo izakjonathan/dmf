@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { calendarAttendance, calendarMemberAttendanceLocked, calendarClock, calendarDays, type CalendarBooking, type VenueClock } from "@/lib/calendar-view";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { AttendanceEditor, type AttendanceInput } from "./AttendanceEditor";
-import CalmRunningOrder from "./CalmRunningOrder";
 import CalmTonight from "./CalmTonight";
 import { CalmDialog } from "./CalmBookings";
 import { noon } from "@/lib/day-format";
 import { request } from "@/lib/request";
+import { later } from "./later";
+
+const CalmRunningOrder = later(() => import("./CalmRunningOrder").then((part) => part.default));
 
 export default function BookingCalendar({
   snapshot,
