@@ -16,20 +16,8 @@ import {
   withConflictRetry,
   writeState,
 } from "@/lib/server";
-import {
-  artistPerformanceSchema,
-  contractPerformance,
-  musicianSchema,
-  musicianProfileSchema,
-  performerSignatureSchema,
-  today,
-  type Invite,
-  type SignedContract,
-  hasCpr,
-  signatureNameError,
-  signsAs,
-  needsCpr,
-} from "@/lib/model";
+import { today, hasCpr, signatureNameError, signsAs, needsCpr } from "@/lib/basics";
+import { artistPerformanceSchema, contractPerformance, musicianSchema, musicianProfileSchema, performerSignatureSchema, type Invite, type SignedContract } from "@/lib/model";
 import { bookingReceipt } from "@/lib/bookings";
 type Context = { params: Promise<{ token: string }> };
 export const maxDuration = 60;
