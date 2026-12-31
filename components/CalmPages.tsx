@@ -307,6 +307,12 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   // Fees without bank details or with a new account, per booking, so the warning can also stand right above the Save button.
   const [warnings, setWarnings] = useState<Record<string, PayWarnings>>({});
   const chosen = picked.filter((key) => amounts.has(key));
+  // "Tick all" leaves out fees without bank details, so it waits until every act has looked that up. They can still be ticked one by one.
+  const [failed, setFailed] = useState<string[]>([]), [attempt, setAttempt] = useState(0);
+  const checked = new Set(ready.flatMap(({ id }) => (warnings[id]?.checked ?? []).map((member) => id + ":" + member)));
+  const known = all.every((key) => checked.has(key)), stuck = !known && ready.some(({ id }) => failed.includes(id));
+  const lacking = new Set(ready.flatMap(({ id }) => (warnings[id]?.missing ?? []).map((member) => id + ":" + member.id)).filter((key) => amounts.has(key)));
+  const payable = all.filter((key) => !lacking.has(key)), allTicked = known && chosen.length > 0 && payable.every((key) => chosen.includes(key));
   const toggle = (key: string) => setPicked((value) => value.includes(key) ? value.filter((item) => item !== key) : [...value, key]);
   const amountOf = (keys: string[]) => keys.reduce((sum, key) => sum + (amounts.get(key) ?? 0), 0);
   const selectionChanged = recording && [...recording].some(([key, amount]) => amounts.get(key) !== amount);
@@ -327,7 +333,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const held = (booking: View) => booking.workflow.action === "pay" ? { kind: "wait" as const, text: reason(booking) } : status.get(booking.id)!;
 
   const paid = paidIn(payments, day.slice(0, 7));
-  const warned = (kind: keyof PayWarnings) => ready.flatMap((booking) => (warnings[booking.id]?.[kind] ?? []).filter((member) => recording?.has(booking.id + ":" + member.id)).map((member) => member.name));
+  const warned = (kind: "missing" | "changed") => ready.flatMap((booking) => (warnings[booking.id]?.[kind] ?? []).filter((member) => recording?.has(booking.id + ":" + member.id)).map((member) => member.name));
   const noDetails = warned("missing"), newDetails = warned("changed");
   /** What a fee is for, how to reach the musician, and whether they have been paid here before. */
   const facts = (member: View["members"][number]) => {
@@ -349,10 +355,15 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
           <p className="pay-sum"><Amount value={amountOf(all)} /></p>
           {all.length > 0 && <>
             <p role="status">{`${chosen.length} of ${all.length} ticked`}</p>
+            {known && lacking.size > 0 && <p>{kr(amountOf([...lacking]))} kr. is waiting for bank details</p>}
+            {stuck && <p role="alert">Could not check the bank details</p>}
             <div>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
                 onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
-              <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
+              {stuck ? <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => { setFailed([]); setAttempt(attempt + 1); }}>Try again</button>
+                : allTicked ? <button type="button" className="desk-soft" onClick={() => setPicked([])}>Clear</button>
+                : payable.length > 0 && <button type="button" className="desk-soft" data-first={!chosen.length || undefined} disabled={!known}
+                  onClick={() => setPicked([...new Set([...chosen, ...payable])])}>{known && lacking.size ? "Tick all with bank details" : "Tick all"}</button>}
             </div>
           </>}
         </div>
@@ -364,7 +375,10 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
             return <PayAct key={booking.id} booking={booking} members={booking.members.filter((member) => member.status === "Ready to pay")}
               chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
               facts={(member) => facts(member)} onViewContract={onViewContract}
-              onChecked={(found) => setWarnings((value) => ({ ...value, [booking.id]: found }))}
+              attempt={attempt} onChecked={(found) => {
+                if (found) setWarnings((value) => ({ ...value, [booking.id]: found }));
+                setFailed((value) => [...value.filter((id) => id !== booking.id), ...(found ? [] : [booking.id])]);
+              }}
               played={"Played " + (isDay(booking.date) ? dayMonth.format(noon(booking.date)) : "on an unknown date")}
               due={due(booking)} late={late} />;
           })}

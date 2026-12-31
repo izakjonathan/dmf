@@ -160,6 +160,7 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
             <button type="button" className="calm-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and email the band"}</button>
             <button type="button" className="calm-secondary" disabled={busy} onClick={() => void save(true)}>Save as not confirmed</button>
           </div>
+          <p className="calm-hint">Not confirmed: nothing is emailed until you confirm.</p>
         </div> : <div className="calm-question" key={current.id} data-step={current.id} data-calm-step-motion={stepDirection}>
           <h2><span aria-hidden="true">{step + 1} →</span>{current.question}</h2>
           {current.help && <p className="calm-help">{current.help}</p>}

@@ -24,7 +24,7 @@ export const workflowLabel = ({ action, label }: VenueBooking["workflow"]) => (a
 export function contractGap(booking: VenueBooking & { cancelled?: boolean; members: Parameters<typeof signatureCount>[0]["members"] }) {
   if (booking.cancelled) return null;
   const { action } = booking.workflow;
-  if (action === "sign") return { text: "Contract not signed", venue: true, action: "sign" as const };
+  if (action === "sign") return { text: "Needs your signature", venue: true, action: "sign" as const };
   if (action === "send") return { text: "Contracts not sent", venue: true, action: "send" as const };
   const { signed, needed } = signatureCount(booking);
   if (!booking.confirmedAt || signed >= needed) return null;

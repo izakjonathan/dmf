@@ -21,21 +21,22 @@ export const hasDetails = (member: Member, account?: Account) => member.paymentT
 export type PayFacts = { email: string; phone?: string; before: string };
 
 /** What the page must warn about before a payment is saved. */
-export type PayWarnings = { missing: Member[]; changed: Member[] };
-
+export type PayWarnings = { checked: string[]; missing: Member[]; changed: Member[] };
 
 /**
  * One act on Payments. It is folded until someone presses it, and then says who to pay, with a tick for each fee that has been paid.
  * Pressing a musician opens where the money goes and what it is for.
  * The page only knows whether bank details exist. The numbers load when someone opens a musician, which is logged, and are gone when it is closed.
  */
-export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, onViewContract, played, due, late }: {
+export function PayAct({ booking, members, chosen, onToggle, onChecked, attempt, facts, onViewContract, played, due, late }: {
   booking: View;
   members: Member[];
   chosen: (member: Member) => boolean;
   onToggle: (member: Member) => void;
-  /** Told who has no bank details on file and whose have changed, once that is known. */
-  onChecked: (warnings: PayWarnings) => void;
+  /** Told who has no bank details on file and whose have changed, once that is known. Nothing when it could not be looked up. */
+  onChecked: (warnings?: PayWarnings) => void;
+  /** Goes up when someone asks to look the bank details up again. */
+  attempt: number;
   facts: (member: Member) => PayFacts;
   onViewContract?: (id: string) => void;
   /** The night the act played. */
@@ -58,15 +59,16 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, facts, o
     const found: Account[] = (await request(undefined, "?accounts=" + encodeURIComponent(booking.id))).accounts;
     setAccounts(found);
     const of = (member: Member) => found.find((account) => account.memberId === member.id);
-    latest.current.onChecked({ missing: latest.current.members.filter((member) => !hasDetails(member, of(member))), changed: latest.current.members.filter((member) => of(member)?.changedSince) });
+    latest.current.onChecked({ checked: latest.current.members.map(({ id }) => id), missing: latest.current.members.filter((member) => !hasDetails(member, of(member))), changed: latest.current.members.filter((member) => of(member)?.changedSince) });
     return found;
   }
   useEffect(() => {
     setFull({}); setOpen([]);
-    // Not being able to look this up is only worth a message when someone asks for the details.
-    load().catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking.id, ids]);
+  useEffect(() => {
+    load().catch(() => latest.current.onChecked());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking.id, ids, attempt]);
 
   function close(which: Member[]) {
     const closed = which.map(({ id }) => id);

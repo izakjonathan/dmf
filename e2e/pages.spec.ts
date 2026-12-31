@@ -147,6 +147,55 @@ test("links to the old control center still open the right page", async ({ page 
   }
 });
 
+test("Tick all waits for the bank details, leaves out who has none, and keeps what was ticked by hand", async ({ page }) => {
+  // Two acts that only this page knows: Ada has no bank details, Bo and Cleo do.
+  await page.route("**/api/workspace**", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const sample = data.bookings?.find((entry: { act: string }) => entry.act === "Sofie Lund Trio");
+    if (sample) data.bookings = [["Ada"], ["Bo", "Cleo"]].map((names, index) => ({ ...sample, id: `act-${index}`, act: `Act ${index}`, workflow: { label: "Ready to pay", action: "pay" },
+      members: names.map((name) => ({ ...sample.members[0], id: name, name, amount: 315000, paymentType: "Bank transfer", status: "Ready to pay" })) }));
+    await route.fulfill({ response, json: data });
+  });
+  let mode: "wait" | "fail" | "answer" = "wait", release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/bookings?accounts=*", async (route) => {
+    if (mode === "wait") await held;
+    if (mode === "fail") return route.fulfill({ status: 500, json: { error: "No answer" } });
+    await route.fulfill({ json: { accounts: ["Ada", "Bo", "Cleo"].map((name) => ({ memberId: name, name, email: "", ...(name !== "Ada" && { registration: "••••", account: "••••6789" }) })) } });
+  });
+  await page.goto("/?view=payments");
+  const total = page.locator(".pay-total"), status = total.getByRole("status");
+  const all = total.getByRole("button", { name: /^Tick all/ });
+  await expect(all).toBeDisabled();
+  await expect(status).toHaveText("0 of 3 ticked");
+
+  // A failed lookup says so and can be tried again.
+  mode = "fail"; release();
+  await expect(total.getByRole("alert")).toHaveText("Could not check the bank details");
+  await expect(all).toHaveCount(0);
+  mode = "answer";
+  await total.getByRole("button", { name: "Try again" }).click();
+  await expect(all).toBeEnabled();
+  await expect(all).toHaveText("Tick all with bank details");
+  await expect(total).toContainText("3.150 kr. is waiting for bank details");
+
+  // The one without bank details can still be ticked by hand, and Tick all adds the rest without losing it.
+  await page.getByRole("button", { name: /^Act 0/ }).click();
+  const lacking = page.getByRole("checkbox", { name: "Ada, paid" });
+  await all.click();
+  await expect(status).toHaveText("2 of 3 ticked");
+  await expect(lacking).not.toBeChecked();
+  await total.getByRole("button", { name: "Clear" }).click();
+  await lacking.check();
+  await expect(status).toHaveText("1 of 3 ticked");
+  await expect(total.getByRole("button", { name: "Clear" }), "the others are still unticked").toHaveCount(0);
+  await all.click();
+  await expect(status).toHaveText("3 of 3 ticked");
+  await expect(lacking).toBeChecked();
+  await expectFits(page);
+});
+
 test("New booking fills the window exactly, and tapping a field never zooms the page", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /initial-scale=1, maximum-scale=1,/);

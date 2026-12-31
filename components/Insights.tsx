@@ -92,7 +92,7 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
         {moved !== undefined && <p className="insights-moved">{moreOrLess(moved)} the {period} months before</p>}
         <dl>{([...(wide ? [["Tickets", sums.tickets], ["Bar sales", sums.bar]] : []), ["Musician fees", sums.fees]] as [string, number][]).map(([label, amount], index) =>
           <div key={label} data-out={wide && label === "Musician fees" || undefined} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{wide && label === "Musician fees" && amount > 0 ? "− " : ""}{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
-        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}{wide ? "After musician fees, excl. VAT" : "Excl. VAT"}</p>
+        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}{wide ? "After musician fees, before other costs, excl. VAT" : "Excl. VAT"}</p>
       </section>
       <section className="insights-found desk-card light-card" data-face="warm" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
