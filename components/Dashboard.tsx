@@ -16,8 +16,7 @@ import Bookings from "./Bookings";
 import { CalmDialog, clearBookingDraft, startBookingOn } from "./CalmBookings";
 import { NewBooking } from "./NewBooking";
 import { Amount } from "./CalmMotion";
-import { CalmMonth, PaidMonth, payHeading } from "./CalmPages";
-import { FigureCard } from "./FigureCard";
+import { CalmMonth, payHeading } from "./CalmPages";
 import { contractsHeading } from "./CalmContracts";
 import BookingCalendar from "./BookingCalendar";
 import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/lib/workspace-location";
@@ -596,6 +595,10 @@ export default function Dashboard() {
       detail={booking.performance ? `${booking.members.length} of ${booking.expectedMembers} registered` : "Lineup pending"}
       href={open ? `/?booking=${encodeURIComponent(booking.id)}#booking-details` : undefined} />;
   };
+  const paid = (prefix: string) =>
+    data.payments
+      .filter((p) => p.paidOn.startsWith(prefix))
+      .reduce((sum, p) => sum + net(p), 0);
   const account = (
     <button type="button" className="workspace-nav-button" onClick={() => {
       document.getElementById("control-more")?.hidePopover();
@@ -872,11 +875,18 @@ export default function Dashboard() {
                   aria-label="Payment history"
                 >
                   <div className="pay-side">
-                    <FigureCard className="pay-total" face="blue" icon="musician" part={1} live={Boolean(search.trim())} title="Paid out" text={search.trim() ? "Matching your search" : "All payments"}
-                      figures={[{ label: "Total", value: <Amount value={history.reduce((sum, payment) => sum + net(payment), 0)} /> }, { label: "Records", value: history.length }]}>
-                      <div><button type="button" className="calm-primary" disabled={busy} onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
-                    </FigureCard>
-                    <PaidMonth payments={data.payments} day={today()} />
+                    <article className="today-stage pay-panel light-card" data-face="blue" aria-labelledby="history-total">
+                      <p className="stage-when desk-glass">{search.trim() ? "Paid out, matching your search" : "Paid out"}</p>
+                      <div className="stage-panel desk-glass">
+                        <div>
+                          <h2 id="history-total"><Amount value={history.reduce((sum, payment) => sum + net(payment), 0)} /></h2>
+                          <p>{history.length} {history.length === 1 ? "payment record" : "payment records"}</p>
+                        </div>
+                        <div className="pay-actions"><button type="button" className="calm-primary" disabled={busy}
+                          onClick={() => setModal({ kind: "payment" })}>Record other payment</button></div>
+                      </div>
+                    </article>
+                    <p className="pay-month light-card" data-face="warm"><span>Paid in {monthOnly.format(noon(today()))}</span><b><Amount value={paid(today().slice(0, 7))} /></b></p>
                   </div>
                   <div className="history-main">
                   <div className="payment-history-tools">

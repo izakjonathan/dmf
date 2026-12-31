@@ -11,7 +11,6 @@ import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
 import { ActStage } from "./ActStage";
-import { FigureCard } from "./FigureCard";
 import { PayAct, type PayWarnings } from "./PayAct";
 import { NightStrip, nightName, stripDays } from "./NightStrip";
 import { Amount, kr } from "./CalmMotion";
@@ -34,13 +33,6 @@ type Snapshot = WorkspaceView & { checkedAt: number };
 const paidIn = (payments: Snapshot["workspace"]["payments"], month: string) =>
   payments.filter((payment) => !payment.voidReason && payment.paidOn.startsWith(month))
     .reduce((sum, payment) => sum + (payment.kind === "Refund" ? -payment.amount : payment.amount), 0);
-
-/** What was paid out this month. */
-export function PaidMonth({ payments, day }: { payments: Snapshot["workspace"]["payments"]; day: string }) {
-  const month = day.slice(0, 7);
-  return <FigureCard className="pay-month" face="warm" icon="done" part={1} title={`Paid in ${monthOnly.format(noon(day))}`}
-    figures={[{ label: "Paid out", value: <Amount value={paidIn(payments, month)} /> }, { label: "Payments", value: payments.filter((payment) => !payment.voidReason && payment.kind === "Payment" && payment.paidOn.startsWith(month)).length }]} />;
-}
 
 const ofTotal = (count: number, total: number) => total ? `${count} of ${total}` : String(count);
 
@@ -334,6 +326,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   /** The same status as on every other page. When only some of the fees are ready, this says what holds the rest up. */
   const held = (booking: View) => booking.workflow.action === "pay" ? { kind: "wait" as const, text: reason(booking) } : status.get(booking.id)!;
 
+  const paid = paidIn(payments, day.slice(0, 7));
   const warned = (kind: keyof PayWarnings) => ready.flatMap((booking) => (warnings[booking.id]?.[kind] ?? []).filter((member) => recording?.has(booking.id + ":" + member.id)).map((member) => member.name));
   const noDetails = warned("missing"), newDetails = warned("changed");
   /** What a fee is for, how to reach the musician, and whether they have been paid here before. */
@@ -351,16 +344,19 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
     <section className="calm-page pay-page" aria-label="To pay">
       <div className="pay-split">
       <div className="pay-side">
-        <FigureCard className="pay-total" face="blue" icon="musician" part={all.length ? chosen.length / all.length : 1} live title="Ready to pay"
-          text={!all.length ? "Everyone is paid" : chosen.length ? `${chosen.length} of ${all.length} ticked` : "Tick the fees you have paid"}
-          figures={[{ label: "To pay", value: <Amount value={amountOf(all)} /> }, { label: "Musicians", value: all.length }]}>
-          {all.length > 0 && <div>
-            {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
-              onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
-            <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
-          </div>}
-        </FigureCard>
-        <PaidMonth payments={payments} day={day} />
+        <div className="pay-total light-card" data-face="blue">
+          <h2>Ready to pay</h2>
+          <p className="pay-sum"><Amount value={amountOf(all)} /></p>
+          {all.length > 0 && <>
+            <p role="status">{chosen.length ? `${chosen.length} of ${all.length} ticked` : "Tick the fees you have paid"}</p>
+            <div>
+              {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
+                onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}
+              <button type="button" className="desk-soft" data-first={!chosen.length || undefined} onClick={() => setPicked(chosen.length === all.length ? [] : all)}>{chosen.length === all.length ? "Clear" : "Tick all"}</button>
+            </div>
+          </>}
+        </div>
+        <p className="pay-month light-card" data-face="warm"><span>Paid in {monthOnly.format(noon(day))}</span><b><Amount value={paid} /></b></p>
       </div>
       <div className="pay-list">
           {ready.map((booking) => {
