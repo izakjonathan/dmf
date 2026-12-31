@@ -140,6 +140,9 @@ const Badge = ({ badge }: { badge?: NavBadge }) => badge && <em className="nav-b
  * The whole workspace, at one address for every screen. The first page is Today. On a phone it is the night itself, to confirm who played,
  * and Today on a computer. The running order and the result of a night are for a computer only.
  */
+/** The Dashboard and the four Payments pages stand on one still picture, with glass cards (app/taste.css). */
+const onPicture = new Set<string>(["Dashboard", "Payments", "Reports", "Tax reporting"]);
+
 export default function Dashboard() {
   const wide = useWide();
   const openNew = useRef<() => void>(() => {});
@@ -694,7 +697,7 @@ export default function Dashboard() {
     else if (kind === "musician") { go("Musicians"); void openMusician(value); }
   }
   return (
-    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk")}>
+    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk") + (onPicture.has(page) ? " on-picture" : "")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
