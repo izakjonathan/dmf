@@ -1,5 +1,3 @@
-import nodemailer from "nodemailer";
-
 const uncertain = "iCloud did not confirm delivery. Check the original request before resending.";
 
 export function icloudMailConfig() {
@@ -9,7 +7,8 @@ export function icloudMailConfig() {
   return { address, password };
 }
 
-function icloudTransport(config: NonNullable<ReturnType<typeof icloudMailConfig>>) {
+async function icloudTransport(config: NonNullable<ReturnType<typeof icloudMailConfig>>) {
+  const { default: nodemailer } = await import("nodemailer"); // Only a request that sends mail loads it.
   return nodemailer.createTransport({
     host: "smtp.mail.me.com",
     port: 587,
@@ -25,7 +24,7 @@ function icloudTransport(config: NonNullable<ReturnType<typeof icloudMailConfig>
 export async function verifyIcloudMail() {
   const config = icloudMailConfig();
   if (!config) return { authenticated: false as const, reason: "configuration" };
-  const transport = icloudTransport(config);
+  const transport = await icloudTransport(config);
   try {
     await transport.verify();
     return { authenticated: true as const };
@@ -47,7 +46,7 @@ export async function sendIcloudMail(message: {
 }) {
   const config = icloudMailConfig();
   if (!config) return { status: "failed" as const, error: "The iCloud mail sender has not been configured." };
-  const transport = icloudTransport(config);
+  const transport = await icloudTransport(config);
   try {
     const result = await transport.sendMail({
       from: { name: "Stagebook", address: config.address },

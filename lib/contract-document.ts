@@ -1,4 +1,4 @@
-import { contractPdf, type ContractPdfInput } from "./contract-pdf.ts";
+import type { ContractPdfInput } from "./contract-pdf.ts";
 import { venueConditionsVersion } from "./contract-conditions.ts";
 import type { Invite, SignedContract, Workspace } from "./model.ts";
 
@@ -6,6 +6,8 @@ import type { Invite, SignedContract, Workspace } from "./model.ts";
 export const hasContractPdf = (offer?: { conditionsVersion?: string }) => offer?.conditionsVersion === venueConditionsVersion;
 
 export async function contractFile(input: ContractPdfInput) {
+  // The PDF tools are large, and most requests never make a contract.
+  const { contractPdf } = await import("./contract-pdf.ts");
   const act = input.offer.bookingAct || input.performer.band || input.performer.name;
   const safe = act.normalize("NFD").replace(/[Øø]/g, "o").replace(/[Ææ]/g, "ae").replace(/[^A-Za-z0-9 -]/g, "").trim().replace(/\s+/g, "-").slice(0, 60);
   return {

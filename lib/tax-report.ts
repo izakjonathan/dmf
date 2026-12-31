@@ -1,5 +1,5 @@
 import { isIsoDate } from "./civil-date.ts";
-import { tariff } from "./model.ts";
+import { tariff } from "./basics.ts";
 
 export type HonorariumPayment = {
   id: string;

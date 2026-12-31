@@ -5,12 +5,6 @@ import type { Payment, Workspace } from "./model.ts";
 import { buildHonorariumReport } from "./tax-report.ts";
 import { suggestedTreatment } from "./reporting-deadlines.ts";
 
-export const treatments = {
-  "b-income": "Danish AM-liable B-income",
-  invoice: "Company invoice",
-  manual: "Separate reporting or payroll",
-  "filed-elsewhere": "Already filed outside Stagebook",
-} as const;
 
 const date = z.string().refine(value => isIsoDate(value) && value >= "1900-01-01", "Enter a valid date from 1900 onward.");
 const receiptReference = z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,63}$/, "Enter the authority receipt reference.");

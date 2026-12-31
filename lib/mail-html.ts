@@ -1,6 +1,8 @@
 import { bandPicture } from "./band-gradient.ts";
-import { bookingSlot, type Booking, type BookingMail } from "./bookings.ts";
-import { money, type ContractOffer, type Workspace } from "./model.ts";
+import { bookingSlot } from "./booking-basics.ts";
+import type { Booking, BookingMail } from "./bookings.ts";
+import { money } from "./basics.ts";
+import type { ContractOffer, Workspace } from "./model.ts";
 
 /**
  * The designed version of an outbox email. The plain text in `mail.body` stays the source of the links and is

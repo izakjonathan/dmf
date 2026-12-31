@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { contactBookingId, isCurrentBookingMail, type Booking } from "./bookings.ts";
 import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts";
-import { demoWorkspace, issueVouchers, today, type Workspace } from "./model.ts";
+import { today } from "./basics.ts";
+import { demoWorkspace, issueVouchers, type Workspace } from "./model.ts";
 
 export const publicTestEnabled = () => process.env.STAGEBOOK_STORAGE !== "postgres" && process.env.STAGEBOOK_PUBLIC_TEST === "1";
 

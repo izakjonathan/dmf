@@ -1,25 +1,12 @@
+import { signingDeadline } from "./booking-basics.ts";
 import { venueConditionsVersion, venueTemplate } from "./contract-conditions.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
 import { deriveBookingStage } from "./booking-stage.ts";
-import { performanceStarted, showTimes, type VenueClock } from "./calendar-view.ts";
+import { performanceStarted, showTimes } from "./calendar-view.ts";
 import { copenhagenDateTime } from "./civil-date.ts";
-import {
-  artistPerformanceSchema,
-  contractPerformance,
-  date,
-  longDate,
-  money,
-  paymentRecord,
-  hasOtherPaymentPath,
-  today,
-  venueSchema,
-  type ArtistPerformance,
-  type Invite,
-  type Musician,
-  type Workspace,
-  issueVouchers,
-} from "./model.ts";
+import { longDate, money, today } from "./basics.ts";
+import { artistPerformanceSchema, contractPerformance, date, paymentRecord, hasOtherPaymentPath, venueSchema, type ArtistPerformance, type Invite, type Musician, type Workspace, issueVouchers } from "./model.ts";
 
 export type BookingMember = {
   id: string;
@@ -169,11 +156,6 @@ export function activeBooking(state: Workspace, id: string) {
     throw Error("This booking is unavailable or cancelled.");
   return booking;
 }
-/** The agreed show times: the band's schedule once submitted, otherwise the venue's slot. */
-export function bookingSlot(booking: Pick<Booking, "slot" | "performance">) {
-  const source = booking.slot ?? booking.performance;
-  return source ? { start: source.start, end: source.end } : undefined;
-}
 
 export function bookingGuestId(booking: Pick<Booking, "id" | "guestLinkVersion">) {
   return booking.guestLinkVersion ? `guest:${booking.id}:${booking.guestLinkVersion}` : booking.id;
@@ -202,12 +184,6 @@ export function bookingRegistrationExpired(
 export function registrationMail(mail: Pick<BookingMail, "kind" | "memberId">) {
   return mail.kind === "invitation" || mail.kind === "verification" ||
     (mail.kind === "reminder" && !mail.memberId);
-}
-export function signingDeadline(performanceDate: string, deferred = false) {
-  if (performanceDate > today() && !deferred) return performanceDate;
-  const next = new Date([performanceDate, today()].sort().at(-1) + "T12:00:00Z");
-  next.setUTCDate(next.getUTCDate() + 7);
-  return next.toISOString().slice(0, 10);
 }
 export function pendingReason(
   state: Workspace,
@@ -607,23 +583,7 @@ export function reopenBooking(state: Workspace, id: string, input: unknown) {
     )
       mail.status = "superseded";
 }
-type DateAttendanceAct = Pick<Booking,
-  "date" | "cancelled" | "tentative" | "retentionArchived" | "confirmedAt" | "sourceError" |
-  "expectedMembers" | "artistFirst" | "companyFirst" | "approvedVersion" | "version"
-> & Parameters<typeof showTimes>[0] & {
-  members: readonly Pick<BookingMember, "paymentId" | "exceptionResolution">[];
-};
 
-export function dateAttendancePlan<T extends DateAttendanceAct>(bookings: readonly T[], day: string, now: VenueClock) {
-  const active = bookings.filter((booking) => booking.date === day && !booking.cancelled && !booking.tentative && !booking.retentionArchived);
-  const acts = active.filter((booking) => !booking.confirmedAt);
-  const available = Boolean(day && day <= now.date && active.length > 1 && acts.length > 0 &&
-    acts.every((booking) => performanceStarted(booking, now) && !booking.sourceError && booking.expectedMembers > 0 &&
-      booking.members.length === booking.expectedMembers &&
-      !booking.members.some((member) => member.paymentId || member.exceptionResolution) &&
-      !(booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version)));
-  return { acts, available };
-}
 
 export const attendanceSchema = z.object({
   by: z.string().trim().min(2).max(300),

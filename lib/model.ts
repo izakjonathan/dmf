@@ -1,7 +1,8 @@
+import { bandKey, hasCpr, needsCpr, net, validCprFormat, validIban, dmfConditionsVersion } from "./basics.ts";
 import type { BarSales } from "./night-result.ts";
 import type { CopenhagenCase } from "./copenhagen-settlement.ts";
 import type { PaymentReporting } from "./payment-reporting.ts";
-import { copenhagenDateTime, isIsoDate, isoDatePattern } from "./civil-date.ts";
+import { isIsoDate, isoDatePattern } from "./civil-date.ts";
 import type { Booking, BookingMail, BookingVerification } from "./bookings.ts";
 import { z } from "zod";
 import type { PrivacyAcknowledgement } from "./privacy.ts";
@@ -32,31 +33,6 @@ export const venueSchema = z.object({
   /** SE number registered for eIndkomst reporting; empty means the CVR is used. */
   seNumber: z.string().trim().regex(/^(\d{8})?$/, "Enter the eight-digit SE number, or leave it empty.").optional(),
 });
-export function validCprFormat(cpr: string) {
-  const clean = cpr.replace(/[ -]/g, "");
-  if (!/^\d{10}$/.test(clean)) return false;
-  const day = Number(clean.slice(0, 2)), month = Number(clean.slice(2, 4));
-  return day >= 1 && day <= 31 && month >= 1 && month <= 12;
-}
-/** Danish tax rules: a fee paid to a person living in Denmark is reported on their CPR number. */
-export function needsCpr(person: { payee?: string; residence?: string }) {
-  return person.payee !== "Business" && person.residence !== "Abroad";
-}
-export function hasCpr(person: { cpr?: string; cprOnFile?: boolean }) {
-  return Boolean(person.cprOnFile || person.cpr);
-}
-export function validIban(iban: string) {
-  if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
-  let remainder = 0;
-  for (const character of iban.slice(4) + iban.slice(0, 4)) {
-    const code = character.charCodeAt(0);
-    remainder =
-      code >= 65
-        ? (remainder * 100 + code - 55) % 97
-        : (remainder * 10 + code - 48) % 97;
-  }
-  return remainder === 1;
-}
 
 const clock = z
   .string()
@@ -179,8 +155,6 @@ export const dmfTemplate = {
   url: "https://dmf.dk/sites/default/files/paragraph/field_files/Standardkontrakt%20R%C3%98D.pdf",
 } as const;
 
-export const dmfConditionsVersion = "dmf-red-2019-en-1";
-export const originalDmfPdf = "/legal/DMF_Standardkontrakt.pdf";
 
 const accepted = z.literal("on", {
   message: "Confirm that you agree to the contract.",
@@ -209,12 +183,6 @@ export const performerSignatureSchema = z.object({
   version: z.enum([venueTemplate.version, dmfTemplate.version]),
 });
 
-/** The typed signature must be the name on the contract. Capitals and extra spaces do not matter. */
-export function signsAs(typed: string, name: string) {
-  const plain = (value: string) => value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("da");
-  return plain(typed) === plain(name);
-}
-export const signatureNameError = (name: string) => `Sign with the name on the contract: ${name.trim()}.`;
 
 export type ContractOffer = Omit<
   z.infer<typeof paymentContractSchema>,
@@ -354,44 +322,6 @@ export const empty = (): Workspace => ({
   payments: [],
   invites: [],
 });
-export const today = () => copenhagenDateTime().date;
-const writtenDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-/** A stored day such as 2026-12-23, written out: Wed, 23 December 2026. */
-export const longDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) && isIsoDate(value) ? writtenDay.format(new Date(value + "T12:00:00Z")) : value;
-export const money = (øre: number) =>
-  new Intl.NumberFormat("da-DK", {
-    style: "currency",
-    currency: "DKK",
-    minimumFractionDigits: øre % 100 ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(øre / 100);
-export const net = (p: Payment) =>
-  p.voidReason ? 0 : p.kind === "Refund" ? -p.amount : p.amount;
-export function isoWeek(date: string) {
-  // ISO weeks use date-only UTC arithmetic; the day count must be integral.
-  const day = new Date(date + "T00:00:00Z");
-  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
-  const year = day.getUTCFullYear();
-  const week = Math.ceil(
-    ((day.valueOf() - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7,
-  );
-  return year + "-W" + String(week).padStart(2, "0");
-}
-export function tariff(date: string) {
-  if (date < "2026-04-01") return 0;
-  return date >= "2027-04-01" ? 320000 : 315000;
-}
-export function tariffWarning(date: string, fee: number) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(fee) || fee <= 0)
-    return "";
-  const minimum = tariff(date);
-  return fee < minimum
-    ? "This fee is below DMF's minimum tariff of " +
-        (minimum / 100).toLocaleString("da-DK") +
-        " kr. per musician."
-    : "";
-}
 export function hasOtherPaymentPath(
   state: Workspace,
   value: Pick<Payment, "musicianId" | "performedOn" | "band">,
@@ -481,8 +411,6 @@ const bandPaymentSchema = paymentSchema.omit({ musicianId: true }).extend({
   memberIds: z.array(z.guid()).min(1),
 });
 
-export const bandKey = (band: string) =>
-  band.trim().replace(/\s+/g, " ").toLowerCase();
 
 export function paymentRecords(state: Workspace, input: unknown, requireRefundLink = false): Payment[] {
   if (
