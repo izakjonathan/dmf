@@ -113,7 +113,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
         </span>
       </span>
       <span className="ledger-step">
-        <span className="sr-only">Musicians joined: </span><b>{joined ? `${joined} of ${Math.max(booking.expectedMembers, joined)}` : "–"}</b>
+        <span className="sr-only">Musicians joined: </span>{joined > 0 && <b>{`${joined} of ${Math.max(booking.expectedMembers, joined)} joined`}</b>}
         <small>{!joined ? "Not joined yet" : !needed ? "" : signed >= needed ? needed === 1 ? "Signed" : "All signed" : signed ? `${signed} of ${needed} signed` : "Not signed"}</small>
       </span>
       <span className="ledger-step ledger-fee"><span className="sr-only">Fee: </span><b>{total > 0 ? money(total) : "–"}</b></span>

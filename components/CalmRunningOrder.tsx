@@ -136,7 +136,7 @@ function Night({ day, now, revision, plan, onConfirm, onConfirmDate }: {
             schedule?.technicalNotes ? ["Technical notes", schedule.technicalNotes] : null,
           ].filter((note) => note !== null);
           const [kind, status] = booking.cancelled ? ["done", "Cancelled"] as const : booking.tentative ? ["pencil", "Not confirmed"] as const
-            : booking.confirmedAt ? ["done", "Played"] as const : [reason ? "wait" : "you", workflowLabel(booking.workflow)] as const;
+            : booking.confirmedAt ? ["done", "Played"] as const : [reason && booking.workflow.action !== "sign" ? "wait" : "you", workflowLabel(booking.workflow)] as const;
           return <li id={"calendar-act-" + booking.id} key={booking.id} className="run-act" data-cancelled={booking.cancelled || undefined}
             data-played={(booking.confirmedAt && !booking.cancelled) || undefined}>
             <div className="act-time"><b>{times?.start || "TBC"}</b>{times?.end && times.end !== times.start && <small>to {times.end}</small>}</div>
