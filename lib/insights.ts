@@ -117,7 +117,7 @@ export function weeksAhead(ahead: readonly Ahead[], nights: readonly DashboardNi
   }));
 }
 
-export type Finding = { id: "missing" | "weekday" | "genre" | "open" | "pencil"; title: string; text: string; month?: string; booking?: string };
+export type Finding = { id: "missing" | "weekday" | "genre" | "open" | "pencil"; title: string; month?: string; booking?: string };
 
 /** The few things worth acting on, most urgent first. */
 export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Finding[] {
@@ -127,12 +127,12 @@ export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Fin
   if (unfinished.length) {
     const night = unfinished.at(-1)!;
     found.push({ id: "missing", title: `${plural(unfinished.length, "night")} ${unfinished.length === 1 ? "is" : "are"} missing numbers`,
-      text: "Fill in tickets and who played, and the totals here become right.", month: night.date.slice(0, 7), booking: night.acts.find((act) => act.missing)?.id });
+      month: night.date.slice(0, 7), booking: night.acts.find((act) => act.missing)?.id });
   }
   const open = days.filter((day) => day.state === "open");
-  if (open.length) found.push({ id: "open", title: `${plural(open.length, "usual show night")} without a booking`, text: "In the next eight weeks, on the weekdays you normally play." });
+  if (open.length) found.push({ id: "open", title: `${plural(open.length, "free show night")} in the next eight weeks` });
   const pencil = days.filter((day) => day.state === "pencil");
-  if (pencil.length) found.push({ id: "pencil", title: `${plural(pencil.length, "night")} not confirmed yet`, text: "The band has not been emailed.",
+  if (pencil.length) found.push({ id: "pencil", title: `${plural(pencil.length, "night")} not confirmed yet`,
     booking: pencil[0].acts[0].id });
 
   /** The best of a set, when it is clearly ahead of all the others together. */
@@ -141,11 +141,11 @@ export function findings(nights: readonly DashboardNight[], weeks: Day[][]): Fin
     const [best, ...others] = known;
     if (!best || !others.length) return undefined;
     const rest = Math.round(sum(others.map((item) => item.sold! * count(item))) / sum(others.map(count)));
-    return best.sold! >= rest * 1.15 ? { best, rest } : undefined;
+    return best.sold! >= rest * 1.15 ? { best } : undefined;
   };
   const day = leader(byWeekday(nights), (item) => item.soldNights);
-  if (day) found.push({ id: "weekday", title: `${day.best.name}s sell best`, text: `${day.best.sold} tickets a night, against ${day.rest} on other nights.` });
+  if (day) found.push({ id: "weekday", title: `${day.best.name}s sell best, ${day.best.sold} tickets a night` });
   const genre = leader(byGenre(nights), (item) => item.soldShows);
-  if (genre) found.push({ id: "genre", title: `${genre.best.name} sells best`, text: `${genre.best.sold} tickets a show, against ${genre.rest} for other genres.` });
+  if (genre) found.push({ id: "genre", title: `${genre.best.name} sells best, ${genre.best.sold} tickets a show` });
   return found;
 }
