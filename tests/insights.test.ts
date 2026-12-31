@@ -71,7 +71,7 @@ test("a usual show night without a booking is open, and what stands out needs en
   assert.deepEqual([state(addDays(today, -1)), state(today), state(saturday), state(addDays(saturday, 7)), state(addDays(saturday, 14))], ["past", "free", "booked", "pencil", "open"]);
   const found = findings(all, weeks);
   assert.ok(found.some((item) => item.id === "open") && found.some((item) => item.id === "pencil"));
-  assert.match(found.find((item) => item.id === "weekday")!.title, /sell best$/);
+  assert.match(found.find((item) => item.id === "weekday")!.title, /sell best, \d+ tickets a night$/);
   assert.equal(findings(all.slice(0, 2), weeks).some((item) => item.id === "weekday"), false);
 });
 

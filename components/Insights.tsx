@@ -15,8 +15,8 @@ import { dayFormat, fullDay, longDay, monthOnly, monthShort, monthYear, noon, we
 
 const number = (value: number) => value.toLocaleString("da-DK");
 const plural = (count: number, word: string) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
-/** Short enough for an axis: 12.500 kr. is “13k”. */
-const short = (value: number) => Math.abs(value) >= 100_000 ? number(Math.round(value / 100_000)) + "k" : number(Math.round(value / 100));
+/** Short enough for an axis: 12.500 kr. is “13k” and 5.400 kr. is “5,4k”. */
+const short = (value: number) => Math.abs(value) < 100_000 ? number(Math.round(value / 100)) : number(Math.abs(value) < 1_000_000 ? Math.round(value / 10_000) / 10 : Math.round(value / 100_000)) + "k";
 const share = (part: number, whole: number) => `${whole > 0 ? Math.max(0, part) / whole * 100 : 0}%`;
 
 const dayAndMonth = dayFormat({ day: "numeric", month: "long" });
@@ -89,16 +89,16 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
       <section className="insights-money light-card" data-face="blue" aria-labelledby="insights-money-title">
         <h2 id="insights-money-title">{wide ? "Result" : "Ticket income"}</h2>
         <p className="insights-total"><Amount value={leftOf(now, wide)} /></p>
-        <p className="insights-moved">{moved === undefined ? `Since ${dayAndMonth.format(noon(start))}` : `${moreOrLess(moved)} the ${period} months before`}</p>
+        {moved !== undefined && <p className="insights-moved">{moreOrLess(moved)} the {period} months before</p>}
         <dl>{([...(wide ? [["Tickets", sums.tickets], ["Bar sales", sums.bar]] : []), ["Musician fees", sums.fees]] as [string, number][]).map(([label, amount], index) =>
-          <div key={label} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
-        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}Excl. VAT{wide && ", before drinks, staff and other costs"}.</p>
+          <div key={label} data-out={wide && label === "Musician fees" || undefined} style={{ "--part": share(amount, whole), "--turn": index } as CSSProperties}><dt>{label}</dt><dd>{wide && label === "Musician fees" && amount > 0 ? "− " : ""}{money(amount)}</dd><i aria-hidden="true" /></div>)}</dl>
+        <p className="insights-small">{incomplete && <b>{incomplete}. </b>}{wide ? "After musician fees, excl. VAT" : "Excl. VAT"}</p>
       </section>
       <section className="insights-found desk-card light-card" data-face="warm" aria-labelledby="insights-found-title">
         <h2 id="insights-found-title">Worth knowing</h2>
         {urgent.length ? <ul aria-label="Worth knowing">{urgent.map((finding) => <li key={finding.id}>
           <StatusMark kind={finding.id === "missing" ? "problem" : finding.id === "pencil" ? "pencil" : "wait"} />
-          <div className="row-what"><strong>{finding.title}</strong><small>{finding.text}</small></div>
+          <div className="row-what"><strong>{finding.title}</strong></div>
           {finding.id === "missing" ? <button type="button" className="desk-soft" onClick={() => onFill(finding)}>Fill in</button>
             : finding.id === "open" ? <button type="button" className="desk-soft" onClick={() => document.getElementById("insights-ahead")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}>See dates</button>
             : finding.booking && <button type="button" className="desk-soft" onClick={() => onOpen(finding.booking!)}>Open</button>}
@@ -145,7 +145,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
             onClick={() => setChosen(item.month)}>
             <span className="month-column" aria-hidden="true">
               <small>{item.nights.length ? number(Math.round(main(item.sums) / 100_000)) + "k" : ""}</small>
-              <i style={{ height: share(main(item.sums), top) }} />
+              <i style={{ "--part": share(main(item.sums), top) } as CSSProperties} />
             </span>
             <span aria-hidden="true">{monthShort.format(noon(item.month + "-15"))}</span>
           </button></li>)}
@@ -153,7 +153,7 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
       </div>
       <div className="month-more" aria-live="polite">
         <h2>{name(month.month)}</h2>
-        <p className="month-left"><b>{money(main(sums))}</b>{wide ? "left after fees" : "from tickets"}</p>
+        <p className="month-left"><b>{money(main(sums))}</b></p>
         <dl>
           {wide && <><div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
             <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div></>}
@@ -173,41 +173,40 @@ function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNigh
   );
 }
 
-/** One finding: what it says on the left, the chart that shows it on the right. */
-function One({ id, face, title, text, tools, children }: { id: string; face: "blue" | "warm" | "dusk"; title: string; text?: string; tools?: ReactNode; children: ReactNode }) {
+/** One finding: the title says it, unit included, and the chart under it shows it. There is no explaining sentence: a chart that needs one gets better labels instead. */
+function One({ id, face, title, tools, children }: { id: string; face: "blue" | "warm" | "dusk"; title: string; tools?: ReactNode; children: ReactNode }) {
   return <section id={id} className={"insights-one desk-card light-card " + id} data-face={face} aria-labelledby={id + "-title"}>
-    <div><h2 id={id + "-title"}>{title}</h2>{text && <p>{text}</p>}{tools}</div><div>{children}</div>
+    <div><h2 id={id + "-title"}>{title}</h2>{tools}</div><div>{children}</div>
   </section>;
 }
 
-/** How often ticket income covered the musicians, as two plain counts of nights. */
+/** How often ticket income covered the musicians: all the nights as one bar, split in two. */
 function Cover({ nights }: { nights: DashboardNight[] }) {
   const left = nights.filter((night) => !night.missing && night.acts.some((act) => act.sold !== undefined)).map((night) => night.tickets - night.fees);
   if (left.length < 3) return null;
   const enough = left.filter((value) => value >= 0), short = left.filter((value) => value < 0);
   const usual = (values: number[]) => money(Math.round(Math.abs(values.reduce((sum, value) => sum + value, 0)) / values.length / 100) * 100);
-  return <One id="insights-cover" face="blue" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}
-    text="Ticket income compared with the musicians’ fees. Bar sales are not counted.">
+  return <One id="insights-cover" face="blue" title={short.length ? `Tickets paid the musicians on ${enough.length} of ${left.length} nights` : "Tickets paid the musicians every night"}>
+    <div className="cover-bar" aria-hidden="true">{[enough, short].map((values, index) => values.length > 0 && <i key={index} data-under={index === 1 || undefined} style={{ flexGrow: values.length }} />)}</div>
     <ul className="cover-sides">
-      {[{ values: enough, label: "Tickets were enough", more: "left over" }, { values: short, label: "Tickets were not enough", more: "missing" }].map(({ values, label, more }, index) =>
-        <li key={label} data-under={index === 1 || undefined} style={{ "--part": share(values.length, left.length), "--turn": index } as CSSProperties}>
-          <b>{plural(values.length, "night")}</b><span>{label}</span><i aria-hidden="true" />
-          {values.length > 0 && <small>On average {usual(values)} {more} per night</small>}
+      {[{ values: enough, label: "Tickets were enough", more: "over" }, { values: short, label: "Tickets fell short", more: "short" }].map(({ values, label, more }, index) => values.length > 0 &&
+        <li key={label} data-under={index === 1 || undefined}>
+          <b>{plural(values.length, "night")}</b><span>{label}</span><small>{usual(values)} {more} a night</small>
         </li>)}
     </ul>
   </One>;
 }
 
-const genreViews = [["sold", "Tickets per show"], ["left", "Left after fees"], ["shows", "Shows"]] as const;
+const genreViews = [["sold", "Tickets per show"], ["left", "Left per show"], ["shows", "Shows"]] as const;
 function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }) {
   const [view, setView] = useState<(typeof genreViews)[number][0]>("sold");
   const groups = byGenre(nights);
   const unnamed = actsOf(nights).filter((act) => !act.genre).length;
   const value = (group: Group) => view === "sold" ? group.sold : group[view];
   const sorted = [...groups].sort((a, b) => (value(b) ?? -Infinity) - (value(a) ?? -Infinity) || b.shows - a.shows).slice(0, 7);
-  const most = Math.max(1, ...sorted.map((group) => value(group) ?? 0));
+  const most = Math.max(1, ...sorted.map((group) => Math.abs(value(group) ?? 0)));
   return (
-    <One id="insights-genres" face="blue" title={found?.title ?? "Genres"} text={found?.text}
+    <One id="insights-genres" face="blue" title={view === "left" ? "Ticket income after fees, per show" : view === "shows" ? "Shows by genre" : found?.title ?? "Tickets by genre, per show"}
       tools={groups.length > 0 && <div className="insights-pick" role="group" aria-label="Compare genres by">
           {genreViews.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
         </div>}>
@@ -215,26 +214,26 @@ function Genres({ nights, found }: { nights: DashboardNight[]; found?: Finding }
         {/* Rows keep their place in the list and slide to their new rank. */}
         {[...groups].filter((group) => sorted.includes(group)).map((group) => {
           const amount = value(group), rank = sorted.indexOf(group);
-          return <li key={group.name} data-first={rank === 0 || undefined} style={{ "--rank": rank, "--part": share(amount ?? 0, most), "--turn": rank, order: rank } as CSSProperties}>
-            <span><strong>{group.name}</strong><small>{plural(group.shows, "show")}</small></span>
+          return <li key={group.name} data-first={rank === 0 || undefined} data-under={(amount ?? 0) < 0 || undefined} style={{ "--rank": rank, "--part": share(Math.abs(amount ?? 0), most), "--turn": rank, order: rank } as CSSProperties}>
+            <span><strong>{group.name}</strong>{view !== "shows" && group.shows < 3 && <small>{plural(group.shows, "show")}</small>}</span>
             <i aria-hidden="true" />
             <b>{amount === undefined ? "No tickets" : view === "left" ? money(Math.round(amount / 100) * 100) : number(amount)}</b>
           </li>;
         })}
       </ol> : <p className="today-none">No genres yet. The band fills it in with their show details.</p>}
-      <p className="insights-note">{[view === "left" && "Ticket income minus musician fees, on average per show.",
-        groups.length > 0 && unnamed > 0 && `${plural(unnamed, "show")} without a genre ${unnamed === 1 ? "is" : "are"} left out.`].filter(Boolean).join(" ")}</p>
+      {groups.length > 0 && unnamed > 0 && <p className="insights-note">{plural(unnamed, "show")} without a genre</p>}
     </One>
   );
 }
 
 function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boolean; found?: Finding }) {
   const [view, setView] = useState<"sold" | "bar">("sold");
-  const days = byWeekday(nights);
+  // Only the weekdays that had shows, so the bars that are there get the room.
+  const days = byWeekday(nights).filter((item) => item.nights), few = days.some((item) => item.nights < 3);
   const most = Math.max(1, ...days.map((item) => item[view] ?? 0));
   const best = Math.max(1, ...days.filter((item) => item.nights >= 3).map((item) => item[view] ?? 0));
   return (
-    <One id="insights-weekdays" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
+    <One id="insights-weekdays" face="warm" title={view === "bar" ? "Bar sales on an average night" : found?.title ?? "Tickets on an average night"}
       tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
           <button type="button" aria-pressed={view === "sold"} onClick={() => setView("sold")}>Tickets</button>
           <button type="button" aria-pressed={view === "bar"} onClick={() => setView("bar")}>Bar</button>
@@ -242,22 +241,21 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
       <ol className="weekday-bars">
         {days.map((item, index) => {
           const amount = item[view];
-          return <li key={item.name} data-best={amount === best && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
-            <div><b>{amount === undefined ? "" : view === "bar" ? short(amount) : number(amount)}</b><i aria-hidden="true" /></div>
-            <span><abbr title={item.name}>{item.name.slice(0, 3)}</abbr><small title={plural(item.nights, "night")}>{item.nights}</small></span>
+          return <li key={item.name} data-best={amount === best && item.nights >= 3 || undefined} data-few={item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
+            <div><b>{amount === undefined ? "–" : view === "bar" ? short(amount) : number(amount)}</b><i aria-hidden="true" /></div>
+            <span><abbr title={item.name}>{item.name.slice(0, 3)}</abbr>{few && <small>{item.nights < 3 ? plural(item.nights, "night") : "\u00a0"}</small>}</span>
           </li>;
         })}
       </ol>
-      <p className="insights-note">{view === "sold" ? "Tickets sold on an average night." : "Bar sales on an average night, kr. excl. VAT."} Under each day: how many nights.{days.some((item) => item.nights > 0 && item.nights < 3) && " Pale: too few to compare."}</p>
     </One>
   );
 }
 
-const dayStates = { booked: "Booked", pencil: "Not confirmed", open: "Usual show night, free", free: "Free", past: "Past" } as const;
+const dayStates = { booked: "Booked", pencil: "Not confirmed", open: "Free show night", free: "Free", past: "Past" } as const;
 /** Eight weeks as a small calendar: a booked day opens the booking, a free one starts a booking on that date. */
 function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onOpen: (id: string) => void; onNew: (date: string) => void }) {
   return (
-    <One id="insights-ahead" face="warm" title="Next eight weeks" text="Choose a free night to book it.">
+    <One id="insights-ahead" face="warm" title="Next eight weeks">
       <div className="insights-weeks">
         <div aria-hidden="true"><span />{weekdays.map((name) => <span key={name}>{name.slice(0, 3)}</span>)}</div>
         {weeks.map((week, index) => {
@@ -282,11 +280,11 @@ function Ahead({ weeks, day, onOpen, onNew }: { weeks: Day[][]; day: string; onO
 function Best({ nights, onOpen }: { nights: DashboardNight[]; onOpen: (id: string) => void }) {
   const acts = bestActs(nights).slice(0, 5);
   return (
-    <One id="insights-best" face="dusk" title="Worth booking again" text="The acts that sold the most tickets.">
+    <One id="insights-best" face="dusk" title="Worth booking again">
       {acts.length ? <ol>{acts.map((act, index) => <li key={act.id}><button type="button" className="insights-row" onClick={() => onOpen(act.id)}>
         <span className="row-date"><b>{index + 1}</b></span>
-        <span className="row-what"><strong>{act.name}</strong><small>{[act.genre, act.shows > 1 ? `played ${act.shows} times` : `played ${fullDay.format(noon(act.date))}`].filter(Boolean).join(", ")}</small></span>
-        <span className="insights-value"><b>{plural(act.sold!, "ticket")}</b>{act.shows > 1 && <small>per show</small>}</span>{chevron("right")}
+        <span className="row-what"><strong>{act.name}</strong><small>{[act.genre, act.shows > 1 ? plural(act.shows, "show") : fullDay.format(noon(act.date))].filter(Boolean).join(", ")}</small></span>
+        <span className="insights-value"><b>{plural(act.sold!, "ticket")}</b>{act.shows > 1 && <small>a show</small>}</span>{chevron("right")}
       </button></li>)}</ol> : <p className="today-none">The acts that sell best show here once tickets are entered.</p>}
     </One>
   );
