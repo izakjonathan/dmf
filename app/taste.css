@@ -411,15 +411,15 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   }
 }
 
-/* The picture behind the Dashboard and Payments, one for light and one for dark: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
+/* The picture behind the Dashboard and Payments, one for light and one for dark: wide on a computer, tall on a phone. It fades into --calm-bg, the colour of the other pages, so the files are lossless: a smaller format shifts that colour */
 html:has(.on-picture) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
 html:has(.on-picture) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
-  background: url("/backgrounds/grain-fine.png") 0 0 / 192px, url("/backgrounds/light-wide.webp") 0 0 / 100% 100%; }
-html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/dark-wide.webp"); }
+  background: url("/backgrounds/light-wide.webp") 0 0 / 100% 100%; }
+html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/dark-wide.webp"); }
 html[data-scheme="dark"]:has(.on-picture) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
 @media (max-aspect-ratio: 1) {
-  html:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/light-tall.webp"); }
-  html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/dark-tall.webp"); }
+  html:has(.on-picture) body::before { background-image: url("/backgrounds/light-tall.webp"); }
+  html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/dark-tall.webp"); }
 }
 @keyframes dashboard-picture { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:has(.on-picture) body::before { animation: none; } }
