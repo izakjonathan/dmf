@@ -33,8 +33,8 @@ test("the dashboard follows the period, the measure and the month, and starts a 
 
   const genres = page.locator("#insights-genres-title").locator("xpath=ancestor::section[1]");
   await expect(genres.getByRole("listitem")).toHaveCount(2);
-  await genres.getByRole("button", { name: "Left after fees" }).click();
-  await expect(genres).toContainText("Ticket income minus musician fees");
+  await genres.getByRole("button", { name: "Left per show" }).click();
+  await expect(genres).toContainText("kr.");
   await expect(page.getByRole("region", { name: "Worth booking again" })).toBeVisible();
   // Eight of the nine nights have all their numbers, and tickets were enough on each of them.
   await expect(page.getByRole("region", { name: "Tickets paid the musicians every night" }).getByRole("listitem").first()).toContainText("8 nights");
