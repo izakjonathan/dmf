@@ -306,7 +306,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
     & button { display: grid; grid-template: 1fr auto / minmax(0, 1fr); gap: 10px; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--calm-muted); font: 400 var(--text-md)/1.3 var(--sans); text-align: center; cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
       @media (hover: hover) { &:hover i { opacity: 0.45; } } &[aria-pressed="true"] { color: var(--calm-text); font-weight: 700; & i { opacity: 1; } } } }
-  & .month-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 220px; & small { font: inherit; color: inherit; opacity: 1; } & i { flex: 0 1 auto; width: min(56px, 72%); min-height: 3px; border-radius: 8px; background: var(--calm-accent); opacity: 0.24; transition: opacity 200ms ease; } }
+  & .month-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 220px; & small { font: inherit; color: inherit; opacity: 1; } & i { flex: none; height: calc(var(--part) * 0.86); width: min(56px, 72%); min-height: 3px; border-radius: 8px; background: var(--calm-accent); opacity: 0.24; transition: opacity 200ms ease; } }
   & .month-more { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; & p { margin: 0; }
     & .month-left { margin: 12px 0 20px; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); & b { display: block; font: 700 2.25rem/1.1 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); white-space: nowrap; } }
     & dl { width: 100%; & > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font: 400 var(--text-base)/1.4 var(--sans); } & > div + div { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } & dd { font-weight: 700; white-space: nowrap; } }
@@ -321,27 +321,30 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & :is(.insights-bars, .weekday-bars, .insights-weeks, .insights-key, .insights-note) { margin-inline: 0; padding-inline: 0; } & .insights-bars li { padding-inline: 0; } }
   @media (min-width: 1101px) { & .insights-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
   @media (min-width: 1101px) { & .insights-bars { --row: clamp(56px, 380px / var(--rows), 76px); height: calc(var(--rows) * var(--row)); & li { height: var(--row); transform: translateY(calc(var(--rank) * var(--row))); } } }
-  & .cover-sides { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0; margin: 0; padding: 0; list-style: none;
-    & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center; gap: 12px; padding: 24px 0; }
-    & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
-    & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
-    & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
+  /* All the nights in one bar: blue where tickets paid the musicians, orange where they did not. Each side has its words under it. */
+  & .cover-bar { display: flex; flex: 1; gap: 3px; min-height: 72px; max-height: 128px; & i { min-width: 6px; border-radius: 8px; background: var(--calm-accent); &[data-under] { background: var(--under); } } }
+  & .cover-sides { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 0; list-style: none;
+    & li { display: grid; gap: 2px; min-width: 0; } & li[data-under]:not(:only-child) { text-align: end; }
+    & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
+  /* Figures are read first, so they are as large as the text beside them, and thick bars carry them */
+  & .insights { & .month-bars button { font-size: var(--text-base); & small { font-weight: 700; } } & .insights-bars i { height: 24px; } & .insights-weekdays { & b { font-size: 1.25rem; } & li > span { font-size: var(--text-base); } & li > div > i { width: min(64px, 72%); border-radius: 8px 8px 0 0; } & small { font-size: var(--text-md); } }
+    & .insights-money dl { & i { height: 12px; } & [data-out] i::before { opacity: 0.45; } } & .insights-cover > div:last-child { justify-content: center; } & .insights-weeks button { font-weight: 700; &[data-state="free"] { background: none; color: var(--calm-muted); font-weight: 400; } } & .insights-row { min-height: 60px; } }
   /* The Dashboard's own colours, on the clear glass: Stagebook blue for the bars and booked nights, a lighter blue for the rest, orange only for what fell short. */
   &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #46558f; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
     html[data-scheme="light"] & { --calm-accent: #1c36d8; --calm-on-accent: #fff; --second: #a3aef0; --solid: #fff; --under: #c2410c; --st-problem: #d14a16; --st-wait: #5c6474; --st-pencil: #5c6474; }
     & .desk-soft { background: #222c52; color: #a9bdff; html[data-scheme="light"] & { background: #e6ebfb; color: #152bb4; } }
     & .insights-pick button[aria-pressed="true"] { background: color-mix(in srgb, #f2f4fa 24%, var(--solid)); color: #f2f4fa; html[data-scheme="light"] & { background: #fff; color: #10131b; box-shadow: var(--desk-shadow); } }
-    & .month-column i { opacity: 1; background: var(--second); } & .month-bars button[aria-pressed="true"] i { background: var(--calm-accent); }
-    & .weekday-bars li:not([data-best]) > div > i { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); }
-    & :is(.insights-weeks button, .insights-key i)[data-state="open"] { background: color-mix(in srgb, var(--calm-accent) 26%, var(--solid)); } }
+    & .insights-bars li[data-under]:not(#x) > i { background: var(--under); } & .month-column i { opacity: 1; background: var(--second); } & .month-bars button[aria-pressed="true"] i { background: var(--calm-accent); }
+    & .weekday-bars li:not([data-best]) > div > i, & .insights-bars li:not([data-first]) > i { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); }
+    & :is(.insights-weeks button, .insights-key i)[data-state="open"] { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); html[data-scheme="light"] & { background: color-mix(in srgb, var(--calm-accent) 26%, var(--solid)); } } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
   & :is(.board-ledger > section, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
-  & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-people > ul, & .dash-chase, & .honorarium-months {
+  & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .eindkomst-rows, & .dash-more, & .dash-people > ul, & .dash-chase, & .honorarium-months {
     & > li { position: relative; }
     & > li + li::before { content: ""; position: absolute; top: calc(var(--line-gap, 4px) / -2 - 0.5px); inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; }
   }
-  & :is(.insights-best > div > ol, .dash-more, .dash-people > ul, .dash-chase, .cover-sides, .insights-found > ul) { --line-gap: 0px; }
-  & :is(.dash-chase, .cover-sides) > li + li::before { inset-inline: 0; }
+  & :is(.insights-best > div > ol, .dash-more, .dash-people > ul, .dash-chase, .insights-found > ul) { --line-gap: 0px; }
+  & .dash-chase > li + li::before { inset-inline: 0; }
   & .insights-best > div > ol { margin-inline: -8px; & > li + li::before { inset-inline: 8px; } }
   & .night-day + .night-day { position: relative; &::before { content: ""; position: absolute; top: -0.5px; inset-inline: 12px; height: 1px; background: color-mix(in srgb, var(--calm-text) 12%, transparent); pointer-events: none; } }
   & table:not(.desk-ledger-table) { border-collapse: collapse; & tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } }
@@ -366,7 +369,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .calm-month .month-side > .today-stage { display: none; }
     & :is(.insights-top, .today-rest .today-pay) { grid-template-columns: minmax(0, 1fr); }
     & .insights { & > .desk-card, & .insights-one { padding: 20px 16px; } }
-    & .month-column { height: 170px; & i { border-radius: 6px; } } & .month-bars[data-months="12"] { gap: 2px; & button { font-size: var(--text-xs); } & small { display: none; } }
+    & .month-column { height: 170px; & i { border-radius: 6px; } } & .month-bars[data-months="12"] { gap: 2px; & button { font-size: var(--text-xs); } & small { display: none; } & [aria-pressed="true"] small { display: block; } }
     & .head-tools .programme-date { width: 100%; margin: 0; } 
     /* The list comes right after the amount. What is already paid is last. */
     & .pay-side { display: contents; } & .pay-month { order: 1; }
@@ -374,7 +377,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & :is(.board-ledger > section, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
     & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & :is(.pay-total, .insights-money) { padding: 20px 16px; } & .pay-month { padding: 20px 16px; }
     & :is(.payment-history .pay-panel, .contract-split .side-stage) { padding: 20px 16px; & :is(.stage-panel, .stage-when) { padding: 0; } }
-    & .insights .insights-found { padding: 20px 16px; & .insights-facts dt { white-space: nowrap; font-size: var(--text-sm); } & .insights-facts { column-gap: 8px; } } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
+    & .insights .insights-found { padding: 20px 16px; & .insights-facts dt { white-space: nowrap; font-size: var(--text-sm); } & .insights-facts { grid-template-columns: repeat(3, auto); justify-content: space-between; column-gap: 8px; } } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
     & .contracts-screen .compact-empty { padding-inline: 16px; }
     & .content :is(.copenhagen-reports, .desk-authority-reports) { padding: 20px 16px; }
     /* One size of tab everywhere */
