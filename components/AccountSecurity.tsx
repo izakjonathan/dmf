@@ -58,11 +58,11 @@ export function AccountSecurity() {
         <input type="email" name="username" autoComplete="username" value={account?.email ?? ""} readOnly hidden />
         <label>Current password<input type="password" name="current" autoComplete="current-password" /></label>
         <label>New password<input type="password" name="next" autoComplete="new-password" aria-describedby="new-password-hint" /></label>
-        <p className="field-hint" id="new-password-hint">At least 12 characters. Everyone who uses Stagebook needs the new one.</p>
+        <p className="field-hint" id="new-password-hint">At least 12 characters. Everyone needs the new one.</p>
         <label>New password again<input type="password" name="repeat" autoComplete="new-password" /></label>
         <button type="submit" value="password" className="action-primary" disabled={Boolean(busy) || account?.demo}>{busy === "password" ? "Changing…" : "Change password"}</button>
         <button type="submit" value="signOutOthers" className="action-secondary" disabled={Boolean(busy) || account?.demo}>{busy === "signOutOthers" ? "Signing out…" : "Only sign out other devices"}</button>
-        <p className="field-hint">{account?.demo ? "This test workspace has no login." : "Use this if a phone is lost. Other devices are out within a minute."}</p>
+        {account?.demo && <p className="field-hint">This test workspace has no login.</p>}
       </form>
       <section aria-labelledby="account-backup"><h3 id="account-backup">Daily backup</h3><p>{account ? backupText(account.backup) : "Checking…"}</p></section>
     </div>

@@ -40,7 +40,7 @@ export function TaxEntries<T extends Row & { id: string; kind: "Payment" | "Refu
   const latest = rows.toSorted((a, b) => b.paidOn.localeCompare(a.paidOn));
   const months = new Map<string, T[]>();
   for (const row of latest.slice(0, limit)) months.set(row.paidOn.slice(0, 7), [...(months.get(row.paidOn.slice(0, 7)) ?? []), row]);
-  return <>{usual && <p className="honorarium-fine">The date is when it was paid. Played at {usual}{rows.some((row) => row.venue !== usual) && ", unless the row says otherwise"}.</p>}{[...months].map(([month, items]) => <Fragment key={month}>
+  return <>{venues.size > 1 && <p className="honorarium-fine">At {usual}</p>}{[...months].map(([month, items]) => <Fragment key={month}>
     <h3 className="tax-month" id={"tax-month-" + month}>{monthYear.format(noon(month + "-15"))}</h3>
     <ul className="honorarium-entries" aria-labelledby={"tax-month-" + month}>{items.map((row) => {
       const { side, below } = children(row), where = playedWith(row, usual);

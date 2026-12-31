@@ -90,7 +90,7 @@ test("a paid musician stays locked while an unpaid colleague can have attendance
 test("attendance opens at the start time, and a start after midnight belongs to the night before", () => {
   const evening = act("Evening", "21:00", "22:00");
   assert.equal(performanceStarted(evening, { date: day, time: "20:59" }), false);
-  assert.match(calendarAttendance(evening, { date: day, time: "20:59" }).reason, /when the show starts, at 21:00/);
+  assert.match(calendarAttendance(evening, { date: day, time: "20:59" }).reason, /opens at 21:00/);
   assert.equal(performanceStarted(evening, now), true);
   // Attendance recorded earlier can still be corrected.
   assert.equal(calendarAttendance({ ...evening, confirmedAt: day }, { date: day, time: "10:00" }).reason, "");

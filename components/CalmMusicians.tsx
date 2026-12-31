@@ -35,18 +35,17 @@ export function CalmMusicians<T extends Person>({ rows, paid, missingCpr, busy, 
         <ul>
           {rows.map((musician) => <li key={musician.id}><button type="button" className="board-row" disabled={busy} aria-haspopup="dialog" onClick={() => onOpen(musician.id)}>
             <span className="person-mark" aria-hidden="true">{initials(musician.name)}</span>
-            <span className="row-what"><strong>{musician.name}</strong><small>{[musician.band === musician.name ? "Solo" : musician.band || "Independent", musician.email].filter(Boolean).join(", ")}</small></span>
+            <span className="row-what"><strong>{musician.name}</strong><small>{musician.band === musician.name ? "Solo" : musician.band || "Independent"}{musician.email && <span className="person-mail">, {musician.email}</span>}</small></span>
             {missingCpr(musician) ? <span className="desk-pill" data-kind="problem"><span className="calm-shape" data-kind="problem" aria-hidden="true" />CPR missing</span> : <span />}
-            <span className="person-paid"><b>{money(paid.get(musician.id) ?? 0)}</b><small>{deleted ? "Restore" : "paid out"}</small></span>
+            <span className="person-paid"><b>{money(paid.get(musician.id) ?? 0)}</b>{deleted ? <small>Restore</small> : <span className="sr-only"> paid out</span>}</span>
           </button></li>)}
         </ul>
       </section>
       <div className="contract-chosen">
         <article className="today-stage side-stage" aria-labelledby="people-total">
-          <p className="stage-when desk-glass">{rows.length} {rows.length === 1 ? "musician" : "musicians"}</p>
+          <p className="stage-when desk-glass">Paid out in total</p>
           <div className="stage-panel desk-glass"><div>
             <h2 id="people-total"><Amount value={total} /></h2>
-            <p>Paid out in total</p>
           </div></div>
         </article>
         {!deleted && missing.length > 0 && <section className="contract-people desk-card" aria-labelledby="people-missing">

@@ -348,7 +348,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
           <h2>Ready to pay</h2>
           <p className="pay-sum"><Amount value={amountOf(all)} /></p>
           {all.length > 0 && <>
-            <p role="status">{chosen.length ? `${chosen.length} of ${all.length} ticked` : "Tick the fees you have paid"}</p>
+            <p role="status">{`${chosen.length} of ${all.length} ticked`}</p>
             <div>
               {chosen.length > 0 && <button type="button" className="calm-primary" disabled={busy}
                 onClick={() => { setRecording(new Map(chosen.map((key) => [key, amounts.get(key)!]))); }}>Record {kr(amountOf(chosen))} kr. as paid</button>}

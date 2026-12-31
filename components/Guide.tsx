@@ -16,7 +16,7 @@ export function GuideWelcome({ onStart, onList }: { onStart: () => void; onList:
   if (!show) return null;
   const greeted = () => { write(greetedKey, ["yes"]); setShow(false); };
   return <section className="guide-welcome desk-card" aria-labelledby="guide-welcome-title">
-    <div className="row-what"><strong id="guide-welcome-title">New to Stagebook?</strong><small>Get a short tour, or see how one thing is done.</small></div>
+    <div className="row-what"><strong id="guide-welcome-title">New to Stagebook?</strong></div>
     <div>
       <button type="button" className="desk-soft" onClick={() => { greeted(); onStart(); }}>Take the tour</button>
       <button type="button" className="desk-soft" onClick={() => { greeted(); onList(); }}>All guides</button>

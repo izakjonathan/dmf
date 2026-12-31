@@ -321,7 +321,7 @@ test("attendance opens when the show starts", async ({ page }) => {
   await page.setViewportSize(phoneSize);
   await page.goto("/?calendar=" + id);
   const act = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: show.act }) });
-  await expect(act.getByText("Attendance opens when the show starts, at 23:59.")).toBeVisible();
+  await expect(act.getByText("Attendance opens at 23:59.")).toBeVisible();
   await expect(act.getByRole("button", { name: /attendance|Confirm/ })).toHaveCount(0);
 });
 

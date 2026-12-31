@@ -49,7 +49,7 @@ export default function WorkbookReports() {
         )}
       </header>
       {archive ? <>
-        <p className="desk-workbook-note">These CSVs use the records imported from the reporting workbook at migration. The clip summary and accountant ledger cover the entire archive.</p>
+        <p className="desk-workbook-note">From the imported workbook. The clip summary and accountant ledger cover every year.</p>
         <ul className="desk-workbook-list">
           {Object.entries(workbookReports).map(([report, { label, byYear }]) => (
             <li key={report}>

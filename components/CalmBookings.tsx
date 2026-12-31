@@ -113,7 +113,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
         </span>
       </span>
       <span className="ledger-step">
-        <span className="sr-only">Musicians joined: </span><b>{joined ? `${joined} of ${Math.max(booking.expectedMembers, joined)}` : "–"}</b>
+        <span className="sr-only">Musicians joined: </span>{joined > 0 && <b>{`${joined} of ${Math.max(booking.expectedMembers, joined)} joined`}</b>}
         <small>{!joined ? "Not joined yet" : !needed ? "" : signed >= needed ? needed === 1 ? "Signed" : "All signed" : signed ? `${signed} of ${needed} signed` : "Not signed"}</small>
       </span>
       <span className="ledger-step ledger-fee"><span className="sr-only">Fee: </span><b>{total > 0 ? money(total) : "–"}</b></span>
@@ -300,7 +300,7 @@ const steps: Step[] = [
   { id: "contact", question: "Who’s the band contact?", help: "They get the link to add the lineup.",
     fields: [{ name: "contactName", label: "Name", missing: "the contact’s name" }, { name: "contactEmail", label: "Email", missing: "the contact’s email", type: "email" }, { name: "contactPhone", label: "Phone", type: "tel", optional: true }] },
   { id: "fee", question: "What’s the fee per musician?", fields: [{ name: "fee", label: "Fee per musician, kr.", missing: "a fee", type: "amount", min: 1 }, { name: "ticketPrice", label: "Ticket price, kr.", type: "amount", min: 0, optional: true, placeholder: "0" }] },
-  { id: "notes", question: "Anything the band should know?", help: "Optional. Load-in, parking, backline. Shown on their night sheet.",
+  { id: "notes", question: "Anything the band should know?", help: "Optional",
     fields: [{ name: "venueNotes", label: "Notes for the band", area: true, optional: true, placeholder: "Load in from 18:30…" }] },
   { id: "booker", question: "Who booked it?", fields: [{ name: "booker", label: "Booked by", missing: "your name", placeholder: "Your name" }] },
 ];
@@ -429,7 +429,6 @@ export function CalmNewBooking({ bookings, busy, error, onSave }: {
             </div>)}
           </dl>
           {feeWarning && <p className="calm-hint" role="status">{feeWarning}</p>}
-          <p className="calm-hint">Not confirmed: it shows on the calendar, and nothing is sent until you confirm it.</p>
           <div className="calm-actions calm-save">
             <button type="button" className="calm-primary" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving…" : "Save and email the band"}</button>
             <button type="button" className="calm-secondary" disabled={busy} onClick={() => void save(true)}>Save as not confirmed</button>
