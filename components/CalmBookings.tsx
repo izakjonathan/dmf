@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nightOrder, showTimes } from "@/lib/calendar-view";
 import { bookingQueueItems } from "@/lib/booking-workbench";
 import { countWord } from "@/lib/headline";
@@ -49,6 +49,9 @@ const boardFilters: [BoardFilter, string][] = [
   ["pencil", "Not confirmed"], ["past", "Past"], ["all", "All"],
 ];
 
+/** Rows drawn at a time. The next ones follow before the end of the list is in sight, so years of bookings open as fast as a few. */
+const rowsAtOnce = 60;
+
 /** Every booking as one row with its status, musicians and fee, a card for each month. Its details open under the row. */
 export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, onOpen, onClose, onNew }: {
   bookings: readonly View[];
@@ -64,8 +67,8 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
   const [filter, setFilter] = useState<BoardFilter>("active");
   const [query, setQuery] = useState("");
   const day = today();
-  const visible = bookings.filter((booking) => !booking.retentionArchived);
-  const status = calmStatus(visible);
+  const visible = useMemo(() => bookings.filter((booking) => !booking.retentionArchived), [bookings]);
+  const status = useMemo(() => calmStatus(visible), [visible]);
   const past = (booking: View) => isDay(booking.date) && booking.date < day;
   const matches = (booking: View, which: BoardFilter) => {
     const kind = status.get(booking.id)!.kind;
@@ -87,8 +90,20 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
       return (filter === "past" || filter === "all" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))
         || nightOrder(a).localeCompare(nightOrder(b));
     });
+  // Another view or search starts from the top again. An open booking is always drawn, however far down it is.
+  const list = filter + needle;
+  const [drawn, setDrawn] = useState({ list, rows: rowsAtOnce });
+  const rows = Math.max(drawn.list === list ? drawn.rows : rowsAtOnce, panel ? shown.findIndex((booking) => booking.id === selectedId) + 1 : 0);
+  const more = shown.length > rows;
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!more || !end.current) return;
+    const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setDrawn({ list, rows: rows + rowsAtOnce }); }, { rootMargin: "1500px" });
+    near.observe(end.current);
+    return () => near.disconnect();
+  }, [more, list, rows]);
   const months: { title: string; items: View[] }[] = [];
-  for (const booking of shown) {
+  for (const booking of shown.slice(0, rows)) {
     const title = isDay(booking.date) ? monthYear.format(noon(booking.date)) : "Date to be agreed";
     if (months.at(-1)?.title === title) months.at(-1)!.items.push(booking);
     else months.push({ title, items: [booking] });
@@ -144,6 +159,7 @@ export function CalmBookingBoard({ bookings, selectedId, panel, renderAction, on
             </li>;
           })}
         </ul></section>)}
+        {more && <div ref={end} aria-hidden="true" />}
       </div> : <div className="board-none desk-card">
         <p>{needle ? `No bookings in this view match “${query.trim()}”.` : filter === "active" ? "No active bookings." : "No bookings in this view."}</p>
         {needle && filter !== "all" && counts.all > 0
