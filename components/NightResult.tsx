@@ -56,7 +56,7 @@ export function NightResultCard({ date, revision, onSaved }: { date: string; rev
       <div className="night-sum">
         <h3 id={"night-result-" + date}>Result{missing.length > 0 && <span className="desk-pill" data-kind="problem"><StatusMark kind="problem" />Not complete</span>}</h3>
         <p className="night-total">{result === undefined ? "After the show" : waiting ? "Not ready yet" : money(result)}</p>
-        <p>After musician fees</p>
+        <p>After musician fees, before other costs</p>
       </div>
       <dl>
         <div><dt>Ticket income</dt><dd><b>{upcoming ? "After the show" : tickets.entered ? money(tickets.amount) : "Not entered"}</b>
@@ -178,7 +178,7 @@ export function NightsReport({ revision, initialMonth, bookings }: { revision: n
           </table>
           <p>{[value.nights.some((night) => night.waiting) && "Tonight counts once you record who played.", !total.nights ? "" : total.incomplete ? `${plural(total.incomplete, "night")} not complete.` : "",
             total.withoutBar && `Bar sales are not entered for ${plural(total.withoutBar, "night")}.`,
-            "Tickets and bar sales excl. VAT. Result is after musician fees."].filter(Boolean).join(" ")}</p>
+            "Tickets and bar sales excl. VAT. Result is after musician fees, before other costs."].filter(Boolean).join(" ")}</p>
         </>}
     </section>
   );

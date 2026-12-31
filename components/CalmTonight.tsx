@@ -124,6 +124,7 @@ function TonightAct({ booking, now, live, front, by, onBy, open, onToggle, onSav
   const bodyId = "night-body-" + booking.id;
   // An open contract is said here too, so that a tick never means more than it should.
   const gap = contractGap(booking);
+  const gapKind = gap?.venue ? "you" : "wait";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -158,14 +159,14 @@ function TonightAct({ booking, now, live, front, by, onBy, open, onToggle, onSav
           <span className="lineup-time"><b>{times?.start ?? "TBC"}</b></span>
           <span className="row-what"><strong>{booking.act}</strong>
             <small>{booking.cancelled ? "Cancelled" : [times?.end && `to ${times.end}`, plural(booking.expectedMembers, "musician")].filter(Boolean).join(", ")}</small>
-            {!booking.cancelled && (gap ? <PlainStatus kind={gap.venue ? "problem" : "wait"}>{booking.confirmedAt ? `Played, ${gap.text.toLowerCase()}` : gap.text}</PlainStatus>
+            {!booking.cancelled && (gap ? <PlainStatus kind={gapKind}>{booking.confirmedAt ? `Played, ${gap.text.toLowerCase()}` : gap.text}</PlainStatus>
               : booking.confirmedAt ? <PlainStatus kind="done">Played</PlainStatus> : null)}</span>
           <Chevron />
         </button>
       </h3>}
       <div id={bodyId} className="night-body" hidden={!open}>
         {gap && <div className="night-gap">
-          {front && <RowStatus kind={gap.venue ? "problem" : "wait"}>{gap.text}</RowStatus>}
+          {front && <RowStatus kind={gapKind}>{gap.text}</RowStatus>}
           {/* One solid button at a time: while the act can be confirmed, that is the one. */}
           <a className={gap.venue && !quick ? "calm-primary" : "desk-soft"} href={bookingDestination(booking.id, gap.action === "sign" ? "sign" : "none")}>
             {gap.action === "none" ? "Open booking" : bookingActionLabels[gap.action]}</a>
