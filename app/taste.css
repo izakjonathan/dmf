@@ -125,41 +125,46 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
     & dl i { background-color: var(--card-fill); } }
 
+  /* The glass of every card: flat, with no outline, highlight or shadow. In dark it is a soft grey that is lighter than the page, because that step
+     in tone is all that shows where a card ends. */
+  &:is(.on-picture, .on-glass) { --card-glass: rgb(44 48 60 / 0.7); }
+  html[data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: rgb(255 255 255 / 0.56); }
+
   /* Dashboard and Payments: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
      (or lightens it, in light), as much as the text needs for 4.5:1 over both the light top and the dark bottom. */
   &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(255 255 255 / 0.93); --card-quiet: rgb(255 255 255 / 0.17); --card-fill: rgb(255 255 255 / 0.12);
-    background: rgb(10 11 11 / 0.58); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.6), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.34);
+    background: var(--card-glass); box-shadow: none;
     -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   html[data-scheme="light"] &.on-picture.on-picture .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find):not(dialog *) { --card-soft: rgb(16 19 27 / 0.88); --card-quiet: rgb(255 255 255 / 0.5); --card-fill: rgb(16 19 27 / 0.12);
-    background: rgb(255 255 255 / 0.54); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.6), inset 1px 1px 0.5px -0.5px #fff, inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.9);
+    background: var(--card-glass);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
   &.on-picture .content :is(.desk-card, .desk-portal-card):not(dialog *, .insights *) { & :is(.desk-soft, .button.secondary, button.secondary) { background: var(--card-quiet); color: var(--card-ink); }
     & :is(.calm-primary, .action-primary):not(:disabled) { background: var(--card-main, #fff); color: var(--card-on-main, #1b2a3d); } }
   /* Payments has text on tiles inside the glass, so in dark they lift the glass a little less than the Dashboard's bars do. */
   &.on-picture.on-picture .content :is(.desk-card, .desk-portal-card, .payment-history-cards):not(dialog *, .insights *) {
     --sb-text: var(--card-ink); --sb-muted: var(--card-soft); --cd-muted: var(--card-soft); --muted: var(--card-soft); --sb-danger: var(--card-warn); --danger: var(--card-warn); --card-warn: #ffc9a6;
-    --card-soft: rgb(255 255 255 / 0.96); --card-fill: rgb(255 255 255 / 0.06); --card-quiet: rgb(255 255 255 / 0.1); background: rgb(10 11 11 / 0.62);
+    --card-soft: rgb(255 255 255 / 0.96); --card-fill: rgb(255 255 255 / 0.06); --card-quiet: rgb(255 255 255 / 0.1); background: var(--card-glass);
     & .honorarium-fine { opacity: 1; } & .eindkomst-form { --calm-surface: var(--card-quiet); } & .action-danger-quiet.action-danger-quiet { color: var(--card-warn); } & .payment-record, & .payment-record :is(p, strong, .action-danger-quiet.action-danger-quiet) { color: var(--card-ink); } & .payment-record .action-danger-quiet { text-decoration: underline; text-underline-offset: 4px; }
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
   html[data-scheme="light"] &.on-picture.on-picture .content :is(.desk-card, .desk-portal-card, .payment-history-cards):not(dialog *, .insights *) {
-    --card-warn: #8a2806; --card-soft: rgb(16 19 27 / 0.92); --card-fill: rgb(16 19 27 / 0.08); --card-quiet: rgb(255 255 255 / 0.5); background: rgb(255 255 255 / 0.54);
+    --card-warn: #8a2806; --card-soft: rgb(16 19 27 / 0.92); --card-fill: rgb(16 19 27 / 0.08); --card-quiet: rgb(255 255 255 / 0.5); background: var(--card-glass);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
 
   /* Every other page: the same picture and the same clear glass, but what is on the cards keeps its own colours. Only the surfaces inside a card
      and the small grey text change, so both read over the light top and the dark bottom. Windows (`dialog`) stay solid. */
   &.on-glass.on-glass .content :is(.light-card, .desk-card, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *)):not(dialog *) {
-    --calm-surface: rgb(255 255 255 / 0.08); --calm-raised: rgb(255 255 255 / 0.08); --calm-muted: rgb(255 255 255 / 0.9); --calm-ink-soft: rgb(255 255 255 / 0.9); --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
-    background: rgb(10 11 11 / 0.62); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.6), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.34);
+    --calm-surface: rgb(255 255 255 / 0.08); --calm-raised: rgb(255 255 255 / 0.08); --st-you-tint: #313e72; --st-you-text: #c3d0ff; --calm-muted: rgb(255 255 255 / 0.9); --calm-ink-soft: rgb(255 255 255 / 0.9); --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
+    background: var(--card-glass); box-shadow: none;
     -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   html[data-scheme="light"] &.on-glass.on-glass .content :is(.light-card, .desk-card, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *)):not(dialog *) {
-    --calm-surface: rgb(255 255 255 / 0.5); --calm-raised: rgb(255 255 255 / 0.5); --calm-muted: rgb(16 19 27 / 0.86); --calm-ink-soft: rgb(16 19 27 / 0.86); --st-wait: #3f4656; --st-pencil: #3f4656; --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
-    background: rgb(255 255 255 / 0.54); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.6), inset 1px 1px 0.5px -0.5px #fff, inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.9);
+    --calm-surface: rgb(255 255 255 / 0.5); --calm-raised: rgb(255 255 255 / 0.5); --st-you-tint: #e6ebfb; --st-you-text: #152bb4; --calm-muted: rgb(16 19 27 / 0.86); --calm-ink-soft: rgb(16 19 27 / 0.86); --st-wait: #3f4656; --st-pencil: #3f4656; --muted: var(--calm-muted); --cd-muted: var(--calm-muted); --sb-muted: var(--calm-muted);
+    background: var(--card-glass);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
 
   /* The small glass on a band picture sits on the picture, not on the card, so it keeps the solid colour. */
-  &.on-glass.on-glass .content .glass:not(dialog *) { --calm-surface: var(--sb-panel); }
+  &.on-glass.on-glass .content .glass:not(dialog *) { --calm-surface: var(--sb-panel); box-shadow: none; &::before, &::after { content: none; } } /* Flat, like the cards. */
 
   /* Payments: the amount on the coloured card, what it is made of beside it */
   & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
@@ -297,7 +302,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights .insights-found { align-content: stretch; gap: 8px; padding: 24px; & > h2 { padding: 0; } & > ul { display: grid; grid-auto-rows: 1fr; }
     & li { justify-content: flex-start; gap: 12px; min-height: 68px; padding: 8px 0; } & .calm-shape { width: 12px; height: 12px; } & li + li::before { inset-inline: 0; } & .row-what { flex: 1; } & li > .desk-soft { min-width: 104px; }
     & > .insights-facts { gap: 0 24px; padding: 16px 0 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & dd { margin-top: 4px; } } }
-  & .weekday-bars > [data-few] { & i { opacity: 0.35; } & b { font-weight: 400; color: var(--calm-muted); } }
+  & .weekday-bars > [data-few] { & i { opacity: 0.5; } & b { font-weight: 400; color: var(--calm-muted); } }
   & .insights-found .row-what { min-width: 0; & strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* Month by month: one quiet bar a month, and only the chosen one is strong. Its sum is beside the bars, its nights open under both */
   & .insights .insights-months { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -330,9 +335,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights { & .month-bars button { font-size: var(--text-base); & small { font-weight: 700; } } & .insights-bars i { height: 24px; } & .insights-weekdays { & b { font-size: 1.25rem; } & li > span { font-size: var(--text-base); } & li > div > i { width: min(64px, 72%); border-radius: 8px 8px 0 0; } & small { font-size: var(--text-md); } }
     & .insights-money dl { & i { height: 12px; } & [data-out] i::before { opacity: 0.45; } } & .insights-cover > div:last-child { justify-content: center; } & .insights-weeks button { font-weight: 700; &[data-state="free"] { background: none; color: var(--calm-muted); font-weight: 400; } } & .insights-row { min-height: 60px; } }
   /* The Dashboard's own colours, on the clear glass: Stagebook blue for the bars and booked nights, a lighter blue for the rest, orange only for what fell short. */
-  &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #46558f; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
+  &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #4f60a0; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
     html[data-scheme="light"] & { --calm-accent: #1c36d8; --calm-on-accent: #fff; --second: #a3aef0; --solid: #fff; --under: #c2410c; --st-problem: #d14a16; --st-wait: #5c6474; --st-pencil: #5c6474; }
-    & .desk-soft { background: #222c52; color: #a9bdff; html[data-scheme="light"] & { background: #e6ebfb; color: #152bb4; } }
+    & .desk-soft { background: #313e72; color: #c3d0ff; html[data-scheme="light"] & { background: #e6ebfb; color: #152bb4; } }
     & .insights-pick button[aria-pressed="true"] { background: color-mix(in srgb, #f2f4fa 24%, var(--solid)); color: #f2f4fa; html[data-scheme="light"] & { background: #fff; color: #10131b; box-shadow: var(--desk-shadow); } }
     & .insights-bars li[data-under]:not(#x) > i { background: var(--under); } & .month-column i { opacity: 1; background: var(--second); } & .month-bars button[aria-pressed="true"] i { background: var(--calm-accent); }
     & .weekday-bars li:not([data-best]) > div > i, & .insights-bars li:not([data-first]) > i { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); }
