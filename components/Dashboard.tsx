@@ -14,6 +14,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormE
 import { longDate, money, net, today, type Musician, type Payment, type SignedContract, hasCpr, needsCpr } from "@/lib/model";
 import Bookings from "./Bookings";
 import { CalmDialog, clearBookingDraft, startBookingOn } from "./CalmBookings";
+import { NewBooking } from "./NewBooking";
 import { Amount } from "./CalmMotion";
 import { CalmMonth, payHeading } from "./CalmPages";
 import { contractsHeading } from "./CalmContracts";
@@ -141,14 +142,13 @@ const Badge = ({ badge }: { badge?: NavBadge }) => badge && <em className="nav-b
  */
 export default function Dashboard() {
   const wide = useWide();
-  const leaveNew = useRef(() => {});
   const openNew = useRef<() => void>(() => {});
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
   const [page, setPage] = useState<Page>("Overview");
-  /** Changes when the Bookings page has to start again, such as when New booking is opened on it. */
-  const [deskView, setDeskView] = useState(0);
-  const [deskEntry, setDeskEntry] = useState<{ query?: string; create?: boolean }>({});
+  const [newBooking, setNewBooking] = useState(false);
+  /** Where New booking's own step in the browser's history is: there, or on its way out after the window was closed. */
+  const newStep = useRef<"" | "open" | "leaving">("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [guide, setGuide] = useState("");
   const [nightsMonth, setNightsMonth] = useState("");
@@ -302,7 +302,6 @@ export default function Dashboard() {
       const current = workspaceLocation(location.search, location.hash);
       setPage(current.page);
       setPageDirection(undefined);
-      setDeskEntry({});
       setReviewId(current.review);
       setFocusBooking(current.booking);
       setRunningOrder(current.page === "Calendar" && new URLSearchParams(location.search).get("order") === "1");
@@ -310,9 +309,17 @@ export default function Dashboard() {
       if (current.page === "Contracts") setContractView("review");
     };
     readLocation();
-    window.addEventListener("popstate", readLocation);
+    const moved = () => {
+      const step = newStep.current;
+      newStep.current = "";
+      if (step === "leaving") return;
+      // Back closes New booking with its movement, and the page under it is not touched.
+      if (step === "open") { document.querySelector("dialog[data-bare][open]")?.dispatchEvent(new Event("cancel", { cancelable: true })); return; }
+      readLocation();
+    };
+    window.addEventListener("popstate", moved);
     void start();
-    return () => window.removeEventListener("popstate", readLocation);
+    return () => window.removeEventListener("popstate", moved);
   }, [start]);
   useEffect(() => {
     if (!notice) return;
@@ -343,7 +350,6 @@ export default function Dashboard() {
   function go(next: Page) {
     setRunningOrder(false);
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-    setDeskEntry({});
     if (next !== page || reviewId || focusBooking || (next === "Calendar" && runningOrder)) {
       window.history.pushState(null, "", workspacePath(next));
       setReviewId("");
@@ -626,23 +632,18 @@ export default function Dashboard() {
       <WorkspaceIcon name="logout" /> <span>Sign out</span>
     </button>
   );
-  function openBookingDesk(entry: { query?: string; create?: boolean }) {
-    const opener = document.activeElement, from = window.location.href, view = paymentView, contracts = contractView;
-    go("Bookings");
-    // Closing New booking without saving goes back to the page and the button it was opened from.
-    leaveNew.current = () => {
-      const focus = () => {
-        const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : document.getElementById("workspace-content");
-        target?.focus({ preventScroll: true });
-      };
-      if (from === window.location.href) { requestAnimationFrame(focus); return; }
-      window.addEventListener("popstate", () => { setPaymentView(view); setContractView(contracts); requestAnimationFrame(focus); }, { once: true });
-      window.history.back();
-    };
-    setDeskEntry(entry);
-    setDeskView(current => current + 1);
+  /** New booking opens over the page, which stays where it is. It gets its own step in the browser's history, so Back closes it. */
+  function openNewBooking() {
+    if (newBooking) return;
+    window.history.pushState(null, "", location.href);
+    newStep.current = "open";
+    setNewBooking(true);
   }
-  openNew.current = () => openBookingDesk({ create: true });
+  function closeNewBooking() {
+    setNewBooking(false);
+    if (newStep.current === "open") { newStep.current = "leaving"; window.history.back(); }
+  }
+  openNew.current = openNewBooking;
 
   function showRunningOrder() {
     window.history.pushState(null, "", workspacePath("Calendar") + "&order=1");
@@ -686,7 +687,7 @@ export default function Dashboard() {
   function runCommand(id: string) {
     const [kind, ...rest] = id.split(":");
     const value = rest.join(":");
-    if (kind === "action" && value === "new-booking") openBookingDesk({ create: true });
+    if (kind === "action" && value === "new-booking") openNewBooking();
     else if (kind === "guide") setGuide(value);
     else if (kind === "page") go(value as Page);
     else if (kind === "booking") openBooking(value);
@@ -717,7 +718,7 @@ export default function Dashboard() {
                 title="Search (Ctrl or ⌘ K)" onClick={() => setPaletteOpen(true)}>
                 <WorkspaceIcon name="search" /><span className="calm-search-label" aria-hidden="true">Search</span></button>
               <button type="button" className="calm-primary calm-new" aria-label="New booking" aria-haspopup="dialog"
-                onClick={() => openBookingDesk({ create: true })} aria-keyshortcuts="Alt+N">
+                onClick={() => openNewBooking()} aria-keyshortcuts="Alt+N">
                 <span className="calm-new-label">New booking</span><span className="calm-new-plus" aria-hidden="true">+</span></button>
             </div>
           </header>
@@ -764,7 +765,7 @@ export default function Dashboard() {
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
         <PhoneSizeRow />
       </section>
-      <Guides open={guide} wide={wide} onOpen={setGuide} onClose={() => setGuide("")} onNew={() => openBookingDesk({ create: true })}
+      <Guides open={guide} wide={wide} onOpen={setGuide} onClose={() => setGuide("")} onNew={() => openNewBooking()}
         onGo={(target) => target === "Running order" ? showRunningOrder() : go(target)} />
       <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />
       <main id="workspace-content" className="main" tabIndex={-1}>
@@ -806,11 +807,9 @@ export default function Dashboard() {
           )}
           {page === "Overview" && !guide && <GuideWelcome onStart={() => setGuide("around")} onList={() => setGuide("list")} />}
           {tonight || (page === "Calendar" && (focusBooking || runningOrder))
-            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")}
-              onNew={(date) => { startBookingOn(date); openBookingDesk({ create: true }); }} />
+            ? <BookingCalendar {...bookingProps} focusBooking={focusBooking} desktop={wide} onBack={() => go("Calendar")} />
             : page === "Calendar" && <CalmMonth bookings={snapshot.bookings} onOpen={openBooking} onRunningOrder={wide ? showRunningOrder : undefined} />}
-          {page === "Bookings" && <Bookings key={deskView} {...bookingProps} focusBooking={focusBooking}
-            initialQuery={deskEntry.query} initialCreate={deskEntry.create} onCancelNew={() => leaveNew.current()}
+          {page === "Bookings" && <Bookings {...bookingProps} focusBooking={focusBooking} newBookingOpen={newBooking} onNew={openNewBooking}
             onSelectBooking={selectControlBooking}
             onCloseBooking={closeControlBooking}
             onViewContract={viewContract} viewingContract={busy} />}
@@ -822,7 +821,7 @@ export default function Dashboard() {
             }}
             onViewContract={viewContract} viewingContract={busy} />}
           {page === "Dashboard" && <Insights bookings={snapshot.bookings} revision={data.revision} wide={wide} onOpen={openBooking}
-            onNew={(date) => { if (date) startBookingOn(date); openBookingDesk({ create: true }); }}
+            onNew={(date) => { if (date) startBookingOn(date); openNewBooking(); }}
             onFill={({ month = "", booking }) => {
               if (wide || !booking) { setNightsMonth(month); go("Reports"); return; }
               window.history.pushState(null, "", "/?calendar=" + encodeURIComponent(booking));
@@ -1038,6 +1037,16 @@ export default function Dashboard() {
         </section>
         </Fragment>
       </main>
+      {newBooking && <NewBooking bookings={snapshot.bookings} onClose={closeNewBooking} onSaved={(id, result) => {
+        // The saved booking takes the place of New booking's step, so Back still goes to the page it was opened from.
+        newStep.current = "";
+        window.history.replaceState(null, "", bookingDestination(id));
+        setRunningOrder(false); setReviewId(""); setError(""); setSearch("");
+        setPage("Bookings"); setFocusBooking(id);
+        window.scrollTo(0, 0);
+        if (result.workspace && result.bookings) accept(result);
+        setNotice(result.message || result.warning || (result.delivery?.failed ? "Saved. Check Email status for deliveries that need attention." : "Saved."));
+      }} />}
       <Toast message={notice} />
       {modal && (
         <CalmDialog key={modal.kind === "musician" && modal.edit ? "edit" : modal.kind} title={modal.kind !== "contract" && !(modal.kind === "musician" && !modal.edit)} narrow={modal.kind !== "contract"} busy={busy} onClose={closeModal}

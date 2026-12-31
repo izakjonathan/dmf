@@ -10,6 +10,7 @@ import type { DashboardNight } from "@/lib/night-result";
 import { chevron, StatusMark } from "./CalmBookings";
 import { Amount } from "./CalmMotion";
 import { useResults } from "./NightResult";
+import { RowFold } from "./RowFold";
 import { dayFormat, fullDay, longDay, monthOnly, monthShort, monthYear, noon, weekdayShort } from "@/lib/day-format";
 
 const number = (value: number) => value.toLocaleString("da-DK");
@@ -124,46 +125,50 @@ function Found({ now, before, weeks, start, period, day, wide, onOpen, onFill, o
 
 const moreOrLess = (value: number) => value === 0 ? "The same as" : `${number(Math.abs(value))}% ${value > 0 ? "more" : "less"} than`;
 
-/** Tickets and bar sales stacked per month, with a line at the musician fees: what stands above the line is left. */
+/** One bar per month: what was left. The chosen month is the strong one, and its sum stands beside the bars. The nights open under it. */
 function Months({ nights, start, period, wide, onOpen }: { nights: DashboardNight[]; start: string; period: Period; wide: boolean; onOpen: (id: string) => void }) {
   const months = byMonth(nights, start, period).map((month) => ({ ...month, sums: totals(month.nights) }));
   const [chosen, setChosen] = useState(() => months.findLast((month) => month.nights.length)?.month ?? months.at(-1)!.month);
-  const [more, setMore] = useState(false);
+  const [listed, setListed] = useState(false);
   const month = months.find((item) => item.month === chosen) ?? months.at(-1)!;
-  const top = Math.max(1, ...months.map(({ sums }) => Math.max(sums.tickets + sums.bar, sums.fees)));
-  const short = (value: number) => wide && period < 12 ? money(value) : number(Math.round(value / 100_000)) + "k";
+  const main = (sums: (typeof month)["sums"]) => wide ? sums.result : sums.tickets;
+  const top = Math.max(1, ...months.map(({ sums }) => main(sums)));
   const list = [...month.nights].sort((a, b) => b.date.localeCompare(a.date));
-  const { sums } = month;
+  const { sums } = month, name = (value: string) => monthYear.format(noon(value + "-15"));
   return (
     <section className="insights-months desk-card light-card" data-face="dusk" aria-label="Month by month">
-      <ol className="month-bars" data-months={period}>
-        {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
-          aria-label={`${monthYear.format(noon(item.month + "-15"))}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
-          onClick={() => { setChosen(item.month); setMore(false); }}>
-          <span className="month-stack" aria-hidden="true">
-            <b style={{ bottom: share(Math.max(item.sums.tickets + item.sums.bar, item.sums.fees), top) }}>{item.nights.length ? short(wide ? item.sums.result : item.sums.tickets) : ""}</b>
-            {wide && <i data-part="bar" style={{ height: share(item.sums.bar, top) }} />}
-            <i data-part="tickets" style={{ height: share(item.sums.tickets, top) }} />
-            {item.sums.fees > 0 && <u style={{ bottom: share(item.sums.fees, top) }} />}
-          </span>
-          <span aria-hidden="true">{monthShort.format(noon(item.month + "-15"))}</span>
-        </button></li>)}
-      </ol>
-      <p className="bars-key"><span><i data-part="tickets" />Tickets</span>{wide && <span><i data-part="bar" />Bar sales</span>}<span><i data-part="fees" />Musician fees{wide && ". Everything above the line is left."}</span></p>
-      <div className="month-more" aria-live="polite">
-        <header><h2>{monthYear.format(noon(month.month + "-15"))}</h2><b>{wide ? `${money(sums.result)} left` : `${number(sums.shows)} ${sums.shows === 1 ? "show" : "shows"}`}</b></header>
-        <dl className="insights-sums">
-          <div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
-          {wide && <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div>}
-          <div><dt>Fees</dt><dd>{money(sums.fees)}</dd></div>
-        </dl>
-        {list.length ? <ul className="ledger-list">{(more ? list : list.slice(0, 4)).map((night) => <li key={night.date}>
-          <span className="ledger-day"><b>{weekdayShort.format(noon(night.date))} {Number(night.date.slice(8))}</b></span>
-          <button type="button" className="ledger-act" onClick={() => onOpen(night.acts[0].id)}>{night.acts.map((act) => act.act).join(", ")}{night.missing > 0 && <small>Not complete</small>}</button>
-          <b className="ledger-sum">{wide ? night.result === undefined ? "–" : money(night.result) : money(night.tickets)}</b>
-        </li>)}</ul> : <p className="today-none">No shows this month.</p>}
-        {list.length > 4 && <button type="button" className="desk-soft" onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show all ${list.length}`}</button>}
+      <div className="month-chart">
+        <h2>{wide ? "Left after fees each month" : "Ticket income each month"}</h2>
+        <ol className="month-bars" data-months={period}>
+          {months.map((item) => <li key={item.month}><button type="button" aria-pressed={item.month === month.month}
+            aria-label={`${name(item.month)}: ${wide ? `${money(item.sums.result)} left` : `tickets ${money(item.sums.tickets)}`}, fees ${money(item.sums.fees)}`}
+            onClick={() => setChosen(item.month)}>
+            <span className="month-column" aria-hidden="true">
+              <small>{item.nights.length ? number(Math.round(main(item.sums) / 100_000)) + "k" : ""}</small>
+              <i style={{ height: share(main(item.sums), top) }} />
+            </span>
+            <span aria-hidden="true">{monthShort.format(noon(item.month + "-15"))}</span>
+          </button></li>)}
+        </ol>
       </div>
+      <div className="month-more" aria-live="polite">
+        <h2>{name(month.month)}</h2>
+        <p className="month-left"><b>{money(main(sums))}</b>{wide ? "left after fees" : "from tickets"}</p>
+        <dl>
+          {wide && <><div><dt>Tickets</dt><dd>{money(sums.tickets)}</dd></div>
+            <div><dt>Bar sales</dt><dd>{sums.withoutBar === sums.nights ? "–" : money(sums.bar)}</dd></div></>}
+          <div><dt>Musician fees</dt><dd>{wide && sums.fees > 0 ? "− " : ""}{money(sums.fees)}</dd></div>
+        </dl>
+        {list.length ? <button type="button" className="desk-soft" aria-expanded={listed} onClick={() => setListed(!listed)}>
+          {listed ? "Hide nights" : `Show ${plural(list.length, "night")}`}{chevron("down")}</button> : <p className="today-none">No shows this month.</p>}
+      </div>
+      <RowFold open={listed && list.length > 0}><ul className="month-nights" aria-label={"Nights in " + name(month.month)}>{list.map((night) => <li key={night.date}>
+        <button type="button" onClick={() => onOpen(night.acts[0].id)}>
+          <span>{weekdayShort.format(noon(night.date))} {Number(night.date.slice(8))}</span>
+          <span className="row-what"><strong>{night.acts.map((act) => act.act).join(", ")}</strong>{night.missing > 0 && <small>Not complete</small>}</span>
+          <b>{wide ? night.result === undefined ? "–" : money(night.result) : money(night.tickets)}</b>
+        </button>
+      </li>)}</ul></RowFold>
     </section>
   );
 }

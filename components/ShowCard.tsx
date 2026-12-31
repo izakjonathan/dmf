@@ -4,7 +4,8 @@ import { bandPicture } from "@/lib/band-gradient";
 import { BandPicture } from "./BandPicture";
 import { initials } from "./ControlForms";
 import { StatusMark } from "./ShowRow";
-import type { CalmStatus } from "./CalmBookings";
+import { chevron, type CalmStatus } from "./CalmBookings";
+import { RowFold } from "./RowFold";
 import { StageGlass } from "./StageGlass";
 import { isDay, longDay, noon } from "@/lib/day-format";
 
@@ -69,8 +70,8 @@ export function PersonRow({ name, about, status, open, onPress, says, children }
     {status && <PlainStatus kind={status.kind}>{status.text}</PlainStatus>}
   </>;
   return <li className="person-row" data-open={open || undefined}>
-    {onPress ? <button type="button" aria-expanded={children ? Boolean(open) : undefined} onClick={onPress}>{row}{says && <span className="sr-only">. {says}</span>}<Arrow /></button> : <div>{row}</div>}
-    {open && children}
+    {onPress ? <button type="button" aria-expanded={children ? Boolean(open) : undefined} onClick={onPress}>{row}{says && <span className="sr-only">. {says}</span>}{children ? chevron("down") : <Arrow />}</button> : <div>{row}</div>}
+    {children && <RowFold open={Boolean(open)}>{open && children}</RowFold>}
   </li>;
 }
 

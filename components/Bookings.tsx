@@ -9,10 +9,9 @@ import { BookingDashboard, type DashboardMenuItem, type DashboardPanel } from ".
 import { BandPictureEditor } from "./BandPictureEditor";
 import { bandPicture } from "@/lib/band-gradient";
 import { SignUpCode } from "./SignUpCode";
-import { CalmBookingBoard, CalmDialog, CalmNewBooking } from "./CalmBookings";
+import { CalmBookingBoard, CalmDialog } from "./CalmBookings";
 import { CalmContracts, contractRows as unfinishedContracts } from "./CalmContracts";
 import { CalmPayments, CalmToday } from "./CalmPages";
-import { parseKroner } from "@/lib/amount";
 import { calendarAttendance, calendarClock } from "@/lib/calendar-view";
 import { isDay } from "@/lib/day-format";
 import { bookingActionLabels, bookingDestination, mailIssueText, bookingInvitationProgress, venueNextStep } from "@/lib/workflow-copy";
@@ -37,8 +36,8 @@ export default function Bookings({
   refresh,
   onViewContract,
   viewingContract = false,
-  initialCreate = false,
-  onCancelNew,
+  newBookingOpen = false,
+  onNew,
   onSelectBooking,
   onCloseBooking,
   calmPage = "bookings",
@@ -52,9 +51,9 @@ export default function Bookings({
   refresh: (force?: boolean) => Promise<void>;
   onViewContract?: (id: string) => void;
   viewingContract?: boolean;
-  initialQuery?: string;
-  initialCreate?: boolean;
-  onCancelNew?: () => void;
+  /** New booking lies over the page. Another window waits until it is gone. */
+  newBookingOpen?: boolean;
+  onNew?: () => void;
   onSelectBooking?: (id: string) => void;
   onCloseBooking?: () => void;
   /** In the new layout: Today's dashboard or the Bookings board. */
@@ -63,9 +62,6 @@ export default function Bookings({
   onNavigate?: (page: "Payments" | "Calendar" | "Running order") => void;
 }) {
   const { bookings } = snapshot;
-  const [newBookingOpen, setNewBookingOpen] = useState(initialCreate);
-  /** Opened from another page: closing it without saving goes back there. */
-  const returns = useRef(initialCreate);
   const [localBooking, setLocalBooking] = useState("");
   const wide = useBookingPanel();
   const [employee, setEmployee] = useState("");
@@ -80,7 +76,6 @@ export default function Bookings({
   const contractUrlReady = useRef(false);
 
   const saving = useRef(false);
-  const bookingRequest = useRef("");
   const [refreshingInvitation, setRefreshingInvitation] = useState("");
   async function refreshInvitation(id: string) {
     if (refreshingInvitation || saving.current) return;
@@ -135,10 +130,6 @@ export default function Bookings({
               ],
             }
           : await request({ action, id, data });
-      if (action === "createBooking") {
-        onSelectBooking?.(bookingRequest.current);
-        bookingRequest.current = "";
-      }
       if (result.workspace && result.bookings) accept(result);
       if (result.link) {
         const url = location.origin + result.link;
@@ -755,7 +746,6 @@ export default function Bookings({
       return <button type="button" className="action-primary" onClick={() => openCalm(booking.id)}>{bookingActionLabels.send}</button>;
     return bookingNext(booking).primary;
   };
-  const newCalm = () => { setError(""); setNotice(""); returns.current = false; setNewBookingOpen(true); };
   const messages = <>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="banner" role="status">{notice}</p>}
@@ -763,10 +753,10 @@ export default function Bookings({
   return (
     <section className="calm-bookings">
       {!open && !beside && !newBookingOpen && messages}
-      {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm} onNew={newCalm}
+      {calmPage === "today" ? <CalmToday snapshot={snapshot} onOpen={openCalm}
         onPayments={() => onNavigate?.("Payments")} onRunningOrder={() => onNavigate?.("Running order")} onCalendar={() => onNavigate?.("Calendar")}
         renderAction={rowAction} />
-        : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={newCalm} onOpen={openCalm} renderAction={rowAction} onClose={() => onCloseBooking?.()}
+        : <CalmBookingBoard bookings={bookings} selectedId={linkedBooking} onNew={() => onNew?.()} onOpen={openCalm} renderAction={rowAction} onClose={() => onCloseBooking?.()}
           panel={beside ? (booking) => <>{!newBookingOpen && messages}{renderBookingDashboard(booking)}</> : undefined} />}
       {open && !beside && !newBookingOpen && <CalmDialog key={open.id} label={open.act} wide onPicture onClose={() => {
         setError(""); setNotice("");
@@ -774,22 +764,6 @@ export default function Bookings({
       }}>
         {messages}
         {renderBookingDashboard(open)}
-      </CalmDialog>}
-      {newBookingOpen && <CalmDialog label="New booking" bare busy={busy} onClose={() => { setError(""); setNewBookingOpen(false); if (returns.current) onCancelNew?.(); returns.current = false; }}>
-        <CalmNewBooking bookings={bookings} busy={busy} error={error} onSave={async (answers, tentative, id) => {
-          bookingRequest.current ||= id;
-          const saved = await act("createBooking", undefined, {
-            act: answers.act, date: answers.date, start: answers.start, end: answers.end,
-            contactName: answers.contactName, contactEmail: answers.contactEmail,
-            contactPhone: answers.contactPhone.trim() || undefined,
-            venueNotes: answers.venueNotes.trim() || undefined, booker: answers.booker,
-            tentative, requestId: bookingRequest.current,
-            fee: parseKroner(answers.fee),
-            ticketPrice: parseKroner(answers.ticketPrice || "0"),
-          });
-          if (saved) setNewBookingOpen(false);
-          return Boolean(saved);
-        }} />
       </CalmDialog>}
     </section>
   );
