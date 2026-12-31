@@ -17,7 +17,7 @@ test("the manager enters bar sales and sees the result, and a phone shows neithe
   const night = page.getByRole("region", { name: /^Result/ });
   await expect(night).toContainText("Not complete");
   await expect(night).toContainText(`Tickets sold for ${show.act}`);
-  await expect(night).toContainText("Before drinks, staff and other costs.");
+  await expect(night).toContainText("After musician fees");
   const figures = async () => (await (await page.request.get("/api/night-results?date=" + today())).json()).night;
   const before = await figures();
 
@@ -49,7 +49,7 @@ test("the manager enters bar sales and sees the result, and a phone shows neithe
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await expect(page.getByText(/bar sales|12\.345,50|Before drinks/i)).toHaveCount(0);
+    await expect(page.getByText(/bar sales|12\.345,50/i)).toHaveCount(0);
   }
   expect(await (await page.request.get("/api/workspace?desk=1")).text()).not.toMatch(/barSales|1234550/);
   await page.setViewportSize(computerSize);
