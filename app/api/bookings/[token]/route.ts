@@ -1,21 +1,12 @@
 import { bandPicture } from "@/lib/band-gradient";
 import { BandPhotoError, deleteBandPhotos, setBandPhoto } from "@/lib/band-photo";
 import { bankRequestOpen, saveBankDetails } from "@/lib/bank-request";
-import { bookingTicketPrice } from "@/lib/booking-changes";
+import { bookingTicketPrice } from "@/lib/booking-change-rules";
 import { acknowledgePrivacy } from "@/lib/privacy";
 import { limitPublic } from "@/lib/public-limits";
 import { z } from "zod";
-import {
-  artistPerformanceSubmissionSchema,
-  longDate,
-  musicianSchema,
-  musicianProfileSchema,
-  publicMusician,
-  venueSchema,
-  type Workspace,
-  hasCpr,
-  needsCpr,
-} from "@/lib/model";
+import { longDate, hasCpr, needsCpr } from "@/lib/basics";
+import { artistPerformanceSubmissionSchema, musicianSchema, musicianProfileSchema, publicMusician, venueSchema, type Workspace } from "@/lib/model";
 import {
   appOrigin,
   bookingToken,
