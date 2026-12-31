@@ -110,47 +110,40 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     background: var(--face-blue); color: var(--card-ink); box-shadow: none;
     &[data-face="warm"] { background: var(--face-warm); } &[data-face="dusk"] { background: var(--face-dusk); }
     /* The large amounts have no small words where the light is, so it can be brighter there. */
-    &:is(.figure-card, .pay-ready, .pay-panel) { --glow: 0.75; }
+    &:is(.insights-money, .pay-ready, .pay-total, .pay-panel) { --glow: 0.75; }
     & .desk-soft:not([data-first]) { background: var(--card-quiet); color: var(--card-ink); } & .calm-primary:not(:disabled) { background: var(--card-main, #fff); color: var(--card-on-main, #1b2a3d); }
     & .insights-pick button[aria-pressed="true"] { background: var(--card-solid); color: var(--card-on-solid); box-shadow: none; }
     & .insights-weeks { & i { opacity: 1; } & button[data-state="open"] { background: color-mix(in srgb, var(--card-solid) var(--card-open), transparent); } }
-    }
+    & dl i { background-color: var(--card-quiet); } }
   html[data-scheme="light"] & .light-card.light-card {
     --face-blue: radial-gradient(60% 70% at 78% 0%, #eef4ff, transparent), radial-gradient(70% 80% at 0% 62%, #f6dcc6, transparent 78%), radial-gradient(60% 60% at 46% 105%, #f3d9d2, transparent), linear-gradient(100deg, #cfdcf0, #b3ccf2 62%, #a5c3ea);
     --face-warm: radial-gradient(80% 90% at 20% 0%, #ffeccb, transparent), linear-gradient(160deg, #fbd3b4, #f8c5a2);
     --face-dusk: radial-gradient(50% 120% at 100% 0%, #ffe6c4, transparent), radial-gradient(40% 110% at 62% 100%, #f1e4e2, transparent), linear-gradient(100deg, #b9d0f1, #d5e0f1 45%, #f9ccac);
     --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.74); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(255 255 255 / 0.6); --card-fill: rgb(16 19 27 / 0.11); --card-open: 26%; --card-warn: #b83a0a;
-    --card-main: var(--main); --card-on-main: var(--on-main); }
+    --card-main: var(--main); --card-on-main: var(--on-main);
+    & dl i { background-color: var(--card-fill); } }
 
-  /* Trial: cards with one soft curve all the way round, a thin light edge and a ring beside the name (FigureCard). Dashboard and Payments only.
-     The outline is drawn with clip-path, because Safari has no corner-shape. --bow is how far from the corner the curve starts. */
-  & :is(.insights, .pay-page, .payment-history) {
-    & :is(.light-card, .pay-list > *) { --bow: 200px; --ex: min(50%, var(--bow)); --ey: min(50%, var(--bow)); border-radius: 44px;
-      --curve: shape(from 0 var(--ey), curve to var(--ex) 0 with 0 10px / 10px 0, hline to calc(100% - var(--ex)), curve to 100% var(--ey) with calc(100% - 10px) 0 / 100% 10px, vline to calc(100% - var(--ey)), curve to calc(100% - var(--ex)) 100% with 100% calc(100% - 10px) / calc(100% - 10px) 100%, hline to var(--ex), curve to 0 calc(100% - var(--ey)) with 10px 100% / 0 calc(100% - 10px), close); }
-    & .pay-list > * { --bow: 110px; border-radius: 28px; }
-    & .light-card.light-card { position: relative; isolation: isolate; padding: 36px 40px; background: var(--card-edge); --face: var(--face-blue); --card-edge: linear-gradient(150deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.16) 38%, rgb(255 255 255 / 0.1) 62%, rgb(255 255 255 / 0.42)), #3a4353;
-      &::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 43px; background: var(--face); }
-      &[data-face="warm"] { --face: var(--face-warm); } &[data-face="dusk"] { --face: var(--face-dusk); }
-      &[data-face="plain"] { --face: linear-gradient(150deg, #2a3140, #1c212c 60%, #232936); }
-      &[data-face="solid"] { --face: #fff; --card-edge: #fff; --card-ink: #10131b; --card-soft: rgb(16 19 27 / 0.68); --card-solid: #10131b; --card-on-solid: #fff; --card-quiet: rgb(16 19 27 / 0.08); } }
-    html[data-scheme="light"] & .light-card.light-card { --card-edge: linear-gradient(150deg, #fff, rgb(255 255 255 / 0.5) 40%, rgb(255 255 255 / 0.5) 60%, #fff), #ccd4e2; &[data-face="plain"] { --face: linear-gradient(150deg, #fff, #f3f6fb); } }
-    @supports (clip-path: shape(from 0 0, hline to 100%, close)) { & :is(.light-card, .pay-list > *) { border-radius: 0; clip-path: var(--curve); &.light-card::before { border-radius: 0; clip-path: var(--curve); } } }
-    & .light-card :is(h2, .figure-card h2) { font-weight: 500; }
-  }
-  & .figure-card { display: flex; flex-direction: column; gap: 32px; box-sizing: border-box; min-width: 0;
-    & > header { display: flex; align-items: center; gap: 16px; min-height: 56px; & h2 { margin: 0; font: 500 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; } & p { margin: 2px 0 0; font: 400 var(--text-md)/1.35 var(--sans); color: var(--card-soft); } }
-    & > dl { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin: auto 0 0; }
-    & dt { font: 400 var(--text-md)/1.3 var(--sans); color: var(--card-soft); } & dd { margin: 6px 0 0; font: 600 2rem/1.05 var(--sans); letter-spacing: -0.02em; white-space: nowrap; & > i { font: 400 var(--text-base)/1 var(--sans); letter-spacing: 0; color: var(--card-soft); } } & .calm-count { justify-items: start; }
-    & > div { display: flex; flex-wrap: wrap; gap: 8px; } }
-  & .figure-ring { flex: none; width: 56px; height: 56px; & .figure-part { transform: rotate(-90deg); transform-origin: center; animation: figure-turn 900ms var(--calm-glide) backwards; } }
-  & .insights-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 1100px) { & .insights .insights-top { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 599px) { & .insights-figures { grid-template-columns: minmax(0, 1fr); }
-    & :is(.insights, .pay-page, .payment-history) { & .light-card.light-card { --bow: 150px; padding: 28px; } & .insights-pick button { padding: 0 11px; } } }
-  @media (prefers-reduced-motion: reduce) { & .figure-part { animation: none; } }
+  /* Dashboard: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
+     (or lightens it, in light), as much as the text needs for 4.5:1 over both the light top and the dark bottom. */
+  & .insights .light-card.light-card { --card-soft: rgb(255 255 255 / 0.93); --card-quiet: rgb(255 255 255 / 0.17); --card-fill: rgb(255 255 255 / 0.12);
+    background: rgb(10 11 11 / 0.58); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.2), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.6), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.34);
+    -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%);
+    @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  html[data-scheme="light"] & .insights .light-card.light-card { --card-soft: rgb(16 19 27 / 0.88); --card-quiet: rgb(255 255 255 / 0.5); --card-fill: rgb(16 19 27 / 0.12);
+    background: rgb(255 255 255 / 0.54); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.6), inset 1px 1px 0.5px -0.5px #fff, inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.9);
+    @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
+  /* The top of the picture is light in both schemes, and that is where the title stands. */
+  & .insights .calm-head h1 { color: #10131b; }
 
-  /* Payments: the amount on the coloured card, the acts beside it */
-  & .pay-total { & button { flex: 1 1 auto; min-height: var(--main-button); padding: 0 24px; border: 0; border-radius: var(--radius-pill); font: 700 var(--text-base)/1.2 var(--sans); } & .desk-soft[data-first] { background: var(--card-solid); color: var(--card-on-solid); } }
+  /* Payments: the amount on the coloured card, what it is made of beside it */
+  & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
+    & h2 { margin: 0 0 auto; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; color: inherit; }
+    & p { margin: 0; font: 400 var(--text-base)/1.4 var(--sans); color: var(--desk-on-ink-soft); }
+    & .pay-sum { margin: 20px 0 8px; font: 700 clamp(2.75rem, 5vw, 4.25rem)/1 var(--sans); letter-spacing: -0.025em; color: inherit; white-space: nowrap; & i { font: 400 1.5rem/1 var(--sans); letter-spacing: 0; } }
+    & > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    & button { min-height: var(--main-button); border: 0; border-radius: var(--calm-r-field); font: 700 var(--text-base)/1.2 var(--sans); } & .calm-primary { flex: 1 1 auto; padding: 0 18px; }
+    & .desk-soft { background: color-mix(in srgb, var(--desk-on-ink) 14%, transparent); color: var(--desk-on-ink); }
+    & .desk-soft[data-first] { flex: 1; padding: 0 24px; background: var(--desk-on-ink); color: var(--desk-ink); } }
   & .pay-actions button { font-size: var(--text-base); }
   & .pay-list { & section { padding: 12px; } & .ledger-list { margin: 0; & > li { padding: 0; } } & .pay-later h2 { padding: 8px 12px; } & header p { margin-top: 2px; } }
   /* Where the money goes: press a value to copy it into the bank */
@@ -272,36 +265,30 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 
   /* Dashboard */
   & .insights { & > .desk-card { margin: 0; padding: 24px; } }
-  & .insights-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+  & :is(.insights-total, .pay-sum) .calm-count-size { display: none; }
+  & .insights-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--calm-stack); }
   /* One left and one right edge for everything in the card. The rows share its height, so there is no hole above the numbers. */
   & .insights .insights-found { align-content: stretch; gap: 8px; padding: 24px; & > h2 { padding: 0; } & > ul { display: grid; grid-auto-rows: 1fr; }
-    & li { justify-content: flex-start; gap: 12px; min-height: 68px; padding: 8px 0; } & .calm-shape { width: 12px; height: 12px; } & li + li::before { inset-inline: 0; } & .row-what { flex: 1; } & li > .desk-soft { min-width: 104px; } }
+    & li { justify-content: flex-start; gap: 12px; min-height: 68px; padding: 8px 0; } & .calm-shape { width: 12px; height: 12px; } & li + li::before { inset-inline: 0; } & .row-what { flex: 1; } & li > .desk-soft { min-width: 104px; }
+    & > .insights-facts { gap: 0 24px; padding: 16px 0 0; border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); & dd { margin-top: 4px; } } }
   & .weekday-bars > [data-few] { & i { opacity: 0.35; } & b { font-weight: 400; color: var(--calm-muted); } }
   & .insights-found .row-what { min-width: 0; & strong { display: block; font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* Month by month: one quiet bar a month, and only the chosen one is strong. Its sum is beside the bars, its nights open under both */
-  & .insights .insights-months { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; & > .row-fold { grid-column: 1 / -1; } }
-  @media (min-width: 821px) { & .insights .insights-months { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+  & .insights .insights-months { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  @media (min-width: 821px) { & .insights .insights-months { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 48px; } }
   & .month-chart { display: grid; grid-template-rows: auto 1fr; gap: 20px; min-width: 0; }
   & .month-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
     & button { display: grid; grid-template: 1fr auto / minmax(0, 1fr); gap: 10px; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--calm-muted); font: 400 var(--text-md)/1.3 var(--sans); text-align: center; cursor: pointer; &:focus-visible { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
       @media (hover: hover) { &:hover i { opacity: 0.45; } } &[aria-pressed="true"] { color: var(--calm-text); font-weight: 700; & i { opacity: 1; } } } }
-  /* Thin lines with a dot on top, standing on a fine scale */
-  & .month-bars { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--calm-text) 26%, transparent) 0 1px, transparent 1px 10px) 0 calc(100% - 30px) / 100% 14px no-repeat; }
-  & .month-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; height: 230px; & small { font: inherit; color: inherit; opacity: 1; }
-    & i { position: relative; flex: 0 1 auto; width: 2px; min-height: 8px; border-radius: 2px; background: var(--calm-accent); opacity: 0.5; transition: opacity 200ms ease; &::before { content: ""; position: absolute; top: -3px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: inherit; transform: translateX(-50%); transition: scale 200ms var(--calm-ease); } } }
-  & .insights .insights-weekdays li > div > i { position: relative; width: 2px; border-radius: 2px; background: var(--calm-accent); opacity: 0.5; &::before { content: ""; position: absolute; top: -3px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: inherit; transform: translateX(-50%); } }
-  & .insights .insights-weekdays li[data-best] > div > i { width: 3px; opacity: 1; &::before { scale: 1.75; } }
-  & .insights .insights-bars i { height: 6px; border-radius: 3px; clip-path: inset(0 calc(100% - max(6px, var(--part))) 0 0 round 3px); opacity: 0.55; } & .insights .insights-bars [data-first] i { opacity: 1; }
-  & .month-bars [aria-pressed="true"] i { width: 3px; &::before { scale: 1.75; } }
+  & .month-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 220px; & small { font: inherit; color: inherit; opacity: 1; } & i { flex: 0 1 auto; width: min(56px, 72%); min-height: 3px; border-radius: 8px; background: var(--calm-accent); opacity: 0.24; transition: opacity 200ms ease; } }
   & .month-more { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; & p { margin: 0; }
-    & .month-left { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; width: 100%; margin: 24px 0 0; & b { font: 600 3rem/1 var(--sans); letter-spacing: -0.03em; color: var(--calm-text); } & i { font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); } }
+    & .month-left { margin: 12px 0 20px; font: 400 var(--text-base)/1.4 var(--sans); color: var(--calm-muted); & b { display: block; font: 700 2.25rem/1.1 var(--sans); letter-spacing: -0.02em; color: var(--calm-text); white-space: nowrap; } }
     & dl { width: 100%; & > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font: 400 var(--text-base)/1.4 var(--sans); } & > div + div { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); } & dd { font-weight: 700; white-space: nowrap; } }
-    & > .desk-soft { display: inline-flex; align-items: center; gap: 8px; margin-bottom: auto; & svg { transition: rotate 320ms var(--calm-glide); } &[aria-expanded="true"] svg { rotate: 180deg; } } & dl { margin: 16px 0; } }
-  & .month-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 0 32px; margin: 0; list-style: none;
+    & > .desk-soft { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; & svg { transition: rotate 320ms var(--calm-glide); } &[aria-expanded="true"] svg { rotate: 180deg; } } & dl { margin-bottom: 16px; } }
+  & .month-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 0 32px; padding-top: 24px;
     & > li { border-top: 1px solid color-mix(in srgb, var(--calm-text) 12%, transparent); }
     & button { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; color: var(--calm-text); font: 400 var(--text-base)/1.35 var(--sans); text-align: start; cursor: pointer; & b { white-space: nowrap; } } }
-  & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  & .insights { gap: 10px; }
+  & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--calm-stack); }
   & .insights .insights-one { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; padding: 24px;
     & > div { min-width: 0; } & > div:first-child { display: grid; justify-items: start; align-content: start; gap: 8px; } & > div:first-child > p { margin: 0; color: var(--calm-muted); font: 400 var(--text-base)/1.45 var(--sans); }
     & > div:last-child { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; } &.insights-genres > div:last-child { justify-content: flex-start; }
@@ -311,7 +298,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .cover-sides { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0; margin: 0; padding: 0; list-style: none;
     & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center; gap: 12px; padding: 24px 0; }
     & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
-    & i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
+    & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
     & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
   & :is(.board-ledger > section, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
@@ -351,9 +338,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .pay-side { display: contents; } & .pay-month { order: 1; }
     /* Lists start at the same edge on every page, 16 px into the card */
     & :is(.board-ledger > section, .contract-list, .contract-rows, .contract-people, .month-list, .month-pending, .people-list, .payment-history-cards, .pay-list section) { padding: 12px 4px; } & .month-key { padding-inline: 4px; }
-    & .tax-page .desk-card, & .report-page { padding: 20px 16px; }
+    & .tax-page .desk-card, & .report-page { padding: 20px 16px; } & :is(.pay-total, .insights-money) { padding: 20px 16px; } & .pay-month { padding: 20px 16px; }
     & :is(.payment-history .pay-panel, .contract-split .side-stage) { padding: 20px 16px; & :is(.stage-panel, .stage-when) { padding: 0; } }
-    & .insights .insights-found { padding: 20px 16px; } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
+    & .insights .insights-found { padding: 20px 16px; & .insights-facts dt { white-space: nowrap; font-size: var(--text-sm); } & .insights-facts { column-gap: 8px; } } & .contracts-screen :is(.empty-card, .contract-sync-tools) { padding-inline: 16px; } & .contract-sync-tools .contract-rows { margin-inline: -16px; }
     & .contracts-screen .compact-empty { padding-inline: 16px; }
     & .content :is(.copenhagen-reports, .desk-authority-reports) { padding: 20px 16px; }
     /* One size of tab everywhere */
@@ -404,4 +391,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & .control-tabbar { background: Canvas !important; border: 1px solid !important; }
   }
 }
-@keyframes figure-turn { from { stroke-dasharray: 0 100; } }
+
+/* The Dashboard's picture: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
+html:has(.insights) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
+html:has(.insights) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
+  background: url("/backgrounds/grain.png") 0 0 / 192px, url("/backgrounds/dashboard-wide.webp") 0 0 / 100% 100%; }
+html[data-scheme="dark"]:has(.insights) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
+@media (max-aspect-ratio: 1) { html:has(.insights) body::before { background-image: url("/backgrounds/grain.png"), url("/backgrounds/dashboard-tall.webp"); } }
+@keyframes dashboard-picture { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:has(.insights) body::before { animation: none; } }
