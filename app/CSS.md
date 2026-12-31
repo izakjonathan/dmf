@@ -39,7 +39,6 @@ The reference design is **Today** (`CalmToday`, last block of `control.css`). Bu
 Rules of thumb
 - Use `var(--text-*)` and `var(--radius-*)`; do not add new one-off sizes or radii.
 - Colours come from the theme variables (`--accent`, `--paper`, `--muted`, `--cd-*`); avoid new hex values.
-- On the Dashboard a colour says what a number is (`--m-*` in `taste.css`, set with `data-money`): blue tickets, gold bar sales, plum fees, green what is left and booked nights, red what needs attention. Always with a label, never colour alone.
 - New workspace styles go in `control.css` inside the scoped block. Before deleting a class, grep the components: a class that no component references is dead.
 - Check changes with before/after screenshots at 1440, 768 and 390 px.
 - Text fields are forced to at least 16px on touch screens and windows up to 820px (end of `foundation.css`), so iOS never zooms when a field is tapped. The owner also chose `maximumScale: 1` in `app/layout.tsx`; iPhones still allow pinching.

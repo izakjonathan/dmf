@@ -311,28 +311,16 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .cover-sides { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0; margin: 0; padding: 0; list-style: none;
     & li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center; gap: 12px; padding: 24px 0; }
     & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.3 var(--sans); }
-    & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); }
+    & i { grid-column: 1 / -1; height: 20px; border-radius: 6px; background: linear-gradient(var(--calm-accent) 0 0) 0 / var(--part) 100% no-repeat var(--calm-raised); } & [data-under] i { background-image: linear-gradient(var(--under) 0 0); }
     & small { grid-column: 1 / -1; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
-  /* Colour on the Dashboard always says what a number is: blue tickets, gold bar sales, plum fees, green what is left (and booked nights), red what needs attention.
-     The glass stays clear and small text stays plain. */
-  & .insights { --m-tickets: #9db2ff; --m-bar: #ffc64a; --m-fees: #f39ad6; --m-left: #5fdc9b; --m-under: #ff917a; --m-on: #10131b;
-    html[data-scheme="light"] & { --m-tickets: #1c36d8; --m-bar: #cc8500; --m-fees: #93287f; --m-left: #0c7c46; --m-under: #c3260f; --m-on: #fff; }
-    & [data-money="tickets"] { --money: var(--m-tickets); } & [data-money="bar"] { --money: var(--m-bar); } & [data-money="fees"] { --money: var(--m-fees); } & [data-money="left"] { --money: var(--m-left); } & [data-money="under"] { --money: var(--m-under); }
-    & :is(.insights-total, .month-left b) { color: var(--money); }
-    html[data-scheme="light"] & .insights-total[data-money="left"], html[data-scheme="light"] & .month-left[data-money="left"] b { color: color-mix(in srgb, var(--money) 72%, #000); }
-    & .insights-money dl i::before { background: var(--money); }
-    & :is(.insights-facts, .month-more dl) [data-money] dt::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 3px; background: var(--money); }
-    & .month-column i { background: var(--money); opacity: 0.42; } & .month-bars button:hover i { opacity: 0.62; } & .month-bars button[aria-pressed="true"] i { opacity: 1; }
-    & .weekday-bars { & li > div > i { background: color-mix(in srgb, var(--money) 50%, transparent); } & li[data-best] > div > i { background: var(--money); } }
-    & .insights-bars { & i { background: color-mix(in srgb, var(--money, var(--calm-accent)) 55%, transparent); } & li[data-first] i { background: var(--money, var(--calm-accent)); } }
-    & .insights-pick[data-money] button[aria-pressed="true"] { background: var(--money); color: var(--m-on); } & .insights-pick[data-money="bar"] button[aria-pressed="true"] { color: #10131b; }
-    & .cover-sides { & b { color: var(--money); } & i { background-image: linear-gradient(var(--money) 0 0); } }
-    & .insights-best li { & .row-date { background: color-mix(in srgb, var(--money) 22%, transparent); } &:first-child .row-date { background: var(--money); color: var(--m-on); } }
-    & [data-finding] { & .calm-shape { --st-wait: var(--m-under); --st-problem: var(--m-under); --st-pencil: var(--m-left); } }
-    & :is(.insights-weeks button, .insights-key i) { &[data-state="booked"] { background: var(--m-left); color: var(--m-on); } &[data-state="pencil"] { box-shadow: inset 0 0 0 2px var(--m-left); } &[data-state="open"] { --card-solid: var(--m-left); --card-open: 30%; background: color-mix(in srgb, var(--m-left) 30%, transparent); } }
-    /* Three labels share one line on a phone, so there the colour stands at the number. */
-    @media (max-width: 599px) { & :is(.insights-facts, .month-more dl) [data-money] { .insights-facts & dt::before { display: none; } .insights-facts & dd::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--money); } } } }
-
+  /* The Dashboard's own colours, on the clear glass: Stagebook blue for the bars and booked nights, a lighter blue for the rest, orange only for what fell short. */
+  &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #46558f; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
+    html[data-scheme="light"] & { --calm-accent: #1c36d8; --calm-on-accent: #fff; --second: #a3aef0; --solid: #fff; --under: #c2410c; --st-problem: #d14a16; --st-wait: #5c6474; --st-pencil: #5c6474; }
+    & .desk-soft { background: #222c52; color: #a9bdff; html[data-scheme="light"] & { background: #e6ebfb; color: #152bb4; } }
+    & .insights-pick button[aria-pressed="true"] { background: color-mix(in srgb, #f2f4fa 24%, var(--solid)); color: #f2f4fa; html[data-scheme="light"] & { background: #fff; color: #10131b; box-shadow: var(--desk-shadow); } }
+    & .month-column i { opacity: 1; background: var(--second); } & .month-bars button[aria-pressed="true"] i { background: var(--calm-accent); }
+    & .weekday-bars li:not([data-best]) > div > i { background: color-mix(in srgb, var(--calm-accent) 42%, var(--solid)); }
+    & :is(.insights-weeks button, .insights-key i)[data-state="open"] { background: color-mix(in srgb, var(--calm-accent) 26%, var(--solid)); } }
   /* One thin line between the rows of every list. It sits in the gap, so a row's rounded hover colour stays whole. */
   & :is(.board-ledger > section, .month-list, .month-earlier, .month-pending, .run-nights, .contract-list, .contract-groups, .contract-rows, .contract-list-month, .contract-people, .people-list, .pay-list, .pay-act, .guide-list, .insights-best, .insights-found) > :is(ul, ol),
   & .insights-best > div > ol, & .ledger-list, & .payment-history-cards, & .honorarium-entries, & .cover-sides, & .eindkomst-rows, & .dash-more, & .dash-people > ul, & .dash-chase, & .honorarium-months {
