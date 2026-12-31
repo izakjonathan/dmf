@@ -697,7 +697,7 @@ export default function Dashboard() {
     else if (kind === "musician") { go("Musicians"); void openMusician(value); }
   }
   return (
-    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk") + (onPicture.has(page) ? " on-picture" : "")}>
+    <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk") + (onPicture.has(page) ? " on-picture" : " on-glass")}>
       <ViewportTheme />
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
