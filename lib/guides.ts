@@ -82,7 +82,7 @@ export function guides(wide: boolean): Guide[] {
       steps: [
         { page: "Dashboard", target: ".insights-period", title: "Choose a period", text: "All numbers on the page follow it, and are compared with the same number of months before." },
         { page: "Dashboard", target: ".insights-found, .insights-months", title: "Worth knowing", text: "What stands out, most urgent first. Start with missing numbers, so the rest is right." },
-        { page: "Dashboard", target: ".insights-months", title: "Month by month", text: "Each line is one month. Press one to see what it brought in, and show its nights under it." },
+        { page: "Dashboard", target: ".insights-months", title: "Month by month", text: "Each bar is one month. Press one to see what it brought in, and show its nights under it." },
         { page: "Dashboard", target: ".insights-ahead", title: "Next eight weeks", text: "Press a free day to start a booking on that date. The marked days are weekdays you usually play." },
       ],
     },
