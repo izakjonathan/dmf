@@ -158,7 +158,7 @@ export function calendarAttendance(booking: CalendarBooking, now: VenueClock) {
       : booking.date > now.date
         ? "Available on the performance date."
         : !booking.confirmedAt && !performanceStarted(booking, now)
-        ? `Attendance opens when the show starts, at ${showTimes(booking)?.start}.`
+        ? `Attendance opens at ${showTimes(booking)?.start}.`
         : booking.members.length > 0 && booking.members.every((member) => member.paymentId)
           ? "Attendance is locked after payment."
           : booking.artistFirst && !booking.companyFirst && booking.approvedVersion === booking.version
