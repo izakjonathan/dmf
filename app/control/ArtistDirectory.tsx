@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CalmDialog } from "@/components/CalmBookings";
-import { initials } from "@/components/ControlForms";
+import { initials } from "@/components/form-parts";
 import type { Band, Directory, DirectoryChange, Musician, VenueMembership } from "./directory-model";
 
 type Draft = ({ kind: "band" } & Band | { kind: "musician" } & Musician) & { create: boolean };
