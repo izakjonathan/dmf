@@ -232,6 +232,7 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
   const [view, setView] = useState<"sold" | "bar">("sold");
   const days = byWeekday(nights);
   const most = Math.max(1, ...days.map((item) => item[view] ?? 0));
+  const best = Math.max(1, ...days.filter((item) => item.nights >= 3).map((item) => item[view] ?? 0));
   return (
     <One id="insights-weekdays" face="warm" title={found?.title ?? "Weekdays"} text={found?.text}
       tools={wide && <div className="insights-pick" role="group" aria-label="Compare weekdays by">
@@ -241,7 +242,7 @@ function Weekdays({ nights, wide, found }: { nights: DashboardNight[]; wide: boo
       <ol className="weekday-bars">
         {days.map((item, index) => {
           const amount = item[view];
-          return <li key={item.name} data-best={amount === most && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
+          return <li key={item.name} data-best={amount === best && item.nights >= 3 || undefined} data-few={item.nights > 0 && item.nights < 3 || undefined} style={{ "--part": share(amount ?? 0, most), "--turn": index } as CSSProperties}>
             <div><b>{amount === undefined ? "" : view === "bar" ? short(amount) : number(amount)}</b><i aria-hidden="true" /></div>
             <span><abbr title={item.name}>{item.name.slice(0, 3)}</abbr><small title={plural(item.nights, "night")}>{item.nights}</small></span>
           </li>;
