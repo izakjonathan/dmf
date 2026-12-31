@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { demoEnabled, demoOperation, publicTestEnabled } from "../lib/demo-store.ts";
 import { hasContractPdf } from "../lib/contract-document.ts";
-import { today } from "../lib/model.ts";
+import { today } from "../lib/basics.ts";
 
 test("sign-in-free mode is isolated from the file store and production", (t) => {
   const blockedSettings = ["BLOB_READ_WRITE_TOKEN", "VERCEL_ENV"];

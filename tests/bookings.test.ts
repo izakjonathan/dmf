@@ -14,7 +14,8 @@ import {
   pendingReason,
   type Booking,
 } from "../lib/bookings.ts";
-import { demoWorkspace, today } from "../lib/model.ts";
+import { today } from "../lib/basics.ts";
+import { demoWorkspace } from "../lib/model.ts";
 import { setClock, startClock, lateEvening } from "./show-clock.ts";
 startClock();
 function fixture() {

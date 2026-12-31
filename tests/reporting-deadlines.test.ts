@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demoWorkspace, musicianSchema, paymentRecord, validCprFormat, venueSchema } from "../lib/model.ts";
+import { validCprFormat } from "../lib/basics.ts";
+import { demoWorkspace, musicianSchema, paymentRecord, venueSchema } from "../lib/model.ts";
 import { eindkomstDeadline, reportingMonths, suggestedTreatment } from "../lib/reporting-deadlines.ts";
 import { paymentReportingView } from "../lib/payment-reporting.ts";
 

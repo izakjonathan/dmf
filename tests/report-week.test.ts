@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { isoWeek } from "../lib/model.ts";
+import { isoWeek } from "../lib/basics.ts";
 
 test("reports handle ISO week boundaries independent of time zone", () => {
   for (const [paidOn, expected] of [

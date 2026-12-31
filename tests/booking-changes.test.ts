@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { changeBooking, nextPaymentDay } from "../lib/booking-changes.ts";
+import { nextPaymentDay } from "../lib/booking-change-rules.ts";
+import { changeBooking } from "../lib/booking-changes.ts";
 import { bookingGuestId, bookingStage, contactBookingId, type Booking } from "../lib/bookings.ts";
 import { demoWorkspace, type Workspace } from "../lib/model.ts";
 
