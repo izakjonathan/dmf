@@ -145,8 +145,6 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   html[data-scheme="light"] &.on-picture.on-picture .content :is(.desk-card, .desk-portal-card, .payment-history-cards):not(dialog *, .insights *) {
     --card-warn: #8a2806; --card-soft: rgb(16 19 27 / 0.92); --card-fill: rgb(16 19 27 / 0.08); --card-quiet: rgb(255 255 255 / 0.5); background: rgb(255 255 255 / 0.54);
     @media (prefers-reduced-transparency: reduce) { background: var(--sb-panel); } }
-  /* The top of the picture is light in both schemes, and that is where the title stands. */
-  &.on-picture :is(.calm-head, .control-desk-pagehead) h1 { color: #10131b; }
 
   /* Payments: the amount on the coloured card, what it is made of beside it */
   & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
@@ -413,11 +411,15 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   }
 }
 
-/* The picture behind the Dashboard and Payments: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
+/* The picture behind the Dashboard and Payments, one for light and one for dark: wide on a computer, tall on a phone, with a fine grain so the soft colours show no steps */
 html:has(.on-picture) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
 html:has(.on-picture) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
-  background: url("/backgrounds/grain.png") 0 0 / 192px, url("/backgrounds/dashboard-wide.webp") 0 0 / 100% 100%; }
+  background: url("/backgrounds/grain-fine.png") 0 0 / 192px, url("/backgrounds/light-wide.webp") 0 0 / 100% 100%; }
+html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/dark-wide.webp"); }
 html[data-scheme="dark"]:has(.on-picture) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
-@media (max-aspect-ratio: 1) { html:has(.on-picture) body::before { background-image: url("/backgrounds/grain.png"), url("/backgrounds/dashboard-tall.webp"); } }
+@media (max-aspect-ratio: 1) {
+  html:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/light-tall.webp"); }
+  html[data-scheme="dark"]:has(.on-picture) body::before { background-image: url("/backgrounds/grain-fine.png"), url("/backgrounds/dark-tall.webp"); }
+}
 @keyframes dashboard-picture { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:has(.on-picture) body::before { animation: none; } }
