@@ -173,7 +173,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 
   /* The small glass on a band picture sits on the picture, not on the card, so it keeps the solid colour. */
   &.on-glass.on-glass .content .glass:not(dialog *) { --calm-surface: var(--sb-panel); box-shadow: none; &::before, &::after { content: none; } } /* Flat, like the cards. */
-  & .flow-picture .glass { box-shadow: none; &::before, &::after { content: none; } } /* New booking has the same flat glass. */
+  & dialog .glass { box-shadow: none; &::before, &::after { content: none; } } /* Windows have the same flat glass. */
 
   /* Payments: the amount on the coloured card, what it is made of beside it */
   & .pay-total { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border-radius: var(--calm-r-hero); background: var(--desk-ink); color: var(--desk-on-ink);
