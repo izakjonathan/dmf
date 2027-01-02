@@ -324,19 +324,18 @@ export default function Dashboard() {
   }, [page, signedIn]);
   useDock(calmTabs, page, signedIn);
   useEffect(() => { if (signedIn) return fetchTheRest(); }, [signedIn]);
-  // Who has bank details is asked quietly, one act at a time, so Payments is complete when it is opened.
+  // Who has bank details is asked as soon as the workspace is there, a few acts at a time, so Payments is complete when it is opened.
   const acts = useRef<ReturnType<typeof readyActs>>([]);
   acts.current = snapshot ? readyActs(snapshot.bookings) : [];
   useEffect(() => {
     if (!signedIn) return;
     let gone = false;
-    const wait = setTimeout(async () => {
-      for (const act of acts.current) {
-        if (gone) return;
-        if (!keptAccounts(act)) await lookUpAccounts(act, askAccounts).catch(() => undefined);
-      }
-    }, 1500);
-    return () => { gone = true; clearTimeout(wait); };
+    const left = acts.current.filter((act) => !keptAccounts(act));
+    const next = async () => {
+      for (let act = left.shift(); act && !gone; act = left.shift()) await lookUpAccounts(act, askAccounts).catch(() => undefined);
+    };
+    for (let line = 0; line < 4; line++) void next();
+    return () => { gone = true; };
   }, [signedIn]);
   useEffect(() => {
     if (!signedIn) return;
