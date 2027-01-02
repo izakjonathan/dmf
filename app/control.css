@@ -497,7 +497,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-shape[data-kind="wait"] { border-radius: 50%; border: 2.5px solid var(--st-wait); }
   & .calm-shape[data-kind="problem"] { background: var(--st-problem); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   & .calm-shape[data-kind="done"] { border-radius: 3px; background: var(--st-done); }
-  & .calm-shape[data-kind="pencil"] { border-radius: 50%; border: 2px dashed var(--st-pencil); }
+  /* Six dashes in a ring. Not a dashed border: at this size Safari on iPhone draws only two of them. */
+  & .calm-shape[data-kind="pencil"] { --ring: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); border-radius: 50%; background: repeating-conic-gradient(from -19deg, var(--st-pencil) 0 38deg, transparent 38deg 60deg); -webkit-mask: var(--ring); mask: var(--ring); }
   & .calm-status { display: inline-flex; align-items: center; gap: 10px; font: 600 var(--text-md) var(--sans); }
   & .calm-status[data-kind="you"] { color: var(--st-you-text); }
   & .calm-status[data-kind="wait"] { color: var(--st-wait); }
@@ -1461,7 +1462,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
   & .tax-page details > summary { min-height: 44px; font: 700 var(--text-base)/1.3 var(--sans); }
   & .tax-page details p { font: 400 var(--text-md)/1.5 var(--sans); color: var(--calm-muted); } & .tax-page details p + p { margin-top: 12px; }
   & .tax-page .honorarium-source-links { margin-top: 12px; }
-  & .tax-page .desk-card:has(> details:only-child) { padding-block: 10px; } & .tax-page .desk-card:has(> details[open]:only-child) { padding-bottom: 24px; }
+  & .tax-page .desk-card:has(> details:first-child:is(:last-child, :has(+ .card-lens))) { padding-block: 10px; } & .tax-page .desk-card:has(> details[open]:first-child:is(:last-child, :has(+ .card-lens))) { padding-bottom: 24px; }
   & .content :is(.honorarium-report, .desk-portal-card) h2 { font: 700 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; }
   & .content :is(.honorarium-report, .desk-portal-card) :is(p, .honorarium-fine) { font-weight: 400; }
   & .content :is(.honorarium-report, .desk-portal-card) .action-primary { min-height: 44px; border-radius: var(--calm-r-field); font: 700 var(--text-md)/1.2 var(--sans); }
@@ -2093,7 +2094,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
 
   /* The guide */
   & .guide-welcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; padding: 12px 12px 12px 24px; }
-  & .guide-welcome > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+  & .guide-welcome > div:last-of-type { display: flex; flex-wrap: wrap; gap: 8px; }
   & .guide-hide { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--calm-r-field); background: none; color: var(--calm-muted); font: 700 var(--text-md)/1.2 var(--sans); cursor: pointer; } @media (hover: hover) { & .guide-hide:hover { color: var(--calm-text); } }
   & .guide-list ul { list-style: none; margin: 0 -12px -12px; padding: 0; }
   & .guide-progress { display: flex; align-items: center; gap: 16px; margin: 28px 0 12px; } & .guide-progress p { margin: 0; font: 400 var(--text-md)/1.3 var(--sans); color: var(--calm-muted); }

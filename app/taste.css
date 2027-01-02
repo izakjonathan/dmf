@@ -332,7 +332,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .insights-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--calm-stack); }
   & .insights .insights-one { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; padding: 24px;
     & > div { min-width: 0; } & > div:first-child { display: grid; justify-items: start; align-content: start; gap: 8px; } & > div:first-child > p { margin: 0; color: var(--calm-muted); font: 400 var(--text-base)/1.45 var(--sans); }
-    & > div:last-child { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; } &.insights-genres > div:last-child { justify-content: flex-start; }
+    & > div:last-of-type { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; } &.insights-genres > div:last-of-type { justify-content: flex-start; }
     & :is(.insights-bars, .weekday-bars, .insights-weeks, .insights-key, .insights-note) { margin-inline: 0; padding-inline: 0; } & .insights-bars li { padding-inline: 0; } }
   @media (min-width: 1101px) { & .insights-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
   @media (min-width: 1101px) { & .insights-bars { --row: clamp(56px, 380px / var(--rows), 76px); height: calc(var(--rows) * var(--row)); & li { height: var(--row); transform: translateY(calc(var(--rank) * var(--row))); } } }
@@ -343,7 +343,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     & b { font: 700 1.75rem/1.1 var(--sans); letter-spacing: -0.015em; white-space: nowrap; } & span { font: 700 var(--text-base)/1.35 var(--sans); } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   /* Figures are read first, so they are as large as the text beside them, and thick bars carry them */
   & .insights { & .month-bars button { font-size: var(--text-base); & small { font-weight: 700; } } & .insights-bars i { height: 24px; } & .insights-weekdays { & b { font-size: 1.25rem; } & li > span { font-size: var(--text-base); } & li > div > i { width: min(64px, 72%); border-radius: 8px 8px 0 0; } & small { font-size: var(--text-md); } }
-    & .insights-money dl { & i { height: 12px; } & [data-out] i::before { opacity: 0.45; } } & .insights-cover > div:last-child { justify-content: center; } & .insights-weeks button { font-weight: 700; &[data-state="free"] { background: none; color: var(--calm-muted); font-weight: 400; } } & .insights-row { min-height: 60px; } }
+    & .insights-money dl { & i { height: 12px; } & [data-out] i::before { opacity: 0.45; } } & .insights-cover > div:last-of-type { justify-content: center; } & .insights-weeks button { font-weight: 700; &[data-state="free"] { background: none; color: var(--calm-muted); font-weight: 400; } } & .insights-row { min-height: 60px; } }
   /* The Dashboard's own colours, on the clear glass: Stagebook blue for the bars and booked nights, a lighter blue for the rest, orange only for what fell short. */
   &.on-picture.on-picture .content .insights .light-card { --calm-accent: #86a2ff; --calm-on-accent: #0a1030; --second: #4f60a0; --solid: #171b27; --under: #ff8a5c; --st-problem: #ff8a5c; --st-wait: #a7afc1; --st-pencil: #a7afc1;
     html[data-scheme="light"] & { --calm-accent: #1c36d8; --calm-on-accent: #fff; --second: #a3aef0; --solid: #fff; --under: #c2410c; --st-problem: #d14a16; --st-wait: #5c6474; --st-pencil: #5c6474; }
@@ -461,6 +461,10 @@ html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) { --bar-tint: rgb(24 2
   html:has(:is(.on-picture, .on-glass)) body::before { background: var(--bg-light-tall, url("/backgrounds/light-tall.webp") 0 0 / 100% 100%); }
   html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background: var(--bg-dark-tall, url("/backgrounds/dark-tall.webp") 0 0 / 100% 100%); }
 }
+/* The same picture as an element, which Liquid's lenses can read (components/CardLiquid.tsx) */
+.page-picture { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; background: var(--bg-light-wide, url("/backgrounds/light-wide.webp") 0 0 / 100% 100%);
+  html[data-scheme="dark"] & { background: var(--bg-dark-wide, url("/backgrounds/dark-wide.webp") 0 0 / 100% 100%); }
+  @media (max-aspect-ratio: 1) { background: var(--bg-light-tall, url("/backgrounds/light-tall.webp") 0 0 / 100% 100%); html[data-scheme="dark"] & { background: var(--bg-dark-tall, url("/backgrounds/dark-tall.webp") 0 0 / 100% 100%); } } }
 @keyframes dashboard-picture { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:has(:is(.on-picture, .on-glass)) body::before { animation: none; } }
 
@@ -482,7 +486,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   html[data-glass="fade"][data-scheme="light"] &:is(.on-picture, .on-glass) .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *), .page-tabs, .desk-segments:not(.desk-card *), .calm-head .desk-soft, .insights-period):not(dialog *) { --card-glass: linear-gradient(rgb(255 255 255 / 0.26) calc(var(--fade-start) + var(--fade-run) * 0), rgb(255 255 255 / 0.33) calc(var(--fade-start) + var(--fade-run) * 0.083), rgb(255 255 255 / 0.405) calc(var(--fade-start) + var(--fade-run) * 0.167), rgb(255 255 255 / 0.48) calc(var(--fade-start) + var(--fade-run) * 0.25), rgb(255 255 255 / 0.555) calc(var(--fade-start) + var(--fade-run) * 0.333), rgb(255 255 255 / 0.63) calc(var(--fade-start) + var(--fade-run) * 0.417), rgb(255 255 255 / 0.705) calc(var(--fade-start) + var(--fade-run) * 0.5), rgb(255 255 255 / 0.778) calc(var(--fade-start) + var(--fade-run) * 0.583), rgb(255 255 255 / 0.834) calc(var(--fade-start) + var(--fade-run) * 0.667), rgb(255 255 255 / 0.895) calc(var(--fade-start) + var(--fade-run) * 0.75), rgb(255 255 255 / 0.943) calc(var(--fade-start) + var(--fade-run) * 0.833), rgb(255 255 255 / 0.974) calc(var(--fade-start) + var(--fade-run) * 0.917), rgb(255 255 255 / 0.985) calc(var(--fade-start) + var(--fade-run) * 1)); }
   html[data-glass="natural"] &:is(.on-picture, .on-glass) { --card-glass: rgb(36 40 34 / 0.34); }
   html[data-glass="natural"][data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: rgb(255 255 255 / 0.44); }
-  html[data-glass="liquid"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(165deg, rgb(4 4 6 / 0.66), rgb(4 4 6 / 0.42)); }
+  html[data-glass="liquid"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(155deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02) 22%, transparent 46%), rgb(4 4 6 / 0.46); }
   html[data-glass="liquid"][data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(155deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.1) 22%, transparent 46%), linear-gradient(transparent 45%, rgb(255 255 255 / 0.34)), rgb(255 255 255 / 0.32); }
   @media (prefers-reduced-transparency: no-preference) {
     html[data-glass="smoke"] &.taste.taste:is(.on-picture, .on-glass) .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *), .page-tabs, .desk-segments:not(.desk-card *), .calm-head .desk-soft, .insights-period):not(dialog *) { -webkit-backdrop-filter: brightness(1.3) blur(28px) saturate(1.25); backdrop-filter: brightness(1.3) blur(28px) saturate(1.25); }
@@ -493,6 +497,12 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     html[data-glass="natural"][data-scheme="light"] &.taste.taste:is(.on-picture, .on-glass) .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *), .page-tabs, .desk-segments:not(.desk-card *), .calm-head .desk-soft, .insights-period):not(dialog *) { -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); }
     html[data-glass="fade"][data-scheme="light"] &.taste.taste:is(.on-picture, .on-glass) .content :is(.light-card, .desk-card, .desk-portal-card, .payment-history-cards, .board-find, .month-step, .side-stage, .night-also, .dash-next:not(.desk-card *), .page-tabs, .desk-segments:not(.desk-card *), .calm-head .desk-soft, .insights-period):not(dialog *) { -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7); }
   }
+
+  /* Liquid's cards: the lens bends the picture, the tint and the light lie over it. Until it has drawn, and without WebGL, the card keeps the plain tint. */
+  & .content .card-lens.card-lens { position: absolute; z-index: -1; inset: 0; display: block; margin: 0; padding: 0; border: 0; border-radius: inherit; pointer-events: none;
+    &[data-glass-ready]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--card-glass); } }
+  & .content :has(> .card-lens) { position: relative; isolation: isolate; }
+  html[data-glass="liquid"] &.taste.taste.taste:is(.on-picture, .on-glass) .content :has(> .card-lens[data-glass-ready]) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   /* Labels on a band's picture: the same materials. The tint starts at theirs and is only raised where the words need it (lib/glass-ink.ts). */
   html:is([data-glass="smoke"], [data-glass="fade"], [data-glass="natural"]) & .glass-card.glass { background: var(--glass-tint); & > .glass-lens { display: none; } }
@@ -516,7 +526,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
 
   /* On the venue's own picture, grey words that stand straight on it get the full text colour, and Liquid's light a little more tint under it */
   html:is([data-scheme="light"][data-own-background~="light"], [data-scheme="dark"][data-own-background~="dark"]) &:is(.on-picture, .on-glass) .content :is(.programme-date small, .desk-segments > button:not([aria-pressed="true"]) > span) { color: var(--calm-text); }
-  html[data-glass="liquid"][data-scheme="dark"][data-own-background~="dark"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(165deg, rgb(4 4 6 / 0.66), rgb(4 4 6 / 0.5)); }
+  html[data-glass="liquid"][data-scheme="dark"][data-own-background~="dark"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(155deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02) 22%, transparent 46%), rgb(4 4 6 / 0.58); }
 
   /* Background in More: the four pictures in the shape of the screen they are for */
   & .backgrounds { & > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
