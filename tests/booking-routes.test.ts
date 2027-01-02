@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import ts from "typescript";
 import * as model from "../lib/model.ts";
 import * as bandPhotos from "../lib/band-photo.ts";
+import * as backgroundPictures from "../lib/background-picture.ts";
 import sharp from "sharp";
 import * as bandPictures from "../lib/band-gradient.ts";
 import * as privacy from "../lib/privacy.ts";
@@ -189,6 +190,7 @@ test("booking API completes registration, signatures, attendance and payment wit
         if (name === "@/lib/booking-change-rules" || name === "./booking-change-rules") return changeRules;
         if (name === "@/lib/band-gradient") return bandPictures;
         if (name === "@/lib/band-photo") return bandPhotos;
+        if (name === "@/lib/background-picture") return backgroundPictures;
         if (name === "@/lib/privacy") return privacy;
         if (name === "@/lib/calendar-view") return calendarView;
         if (name === "@/lib/civil-date") return civilDate;
