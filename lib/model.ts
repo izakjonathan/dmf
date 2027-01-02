@@ -1,3 +1,4 @@
+import type { Backgrounds } from "./background-choice.ts";
 import { bandKey, hasCpr, needsCpr, net, validCprFormat, validIban, dmfConditionsVersion } from "./basics.ts";
 import type { BarSales } from "./night-result.ts";
 import type { CopenhagenCase } from "./copenhagen-settlement.ts";
@@ -302,6 +303,8 @@ export type Workspace = {
   nightAccess?: Record<string, { id: string; name: string; until: string }>;
   /** One amount per date, without VAT. Never send it with the workspace: see app/api/night-results. */
   barSales?: Record<string, BarSales>;
+  /** The venue's own pictures behind the pages, see lib/background-picture.ts. */
+  backgrounds?: Backgrounds;
   /** `sessions` changes when every signed-in device has to sign in again. */
   auth?: { email: string; passwordHash: string; sessions?: string };
   attempts?: { key: string; at: number }[];
@@ -601,6 +604,7 @@ export function clientWorkspace(state: Workspace) {
   return {
     revision: state.revision,
     venue: state.venue,
+    backgrounds: state.backgrounds ?? {},
     payments: state.payments,
     reporting: reportingMonths(state),
     invites: state.invites.map(({ hash, offer, performer, ...invite }) => ({

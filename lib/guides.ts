@@ -28,7 +28,7 @@ export function guides(wide: boolean): Guide[] {
         { target: nav("Bookings"), title: "Bookings", text: "Every booking, from the first request to payment." },
         { target: nav("Calendar"), title: "Calendar", text: "The whole month at a glance, with who plays when." },
         { target: nav("Payments"), title: "Payments", text: "Fees that are ready to pay, what has been paid, and reports." },
-        { target: ".calm-nav > button[popovertarget], .control-tabbar > button[popovertarget]", title: "More", text: `Contracts, musicians and venue details${wide ? "" : ", and the dashboard"}. The look of the cards, Glass, and these guides are here too.${wide ? "" : " You can also change the size of Stagebook on this phone."}` },
+        { target: ".calm-nav > button[popovertarget], .control-tabbar > button[popovertarget]", title: "More", text: `Contracts, musicians and venue details${wide ? "" : ", and the dashboard"}. The look of the cards, Glass, your own Background and these guides are here too.${wide ? "" : " You can also change the size of Stagebook on this phone."}` },
         { target: ".calm-bar-actions > .calm-icon", title: "Search", text: "Find a booking, a musician or a page by name." },
       ],
     },
