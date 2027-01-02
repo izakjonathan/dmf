@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 
+// The boxes in the phone's tab bar are paths: Safari on iPhone drew small spikes on the sides of a `rect` with round corners.
 const icons = {
   calendar: (
     <>
-      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M12 5H18a3 3 0 0 1 3 3V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" />
       <path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2" />
     </>
   ),
   wallet: (
     <>
-      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M12 5H18a3 3 0 0 1 3 3V16a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" />
       <path d="M3 10h18m-13 5h3" />
     </>
   ),
@@ -22,10 +23,10 @@ const icons = {
   receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6m-6 4h6m-6 4h3" />,
   overview: (
     <>
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <path d="M6.5 3H9a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M17.5 3H20a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1H15a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M6.5 14H9a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V15a1 1 0 0 1 1-1Z" />
+      <path d="M17.5 14H20a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H15a1 1 0 0 1-1-1V15a1 1 0 0 1 1-1Z" />
     </>
   ),
   people: (

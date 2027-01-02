@@ -127,7 +127,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   /* The glass of every card, made like components/glass but without its rim, glow and shadow, so nothing is drawn around a card. Dark is true black
      and has no sheen: a sheen makes the corner as light as the page, and the edge disappears. The picture is soft, so a bend would not show. */
   &:is(.on-picture, .on-glass) { --card-glass: rgb(0 0 0 / 0.72); --card-clear: blur(8px) saturate(180%); --you: #86a2ff; --you-tint: #313e72; --you-text: #c3d0ff; }
-  html[data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(165deg, rgb(255 255 255 / 0.3), transparent 42%), rgb(255 255 255 / 0.5); --you: #1c36d8; --you-tint: #d8e1fc; --you-text: #152bb4; }
+  html[data-scheme="light"] &:is(.on-picture, .on-glass) { --card-glass: rgb(255 255 255 / 0.7); --card-clear: blur(20px) saturate(190%); --you: #1c36d8; --you-tint: #d8e1fc; --you-text: #152bb4; }
 
   /* Dashboard and Payments: clear glass over one picture that stays still while the page scrolls. The glass has no colour of its own, it only darkens the picture
      (or lightens it, in light), as much as the text needs for 4.5:1 over both the light top and the dark bottom. */
