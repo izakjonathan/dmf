@@ -1,15 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { createRef, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { GlassCard } from "@/components/glass";
 import { glassInk, type Rgb } from "@/lib/glass-ink";
+import { useGlassChoice } from "./GlassSwitch";
+
+// Large, so it is only fetched when Liquid is chosen in More.
+const StageLiquid = dynamic(() => import("./StageLiquid"), { ssr: false });
 
 type Props = { picture?: string; className: string; children: ReactNode };
 
 /** A panel or label on a band's picture, in liquid glass. `picture` is what BandPicture beside it shows; without one it is a plain card. */
 export function StageGlass({ picture, className, children }: Props) {
-  return picture ? <PictureGlass picture={picture} className={className}>{children}</PictureGlass>
-    : <div className={className + " desk-glass"}>{children}</div>;
+  const liquid = useGlassChoice() === "liquid";
+  if (!picture) return <div className={className + " desk-glass"}>{children}</div>;
+  return liquid ? <StageLiquid key={picture} className={className}>{children}</StageLiquid>
+    : <PictureGlass picture={picture} className={className}>{children}</PictureGlass>;
 }
 
 function PictureGlass({ picture, className, children }: Props & { picture: string }) {
@@ -19,16 +26,12 @@ function PictureGlass({ picture, className, children }: Props & { picture: strin
   const backdrop = useMemo(() => createRef<HTMLElement>(), [picture]);
   // Runs before the glass starts, so it finds the picture beside it.
   useLayoutEffect(() => {
-    backdrop.current = place.current?.closest(".today-stage")?.querySelector<HTMLElement>(":scope > .band-picture") ?? null;
-    const glass = place.current?.parentElement, shown = backdrop.current;
-    if (!glass || !shown) return;
-    let stopped = false, image: HTMLImageElement | null = null;
-    measure.current = () => { if (image && !stopped) fitInk(glass, shown, image); };
-    void loadPicture(shown).then((loaded) => { image = loaded; measure.current?.(); });
-    const resize = new ResizeObserver(() => measure.current?.());
-    resize.observe(glass);
-    resize.observe(shown);
-    return () => { stopped = true; resize.disconnect(); };
+    const glass = place.current?.parentElement;
+    backdrop.current = glass ? pictureOf(glass) : null;
+    if (!glass || !backdrop.current) return;
+    const watching = watchInk(glass);
+    measure.current = watching.measure;
+    return watching.stop;
   }, [backdrop]);
   // Other words can lie on another part of the picture.
   useLayoutEffect(() => { measure.current?.(); }, [children]);
@@ -36,6 +39,20 @@ function PictureGlass({ picture, className, children }: Props & { picture: strin
   return <GlassCard backdrop={backdrop} bezel={className === "stage-panel" ? undefined : 12} className={className}>
     <span ref={place} hidden />{children}
   </GlassCard>;
+}
+
+const pictureOf = (glass: HTMLElement) => glass.closest(".today-stage")?.querySelector<HTMLElement>(":scope > .band-picture") ?? null;
+
+/** Keeps the tint of a panel right for the words on it. `done` runs after each measurement. */
+export function watchInk(glass: HTMLElement, done?: () => void) {
+  const shown = pictureOf(glass);
+  let stopped = false, image: HTMLImageElement | null = null;
+  const measure = () => { if (image && shown && !stopped) { fitInk(glass, shown, image); done?.(); } };
+  if (shown) void loadPicture(shown).then((loaded) => { image = loaded; measure(); });
+  const resize = new ResizeObserver(measure);
+  resize.observe(glass);
+  if (shown) resize.observe(shown);
+  return { measure, stop: () => { stopped = true; resize.disconnect(); } };
 }
 
 /** The first of the picture's images that can be shown: the photo, or the gradient under it. */
