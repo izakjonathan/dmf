@@ -497,7 +497,8 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
   & .calm-shape[data-kind="wait"] { border-radius: 50%; border: 2.5px solid var(--st-wait); }
   & .calm-shape[data-kind="problem"] { background: var(--st-problem); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   & .calm-shape[data-kind="done"] { border-radius: 3px; background: var(--st-done); }
-  & .calm-shape[data-kind="pencil"] { border-radius: 50%; border: 2px dashed var(--st-pencil); }
+  /* Six dashes in a ring. Not a dashed border: at this size Safari on iPhone draws only two of them. */
+  & .calm-shape[data-kind="pencil"] { --ring: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); border-radius: 50%; background: repeating-conic-gradient(from -19deg, var(--st-pencil) 0 38deg, transparent 38deg 60deg); -webkit-mask: var(--ring); mask: var(--ring); }
   & .calm-status { display: inline-flex; align-items: center; gap: 10px; font: 600 var(--text-md) var(--sans); }
   & .calm-status[data-kind="you"] { color: var(--st-you-text); }
   & .calm-status[data-kind="wait"] { color: var(--st-wait); }
