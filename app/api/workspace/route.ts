@@ -22,6 +22,7 @@ import {
   writeState,
   noteError,
 } from "@/lib/server";
+import { builtVersion, versionHeader } from "@/lib/app-version";
 import { net, today } from "@/lib/basics";
 import { clientWorkspace, publicMusician, paymentContractSchema, musicianEditSchema, musicianStatusSchema, setMusicianDeleted, paymentRecords, linkRefundToPayment, updateMusician, hasOtherPaymentPath, mergeMusicians, venueSchema, type Invite, type Workspace, issueVouchers } from "@/lib/model";
 import { bookingSigningEligible } from "@/lib/bookings";
@@ -71,7 +72,11 @@ async function contractResponse(id: string) {
 export async function GET(req: Request) {
   try {
     const params = new URL(req.url).searchParams;
-    if (params.get("desk") === "1" && params.size === 1) return await deskResponse(req);
+    if (params.get("desk") === "1" && params.size === 1) {
+      const answer = await deskResponse(req);
+      answer.headers.set(versionHeader, builtVersion);
+      return answer;
+    }
     await admin();
     if (params.get("emailCheck") === "1")
       return json(await probeContractEmail());
