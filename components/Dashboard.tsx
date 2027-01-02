@@ -1,6 +1,7 @@
 "use client";
 
 import { PhoneSizeRow } from "./PhoneSizeRow";
+import { GlassRow } from "./GlassSwitch";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -795,6 +796,7 @@ export default function Dashboard() {
               <button type="button" onClick={() => { document.getElementById("calm-more")?.hidePopover(); setGuide("list"); }}>Show me how</button>
             </nav>
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
+            <GlassRow />
             {account}
             {!snapshot.demo && signOut}
           </section>
@@ -828,6 +830,7 @@ export default function Dashboard() {
         </nav>
         <div className="control-more-scheme"><span>Appearance</span><SchemeSwitch /></div>
         <PhoneSizeRow />
+        <GlassRow />
       </section>
       <Guides open={guide} wide={wide} onOpen={setGuide} onClose={() => setGuide("")} onNew={() => openNewBooking()}
         onGo={(target) => target === "Running order" ? showRunningOrder() : go(target, "queue", true)} />

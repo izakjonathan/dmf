@@ -720,3 +720,25 @@ test("a long list of bookings draws more rows on the way down", async ({ page })
   await page.getByRole("searchbox", { name: "Find a booking" }).fill("Long list 199");
   await expect(rows).toHaveCount(1);
 });
+
+test("More changes the glass, keeps it after a reload and leaves pages for bands alone", async ({ page }) => {
+  const problems = watch(page);
+  const html = page.locator("html");
+  await page.goto("/");
+  for (const glass of ["Smoke", "Fade", "Natural", "Liquid"]) {
+    await page.getByRole("button", { name: "More", exact: true }).first().click();
+    await page.getByRole("radio", { name: glass }).first().check({ force: true });
+    await expect(html).toHaveAttribute("data-glass", glass.toLowerCase());
+    await page.reload();
+    await expect(html).toHaveAttribute("data-glass", glass.toLowerCase());
+  }
+  await expect(page.locator(".stage-liquid").first()).toBeVisible();
+  await page.goto("/register/demo");
+  await expect(html).not.toHaveAttribute("data-glass");
+  await page.goto("/");
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
+  await page.getByRole("radio", { name: "Standard" }).first().check({ force: true });
+  await expect(html).not.toHaveAttribute("data-glass");
+  await expect(page.locator(".stage-liquid")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
