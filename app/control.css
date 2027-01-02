@@ -838,7 +838,9 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
     }
     & .main > [data-calm-page-motion="back"], & [data-calm-month-motion="back"] { --calm-enter-x: -28px; }
     & .main > .content[data-calm-page-motion] { animation-delay: 40ms; }
-    & .payments-page > * { animation: calm-enter 260ms ease-out backwards; }
+    /* Between the tabs of Payments the title and the tabs stand still, and only what is under them comes in. */
+    & .content[data-tab-motion] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: 20px; animation: calm-enter 260ms var(--calm-glide) backwards; }
+    & .content[data-tab-motion="back"] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: -20px; }
 
     /* A booking unfolds under its row on a computer (RowFold), and opens as a window on a tablet and as a sheet on a phone. */
     & dialog[open] { --calm-enter-y: 24px; animation: calm-enter 340ms var(--calm-glide) backwards; }
@@ -880,7 +882,7 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
 
 /* With Reduce Motion on, pages and windows fade in instead of sliding, as on the iPhone itself. */
 @media (prefers-reduced-motion: reduce) {
-  .shell.workspace-shell.control-desk.calm-desk :is(.main > [data-calm-page-motion], .payments-page > *, dialog[open]:not(.command-palette), .calm-question[data-calm-step-motion]) {
+  .shell.workspace-shell.control-desk.calm-desk :is(.main > [data-calm-page-motion], .content[data-tab-motion] > :not(.page-tabs, .error, .workspace-refresh-note), dialog[open]:not(.command-palette), .calm-question[data-calm-step-motion]) {
     animation: calm-enter 220ms ease-out backwards !important;
   }
   .shell.workspace-shell.control-desk.calm-desk .toast { transition: opacity 200ms ease, visibility 0s linear 200ms !important; }

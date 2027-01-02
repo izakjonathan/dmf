@@ -416,6 +416,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
       & > :is(.desk-pill, .ledger-step) { grid-area: 2 / 2 / 3 / 4; justify-self: start; } & .ledger-step .desk-pill { max-width: 100%; margin: 0; } }
   }
 }
+html .shell .pay-page[data-waited] > .pay-split { animation: pay-in 200ms ease-out backwards; }
 @keyframes pay-in { from { opacity: 0; } }
 
 /* Large text. A media query counts in the reader's own text size, so on a phone this starts only when that is set well above normal.
