@@ -27,6 +27,7 @@ import Toast from "./Toast";
 import { useWide } from "./useWide";
 import { openInNewVersion } from "@/lib/app-version";
 import { deskUrl } from "@/lib/desk-request";
+import { showBackgrounds } from "@/lib/background-choice";
 import { forgetResults } from "@/lib/kept-results";
 import { forgetAccounts, keptAccounts, lookUpAccounts } from "@/lib/pay-accounts";
 import { askAccounts } from "./PayAct";
@@ -43,6 +44,7 @@ import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
 
 // Only Today, Bookings and the calendar are in the first download. The rest follows as soon as the first page is up.
 const AccountSecurity = later(() => import("./AccountSecurity").then((part) => part.AccountSecurity));
+const Backgrounds = later(() => import("./Backgrounds").then((part) => part.Backgrounds));
 const CalmMusicians = later(() => import("./CalmMusicians").then((part) => part.CalmMusicians));
 const MusicianProfile = later(() => import("./MusicianProfile").then((part) => part.MusicianProfile));
 const CommandPalette = later(() => import("./CommandPalette").then((part) => part.default));
@@ -99,7 +101,8 @@ type Modal =
       edit?: boolean;
     }
   | { kind: "void"; payment: Payment }
-  | { kind: "account" };
+  | { kind: "account" }
+  | { kind: "background" };
 const pageIcons = {
   Calendar: "calendar",
   Bookings: "overview",
@@ -326,6 +329,7 @@ export default function Dashboard() {
   }, [page, signedIn]);
   useDock(calmTabs, page, signedIn);
   useEffect(() => { if (signedIn) return fetchTheRest(); }, [signedIn]);
+  useEffect(() => { if (data) showBackgrounds(data.backgrounds); }, [data]);
   // Who has bank details is asked as soon as the workspace is there, a few acts at a time, so Payments is complete when it is opened.
   const acts = useRef<ReturnType<typeof readyActs>>([]);
   acts.current = snapshot ? readyActs(snapshot.bookings) : [];
@@ -674,6 +678,16 @@ export default function Dashboard() {
       <WorkspaceIcon name="lock" /><span>Password and backup</span>
     </button>
   );
+  const background = (
+    <button type="button" className="workspace-nav-button" onClick={() => {
+      document.getElementById("control-more")?.hidePopover();
+      if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
+      setError("");
+      setModal({ kind: "background" });
+    }}>
+      <WorkspaceIcon name="palette" /><span>Background</span>
+    </button>
+  );
   const signOut = (
     <button
       className="workspace-nav-button"
@@ -797,6 +811,7 @@ export default function Dashboard() {
             </nav>
             <div className="calm-more-row"><span>Appearance</span><SchemeSwitch /></div>
             <GlassRow />
+            {background}
             {account}
             {!snapshot.demo && signOut}
           </section>
@@ -825,6 +840,7 @@ export default function Dashboard() {
           </button>)}
           <button type="button" className="workspace-nav-button" onClick={() => { document.getElementById("control-more")?.hidePopover(); setGuide("list"); }}>
             <WorkspaceIcon name="help" /><span>Show me how</span></button>
+          {background}
           {account}
           {!snapshot.demo && signOut}
         </nav>
@@ -1108,7 +1124,7 @@ export default function Dashboard() {
       <Toast message={notice} />
       {modal && (
         <CalmDialog key={modal.kind === "musician" && modal.edit ? "edit" : modal.kind} title={modal.kind !== "contract" && !(modal.kind === "musician" && !modal.edit)} narrow={modal.kind !== "contract"} busy={busy} onClose={closeModal}
-          label={modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup"
+          label={modal.kind === "payment" ? "Add payment" : modal.kind === "void" ? "Void payment" : modal.kind === "account" ? "Password and backup" : modal.kind === "background" ? "Background"
             : modal.kind === "contract" ? "Signed contract" : modal.profile.deletedAt ? "Deleted musician" : modal.edit ? "Edit musician" : modal.profile.name}>
           <div className="workspace-task">
             {error && (
@@ -1120,6 +1136,10 @@ export default function Dashboard() {
               <ContractReceipt contract={modal.contract} inDialog pdfHref={`/api/contracts/${modal.contract.id}/pdf`} />
             )}
             {modal.kind === "account" && <AccountSecurity />}
+            {modal.kind === "background" && <Backgrounds chosen={data.backgrounds} onSave={async (slot, image) => {
+              setBusy(true);
+              try { accept(await request(deskUrl, { action: "background", data: { slot, image } })); } finally { setBusy(false); }
+            }} />}
             {modal.kind === "payment" && (
               <PaymentForm
                 workspace={data}
