@@ -1,7 +1,8 @@
 "use client";
 
 import { PhoneSizeRow } from "./PhoneSizeRow";
-import { GlassRow } from "./GlassSwitch";
+import dynamic from "next/dynamic";
+import { GlassRow, useGlassChoice } from "./GlassSwitch";
 import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
@@ -45,6 +46,8 @@ import { dayMonth, isDay, monthOnly, noon } from "@/lib/day-format";
 // Only Today, Bookings and the calendar are in the first download. The rest follows as soon as the first page is up.
 const AccountSecurity = later(() => import("./AccountSecurity").then((part) => part.AccountSecurity));
 const Backgrounds = later(() => import("./Backgrounds").then((part) => part.Backgrounds));
+// Large, so it is only fetched when Liquid is chosen in More.
+const CardLiquid = dynamic(() => import("./CardLiquid").then((part) => part.CardLiquid, () => () => null), { ssr: false });
 const CalmMusicians = later(() => import("./CalmMusicians").then((part) => part.CalmMusicians));
 const MusicianProfile = later(() => import("./MusicianProfile").then((part) => part.MusicianProfile));
 const CommandPalette = later(() => import("./CommandPalette").then((part) => part.default));
@@ -171,6 +174,7 @@ const onPicture = new Set<string>(["Dashboard", "Payments", "Reports", "Tax repo
 
 export default function Dashboard() {
   const wide = useWide();
+  const glass = useGlassChoice();
   const openNew = useRef<() => void>(() => {});
   const [reviewId, setReviewId] = useState("");
   const [focusBooking, setFocusBooking] = useState("");
@@ -775,6 +779,7 @@ export default function Dashboard() {
   return (
     <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk") + (onPicture.has(page) ? " on-picture" : " on-glass")}>
       <ViewportTheme />
+      {glass === "liquid" && <CardLiquid />}
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
           <div className="status-strip" aria-hidden="true" />
           <header className="calm-bar">
