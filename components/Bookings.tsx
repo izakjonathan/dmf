@@ -170,7 +170,7 @@ export default function Bookings({
                   reissue:
                     "New signing link created. Check email status for delivery.",
                   resolveException: "Saved. No fee is waiting for this musician.",
-                  paid: "Processed payments recorded.",
+                  paid: (data as { members?: unknown[] })?.members?.length === 1 ? "Payment recorded." : "Payments recorded.",
                   retry:
                     "Email retry completed. Check email status for delivery.",
                 }[action] || "Saved."),
