@@ -175,6 +175,36 @@ test("the tabs of Payments stand still, and each has its own address for Back an
   await expect(title).toHaveText(first!);
 });
 
+test("a window with an older version loads the new one at the next page change, and only once", async ({ page }) => {
+  let version = "";
+  await page.route("**/api/workspace?desk=1", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), ...(version && { "x-stagebook-version": version }) } });
+  });
+  let loads = 0;
+  page.on("load", () => { loads++; });
+  const open = (name: RegExp) => page.getByRole("button", { name }).filter({ visible: true }).first().click();
+  await page.goto("/?view=bookings");
+  await expect(page.getByRole("button", { name: /^Payments/ }).filter({ visible: true }).first()).toBeVisible();
+  // The same version: pages change without loading again.
+  await open(/^Payments/);
+  await expect(page).toHaveURL(/view=payments/);
+  expect(loads).toBe(1);
+  // A newer one is found, here as the workspace is read. Nothing happens until the page is changed.
+  version = "newer";
+  await page.reload();
+  await expect(page.locator(".pay-total")).toBeVisible();
+  expect(loads).toBe(2);
+  await page.getByRole("group", { name: "Views" }).getByRole("button", { name: "Payment history" }).click();
+  await expect.poll(() => loads).toBe(3);
+  await expect(page).toHaveURL(/view=payments&tab=history/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Payment history");
+  // This page is still the old one, and it does not go round in circles.
+  await page.getByRole("group", { name: "Views" }).getByRole("button", { name: /^Reports/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reports");
+  expect(loads).toBe(3);
+});
+
 test("links to the old control center still open the right page", async ({ page }) => {
   for (const [old, now] of [["/control", "/"], ["/control?view=payments", "/?view=payments"], ["/control?booking=x#booking-details", "/?booking=x#booking-details"], ["/control?directory=1", "/directory"]]) {
     await page.goto(old);
