@@ -3,15 +3,16 @@
 import { bookingSteps, readyToPay } from "@/lib/booking-steps";
 import { bookingActionLabels, bookingDestination, contractGap } from "@/lib/workflow-copy";
 import { deviceName, rememberDeviceName } from "@/lib/device-name";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { calendarClock, nightOrder, performanceStarted, showTimes } from "@/lib/calendar-view";
 import { money, today } from "@/lib/basics";
-import { readyFees } from "@/lib/control-nav";
+import { readyActs, readyFees } from "@/lib/control-nav";
+import { keptAccounts, lookUpAccounts } from "@/lib/pay-accounts";
 import type { WorkspaceView } from "@/lib/workspace-view";
 import { countWord, tonightHeadline } from "@/lib/headline";
 import { chevron, calmStatus, StatusMark } from "./CalmBookings";
 import { ActStage } from "./ActStage";
-import { PayAct, type PayWarnings } from "./PayAct";
+import { askAccounts, PayAct, type PayWarnings } from "./PayAct";
 import { NightStrip, nightName, stripDays } from "./NightStrip";
 import { Amount, kr } from "./CalmMotion";
 import { bandPicture } from "@/lib/band-gradient";
@@ -308,6 +309,16 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const [warnings, setWarnings] = useState<Record<string, PayWarnings>>({});
   const chosen = picked.filter((key) => amounts.has(key));
   // "Tick all" leaves out fees without bank details, so it waits until every act has looked that up. They can still be ticked one by one.
+  // The first time, the page waits a moment for that too, so the warnings do not push it down after it has been drawn.
+  const [waited] = useState(() => !readyActs(bookings).every((act) => keptAccounts(act)));
+  const [shown, setShown] = useState(!waited);
+  useEffect(() => {
+    if (shown) return;
+    const show = () => setShown(true), limit = setTimeout(show, 1000);
+    void Promise.allSettled(readyActs(bookings).map((act) => lookUpAccounts(act, askAccounts))).then(show);
+    return () => clearTimeout(limit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
   const [failed, setFailed] = useState<string[]>([]), [attempt, setAttempt] = useState(0);
   const checked = new Set(ready.flatMap(({ id }) => (warnings[id]?.checked ?? []).map((member) => id + ":" + member)));
   const known = all.every((key) => checked.has(key)), stuck = !known && ready.some(({ id }) => failed.includes(id));
@@ -346,8 +357,9 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   };
   const due = (booking: View) => isDay(booking.dueOn) ? dayMonth.format(noon(booking.dueOn)) : "date to be agreed";
 
+  if (!shown) return <section className="calm-page pay-page" aria-label="To pay" aria-busy="true"><span className="sr-only" role="status">Loading payments…</span></section>;
   return (
-    <section className="calm-page pay-page" aria-label="To pay">
+    <section className="calm-page pay-page" aria-label="To pay" data-waited={waited || undefined}>
       <div className="pay-split">
       <div className="pay-side">
         <div className="pay-total light-card" data-face="blue">
@@ -376,7 +388,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
               chosen={(member) => chosen.includes(booking.id + ":" + member.id)} onToggle={(member) => toggle(booking.id + ":" + member.id)}
               facts={(member) => facts(member)} onViewContract={onViewContract}
               attempt={attempt} onChecked={(found) => {
-                if (found) setWarnings((value) => ({ ...value, [booking.id]: found }));
+                setWarnings(({ [booking.id]: _old, ...value }) => found ? { ...value, [booking.id]: found } : value);
                 setFailed((value) => [...value.filter((id) => id !== booking.id), ...(found ? [] : [booking.id])]);
               }}
               played={"Played " + (isDay(booking.date) ? dayMonth.format(noon(booking.date)) : "on an unknown date")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { request, type Account, type View } from "./BookingParts";
 import { chevron } from "./CalmBookings";
@@ -10,12 +10,16 @@ import { FactRow } from "./ShowCard";
 import type { SensitiveDetails } from "./RevealSensitive";
 import { fullDay, noon } from "@/lib/day-format";
 import { request as askServer } from "@/lib/request";
+import { keptAccounts, lookUpAccounts } from "@/lib/pay-accounts";
 import { kr } from "./CalmMotion";
 
 type Member = View["members"][number];
 const unavailable = "Could not get the payment details. Reload the page and try again.";
 export const hasDetails = (member: Member, account?: Account) => member.paymentType === "Cash" ||
   Boolean(account && (member.paymentType === "Mobilepay" ? account.mobilePayNumber : account.iban || account.registration && account.account));
+
+/** Who in an act has bank details. Only the end of an account number is ever in this answer. */
+export const askAccounts = async (id: string): Promise<Account[]> => (await request(undefined, "?accounts=" + encodeURIComponent(id))).accounts;
 
 /** What else is worth knowing about one fee. */
 export type PayFacts = { email: string; phone?: string; before: string };
@@ -45,7 +49,7 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, attempt,
   due: string;
   late: boolean;
 }) {
-  const [accounts, setAccounts] = useState<Account[]>();
+  const [accounts, setAccounts] = useState(() => keptAccounts<Account[]>({ id: booking.id, members }));
   const [unfolded, setUnfolded] = useState(false);
   const [open, setOpen] = useState<string[]>([]);
   const [full, setFull] = useState<Record<string, SensitiveDetails>>({});
@@ -55,18 +59,27 @@ export function PayAct({ booking, members, chosen, onToggle, onChecked, attempt,
   const [copied, setCopied] = useCopied(booking.id);
   const ids = members.map(({ id }) => id).join(":");
 
-  async function load() {
-    const found: Account[] = (await request(undefined, "?accounts=" + encodeURIComponent(booking.id))).accounts;
+  async function load(again = true) {
+    const found = await lookUpAccounts({ id: booking.id, members }, askAccounts, again);
+    tell(found);
+    return found;
+  }
+  function tell(found: Account[]) {
     setAccounts(found);
     const of = (member: Member) => found.find((account) => account.memberId === member.id);
     latest.current.onChecked({ checked: latest.current.members.map(({ id }) => id), missing: latest.current.members.filter((member) => !hasDetails(member, of(member))), changed: latest.current.members.filter((member) => of(member)?.changedSince) });
-    return found;
   }
   useEffect(() => {
     setFull({}); setOpen([]);
   }, [booking.id, ids]);
+  // What was known last time shows at once, so coming back to the page does not move it. It is still asked for again.
+  useLayoutEffect(() => {
+    const kept = keptAccounts<Account[]>({ id: booking.id, members });
+    if (kept) tell(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking.id, ids]);
   useEffect(() => {
-    load().catch(() => latest.current.onChecked());
+    load(attempt > 0).catch(() => { setAccounts(undefined); latest.current.onChecked(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking.id, ids, attempt]);
 

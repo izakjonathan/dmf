@@ -155,7 +155,8 @@ export function NightsReport({ revision, initialMonth, bookings }: { revision: n
             {heads}
             <tbody>{known.map((date) => <tr key={date}><td><span className="night-open">{shortDay.format(noon(date))}<small>{played.filter((booking) => booking.date === date).map((booking) => booking.act).join(", ")}</small></span></td>
               <td data-label="Tickets">…</td><td data-label="Bar">…</td><td data-label="Fees">…</td><td data-label="Result">…</td></tr>)}</tbody>
-            <tfoot><tr><th scope="row">Total</th><td data-label="Tickets">…</td><td data-label="Bar">…</td><td data-label="Fees">…</td><td data-label="Result">…</td></tr></tfoot>
+            {/* A month with only tonight in it has no total. */}
+            {known.some((date) => date < today()) && <tfoot><tr><th scope="row">Total</th><td data-label="Tickets">…</td><td data-label="Bar">…</td><td data-label="Fees">…</td><td data-label="Result">…</td></tr></tfoot>}
           </table>}
           <p role="status">Loading the nights…</p></>
         : !value.nights.length ? <p>No shows have taken place in this month.</p>
