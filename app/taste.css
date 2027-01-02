@@ -45,11 +45,9 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .today-rest .pay-done { flex-direction: column; justify-content: flex-start; align-items: flex-start; flex-wrap: nowrap; gap: 16px; & > span { font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; } }
   & .today-ahead h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; }
   & .ledger-list { list-style: none; margin: 8px 0 0; padding: 0; & > li { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 12px 0; font: 400 var(--text-base)/1.35 var(--sans); } }
-  & .ledger-day { flex: 0 0 76px; & b { display: block; font-weight: 700; } & small { font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   & .ledger-act { display: block; flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--calm-text); font: 700 var(--text-base)/1.35 var(--sans); text-align: start; text-decoration: none; overflow-wrap: anywhere;
     & small { display: block; margin-top: 2px; font: 400 var(--text-md)/1.4 var(--sans); color: var(--calm-muted); } }
   & button.ledger-act { cursor: pointer; } @media (hover: hover) { & :is(button, a).ledger-act:hover { color: var(--calm-accent); } }
-  & .ledger-sum { font: 700 var(--text-base)/1.35 var(--sans); white-space: nowrap; }
   /* The solid blue button is for tonight. In a list of many the same button is only tinted. */
   & :is(.ledger-list, .ledger-action) :is(.calm-primary, .action-primary, a.button) { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: auto; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: var(--calm-r-field); background: var(--st-you-tint); color: var(--st-you-text); font: 700 var(--text-md)/1.2 var(--sans); text-decoration: none; white-space: nowrap; box-shadow: none;
     @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--st-you) 14%, var(--st-you-tint)); filter: none; } } }
