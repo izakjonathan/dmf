@@ -830,17 +830,16 @@ html:has(.calm-desk) body { background: var(--sb-canvas); }
       transform: scale(0.98);
     }
 
-    /* A page slides in from the side it lies on in the menu, with its heading just ahead. */
+    /* A page slides in from the side it lies on in the menu, quickly, so the page can be read at once. */
     & .main { overflow-x: clip; }
     & .main > [data-calm-page-motion], & [data-calm-month-motion] {
-      --calm-enter-x: 28px;
-      animation: calm-enter 380ms var(--calm-glide) backwards;
+      --calm-enter-x: 16px;
+      animation: calm-enter 220ms var(--calm-glide) backwards;
     }
-    & .main > [data-calm-page-motion="back"], & [data-calm-month-motion="back"] { --calm-enter-x: -28px; }
-    & .main > .content[data-calm-page-motion] { animation-delay: 40ms; }
+    & .main > [data-calm-page-motion="back"], & [data-calm-month-motion="back"] { --calm-enter-x: -16px; }
     /* Between the tabs of Payments the title and the tabs stand still, and only what is under them comes in. */
-    & .content[data-tab-motion] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: 20px; animation: calm-enter 260ms var(--calm-glide) backwards; }
-    & .content[data-tab-motion="back"] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: -20px; }
+    & .content[data-tab-motion] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: 12px; animation: calm-enter 160ms var(--calm-glide) backwards; }
+    & .content[data-tab-motion="back"] > :not(.page-tabs, .error, .workspace-refresh-note) { --calm-enter-x: -12px; }
 
     /* A booking unfolds under its row on a computer (RowFold), and opens as a window on a tablet and as a sheet on a phone. */
     & dialog[open] { --calm-enter-y: 24px; animation: calm-enter 340ms var(--calm-glide) backwards; }

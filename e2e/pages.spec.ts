@@ -651,6 +651,25 @@ test("the nights on a phone fit their card: no tile is cut off, at the start, af
   }
 });
 
+test("Payment history draws more payments on the way down, and a search looks through all of them", async ({ page }) => {
+  await page.route("**/api/workspace**", async (route) => {
+    const response = await route.fetch(), view = await response.json();
+    if (view.workspace?.payments) view.workspace.payments = Array.from({ length: 200 }, (_, index) => ({ ...view.workspace.payments[0], id: `long-${index}`, name: `Long list ${index}` }));
+    await route.fulfill({ response, json: view });
+  });
+  await page.goto("/?view=payments&tab=history");
+  const rows = page.locator(".payment-history-cards > li");
+  await expect(page.getByText("200 payment records")).toBeVisible();
+  expect(await rows.count()).toBeLessThan(200);
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await rows.count()).toBe(200);
+  }).toPass();
+  await page.reload();
+  await page.getByRole("searchbox", { name: "Search payments" }).fill("Long list 199");
+  await expect(rows).toHaveCount(1);
+});
+
 test("a long list of bookings draws more rows on the way down", async ({ page }) => {
   await page.route("**/api/workspace**", async (route) => {
     const response = await route.fetch(), view = await response.json();

@@ -1,7 +1,7 @@
 "use client";
 
 import TaxFields from "./TaxFields";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { bandKey, longDate, money, net, tariff, today } from "@/lib/basics";
 import type { ClientWorkspace, Musician, Payment, Venue } from "@/lib/model";
 import { DayCardContent } from "./DayCard";
@@ -9,6 +9,9 @@ import { BankFields } from "./BankFields";
 import { RevealSensitive, type SensitiveDetails } from "./RevealSensitive";
 import { PaymentContractFields } from "./Contract";
 import { Field, fields } from "./form-parts";
+
+/** Payments drawn at a time. The next ones follow before the end of the list is in sight, so years of them open as fast as a few. */
+const paymentsAtOnce = 30;
 
 export function Payments({
   rows,
@@ -23,11 +26,19 @@ export function Payments({
   onLinkRefund?: (id: string, originalPaymentId: string) => void;
   busy?: boolean;
 }) {
+  const [drawn, setDrawn] = useState(paymentsAtOnce);
+  const last = useRef<HTMLLIElement>(null), more = rows.length > drawn;
+  useEffect(() => {
+    if (!more || !last.current) return;
+    const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setDrawn(drawn + paymentsAtOnce); }, { rootMargin: "1500px" });
+    near.observe(last.current);
+    return () => near.disconnect();
+  }, [more, drawn]);
   if (!rows.length) return <p className="compact-empty">No payments recorded.</p>;
   return (
     <ul className="payment-groups payment-history-cards">
-      {rows.map((payment) => (
-        <li key={payment.id}>
+      {rows.slice(0, drawn).map((payment, index) => (
+        <li key={payment.id} ref={index === drawn - 1 ? last : undefined}>
           <details className="calendar-day payment-booking">
             <summary className="calendar-day-title payment-booking-summary">
               <DayCardContent date={payment.paidOn} title={payment.name}

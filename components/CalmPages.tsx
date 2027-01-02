@@ -314,7 +314,7 @@ export function CalmPayments({ bookings, payments, musicians, busy, onRecord, on
   const [shown, setShown] = useState(!waited);
   useEffect(() => {
     if (shown) return;
-    const show = () => setShown(true), limit = setTimeout(show, 1000);
+    const show = () => setShown(true), limit = setTimeout(show, 400);
     void Promise.allSettled(readyActs(bookings).map((act) => lookUpAccounts(act, askAccounts))).then(show);
     return () => clearTimeout(limit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
