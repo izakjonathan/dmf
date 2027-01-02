@@ -14,6 +14,7 @@ import sharp from "sharp";
 import * as bandPictures from "../lib/band-gradient.ts";
 import * as privacy from "../lib/privacy.ts";
 import * as basics from "../lib/basics.ts";
+import * as appVersion from "../lib/app-version.ts";
 import * as bookingBasics from "../lib/booking-basics.ts";
 import * as changeRules from "../lib/booking-change-rules.ts";
 import { privacyNoticeVersion } from "../lib/privacy-notice.ts";
@@ -182,6 +183,7 @@ test("booking API completes registration, signatures, attendance and payment wit
       require: (name: string) => {
         if (name === "@/lib/server") return server;
         if (name === "@/lib/model") return model;
+        if (name === "@/lib/app-version") return appVersion;
         if (name === "@/lib/basics" || name === "./basics") return basics;
         if (name === "@/lib/booking-basics" || name === "./booking-basics") return bookingBasics;
         if (name === "@/lib/booking-change-rules" || name === "./booking-change-rules") return changeRules;
@@ -249,6 +251,7 @@ test("booking API completes registration, signatures, attendance and payment wit
   const unchanged = await desk(tag);
   assert.equal(unchanged.status, 304);
   assert.equal(unchanged.headers.get("cache-control"), "private, no-store");
+  assert.equal(unchanged.headers.get(appVersion.versionHeader), appVersion.builtVersion);
   assert.equal(await unchanged.text(), "");
   administrator = false;
   assert.deepEqual(await (await desk(tag)).json(), { mode: "login" });
