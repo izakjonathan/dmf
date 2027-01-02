@@ -24,6 +24,7 @@ import { workspaceLocation, workspacePath, type WorkspacePage as Page } from "@/
 import { useDock } from "./useDock";
 import Toast from "./Toast";
 import { useWide } from "./useWide";
+import { openInNewVersion } from "@/lib/app-version";
 import { deskUrl } from "@/lib/desk-request";
 import { forgetResults } from "@/lib/kept-results";
 import { forgetAccounts, keptAccounts, lookUpAccounts } from "@/lib/pay-accounts";
@@ -400,14 +401,17 @@ export default function Dashboard() {
     return () => window.removeEventListener("keydown", searchShortcut);
   }, [signedIn]);
 
-  function go(next: Page, view: typeof paymentView = "queue") {
+  function go(next: Page, view: typeof paymentView = "queue", stay = false) {
+    const path = workspacePath(next) + (next === "Payments" && view === "history" ? "&tab=history" : "");
+    // Changing page is the quiet moment to move to a newer version. Not while something is being saved, and not (`stay`) when this page has more to show after the change.
+    if (!stay && !busy && (next !== page || (next === "Payments" && view !== paymentView)) && openInNewVersion(path)) return;
     const tabs = ["Payments", "Payment history", "Reports", "Tax reporting"];
     const tabOf = (at: Page, its: typeof paymentView) => tabs.indexOf(at === "Payments" && its === "history" ? "Payment history" : at);
     const from = focusBooking ? -1 : tabOf(page, paymentView), to = tabOf(next, view), betweenTabs = from >= 0 && to >= 0;
     setRunningOrder(false);
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
     if (next !== page || reviewId || focusBooking || (next === "Calendar" && runningOrder) || (betweenTabs && from !== to)) {
-      window.history.pushState(null, "", workspacePath(next) + (next === "Payments" && view === "history" ? "&tab=history" : ""));
+      window.history.pushState(null, "", path);
       setReviewId("");
       setFocusBooking("");
     }
@@ -438,7 +442,7 @@ export default function Dashboard() {
       if (result.delivery) {
         const { sent, failed, issues, message } = result.delivery;
         if (failed) {
-          go("Contracts");
+          go("Contracts", "queue", true);
           const detail = (issues as string[] | undefined)
             ?.map((code) => deliveryMessages[code])
             .filter(Boolean)
@@ -751,7 +755,7 @@ export default function Dashboard() {
     else if (kind === "guide") setGuide(value);
     else if (kind === "page") go(value as Page);
     else if (kind === "booking") openBooking(value);
-    else if (kind === "musician") { go("Musicians"); void openMusician(value); }
+    else if (kind === "musician") { go("Musicians", "queue", true); void openMusician(value); }
   }
   return (
     <div className={"shell workspace-shell control-desk calm-desk taste" + (wide ? "" : " pocket-desk") + (onPicture.has(page) ? " on-picture" : " on-glass")}>
@@ -826,7 +830,7 @@ export default function Dashboard() {
         <PhoneSizeRow />
       </section>
       <Guides open={guide} wide={wide} onOpen={setGuide} onClose={() => setGuide("")} onNew={() => openNewBooking()}
-        onGo={(target) => target === "Running order" ? showRunningOrder() : go(target)} />
+        onGo={(target) => target === "Running order" ? showRunningOrder() : go(target, "queue", true)} />
       <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />
       <main id="workspace-content" className="main" tabIndex={-1}>
         <Fragment key={navGroup(page) === "Payments" ? "Payments" : page}>
@@ -883,7 +887,7 @@ export default function Dashboard() {
           {page === "Dashboard" && <Insights bookings={snapshot.bookings} revision={data.revision} wide={wide} onOpen={openBooking}
             onNew={(date) => { if (date) startBookingOn(date); openNewBooking(); }}
             onFill={({ month = "", booking }) => {
-              if (wide || !booking) { setNightsMonth(month); go("Reports"); return; }
+              if (wide || !booking) { setNightsMonth(month); go("Reports", "queue", true); return; }
               window.history.pushState(null, "", "/?calendar=" + encodeURIComponent(booking));
               window.dispatchEvent(new PopStateEvent("popstate"));
             }} />}

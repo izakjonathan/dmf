@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { noteVersion } from "@/lib/app-version";
 import { deskUrl, takeDeskAnswer } from "@/lib/desk-request";
 import type { WorkspaceView } from "@/lib/workspace-view";
 
@@ -52,6 +53,7 @@ export function useWorkspace(onGate: (gate: Gate) => void) {
             cache: "no-store",
             headers: tag ? { "If-None-Match": tag } : undefined,
           });
+          noteVersion(response);
           if (response.status === 304 && version === generation.current && latest.current) {
             // Nothing has changed, so nothing is drawn again either.
             latest.current = { ...latest.current, checkedAt: Date.now() };
