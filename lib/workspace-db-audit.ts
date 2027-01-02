@@ -1,3 +1,4 @@
+import { backgroundSlots } from "./background-choice.ts";
 import type { Workspace } from "./model.ts";
 
 export function workspaceAuditChanges(previous: Workspace, next: Workspace) {
@@ -51,7 +52,8 @@ export function workspaceAuditChanges(previous: Workspace, next: Workspace) {
     else if (payment.voidReason && !before.voidReason) add("payment_voided", "admin", payment.bookingId, payment.musicianId);
   }
   const venueKeys = new Set([...Object.keys(previous.venue), ...Object.keys(next.venue)]) as Set<keyof Workspace["venue"]>;
-  if ([...venueKeys].some(key => JSON.stringify(previous.venue[key] ?? "") !== JSON.stringify(next.venue[key] ?? "")))
+  if ([...venueKeys].some(key => JSON.stringify(previous.venue[key] ?? "") !== JSON.stringify(next.venue[key] ?? "")) ||
+      backgroundSlots.some(slot => previous.backgrounds?.[slot] !== next.backgrounds?.[slot]))
     add("venue_changed", "admin");
   if (previous.auth && next.auth && previous.auth.passwordHash !== next.auth.passwordHash) add("password_changed", "admin");
   return events;

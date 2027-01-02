@@ -1,4 +1,6 @@
 import { venueConditionsVersion, venueTemplate } from "@/lib/contract-conditions";
+import { backgroundInput, setBackground } from "@/lib/background-picture";
+import { BandPhotoError, deleteBandPhotos } from "@/lib/band-photo";
 import { resetFailedMail } from "@/lib/workspace-db-mail";
 import { z } from "zod";
 import {
@@ -183,6 +185,7 @@ async function deliver(
 
 const request = z.discriminatedUnion("action", [
   z.object({ action: z.literal("venue"), data: venueSchema }),
+  z.object({ action: z.literal("background"), data: backgroundInput }),
   z.object({ action: z.literal("payment"), data: z.unknown().optional() }),
   z.object({ action: z.literal("musician"), data: musicianEditSchema }),
   z.object({
@@ -238,9 +241,15 @@ async function handlePost(req: Request) {
     });
     const input = request.parse(await req.json());
     const state = await readState();
+    let unusedPicture: string | undefined;
     switch (input.action) {
       case "venue":
         state.venue = input.data;
+        break;
+      case "background":
+        unusedPicture = await setBackground(state, input.data).catch((error) => {
+          throw error instanceof BandPhotoError ? new RequestError(error.message) : error;
+        });
         break;
       case "payment": {
         let payments;
@@ -431,7 +440,9 @@ async function handlePost(req: Request) {
         break;
       }
     }
-    return json(project(await writeState(state)));
+    const saved = await writeState(state);
+    await deleteBandPhotos([unusedPicture]).catch(() => undefined);
+    return json(project(saved));
   } catch (error) {
     return fail(error);
   }

@@ -12,9 +12,11 @@ import { demoEnabled, publicTestEnabled } from "./demo-store.ts";
  */
 export class BandPhotoError extends Error {}
 
+/** A picture sent as base64. */
+export const pictureBase64 = z.string().min(1).max(4_200_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, "This file is not a picture.");
 const percent = z.number().int().min(0).max(100);
 /** The picture as base64, null to go back to the gradient, or the point of the saved picture to keep in view. */
-export const bandPhotoInput = z.union([z.strictObject({ focus: z.strictObject({ x: percent, y: percent }) }), z.strictObject({ image: z.string().min(1).max(4_200_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, "This file is not a picture.").nullable() })]);
+export const bandPhotoInput = z.union([z.strictObject({ focus: z.strictObject({ x: percent, y: percent }) }), z.strictObject({ image: pictureBase64.nullable() })]);
 
 /** The whole picture, and a wide cut-out for emails. */
 const kinds = ["", "-wide"] as const;
@@ -36,7 +38,8 @@ async function cutWide(file: Uint8Array, focus: { x: number; y: number }) {
     .jpeg({ quality: 78, mozjpeg: true }).toBuffer();
 }
 
-const store = (name: string, file: Uint8Array) => inMemory() ? files().set(name, file)
+export const canStorePictures = () => inMemory() || Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export const storePicture = (name: string, file: Uint8Array) => inMemory() ? files().set(name, file)
   : put(path(name), Buffer.from(file), { access: "private", contentType: "image/jpeg", addRandomSuffix: false, allowOverwrite: true,
     abortSignal: AbortSignal.timeout(15_000) });
 
@@ -67,7 +70,7 @@ export async function setBandPhoto(booking: Pick<Booking, "id" | "photo" | "phot
   if ("focus" in change) {
     const saved = previous && await readBandPhoto(previous);
     if (!saved) throw new BandPhotoError("Add a picture first.");
-    await store(previous + "-wide", await cutWide(new Uint8Array(await new Response(saved).arrayBuffer()), change.focus));
+    await storePicture(previous + "-wide", await cutWide(new Uint8Array(await new Response(saved).arrayBuffer()), change.focus));
     booking.photoFocus = change.focus;
     return undefined;
   }
@@ -77,11 +80,11 @@ export async function setBandPhoto(booking: Pick<Booking, "id" | "photo" | "phot
     delete booking.photoFocus;
     return previous;
   }
-  if (!inMemory() && !process.env.BLOB_READ_WRITE_TOKEN) throw new BandPhotoError("Pictures can’t be saved here yet.");
+  if (!canStorePictures()) throw new BandPhotoError("Pictures can’t be saved here yet.");
   const file = Buffer.from(image, "base64");
   const name = createHash("sha256").update(booking.id).update(file).digest("hex").slice(0, 32);
   const versions = await prepare(file);
-  await Promise.all(kinds.map((kind, index) => store(name + kind, versions[index])));
+  await Promise.all(kinds.map((kind, index) => storePicture(name + kind, versions[index])));
   booking.photo = name;
   delete booking.photoFocus;
   return previous === name ? undefined : previous;

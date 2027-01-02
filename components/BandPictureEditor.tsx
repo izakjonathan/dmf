@@ -2,36 +2,7 @@
 
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { photoPosition, readBandPicture, type PhotoFocus } from "@/lib/band-gradient";
-
-const longest = 2000, largest = 3_000_000;
-
-/** Makes the picture smaller on the phone first, so it uploads quickly. The server draws it again anyway. */
-async function readPicture(file: File) {
-  let blob: Blob = file;
-  try {
-    const image = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, longest / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    const context = canvas.getContext("2d")!;
-    context.fillStyle = "white";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    image.close();
-    blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((made) => made ? resolve(made) : reject(Error()), "image/jpeg", 0.88));
-  } catch {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error("This picture can’t be opened. Choose a JPG or PNG.");
-  }
-  if (blob.size > largest) throw Error("This picture is too large. Choose a smaller one.");
-  const text = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(Error("This picture can’t be read. Try again."));
-    reader.readAsDataURL(blob);
-  });
-  return text.slice(text.indexOf(",") + 1);
-}
+import { readPicture } from "@/lib/picture-file";
 
 export type PictureChange = { image: string | null } | { focus: PhotoFocus };
 

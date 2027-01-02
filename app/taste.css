@@ -449,17 +449,17 @@ html .shell .pay-page[data-waited] > .pay-split { animation: pay-in 200ms ease-o
   }
 }
 
-/* The picture behind every page, one for light and one for dark: wide on a computer, tall on a phone. It fades into --calm-bg, the colour of the other pages, so the files are lossless: a smaller format shifts that colour */
+/* The picture behind every page, one for light and one for dark: wide on a computer, tall on a phone. It fades into --calm-bg, the colour of the other pages, so the files are lossless: a smaller format shifts that colour. The venue's own pictures (Background in More) come in through --bg-<slot>. */
 html:has(:is(.on-picture, .on-glass)) :is(body, .shell.workspace-shell.control-desk.calm-desk) { background: none; }
 html:has(:is(.on-picture, .on-glass)) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; animation: dashboard-picture 320ms ease-out;
-  background: url("/backgrounds/light-wide.webp") 0 0 / 100% 100%; }
-html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background-image: url("/backgrounds/dark-wide.webp"); }
+  background: var(--bg-light-wide, url("/backgrounds/light-wide.webp") 0 0 / 100% 100%); }
+html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background: var(--bg-dark-wide, url("/backgrounds/dark-wide.webp") 0 0 / 100% 100%); }
 /* The picture is blue where the dock floats, so the chosen name is white there: its pill already says it is chosen. */
 html:has(:is(.on-picture, .on-glass)) .shell.workspace-shell.control-desk.calm-desk.taste .control-tabbar.control-tabbar.control-tabbar { --dock-now: var(--calm-text); }
 html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) { --bar-tint: rgb(24 26 30 / 0.74); --dock-tint: rgb(24 26 30 / 0.52); }
 @media (max-aspect-ratio: 1) {
-  html:has(:is(.on-picture, .on-glass)) body::before { background-image: url("/backgrounds/light-tall.webp"); }
-  html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background-image: url("/backgrounds/dark-tall.webp"); }
+  html:has(:is(.on-picture, .on-glass)) body::before { background: var(--bg-light-tall, url("/backgrounds/light-tall.webp") 0 0 / 100% 100%); }
+  html[data-scheme="dark"]:has(:is(.on-picture, .on-glass)) body::before { background: var(--bg-dark-tall, url("/backgrounds/dark-tall.webp") 0 0 / 100% 100%); }
 }
 @keyframes dashboard-picture { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:has(:is(.on-picture, .on-glass)) body::before { animation: none; } }
@@ -509,6 +509,18 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
     &[data-glass-ready] { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; } }
   & .stage-liquid-light { position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(155deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.1) 22%, transparent 46%), linear-gradient(transparent 45%, rgb(20 20 20 / 0.34));
     html[data-scheme="light"] .stage-liquid:not([data-light-text]) > & { background: linear-gradient(155deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.1) 22%, transparent 46%), linear-gradient(transparent 45%, rgb(255 255 255 / 0.34)); } }
+
+  /* On the venue's own picture, grey words that stand straight on it get the full text colour, and Liquid's light a little more tint under it */
+  html:is([data-scheme="light"][data-own-background~="light"], [data-scheme="dark"][data-own-background~="dark"]) &:is(.on-picture, .on-glass) .content :is(.programme-date small, .desk-segments > button:not([aria-pressed="true"]) > span) { color: var(--calm-text); }
+  html[data-glass="liquid"][data-scheme="dark"][data-own-background~="dark"] &:is(.on-picture, .on-glass) { --card-glass: linear-gradient(155deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.1) 22%, transparent 46%), linear-gradient(transparent 45%, rgb(20 20 20 / 0.34)), rgb(20 20 20 / 0.55); }
+
+  /* Background in More: the four pictures in the shape of the screen they are for */
+  & .backgrounds { & > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
+    & li { display: grid; justify-items: center; align-content: start; gap: 10px; min-width: 0; font-size: var(--text-md); text-align: center; }
+    & i { display: grid; place-items: center; width: 100%; height: 150px; } & b { display: block; border-radius: 12px; }
+    & [data-slot$="wide"] b { width: 100%; aspect-ratio: 16 / 10; } & [data-slot$="tall"] b { height: 100%; aspect-ratio: 9 / 19; }
+    & li > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; & button { min-height: 44px; } }
+    & li[aria-busy="true"] b { opacity: 0.5; } }
 
   /* The row in More: the name of the glass beside the word, the choices under it */
   & .glass-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: baseline; padding: 4px 12px 10px; font-size: var(--text-md); color: var(--calm-muted); & > b { color: var(--calm-text); }
