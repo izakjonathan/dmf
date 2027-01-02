@@ -5,7 +5,7 @@ import { SchemeSwitch } from "./SchemeSwitch";
 import { bookingDestination } from "@/lib/workflow-copy";
 import { readTableState, sortRows, writeTableState, type SortDir } from "@/lib/table-state";
 import { copenhagenDateTime } from "@/lib/civil-date";
-import { navCounts, type NavBadge } from "@/lib/control-nav";
+import { readyActs, navCounts, type NavBadge } from "@/lib/control-nav";
 import type { CommandItem } from "@/lib/command-search";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, type FormEvent, useLayoutEffect } from "react";
 import { longDate, money, net, today, hasCpr, needsCpr } from "@/lib/basics";
@@ -26,6 +26,8 @@ import Toast from "./Toast";
 import { useWide } from "./useWide";
 import { deskUrl } from "@/lib/desk-request";
 import { forgetResults } from "@/lib/kept-results";
+import { forgetAccounts, keptAccounts, lookUpAccounts } from "@/lib/pay-accounts";
+import { askAccounts } from "./PayAct";
 import { useWorkspace } from "./useWorkspace";
 import { SearchField, WorkspaceIcon } from "./WorkspaceChrome";
 import { ContractCopies, ContractRow } from "./ContractRows";
@@ -216,10 +218,13 @@ export default function Dashboard() {
   const calmNav = useRef<HTMLElement>(null);
   const calmTabs = useRef<HTMLElement>(null);
   const [pageDirection, setPageDirection] = useState<"forward" | "back">();
+  // The four tabs of Payments share one page: the title and the tabs stay, and only what is under them moves.
+  const [tabDirection, setTabDirection] = useState<"forward" | "back">();
   const navigation = useRef<HTMLDivElement>(null);
   const enterGate = useCallback((gate: "setup" | "login") => {
     clearBookingDraft();
     forgetResults();
+    forgetAccounts();
     setModal(null);
     setSigningUrl("");
     setEmailCheck(undefined);
@@ -319,6 +324,20 @@ export default function Dashboard() {
   }, [page, signedIn]);
   useDock(calmTabs, page, signedIn);
   useEffect(() => { if (signedIn) return fetchTheRest(); }, [signedIn]);
+  // Who has bank details is asked quietly, one act at a time, so Payments is complete when it is opened.
+  const acts = useRef<ReturnType<typeof readyActs>>([]);
+  acts.current = snapshot ? readyActs(snapshot.bookings) : [];
+  useEffect(() => {
+    if (!signedIn) return;
+    let gone = false;
+    const wait = setTimeout(async () => {
+      for (const act of acts.current) {
+        if (gone) return;
+        if (!keptAccounts(act)) await lookUpAccounts(act, askAccounts).catch(() => undefined);
+      }
+    }, 1500);
+    return () => { gone = true; clearTimeout(wait); };
+  }, [signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const refocus = () => {
@@ -336,10 +355,11 @@ export default function Dashboard() {
       const current = workspaceLocation(location.search, location.hash);
       setPage(current.page);
       setPageDirection(undefined);
+      setTabDirection(undefined);
       setReviewId(current.review);
       setFocusBooking(current.booking);
       setRunningOrder(current.page === "Calendar" && new URLSearchParams(location.search).get("order") === "1");
-      if (current.page === "Payments") setPaymentView("queue");
+      if (current.page === "Payments") setPaymentView(new URLSearchParams(location.search).get("tab") === "history" ? "history" : "queue");
       if (current.page === "Contracts") setContractView("review");
     };
     readLocation();
@@ -381,24 +401,31 @@ export default function Dashboard() {
     return () => window.removeEventListener("keydown", searchShortcut);
   }, [signedIn]);
 
-  function go(next: Page) {
+  function go(next: Page, view: typeof paymentView = "queue") {
+    const tabs = ["Payments", "Payment history", "Reports", "Tax reporting"];
+    const tabOf = (at: Page, its: typeof paymentView) => tabs.indexOf(at === "Payments" && its === "history" ? "Payment history" : at);
+    const from = focusBooking ? -1 : tabOf(page, paymentView), to = tabOf(next, view), betweenTabs = from >= 0 && to >= 0;
     setRunningOrder(false);
     if (navigation.current?.matches(":popover-open")) navigation.current.hidePopover();
-    if (next !== page || reviewId || focusBooking || (next === "Calendar" && runningOrder)) {
-      window.history.pushState(null, "", workspacePath(next));
+    if (next !== page || reviewId || focusBooking || (next === "Calendar" && runningOrder) || (betweenTabs && from !== to)) {
+      window.history.pushState(null, "", workspacePath(next) + (next === "Payments" && view === "history" ? "&tab=history" : ""));
       setReviewId("");
       setFocusBooking("");
     }
-    if (next !== page) {
+    if (betweenTabs) {
+      if (from !== to) setTabDirection(to < from ? "back" : "forward");
+    } else setTabDirection(undefined);
+    if (next !== page && !betweenTabs) {
       setPageDirection(pageOrder.indexOf(next) < pageOrder.indexOf(page) ? "back" : "forward");
     }
     setPage(next);
     if (next !== "Reports") setNightsMonth("");
     if (next !== page) refreshQuietly();
-    if (next === "Payments") setPaymentView("queue");
+    if (next === "Payments") setPaymentView(view);
     if (next === "Contracts") setContractView("review");
     window.scrollTo(0, 0);
-    document.getElementById("workspace-content")?.focus({ preventScroll: true });
+    // A pressed tab is still there afterwards, so the keyboard stays on it.
+    if (!betweenTabs) document.getElementById("workspace-content")?.focus({ preventScroll: true });
     setSearch("");
     setError("");
   }
@@ -803,13 +830,13 @@ export default function Dashboard() {
         onGo={(target) => target === "Running order" ? showRunningOrder() : go(target)} />
       <CommandPalette open={paletteOpen} items={paletteItems} onRun={runCommand} onClose={() => setPaletteOpen(false)} />
       <main id="workspace-content" className="main" tabIndex={-1}>
-        <Fragment key={page}>
+        <Fragment key={navGroup(page) === "Payments" ? "Payments" : page}>
         {/* Above the page title on every page, so the heading always starts the page the same way. */}
         {snapshot.demo && <p className="workspace-refresh-note calm-demo-note" role="status">{snapshot.publicTest ? "Public test workspace · use synthetic details only. Email delivery is simulated." : "Test workspace · changes reset on restart. Email delivery is simulated."}</p>}
         {["Bookings", "Overview", "Calendar", "Dashboard"].includes(page) || (page === "Contracts" && reviewId) ? null : <div className="control-desk-pagehead" id="control-desk-pagehead" data-calm-page-motion={pageDirection}>
           <h1>{heading}</h1>
         </div>}
-        <section className="content" data-calm-page-motion={pageDirection}>
+        <section className="content" data-calm-page-motion={pageDirection} data-tab-motion={tabDirection}>
           {error && !modal && (
             <p className="error" role="alert">
               {error}
@@ -833,7 +860,7 @@ export default function Dashboard() {
                 const badge = view === "history" ? undefined : counts[tab];
                 // On a phone the four names only fit in one row when two of them are short.
                 return <button key={label} type="button" aria-label={short && !wide ? label : undefined} aria-pressed={page === tab && (!view || paymentView === view)}
-                  onClick={() => { go(tab); if (view) setPaymentView(view); }}>
+                  onClick={() => go(tab, view)}>
                   {short && !wide ? short : label}{badge && <em className="nav-badge" data-tone={badge.tone}>{badge.count}</em>}
                 </button>;
               })}
@@ -895,7 +922,7 @@ export default function Dashboard() {
             </>
           )}
           {page === "Payments" && (
-            <section className="payments-page" aria-label="Payments">
+            <section key={paymentView} className="payments-page" aria-label="Payments">
               {focusBooking || paymentView === "queue" ? (
                 <Bookings
                   {...bookingProps}

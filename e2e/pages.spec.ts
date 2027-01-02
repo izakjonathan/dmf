@@ -139,6 +139,42 @@ test("New booking lies over the page it was opened from, and closing it leaves t
   await expect(history).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the tabs of Payments stand still, and each has its own address for Back and reload", async ({ page }) => {
+  await page.goto("/?view=payments");
+  const tabs = page.getByRole("group", { name: "Views" }), tab = (name: RegExp) => tabs.getByRole("button", { name });
+  await expect(page.locator(".pay-total")).toBeVisible();
+  const title = page.getByRole("heading", { level: 1 });
+  const first = await title.textContent();
+  // The row of tabs is the same one all the way, and it never leaves its place.
+  await tabs.evaluate((row) => {
+    const at = row.getBoundingClientRect();
+    const seen = window as unknown as { moved: boolean };
+    seen.moved = false;
+    const look = () => {
+      const now = row.getBoundingClientRect();
+      if (!row.isConnected || Math.abs(now.x - at.x) > 0.5 || Math.abs(now.y - at.y) > 0.5) seen.moved = true;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const name of [/^Payment history/, /^Reports/, /^Tax reporting/, /^Payment history/]) {
+    await tab(name).click();
+    await expect(tab(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(tab(name)).toBeFocused();
+    await page.waitForTimeout(350);
+  }
+  expect(await page.evaluate(() => (window as unknown as { moved: boolean }).moved)).toBe(false);
+  await expect(page).toHaveURL(/view=payments&tab=history/);
+  await page.reload();
+  await expect(title).toHaveText("Payment history");
+  await page.goBack();
+  await expect(title).toHaveText("Tax reporting");
+  await page.goBack(); await page.goBack();
+  await expect(title).toHaveText("Payment history");
+  await page.goBack();
+  await expect(title).toHaveText(first!);
+});
+
 test("links to the old control center still open the right page", async ({ page }) => {
   for (const [old, now] of [["/control", "/"], ["/control?view=payments", "/?view=payments"], ["/control?booking=x#booking-details", "/?booking=x#booking-details"], ["/control?directory=1", "/directory"]]) {
     await page.goto(old);
