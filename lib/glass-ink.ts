@@ -34,9 +34,9 @@ type Material = { light: number; dark: number; night: Rgb; blur: number; lift: n
 export const materials: Record<GlassChoice, Material> = {
   standard: { ...clearest, night, blur: 0, lift: sheen.dark, seen: (colour) => vivid(colour, 1.5) },
   smoke: { light: 20, dark: 20, night: [38, 38, 41], blur: 28, lift: 0.03,
-    seen: (colour) => vivid(each(each(each(colour, (v) => v * 1.35), (v) => (v - 127.5) * 1.15 + 127.5), (v) => v * 1.35), 1.25), seenLight: (colour) => vivid(colour, 1.25) },
+    seen: (colour) => vivid(each(colour, (v) => v * 1.3), 1.25), seenLight: (colour) => vivid(colour, 1.7) },
   fade: { light: 26, dark: 26, night: [4, 4, 5], blur: 34, lift: 0, seen: (colour) => vivid(colour, 1.15) },
-  natural: { light: 24, dark: 24, night: [24, 28, 18], blur: 20, lift: 0, seen: (colour) => each(vivid(colour, 1.3), (v) => v * 0.95), seenLight: (colour) => vivid(colour, 1.3) },
+  natural: { light: 24, dark: 24, night: [24, 28, 18], blur: 20, lift: 0, seen: (colour) => each(vivid(colour, 1.3), (v) => v * 0.95), seenLight: (colour) => vivid(colour, 1.7) },
   liquid: { light: 18, dark: 18, night: [20, 20, 20], blur: 0, lift: 0.2, seen: (colour) => vivid(colour, 1.15) },
 };
 
