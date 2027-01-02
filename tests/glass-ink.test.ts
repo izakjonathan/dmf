@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blend, clearest, contrast, glassInk, type Rgb } from "../lib/glass-ink.ts";
+import { blend, clearest, contrast, glassInk, materials, type Rgb } from "../lib/glass-ink.ts";
 
 const white: Rgb = [255, 255, 255], black: Rgb = [0, 0, 0], ink: Rgb = [16, 19, 27];
 
@@ -26,5 +26,15 @@ test("text stays readable over every mix of dark and bright", () => {
       assert.ok(contrast(glass, lightText ? [242, 244, 250] : ink) >= 4.5, `${low}-${high}`);
       assert.ok(contrast(blend(colour, [23, 27, 39], dark / 100), [242, 244, 250]) >= 4.5, `dark ${low}-${high}`);
     }
+  }
+});
+
+test("each glass in More starts at its own tint and stays readable over white and black", () => {
+  for (const [glass, { light, dark, night }] of Object.entries(materials) as [keyof typeof materials, (typeof materials)["smoke"]][]) {
+    assert.deepEqual(glassInk([], glass), { light, dark });
+    const fit = glassInk([white], glass);
+    assert.equal(fit.light, light);
+    assert.ok(contrast(blend(white, night, fit.dark / 100), [242, 244, 250]) >= 4.5, glass);
+    assert.equal(glassInk([black], glass).dark, dark);
   }
 });

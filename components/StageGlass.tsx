@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { createRef, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { GlassCard } from "@/components/glass";
-import { glassInk, type Rgb } from "@/lib/glass-ink";
+import type { GlassChoice } from "@/lib/glass-choice";
+import { glassInk, materials, type Rgb } from "@/lib/glass-ink";
 import { useGlassChoice } from "./GlassSwitch";
 
 // Large, so it is only fetched when Liquid is chosen in More.
@@ -13,13 +14,13 @@ type Props = { picture?: string; className: string; children: ReactNode };
 
 /** A panel or label on a band's picture, in liquid glass. `picture` is what BandPicture beside it shows; without one it is a plain card. */
 export function StageGlass({ picture, className, children }: Props) {
-  const liquid = useGlassChoice() === "liquid";
+  const choice = useGlassChoice();
   if (!picture) return <div className={className + " desk-glass"}>{children}</div>;
-  return liquid ? <StageLiquid key={picture} className={className}>{children}</StageLiquid>
-    : <PictureGlass picture={picture} className={className}>{children}</PictureGlass>;
+  return choice === "liquid" ? <StageLiquid key={picture} className={className}>{children}</StageLiquid>
+    : <PictureGlass choice={choice} picture={picture} className={className}>{children}</PictureGlass>;
 }
 
-function PictureGlass({ picture, className, children }: Props & { picture: string }) {
+function PictureGlass({ choice, picture, className, children }: Props & { choice: GlassChoice; picture: string }) {
   const place = useRef<HTMLSpanElement>(null);
   const measure = useRef<() => void>(undefined);
   // A new ref for a new picture makes the glass copy it again, without replacing the text inside.
@@ -29,10 +30,10 @@ function PictureGlass({ picture, className, children }: Props & { picture: strin
     const glass = place.current?.parentElement;
     backdrop.current = glass ? pictureOf(glass) : null;
     if (!glass || !backdrop.current) return;
-    const watching = watchInk(glass);
+    const watching = watchInk(glass, choice);
     measure.current = watching.measure;
     return watching.stop;
-  }, [backdrop]);
+  }, [backdrop, choice]);
   // Other words can lie on another part of the picture.
   useLayoutEffect(() => { measure.current?.(); }, [children]);
   // Small labels bend over a shorter distance than panels.
@@ -44,10 +45,10 @@ function PictureGlass({ picture, className, children }: Props & { picture: strin
 const pictureOf = (glass: HTMLElement) => glass.closest(".today-stage")?.querySelector<HTMLElement>(":scope > .band-picture") ?? null;
 
 /** Keeps the tint of a panel right for the words on it. `done` runs after each measurement. */
-export function watchInk(glass: HTMLElement, done?: () => void) {
+export function watchInk(glass: HTMLElement, choice: GlassChoice, done?: () => void) {
   const shown = pictureOf(glass);
   let stopped = false, image: HTMLImageElement | null = null;
-  const measure = () => { if (image && shown && !stopped) { fitInk(glass, shown, image); done?.(); } };
+  const measure = () => { if (image && shown && !stopped) { fitInk(glass, shown, image, choice); done?.(); } };
   if (shown) void loadPicture(shown).then((loaded) => { image = loaded; measure(); });
   const resize = new ResizeObserver(measure);
   resize.observe(glass);
@@ -65,8 +66,25 @@ async function loadPicture(shown: HTMLElement) {
   return null;
 }
 
+/** What is left of the picture behind a glass that blurs it: the average of the samples around each one. */
+function soften(data: Uint8ClampedArray, width: number, height: number, reach: number) {
+  if (!reach) return;
+  for (const [across, along, next, line] of [[height, width, 4, width * 4], [width, height, width * 4, 4]]) {
+    const row = new Float32Array(along);
+    for (let a = 0; a < across; a++) for (let part = 0; part < 3; part++) {
+      const start = a * line + part;
+      for (let i = 0; i < along; i++) row[i] = data[start + i * next];
+      for (let i = 0; i < along; i++) {
+        let sum = 0, count = 0;
+        for (let j = Math.max(0, i - reach); j <= Math.min(along - 1, i + reach); j++) { sum += row[j]; count++; }
+        data[start + i * next] = sum / count;
+      }
+    }
+  }
+}
+
 const step = 6; // One sample for this many pixels. The glass blurs the picture about as much.
-function fitInk(glass: HTMLElement, shown: HTMLElement, image: HTMLImageElement) {
+function fitInk(glass: HTMLElement, shown: HTMLElement, image: HTMLImageElement, choice: GlassChoice) {
   const stage = shown.getBoundingClientRect();
   const width = Math.ceil(stage.width / step), height = Math.ceil(stage.height / step);
   if (!width || !height) return;
@@ -81,6 +99,7 @@ function fitInk(glass: HTMLElement, shown: HTMLElement, image: HTMLImageElement)
   const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
   ctx.drawImage(image, (width - w) * x, (height - h) * y, w, h);
   const { data } = ctx.getImageData(0, 0, width, height);
+  soften(data, width, height, Math.round(materials[choice].blur / step));
 
   const behind: Rgb[] = [];
   const words = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);
@@ -98,7 +117,7 @@ function fitInk(glass: HTMLElement, shown: HTMLElement, image: HTMLImageElement)
         }
     }
   }
-  const { light, dark, lightText } = glassInk(behind);
+  const { light, dark, lightText } = glassInk(behind, choice);
   glass.style.setProperty("--tint-light", light + "%");
   glass.style.setProperty("--tint-dark", dark + "%");
   if (lightText) glass.dataset.lightText = lightText; else delete glass.dataset.lightText;

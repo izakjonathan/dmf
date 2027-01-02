@@ -5,8 +5,8 @@ import { useDarkScheme } from "./GlassSwitch";
 import { GlassCard } from "./liquid-glass/glass-card";
 import { watchInk } from "./StageGlass";
 
-// The colours of the glass: --calm-surface in dark and in light, and --calm-text for dark glass in light (app/control.css).
-const night = "#171b27", paper = "#ffffff", ink = "#10131b";
+// The colours of the glass: near black in dark, white in light, and --calm-text for dark glass in light (app/control.css).
+const night = "#141414", paper = "#ffffff", ink = "#10131b";
 
 /**
  * A panel or label on a band's picture, in the liquid glass of components/liquid-glass (WebGL). Loaded only when Liquid is chosen in More.
@@ -16,12 +16,12 @@ export default function StageLiquid({ className, children }: { className: string
   const place = useRef<HTMLSpanElement>(null);
   const measure = useRef<() => void>(undefined);
   const dark = useDarkScheme();
-  const [look, setLook] = useState({ tint: 0.56, radius: 14, onDark: false });
+  const [look, setLook] = useState({ tint: 0.18, radius: 14, onDark: false });
   useLayoutEffect(() => {
     const glass = place.current?.parentElement;
     if (!glass) return;
-    const watching = watchInk(glass, () => setLook({
-      tint: parseFloat(glass.style.getPropertyValue(dark ? "--tint-dark" : "--tint-light")) / 100 || (dark ? 0.56 : 0.2),
+    const watching = watchInk(glass, "liquid", () => setLook({
+      tint: parseFloat(glass.style.getPropertyValue(dark ? "--tint-dark" : "--tint-light")) / 100 || 0.18,
       radius: Math.min(parseFloat(getComputedStyle(glass).borderTopLeftRadius) || 0, glass.offsetHeight / 2),
       onDark: !dark && glass.dataset.lightText === "dark",
     }));
@@ -30,8 +30,7 @@ export default function StageLiquid({ className, children }: { className: string
   }, [dark]);
   useLayoutEffect(() => { measure.current?.(); }, [children]);
   const tintColor = dark ? night : look.onDark ? ink : paper;
-  // Without its own outline, white glass needs a little body to be seen on a pale picture. More white only helps dark text.
-  const tint = dark || look.onDark ? look.tint : Math.max(look.tint, 0.3);
+  const { tint } = look;
   return <GlassCard surface="liquid" tint={tint} blur={0} className={`glass-card stage-liquid rounded-none ${className}`}
     // The engine softens its own rim over two pixels: cut off, the edge is sharp.
     style={{ clipPath: `inset(2px round ${Math.max(0, look.radius - 2)}px)` }}
