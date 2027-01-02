@@ -8,6 +8,7 @@ html .shell.workspace-shell.control-desk.calm-desk.taste {
   & .calm-head { align-items: flex-start; } @media (min-width: 821px) { & .calm-head { align-items: center; } }
   & .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } & .head-tools .programme-date { margin-inline-end: 16px; }
   & :is(input, select, textarea):focus-visible { outline: 2px solid var(--calm-accent); outline-offset: 2px; }
+  & .board-find input:focus-visible { outline: 0; } /* The round field around it has the outline. */
 
   /* The window cuts off anything outside the field, so its outline is drawn inside. */
   & .calm-field:is(:focus, :focus-visible) { outline-offset: -2px; }

@@ -45,6 +45,22 @@ function beforeChange() {
   return { state, booking, data };
 }
 
+test("a fee is due on the first working day after the show, past weekends and Danish public holidays", () => {
+  const due: [string, string, string][] = [
+    ["2027-01-13", "2027-01-14", "an ordinary Wednesday"],
+    ["2027-01-15", "2027-01-18", "a Friday"],
+    ["2026-12-31", "2027-01-04", "New Year's Eve, then a weekend"],
+    ["2026-12-23", "2026-12-24", "Christmas Eve is not a public holiday"],
+    ["2026-12-24", "2026-12-28", "Christmas, then a weekend"],
+    ["2027-03-24", "2027-03-30", "the day before Maundy Thursday"],
+    ["2027-05-05", "2027-05-07", "the day before Ascension"],
+    ["2027-05-14", "2027-05-18", "the Friday before Whitsun"],
+    ["2024-03-27", "2024-04-02", "Easter in another year"],
+    ["2026-04-01", "2026-04-07", "Easter in another year"],
+  ];
+  for (const [show, expected, why] of due) assert.equal(nextPaymentDay(show), expected, why);
+});
+
 test("amending terms preserves historical receipts and replaces active registration and signing access", () => {
   const { state, booking, data } = beforeChange();
   const oldGuest = bookingGuestId(booking);

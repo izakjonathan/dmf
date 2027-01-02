@@ -22,6 +22,7 @@
   & :is(.guest-invite, .guest-left, .guest-plan, .guest-note, .guest-receipt) { display: grid; gap: 12px; margin: 0; padding: 20px 24px; }
   & .guest-page :is(.desk-card, .guest-terms) h2 { margin: 0; font: 700 1.25rem/1.25 var(--sans); letter-spacing: -0.01em; text-transform: none; color: var(--calm-text); } & .guest-page h2 span { margin-left: 4px; font-weight: 400; color: var(--calm-muted); }
   & .guest-page .desk-card p:not(.error, .banner) { margin: 0; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); }
+  & p.guest-note.guest-note { display: block; } /* One sentence with a link in it, not rows */
   & .guest-page a:not(.desk-soft, .button) { color: var(--st-you-text); text-underline-offset: 3px; }
   & .guest-page .desk-soft { min-height: 48px; }
   & .guest-page .desk-card .guest-copied { color: var(--calm-text); font-weight: 700; }

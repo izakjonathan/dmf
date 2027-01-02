@@ -1174,7 +1174,7 @@ html[data-scheme="light"] .shell.workspace-shell.control-desk.calm-desk {
     & ul { list-style: none; margin: 0; padding: 0; }
   }
   & .banner { box-sizing: border-box; margin: 0; padding: 14px 20px; border: 0; border-radius: var(--radius-lg); background: var(--st-done-tint); color: var(--calm-text); font: 700 var(--text-md)/1.4 var(--sans); }
-  & .content > .calm-bookings > .banner { margin-bottom: 16px; }
+  & .content .calm-bookings > .banner { margin-bottom: 16px; }
   & .today-none { margin: 0; padding: 16px 12px; font: 400 var(--text-base)/1.5 var(--sans); color: var(--calm-muted); }
 
   & .today-stage { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 96px; min-height: 372px;
