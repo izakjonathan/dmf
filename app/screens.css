@@ -412,7 +412,7 @@ html:has(.workspace-shell) { scroll-padding-bottom: calc(var(--nav-inset) + 8px)
     padding-inline: var(--running-gutter);
   }
   /* Card interiors share one contrast context across staff and private routes. */
-  :where(.content > .panel, .payment-booking, .payment-history-tools, .payment-row, .workspace-skip, .honorarium-filters, .honorarium-report > section, .sign-in .gate-inner) {
+  :where(.content > .panel, .payment-booking, .payment-history-tools, .workspace-skip, .honorarium-filters, .honorarium-report > section, .sign-in .gate-inner) {
     --ink: var(--card-ink);
     --muted: var(--card-muted);
     color: var(--ink);
