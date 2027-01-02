@@ -31,6 +31,12 @@ export const readyFees = <T extends { cancelled?: boolean; retentionArchived?: b
   bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived)
     .flatMap((booking) => booking.members.filter((member) => member.status === "Ready to pay").map(() => booking));
 
+/** Each act with fees that can be paid now, and only those fees. */
+export const readyActs = (bookings: readonly { id: string; cancelled?: boolean; retentionArchived?: boolean; members: readonly { id: string; status: string }[] }[]) =>
+  bookings.filter((booking) => !booking.cancelled && !booking.retentionArchived)
+    .map(({ id, members }) => ({ id, members: members.filter((member) => member.status === "Ready to pay") }))
+    .filter(({ members }) => members.length > 0);
+
 /** Counts shown next to the sidebar items. Calendar counts tonight’s acts, shown on the first page, that have started and where nobody has said who played yet. Payments counts musicians, one for each fee. Only non-zero counts are returned. */
 export function navCounts(bookings: Parameters<typeof controlCenter>[0], day: string, now: VenueClock = calendarClock()): NavCounts {
   const { nextActions, today } = controlCenter(bookings, day);
